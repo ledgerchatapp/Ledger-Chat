@@ -500,11 +500,14 @@ import { CALL_END_SIGNAL_MAX_AGE_MS, CALL_ID, SIGNAL_SCAN_WINDOW, callAnswerText
 import { callVideo, tuneSenders, iceConfigFor, pickPeerServer, relayIsBack, RELAY_RETURN_MS } from '@/lib/calls/media';
 import { adoptOptimistic, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus } from '@/lib/chat/optimistic-send';
 import { moveStored } from '@/lib/chat/moved-message';
-import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
+import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
 import { CLEAN_CLOSE_GRACE_MS, closeWithBye, closedWhileUp, idleVideoSender, listenControl, mediaStateOf, sendControl, trackPath, type MediaState } from '@/lib/calls/control';
-import { callAdaptOn, createSendController, sendReading, type SendLevel } from '@/lib/calls/adapt';
-import { RECLAIM_ID_MS, UNANSWERED_MS, arrivals, createSilenceMeter, onNetworkChange, signallingToken, stallLimit, whenUp } from '@/lib/calls/network';
-import { recoverMicrophone, setDataSaverOn, setNoiseSuppression, turnCamera } from '@/lib/calls/devices';
+import { callAdaptOn, createLossMeter, createSendController, sendReading, type SendLevel } from '@/lib/calls/adapt';
+import { RECLAIM_ID_MS, UNANSWERED_MS, arrivals, createSilenceMeter, createSteadyMeter, onNetworkChange, signallingToken, stallLimit, voiceArrivals, whenUp } from '@/lib/calls/network';
+import { answerAgain, noteServer, serverHears, stuckOpening } from '@/lib/calls/signalling-alive';
+import { askForPath, callRepathOn, canSay, dropAsk, hearPathWord, onPathWords, repathHeadStartMs } from '@/lib/calls/repath';
+import { callPacketsOn, sendAs } from '@/lib/calls/send';
+import { keepsScreenOn, recoverMicrophone, watchMuted, setDataSaverOn, setNoiseSuppression, turnCamera } from '@/lib/calls/devices';
 import { callBytesDelta, callBytesFromStats, recordDataUsage } from '@/lib/chat/data-usage';
 import { DISCONNECTED_GRACE_MS, RESUME_ATTEMPT_MS, RESUME_DEADLINE_MS, acceptResume, glareKeepsMine, BOTH_CALLED_MS, isResumeMeta, resumeDelay, shouldDialResume } from '@/lib/calls/resume';
 /** Opus tuned for speech on every offer and answer (lib/calls/media.ts). */
@@ -512,6 +515,8 @@ import { DISCONNECTED_GRACE_MS, RESUME_ATTEMPT_MS, RESUME_DEADLINE_MS, acceptRes
 // 40 s (it was 20 s): on a weak mobile signal the relay path can take longer than 20 s, and a call that was
 // about to connect was ended. A path that ICE itself gives up on still ends at once.
 const ICE_CONNECT_MS = 40_000;
+/** Answered, and no path yet: another is asked for on the same connection, once. */
+const SECOND_PATH_MS = 8_000;
 
 /**
  * Puts a call stream on a <video> and starts it. Setting srcObject alone left iOS Safari and some
@@ -1797,19 +1802,23 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     for (const track of stream.getTracks()) {
       if (watchedTracksRef.current.has(track)) continue;
       watchedTracksRef.current.add(track);
-      track.addEventListener('ended', () => {
-        const ours = () => callStateRef.current !== 'idle' && !!localStreamRef.current?.getTracks().includes(track);
-        if (!ours()) return;
-        if (track.kind === 'video') { cameraStoppedRef.current(track); return; }
+      const ours = () => callStateRef.current !== 'idle' && !!localStreamRef.current?.getTracks().includes(track);
+      const reopen = (wanted: () => boolean) => {
         sayMediaStateRef.current();
         stopMicRecoveryRef.current();
         stopMicRecoveryRef.current = recoverMicrophone({
           media: navigator.mediaDevices,
           noiseSuppression: () => voiceIsolationRef.current,
-          wanted: ours,
+          wanted,
           got: (next) => putLocalTrackRef.current(track, next),
           failed: () => toast.error(tr("Your microphone stopped working in this call. Check it, or hang up and call again."), { duration: 7000 }),
         });
+      };
+      watchMuted(track, { changed: () => { if (ours()) sayMediaStateRef.current(); }, stuck: () => { if (ours() && track.kind === 'audio') reopen(() => ours() && track.muted); } });
+      track.addEventListener('ended', () => {
+        if (!ours()) return;
+        if (track.kind === 'video') { cameraStoppedRef.current(track); return; }
+        reopen(ours);
       });
     }
   };
@@ -1901,7 +1910,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const [peerMedia, setPeerMedia] = useState<MediaState | null>(null);
   const peerSaysRef = useRef(false);
   // What we send on a weak network: everything, a small picture, or only the voice (lib/calls/adapt.ts).
-  const sendLevelRef = useRef<SendLevel>('full');
+  const sendLevelRef = useRef<SendLevel>('full'); const sendThinRef = useRef(false);
   const [pictureHeld, setPictureHeld] = useState(false);
   const [activeCamera, setActiveCamera] = useState<'user'|'environment'>('user');
   const [cameraTurning, setCameraTurning] = useState(false);
@@ -2350,9 +2359,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   }, [callState]);
 
   // B32: the screen stays on during a video call (it dimmed and locked, and some phones then paused
-  // the camera). Released when the call ends or turns to audio.
+  // the camera). Released when the call ends or turns to audio. On an iPhone, in every call (keepsScreenOn).
   useEffect(() => {
-    if (callState !== 'active' || callType !== 'video') return;
+    if (callState !== 'active' || !keepsScreenOn(callType === 'video' ? 'video' : 'audio')) return;
     const nav = navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } };
     if (!nav.wakeLock) return;
     let lock: { release(): Promise<void> } | null = null;
@@ -3589,6 +3598,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         },
       });
 
+      noteServer(peer as any);
+      onPathWords(peer as any, (from, id, w) => pathWordRef.current(from, id, w));
+
       // Helper to destroy this peer and schedule a re-init
       icePolicyBuiltRef.current = icePolicy;
 
@@ -3626,6 +3638,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         setPeerInstance(peer);
         peerInstanceRef.current = peer;
         reconnectNowRef.current();
+        if (callStateRef.current === 'connecting') answerAgain(activeConnectionRef.current);
         // Not our plain id: ask for it again later, between calls. Twice, and no more: another tab may own it.
         const wait = suffixed ? RECLAIM_ID_MS[reclaimsRef.current] : undefined;
         if (wait && !reclaimTimer) {
@@ -4083,6 +4096,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // L13: loss since the last reading, round trip of the selected pair (lib/calls/metrics.ts).
         const q = callQualityFromStats(stats, lossCounters, peerConn.iceConnectionState);
         lossCounters = q.counters;
+        noteVoice(callMetricsRef.current, q.voice);
         const isPoor = q.poor;
         if (stopped) return;
         setNetworkQuality(isPoor ? 'poor' : 'good');
@@ -4153,7 +4167,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   sayMediaStateRef.current = (conn = activeConnectionRef.current) => {
     const ours = mediaStateOf(localStreamRef.current);
     const hold = ours.cam && sendLevelRef.current === 'voice';
-    sendControl(conn, { t: 'state', ...ours, ...(hold ? { cam: false, hold } : {}) });
+    sendControl(conn, { t: 'state', ...ours, ...(hold ? { cam: false, hold } : {}), ...(callRepathOn(address) ? { path: true } : {}) });
   };
   // One way to wire every call connection (outgoing, answered, reverse-dialled): the other
   // person's stream plays through the single <audio> element, and sending is tuned once connected.
@@ -4187,8 +4201,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         if (m.t === 'state') {
           // Said by the call's connection, or by the one about to replace it.
           if (activeConnectionRef.current !== conn && pendingResumeRef.current !== conn && !opts.resume) return;
-          peerSaysRef.current = true;
+          peerSaysRef.current = true; if (m.path) pathPeersRef.current.add(conn);
           setPeerMedia((was) => (was && was.mic === m.mic && was.cam === m.cam && !!was.hold === !!m.hold ? was : { mic: m.mic, cam: m.cam, hold: m.hold }));
+        } else if (m.t === 'lost') {
+          if (activeConnectionRef.current === conn) theirLossRef.current = m.pct / 100;
         } else if (m.t === 'bye') {
           sendControl(conn, { t: 'bye-ack' });
           // Any connection of this call may carry it: during a recovery each side can hold a different one.
@@ -4223,7 +4239,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           playRemoteAudio();
         }
         goLiveWhenConnectedRef.current(conn);
-        void tuneSenders(conn.peerConnection, { saver: dataSaverRef.current, level: sendLevelRef.current });
+        sendNowRef.current(conn.peerConnection);
       };
       // PeerJS gives the stream when the answer arrives, before there is a path (ICE). Taking it then
       // dropped a connection that worked for one that did not yet: the voice was cut each time a camera
@@ -4336,8 +4352,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const detach = () => {
       pc.removeEventListener('iceconnectionstatechange', onChange);
       pc.removeEventListener('connectionstatechange', onChange);
+      clearTimeout(second);
       if (goLiveDetachRef.current === detach) goLiveDetachRef.current = null;
     };
+    // The first path does not come: the whole wait used to be spent on it. Who answered asks, because the dial said whether they understand.
+    const second = setTimeout(() => {
+      if (callStateRef.current === 'connecting' && !up() && conn.metadata?.path === true && callRepathOn(address)) void askForPath(conn, pathOptions(conn));
+    }, SECOND_PATH_MS);
     const onChange = () => {
       if (up()) {
         detach();
@@ -4363,7 +4384,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const callMyIdRef = useRef<string>('');
   const pendingResumeRef = useRef<any>(null);
   const pendingResumeAtRef = useRef(0);
-  const reconnectRef = useRef<{ deadline: number; attempt: number; timer: ReturnType<typeof setTimeout> | null } | null>(null);
+  const reconnectRef = useRef<{ deadline: number; attempt: number; timer: ReturnType<typeof setTimeout> | null; asked: boolean } | null>(null);
   const [callReconnecting, setCallReconnecting] = useState(false);
   // Measurements of this call, on this device only (lib/calls/metrics.ts).
   const callMetricsRef = useRef<CallMetrics | null>(null);
@@ -4486,6 +4507,20 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     wireCallRef.current(conn, { resume: true });
     return conn;
   };
+  // Another path for the connection there is, before a whole new one (lib/calls/repath.ts).
+  const pathPeersRef = useRef<WeakSet<object>>(new WeakSet());
+  const repathRef = useRef<{ conn: any; at: number; from?: number } | null>(null);
+  const rttRef = useRef<number | null>(null);
+  /** Of our voice, what the other side has just said that it did not get. Read once. */
+  const theirLossRef = useRef<number | null>(null);
+  const pathOptions = (conn: any) => ({ call: callIdRef.current, tune: callSeal.sdp().sdpTransform, mineStays: glareKeepsMine(myPeerIdRef.current, String(conn.peer)) });
+  const pathWordRef = useRef<Parameters<typeof onPathWords>[1]>(() => {});
+  pathWordRef.current = (from, id, w) => {
+    const conn = activeConnectionRef.current;
+    if (!conn || conn.connectionId !== id || conn.peer !== from || callStateRef.current === 'idle' || !callRepathOn(address)) return;
+    if (w.call !== callIdRef.current && w.call !== callAliasRef.current) return;
+    hearPathWord(conn, w, pathOptions(conn), () => { repathRef.current = { conn, at: Date.now() }; });
+  };
   const beginReconnectRef = useRef<() => void>(() => {});
   /** The next try of a recovery under way, now: the signalling is back. */
   const reconnectNowRef = useRef<() => void>(() => {});
@@ -4498,7 +4533,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   beginReconnectRef.current = () => {
     if (reconnectRef.current || callStateRef.current !== 'active') return;
     const began = Date.now();
-    reconnectRef.current = { deadline: began + RESUME_DEADLINE_MS, attempt: 0, timer: null };
+    reconnectRef.current = { deadline: began + RESUME_DEADLINE_MS, attempt: 0, timer: null, asked: false };
     setCallReconnecting(true);
     const tick = () => {
       const r = reconnectRef.current;
@@ -4511,6 +4546,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         performEndCallRef.current();
         return;
       }
+      const conn = activeConnectionRef.current;
+      if (!r.asked && conn && pathPeersRef.current.has(conn) && callRepathOn(address) && canSay(conn)) {
+        r.asked = true; repathRef.current = { conn, at: Date.now() };
+        // The phone that lost its path may have lost the server with it, and not know: then nobody was asked.
+        void serverHears(peerInstanceRef.current as any, 1_500, 0).then((ok) => { if (ok || reconnectRef.current !== r) return; r.asked = false; repathRef.current = null; dropAsk(conn); cycleSignallingRef.current(); });
+        void askForPath(conn, pathOptions(conn)).then((ok) => {
+          if (ok || repathRef.current?.conn !== conn) return;
+          repathRef.current = null; if (reconnectRef.current === r) reconnectNowRef.current();
+        });
+      }
+      const wait = repathRef.current?.conn === conn ? repathRef.current!.at + repathHeadStartMs(rttRef.current) - Date.now() : 0;
+      if (wait > 0) { r.timer = setTimeout(tick, wait); return; }
       // A new attempt only when none is under way: ICE over a relay can take a few seconds, and a
       // retry must not cut an attempt that was about to connect.
       const pending = pendingResumeRef.current;
@@ -4552,14 +4599,21 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         }, DISCONNECTED_GRACE_MS);
       }
     });
+    // The length of the packets is asked for on a connection that is up; one that replaces another is not yet.
+    pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'connected' && activeConnectionRef.current === conn) sendNowRef.current(pc); });
   };
 
-  const sendAtRef = useRef<(level: SendLevel) => void>(() => {});
-  sendAtRef.current = (level) => {
-    if (level === sendLevelRef.current) return;
+  /** What this side sends, on the connection of the call or on the one about to be it (lib/calls/send.ts). */
+  const sendNowRef = useRef<(pc?: RTCPeerConnection | null, saver?: boolean) => void>(() => {});
+  sendNowRef.current = (pc = activeConnectionRef.current?.peerConnection, saver = dataSaverRef.current) => {
+    void sendAs(pc, { level: sendLevelRef.current, thin: sendThinRef.current, saver, packets: callPacketsOn(address), tune: callSeal.sdp().sdpTransform });
+  };
+  const sendAtRef = useRef<(level: SendLevel, thin?: boolean) => void>(() => {});
+  sendAtRef.current = (level, thin = false) => {
+    if (level === sendLevelRef.current && thin === sendThinRef.current) return;
     const held = level === 'voice'; const was = sendLevelRef.current === 'voice';
-    sendLevelRef.current = level;
-    void tuneSenders(activeConnectionRef.current?.peerConnection, { saver: dataSaverRef.current, level });
+    sendLevelRef.current = level; sendThinRef.current = thin;
+    sendNowRef.current();
     if (held === was) return;
     sayMediaStateRef.current();
     setPictureHeld(held);
@@ -4569,13 +4623,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // of network, starts the recovery seconds before ICE says "disconnected". It runs with the page hidden too.
   useEffect(() => {
     if (callState !== 'active') return;
-    let meter = createSilenceMeter(); let of: any = null; let changedAt = 0; let reading = false; let heard = 0;
+    let meter = createSilenceMeter(); let losses = createLossMeter(); let steady = createSteadyMeter(); let of: any = null; let changedAt = 0; let reading = false; let heard = 0;
     const sending = callAdaptOn(address) ? createSendController(Date.now()) : null; let turn = 0;
     const id = setInterval(async () => {
       const conn = activeConnectionRef.current;
       const pc: RTCPeerConnection | undefined = conn?.peerConnection;
       if (!pc || reading) return;
-      if (of !== conn) { of = conn; meter = createSilenceMeter(); heard = 0; if (sending) sendAtRef.current(sending.moved(Date.now(), pathWasLostRef.current)); pathWasLostRef.current = false; }
+      if (of !== conn) { of = conn; meter = createSilenceMeter(); losses = createLossMeter(); steady = createSteadyMeter(); theirLossRef.current = null; heard = 0; if (sending) sendAtRef.current(sending.moved(Date.now(), pathWasLostRef.current)); pathWasLostRef.current = false; }
       reading = true;
       try {
         const now = Date.now();
@@ -4584,12 +4638,22 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         if (activeConnectionRef.current !== conn) return;
         // Every second, what this side sends (never while the path itself is being recovered).
         turn += 1;
-        if (sending && turn % 2 === 0 && !reconnectRef.current) sendAtRef.current(sending.read(now, sendReading(stats), mediaStateOf(localStreamRef.current).cam));
+        if (sending && turn % 2 === 0 && !reconnectRef.current) {
+          const r = sendReading(stats); if (r.rttMs) rttRef.current = r.rttMs;
+          if (theirLossRef.current != null) { r.voiceLoss = theirLossRef.current; r.reportAt = now; theirLossRef.current = null; }
+          const pct = losses.read(now, stats); if (pct != null) sendControl(conn, { t: 'lost', pct });
+          sendAtRef.current(sending.read(now, r, mediaStateOf(localStreamRef.current).cam), sending.thin());
+        }
         heard = silent === 0 ? heard + 1 : 0;
-        if (!reconnectRef.current) { if (silent >= stallLimit(now, changedAt)) beginReconnectRef.current(); }
+        // The voice comes by the path that was asked for: the old one gave nothing.
+        const repath = repathRef.current?.conn === conn ? repathRef.current : null; const voice = voiceArrivals(stats);
+        if (repath && repath.from === undefined) repath.from = voice;
+        const found = !!repath && voice - repath.from! >= 3;
+        if (!reconnectRef.current) { if (silent >= stallLimit(now, changedAt, steady.read(voice, silent))) beginReconnectRef.current(); }
         // Heard again for two seconds before a new connection was ready: the old way is back, keep it.
-        else if (heard >= 4 && pendingResumeRef.current?.peerConnection?.connectionState !== 'connected') {
+        else if ((found || heard >= 4) && pendingResumeRef.current?.peerConnection?.connectionState !== 'connected') {
           stopReconnectRef.current();
+          if (found) { repathRef.current = null; if (callMetricsRef.current) callMetricsRef.current.resumes += 1; if (sending) sendAtRef.current(sending.moved(now, true)); }
           if (pendingResumeRef.current && upgradeRef.current !== pendingResumeRef.current) { try { pendingResumeRef.current.close(); } catch {} pendingResumeRef.current = null; }
         }
       } catch { /* closed while it was read */ } finally { reading = false; }
@@ -4664,7 +4728,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     setShowCallSettings(false); setShowE2EE(false);
     setActiveCamera('user');
     setPeerMedia(null); peerSaysRef.current = false;
-    sendLevelRef.current = 'full'; setPictureHeld(false);
+    sendLevelRef.current = 'full'; sendThinRef.current = false; setPictureHeld(false);
     setIsScreenSharing(false); // [AUDIT FIX] Reset screen sharing state
     setNetworkQuality('good'); // [AUDIT FIX] Reset network quality indicator
     isCallerRef.current = false;
@@ -4800,9 +4864,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   };
   /** The connection, open; or the one there is when `ms` runs out; or null. */
   const peerSoon = async (ms: number): Promise<any> => {
-    if (!usablePeer()) rebuildPeerNow();
+    const there = usablePeer();
+    if (!there) rebuildPeerNow();
+    // It says that it is open, and the server may have been gone for an hour (lib/calls/signalling-alive.ts).
+    else if (!pendingConnectionRef.current && !(await serverHears(there)) && usablePeer() === there) rebuildPeerNow();
     for (const until = Date.now() + ms; Date.now() < until; await new Promise((r) => setTimeout(r, 50))) {
-      if (usablePeer()?.open) break;
+      const p = usablePeer(); if (p?.open) break;
+      if (stuckOpening(p as any)) rebuildPeerNow();
     }
     return usablePeer();
   };
@@ -4810,12 +4878,20 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const usablePeerRef = useRef(usablePeer); usablePeerRef.current = usablePeer;
   // The phone rings, or the app is looked at again: the connection is there before it is needed.
   useEffect(() => {
-    const need = () => { if (address && !usablePeerRef.current() && (callStateRef.current === 'idle' || callStateRef.current === 'ringing')) rebuildPeerNowRef.current(); };
+    const free = () => callStateRef.current === 'idle' || callStateRef.current === 'ringing';
+    const need = () => {
+      if (!address || !free()) return;
+      const there = usablePeerRef.current();
+      if (!there) { rebuildPeerNowRef.current(); return; }
+      if (!pendingConnectionRef.current) void serverHears(there).then((ok) => { if (!ok && free() && usablePeerRef.current() === there && !pendingConnectionRef.current && !callPreparingRef.current) rebuildPeerNowRef.current(); });
+    };
     if (callState === 'ringing') need();
+    // While a call is on its way the same name comes back on another socket, and nothing of the call is touched.
+    const onItsWay = callState === 'calling' || callState === 'connecting' ? setInterval(() => { const p = peerInstanceRef.current; void serverHears(p).then((ok) => { if (!ok && p === peerInstanceRef.current) cycleSignallingRef.current(); }); }, 4_000) : null;
     const seen = () => { if (document.visibilityState === 'visible') need(); };
     document.addEventListener('visibilitychange', seen);
     const off = onNetworkChange(() => { networkChangedAtRef.current = Date.now(); });
-    return () => { document.removeEventListener('visibilitychange', seen); off(); };
+    return () => { document.removeEventListener('visibilitychange', seen); off(); if (onItsWay) clearInterval(onItsWay); };
   }, [address, callState]);
 
   // ─── startCall: Initiates an outgoing call ───────────────────────────────────
@@ -4960,7 +5036,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       }
       
       const outConn = livePeerForStart.call(receiverPeerId, stream, {
-          metadata: { callType: type, from: (address || '').toLowerCase(), callId },
+          metadata: { callType: type, from: (address || '').toLowerCase(), callId, path: callRepathOn(address) },
           ...callSeal.sdp(),
         });
         if (outConn) {
@@ -5188,7 +5264,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // The caller may have reached us directly while we connected: that connection is answered already.
         if (!activeConnectionRef.current) {
           const conn = livePeer.call(targetPeerId, stream, {
-            metadata: { kind: 'answer', callType: callTypeRef.current, from: (address || '').toLowerCase(), callId: callIdRef.current },
+            metadata: { kind: 'answer', callType: callTypeRef.current, from: (address || '').toLowerCase(), callId: callIdRef.current, path: callRepathOn(address) },
             ...callSeal.sdp(),
           });
           if (!conn) {
@@ -5845,7 +5921,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         setLocalStream(withCamera);
         watchLocalTracksRef.current(withCamera);
         setIsCamOff(false);
-        void tuneSenders(activeConnectionRef.current?.peerConnection, { saver: dataSaverRef.current, level: sendLevelRef.current });
+        sendNowRef.current();
         sayMediaStateRef.current();
         return;
       } catch { /* this browser wants a new connection: the way below */ }
@@ -5890,7 +5966,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     try {
       await putLocalTrackRef.current(track, await setDataSaverOn(navigator.mediaDevices, track, activeCamera, nextSaver));
       // The bitrate cap follows the camera: 0.5 Mbps in data saver, 2.5 Mbps (HD) otherwise.
-      void tuneSenders(activeConnectionRef.current?.peerConnection, { saver: nextSaver, level: sendLevelRef.current });
+      sendNowRef.current(undefined, nextSaver);
       setDataSaver(nextSaver);
     } catch {
       toast.error(tr("Could not change data saver"));

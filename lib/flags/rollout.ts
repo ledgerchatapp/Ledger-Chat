@@ -45,4 +45,6 @@ export const ROLLOUT_SALT = {
   eventsSse: 'events-sse-v1',
   callAdapt: 'call-adapt-v1',
   callSeal: 'call-seal-v1',
+  callPackets: 'call-packets-v1',
+  callRepath: 'call-repath-v1',
 } as const;

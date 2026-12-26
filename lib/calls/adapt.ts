@@ -28,6 +28,26 @@ export interface SendReading {
 
 interface StatsLike { forEach(cb: (r: any) => void): void }
 
+/** What of the other's voice does not reach us, over this long and from this much on, is said to them at once. */
+export const LOST_WINDOW_MS = 3_000;
+export const LOST_SAY_PCT = 12;
+
+/** Reads what arrives of the other's voice. Gives the percentage lost when it has to be said, once for each window. */
+export function createLossMeter() {
+  let at = 0; let lost = -1; let got = 0;
+  return {
+    read(now: number, stats: StatsLike | null | undefined): number | null {
+      let l = 0; let g = 0;
+      stats?.forEach((r) => { if (r?.type === 'inbound-rtp' && r.kind === 'audio') { l += Number(r.packetsLost) || 0; g += Number(r.packetsReceived) || 0; } });
+      if (lost < 0 || g < got) { at = now; lost = l; got = g; return null; }
+      if (now - at < LOST_WINDOW_MS) return null;
+      const missing = Math.max(0, l - lost); const all = missing + g - got; at = now; lost = l; got = g;
+      const pct = all >= 10 ? Math.round((missing / all) * 100) : 0;
+      return pct >= LOST_SAY_PCT ? pct : null;
+    },
+  };
+}
+
 export function sendReading(stats: StatsLike | null | undefined): SendReading {
   const pairs = new Map<string, any>(); let selected: string | undefined; let nominated: any;
   const o: SendReading = { estimateKbps: null, voiceLoss: null, videoLoss: null, reportAt: 0 };
@@ -52,6 +72,19 @@ export const LIGHT_KBPS = 220;
  *  so here in 2 s, and in the lost voice 3 to 8 s later. */
 export const HOPELESS_KBPS = 45;
 const HOPELESS_AFTER = 2;
+/**
+ * With the picture stopped, this much voice still lost twice in a row and the round trip longer than the shortest of the
+ * call by this much: what is lost is what does not fit, and less voice goes out (VOICE_PLAN.thin). Loss alone is the radio's,
+ * and less voice does not cure it.
+ */
+export const THIN_LOSS = 0.15;
+export const THIN_QUEUE_MS = 400;
+const THIN_AFTER_MS = 6_000;
+/**
+ * A round trip this long, before anything was sent, is a network at its limit: what a call sends on a good one would
+ * fill it. It starts from below. Read with two people: at the edge of coverage 1.2 s empty and 2.2 s full, on a bad 3G 0.7.
+ */
+export const FAR_MS = 900;
 /** Readings in a row, one a second, before going down. The last step waits more: just after a network gets worse
  *  the estimate falls below what it can really carry. Lost voice does not wait for it. */
 const DOWN_AFTER = 3;
@@ -70,7 +103,8 @@ const CLIMB_MS = 10_000;
 export function createSendController(startedAt: number) {
   let level: SendLevel = 'full';
   let from = startedAt; let raisedAt = -Infinity; let loweredAt = -Infinity; let failures = 0; let nextUpAt = 0;
-  let hadCamera = true; let cameraAt = -Infinity;
+  let hadCamera = true; let cameraAt = -Infinity; let judged = false;
+  let thin = false; let stillBad = 0; let nearest = Infinity;
   let hopeless = 0; let narrow = 0; let tight = 0; let voiceBad = 0; let videoBad = 0; let goodSince = startedAt; let report = -1;
   // Going up looks at the usual loss and estimate, not at the last one: on a phone's network both jump about.
   let voice = 0; let picture = 0; let room: number | null = null;
@@ -78,10 +112,12 @@ export function createSendController(startedAt: number) {
   const go = (to: SendLevel, now: number, down: boolean) => {
     if (down && now - raisedAt < TRIED_MS) { nextUpAt = now + RETRY_MS[Math.min(failures, RETRY_MS.length - 1)]; failures += 1; }
     if (down) loweredAt = now; else raisedAt = now;
-    level = to; picture = 0; voice = Math.min(voice, 0.06); hopeless = narrow = tight = voiceBad = videoBad = 0; goodSince = now;
+    level = to; thin = false; stillBad = 0; picture = 0; voice = Math.min(voice, 0.06); hopeless = narrow = tight = voiceBad = videoBad = 0; goodSince = now;
   };
   return {
     level: () => level,
+    /** Of 'voice', the least there is to send. */
+    thin: () => thin,
     /**
      * A new connection: its first readings say nothing of the network, and nothing goes up on them. After a
      * path that was lost it starts with the small picture: at full size it filled a road that was already bad.
@@ -99,6 +135,8 @@ export function createSendController(startedAt: number) {
       if (camera && !hadCamera) cameraAt = now;
       hadCamera = camera;
       const est = camera ? r.estimateKbps : null;
+      if (r.rttMs) nearest = Math.min(nearest, r.rttMs);
+      if (!judged && (r.rttMs ?? 0) > 0) { judged = true; if (r.rttMs! >= FAR_MS && level === 'full') { go(camera ? 'light' : 'voice', now, true); return level; } }
       // Just after going up, or turning the camera on, the estimate is still that of the little that was sent.
       const climbing = now - Math.max(raisedAt, cameraAt) < CLIMB_MS;
       hopeless = est != null && est < HOPELESS_KBPS && !climbing ? hopeless + 1 : 0;
@@ -113,6 +151,9 @@ export function createSendController(startedAt: number) {
         // A road that is full drops both alike, and the picture is reported every second, the voice every five.
         voiceBad = v >= 0.4 ? voiceBad + 2 : v >= 0.1 || p >= 0.3 ? voiceBad + 1 : 0;
         videoBad = p >= 0.08 ? videoBad + 1 : 0;
+        // What was lost while the road was still full of picture says nothing of the voice alone.
+        stillBad = level === 'voice' && now - loweredAt > THIN_AFTER_MS && v >= THIN_LOSS && (r.rttMs ?? 0) - nearest >= THIN_QUEUE_MS ? stillBad + 1 : 0;
+        if (stillBad >= 2) thin = true;
       }
       if (level !== 'voice' && (voiceBad >= 2 || hopeless >= HOPELESS_AFTER || (level === 'light' && narrow >= STOP_AFTER))) { go('voice', now, true); return level; }
       if (level === 'full' && (tight >= DOWN_AFTER || videoBad >= 2)) { go('light', now, true); return level; }
@@ -120,7 +161,8 @@ export function createSendController(startedAt: number) {
       const good = level === 'voice'
         // With only voice on it the estimate cannot climb: on a road that loses nothing and is quick it is not asked.
         ? (voice < 0.03 && (r.rttMs ?? 0) < QUICK_MS) || (voice < 0.08 && (room == null || room >= VOICE_ONLY_KBPS * 1.1))
-        : voice < 0.05 && picture < 0.04 && (room == null || room >= LIGHT_KBPS * 0.7);
+        // With no picture nothing says how much fits. So far away, more voice is not worth finding out with the call.
+        : voice < 0.05 && picture < 0.04 && (room == null ? (r.rttMs ?? 0) < FAR_MS : room >= LIGHT_KBPS * 0.7);
       if (!good) goodSince = now;
       if (level !== 'full' && now - goodSince >= (level === 'voice' ? PICTURE_BACK_MS : UP_AFTER_MS) && now >= nextUpAt) go(level === 'voice' ? 'light' : 'full', now, false);
       return level;

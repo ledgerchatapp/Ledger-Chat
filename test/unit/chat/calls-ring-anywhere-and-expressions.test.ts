@@ -16,7 +16,7 @@ describe('a call rings whatever chat is open', () => {
     expect(chat).toMatch(/peerAddress=\{callPeer\}/);
   });
   it('takes the PeerJS caller hint only when it matches the id the call came from', () => {
-    expect(chat).toMatch(/metadata: \{ callType: type, from: \(address \|\| ''\)\.toLowerCase\(\), callId \}/);
+    expect(chat).toMatch(/metadata: \{ callType: type, from: \(address \|\| ''\)\.toLowerCase\(\), callId, path: callRepathOn\(address\) \}/);
     expect(chat).toMatch(/connection\.peer === baseId \|\| String\(connection\.peer\)\.startsWith\(`\$\{baseId\}-r`\)/);
   });
   it('accepts an offer from a device whose clock is ahead', () => {

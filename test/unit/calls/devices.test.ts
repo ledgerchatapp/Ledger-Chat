@@ -1,7 +1,8 @@
 // The microphone and the camera while a call runs (lib/calls/devices.ts).
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { recoverMicrophone, setDataSaverOn, setNoiseSuppression, turnCamera } from '@/lib/calls/devices';
+import { keepsScreenOn, MIC_RETRY_MS, MUTED_FOR_MS, recoverMicrophone, setDataSaverOn, setNoiseSuppression, turnCamera, watchMuted } from '@/lib/calls/devices';
+import { mediaStateOf } from '@/lib/calls/control';
 
 type Settings = { deviceId?: string; facingMode?: string; width?: number; height?: number; noiseSuppression?: boolean };
 function track(settings: Settings = {}, apply?: (c: any, s: Settings) => void): any {
@@ -91,6 +92,46 @@ describe('a microphone that stopped', () => {
   it('stops trying when told', async () => {
     const r = setup([new Error('busy'), track()]); await tick(); r.stopTrying();
     expect(r.m.listeners.size).toBe(0);
+  });
+});
+
+/** A page in front or behind, and a track that the system can silence. */
+function stage() {
+  const seen = new Set<() => void>(); const page: any = { visibilityState: 'visible', addEventListener: (_: string, f: any) => seen.add(f), removeEventListener: (_: string, f: any) => seen.delete(f), show: (v: boolean) => { page.visibilityState = v ? 'visible' : 'hidden'; for (const f of [...seen]) f(); }, seen };
+  const on: Record<string, Set<() => void>> = {}; const mic: any = track(); Object.assign(mic, { muted: false, readyState: 'live', enabled: true, addEventListener: (e: string, f: any) => (on[e] ??= new Set()).add(f), removeEventListener: (e: string, f: any) => on[e]?.delete(f), say: (e: string) => { if (e !== 'ended') mic.muted = e === 'mute'; else mic.readyState = 'ended'; for (const f of [...(on[e] ?? [])]) f(); } });
+  return { page, mic };
+}
+describe('a microphone that something else took (26 Dec 2026)', () => {
+  it('is tried again by itself, a few times and no more, and when the person comes back', async () => {
+    vi.useFakeTimers(); const { page } = stage(); const good = track(); const got = vi.fn(); const failed = vi.fn();
+    const m = media([...Array(MIC_RETRY_MS.length + 1).fill(new Error('NotAllowedError')), good]);
+    recoverMicrophone({ media: m, noiseSuppression: () => true, wanted: () => true, got, failed, page });
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(m.asked.length).toBe(MIC_RETRY_MS.length + 1); expect(failed).toHaveBeenCalledTimes(1); expect(got).not.toHaveBeenCalled();
+    page.show(false); await vi.advanceTimersByTimeAsync(10); expect(m.asked.length).toBe(MIC_RETRY_MS.length + 1);
+    page.show(true); await vi.advanceTimersByTimeAsync(10); expect(got).toHaveBeenCalledWith(good); expect(page.seen.size).toBe(0); expect(m.listeners.size).toBe(0);
+    vi.useRealTimers();
+  });
+  it('one that opens and stays silent is not taken for a working one', async () => {
+    vi.useFakeTimers(); const { page } = stage(); const mute = track(); mute.muted = true; const good = track(); const got = vi.fn(); const m = media([mute, good]);
+    recoverMicrophone({ media: m, noiseSuppression: () => true, wanted: () => true, got, failed: () => {}, page });
+    await vi.advanceTimersByTimeAsync(1_100); expect(mute.stopped).toBe(true); expect(got).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(MIC_RETRY_MS[0]); expect(got).toHaveBeenCalledWith(good); vi.useRealTimers();
+  });
+  it('silenced by the system, the other person is told; if it does not come back with the app in front, it is opened again', async () => {
+    vi.useFakeTimers(); const { page, mic } = stage(); const changed = vi.fn(); const stuck = vi.fn(); watchMuted(mic, { changed, stuck }, page);
+    const stream: any = { getAudioTracks: () => [mic], getVideoTracks: () => [] }; expect(mediaStateOf(stream).mic).toBe(true);
+    mic.say('mute'); expect(changed).toHaveBeenCalledTimes(1); expect(mediaStateOf(stream).mic).toBe(false);
+    await vi.advanceTimersByTimeAsync(MUTED_FOR_MS - 100); mic.say('unmute'); await vi.advanceTimersByTimeAsync(10_000); expect(changed).toHaveBeenCalledTimes(2); expect(stuck).not.toHaveBeenCalled();
+    // In the other app nothing is opened: it waits for the person to come back.
+    page.visibilityState = 'hidden'; mic.say('mute'); await vi.advanceTimersByTimeAsync(60_000); expect(stuck).not.toHaveBeenCalled();
+    page.show(true); await vi.advanceTimersByTimeAsync(MUTED_FOR_MS + 10); expect(stuck).toHaveBeenCalledTimes(1);
+    mic.say('ended'); expect(page.seen.size).toBe(0); vi.useRealTimers();
+  });
+  it('the screen stays on in a voice call only where the page stops with it', () => {
+    expect(keepsScreenOn('video', { userAgent: 'Android' })).toBe(true); expect(keepsScreenOn('audio', { userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/159' })).toBe(false);
+    expect(keepsScreenOn('audio', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X)' })).toBe(true);
+    expect(keepsScreenOn('audio', { userAgent: 'Macintosh', platform: 'MacIntel', maxTouchPoints: 5 })).toBe(true); expect(keepsScreenOn('audio', { userAgent: 'Macintosh', platform: 'MacIntel', maxTouchPoints: 0 })).toBe(false);
   });
 });
 

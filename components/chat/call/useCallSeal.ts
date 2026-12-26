@@ -10,6 +10,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { inRollout, ROLLOUT_SALT } from '@/lib/flags/rollout';
 import { tuneOpusSdp } from '@/lib/calls/media';
+import { withoutProbes } from '@/lib/calls/sdp';
+import { callPacketsOn } from '@/lib/calls/send';
 import type { ParsedCallSignal } from '@/lib/calls/signals';
 import { sealableVideo } from '@/lib/calls/seal/codec';
 import { canSealHere, FrameSealer } from '@/lib/calls/seal/frames';
@@ -159,7 +161,7 @@ export function useCallSeal(account: string | null | undefined, identity: () => 
       },
       end: () => { current.current?.end(); current.current = null; spare.current?.close(); spare.current = null; setStatus('open'); },
       /** The options of every connection of a call. */
-      sdp: () => ({ sdpTransform: (sdp: string) => { const tuned = tuneOpusSdp(sdp); return current.current?.media || spare.current ? sealableVideo(tuned) : tuned; } }),
+      sdp: () => ({ sdpTransform: (sdp: string) => { const tuned = callPacketsOn(who.current) ? withoutProbes(tuneOpusSdp(sdp)) : tuneOpusSdp(sdp); return current.current?.media || spare.current ? sealableVideo(tuned) : tuned; } }),
     };
   }, []) };
 }

@@ -8,6 +8,7 @@ import dgram from 'node:dgram';
 /** kbps, ms, fraction. `queueMs` is how much the road can hold before it drops. */
 export const PROFILES = {
   P0: { name: 'Wi-Fi', up: 20_000, down: 50_000, delay: 8, jitter: 2, loss: 0, queueMs: 200 },
+  P1: { name: '5G', up: 15_000, down: 80_000, delay: 15, jitter: 6, loss: 0.001, queueMs: 200 },
   P2: { name: 'good 4G', up: 6_000, down: 15_000, delay: 25, jitter: 10, loss: 0.003, queueMs: 200 },
   P3: { name: 'crowded 4G', up: 1_000, down: 3_000, delay: 45, jitter: 30, loss: 0.01, queueMs: 400 },
   P4: { name: 'good 3G', up: 600, down: 1_600, delay: 75, jitter: 25, loss: 0.01, queueMs: 300 },
@@ -15,14 +16,21 @@ export const PROFILES = {
   P6: { name: 'the edge of coverage', up: 60, down: 90, delay: 250, jitter: 80, loss: 0.05, queueMs: 500 },
 };
 
+/**
+ * BURSTS=time: a bad moment of the radio lasts about 60 ms, however many datagrams go in it. Without it, about three
+ * datagrams in a row are lost, however long they take: the same loss, and worse for whoever sends fewer and longer ones.
+ */
+const BY_TIME = process.env.BURSTS === 'time'; const BAD_MS = 60;
+
 function direction(profile, kbps, deliver) {
-  let freeAt = 0; let lastOut = 0; let bad = false;
+  let freeAt = 0; let lastOut = 0; let bad = false; let seen = 0;
   const stats = { bytes: 0, packets: 0, dropped: 0 };
   const send = (data) => {
     const p = profile(); const now = performance.now();
     if (!p) { stats.bytes += data.length + 28; stats.packets += 1; deliver(data); return; }
     // Losses in runs (Gilbert): on average `loss`, about three in a row.
-    bad = bad ? Math.random() < 0.66 : Math.random() < (p.loss * 0.34) / Math.max(1e-6, 1 - p.loss);
+    if (BY_TIME) { const forgets = Math.exp(-(now - seen) / (BAD_MS * (1 - p.loss))); seen = now; bad = Math.random() < p.loss + ((bad ? 1 : 0) - p.loss) * forgets; }
+    else bad = bad ? Math.random() < 0.66 : Math.random() < (p.loss * 0.34) / Math.max(1e-6, 1 - p.loss);
     const wait = Math.max(0, freeAt - now);
     if (bad || wait > p.queueMs) { stats.dropped += 1; return; }
     freeAt = now + wait + ((data.length + 28) * 8) / p[kbps];

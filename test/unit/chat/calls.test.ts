@@ -261,7 +261,7 @@ describe('call screen and chat', () => {
   });
 
   it('tunes every offer and answer, and wires every call connection the same way', () => {
-    expect(fs.readFileSync('components/chat/call/useCallSeal.ts', 'utf8')).toMatch(/sdp: \(\) => \(\{ sdpTransform: \(sdp: string\) => \{ const tuned = tuneOpusSdp\(sdp\);/);
+    expect(fs.readFileSync('components/chat/call/useCallSeal.ts', 'utf8')).toMatch(/sdp: \(\) => \(\{ sdpTransform: \(sdp: string\) => \{ const tuned = callPacketsOn\(who\.current\) \? withoutProbes\(tuneOpusSdp\(sdp\)\) : tuneOpusSdp\(sdp\);/);
     expect(chat.match(/\.answer\([^)]*callSeal\.sdp\(\)\)/g)?.length).toBeGreaterThanOrEqual(3);
     expect(chat.match(/\.\.\.callSeal\.sdp\(\)/g)?.length).toBeGreaterThanOrEqual(3);
     expect(chat.match(/wireCallRef\.current\((outConn|pendingConn|conn|connection)\)/g)?.length).toBe(4);

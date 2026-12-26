@@ -4,6 +4,9 @@
 //   NEXT_PUBLIC_E2E_HARNESS=1 npx next dev -p 3100
 //   node scripts/ui/calls-two-person.mjs http://localhost:3100 <outDir>
 //   DELAY=150 KINDS=audio ONLY=hang-up,tap node scripts/ui/calls-two-person.mjs ...
+//   MEASURE=P5,P6 TIMES=10 ...   what they hear on those roads; WHAT=return: how long until they hear again
+//   LOG=1 ...                    everything the two pages write, in <outDir>/console.txt
+//   STORM=40 SEED=1 ...          forty stories that nobody wrote (scripts/ui/call-storm.mjs)
 //
 // Real: components/terminal/LedgerChatV2.tsx, PeerJS, WebRTC, the relay (TURN on this machine; calls stay
 // relay-only) and our own signalling hub (relay/src/signalling.mjs) behind the socket PeerJS opens. DELAY
@@ -20,6 +23,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { PeerHub } from '../../relay/src/signalling.mjs';
 import { PROFILES, slowLink } from './slow-link.mjs';
+import { measureCall, measureReturn, save, summary } from './call-measures.mjs';
+import { keep, storm } from './call-storm.mjs';
 
 const base = process.argv[2] || 'http://localhost:3100';
 /** ANA=<url> or BRUNO=<url>: that person uses the app served there, for example an older version. */
@@ -28,6 +33,7 @@ const out = process.argv[3] || 'calls-two-person';
 const DELAY = Number(process.env.DELAY || 40);
 const kinds = (process.env.KINDS || 'video,audio').split(',');
 const only = (process.env.ONLY || '').split(',').filter(Boolean);
+/** VOICE=/path/speech.wav: what both say (without it, a beep each second). */
 /** TIMES=10 plays each situation ten times. CPU=6 makes both people's processor six times slower, like a modest phone. APART=80: ms between the taps of two people who do the same at once. */
 const TIMES = Number(process.env.TIMES || 1); const CPU = Number(process.env.CPU || 1); const APART = Number(process.env.APART || 0);
 fs.mkdirSync(out, { recursive: true });
@@ -36,10 +42,10 @@ fs.mkdirSync(out, { recursive: true });
 // coturn, the same kind of server the calls use. (node-turn 0.0.6 does not read channel data: every call
 // through it dropped at 40 s, with or without Ledger Chat.)
 const ip = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address || '127.0.0.1';
-const TURN_PORT = 3489;
+const TURN_PORT = Number(process.env.TURN_PORT || 3489); // two benches at once: 3489 and 3589
 const startRelay = () => {
   const p = spawn('turnserver', ['-n', `--listening-port=${TURN_PORT}`, `--listening-ip=${ip}`, `--relay-ip=${ip}`, '--user=u:p', '--realm=ledger', '--lt-cred-mech', '--no-tls', '--no-dtls', '--no-cli',
-    '--allow-loopback-peers', '--log-file=stdout', '--simple-log', `--pidfile=${path.join(os.tmpdir(), 'calls-turn.pid')}`, `--userdb=${path.join(os.tmpdir(), 'calls-turn.db')}`], { stdio: 'ignore' });
+    '--allow-loopback-peers', '--log-file=stdout', '--simple-log', `--pidfile=${path.join(os.tmpdir(), `calls-turn-${TURN_PORT}.pid`)}`, `--userdb=${path.join(os.tmpdir(), `calls-turn-${TURN_PORT}.db`)}`, `--min-port=${TURN_PORT === 3489 ? 49152 : 57000}`, `--max-port=${TURN_PORT === 3489 ? 56999 : 65535}`], { stdio: 'ignore' });
   p.on('error', (e) => { console.error('The relay did not start. Install coturn.', String(e)); process.exit(1); });
   return p;
 };
@@ -62,6 +68,8 @@ const other = (n) => (n === 'ana' ? 'bruno' : 'ana');
 let preflightMs = 0;
 /** The signalling server lets nobody in while this is shut. */
 const gate = { shut: false };
+/** While on, whoever arrives at the server is let in and never told. */
+const mute = { on: false };
 /** The socket to the signalling server stays open and carries nothing, until the page opens another. */
 const deaf = new Set();
 const later = (f) => (DELAY ? setTimeout(f, DELAY) : f());
@@ -134,7 +142,7 @@ async function open(mail = 0) {
   const hub = (server = new PeerHub({ key: 'peerjs', expireMs: 5000, aliveMs: 60000, maxClients: 100 }));
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream=fps=15', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-gpu', '--mute-audio'],
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream=fps=15', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-gpu', '--mute-audio', ...(process.env.VOICE ? [`--use-file-for-fake-audio-capture=${process.env.VOICE}`] : [])],
   });
   const pages = {}; const errors = [];
   for (const [name, address] of Object.entries(PEOPLE)) {
@@ -164,13 +172,14 @@ async function open(mail = 0) {
       const q = Object.fromEntries(new URL(ws.url()).searchParams);
       const socket = { send: (d) => later(() => { if (deaf.has(socket)) return; try { ws.send(d); } catch { /* left */ } }), close: (code, reason) => later(() => ws.close({ code, reason })) }; // after what was said before it
       if (gate.shut) return ws.close({ code: 1001 });
+      if (mute.on) deaf.add(socket);
       if (!hub.connect(socket, q)) return;
       sockets[name] = socket; lines[name] = ws; names[name] = q.id;
       ws.onMessage((m) => later(() => { if (!deaf.has(socket)) hub.message(q.id, String(m)); }));
       ws.onClose(() => hub.disconnect(q.id, socket));
     });
     const page = (pages[name] = await ctx.newPage());
-    page.__said = []; page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('[Call]')) page.__said.push([Date.now(), m.text().slice(0, 160)]); });
+    page.__said = []; page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('[Call]')) page.__said.push([Date.now(), m.text().slice(0, 160)]); if (process.env.LOG) fs.appendFileSync(path.join(out, 'console.txt'), `${Date.now()} ${name} ${m.text().slice(0, 260).replaceAll('\n', ' ')}\n`); });
     page.on('pageerror', (e) => errors.push(`${name}: ${String(e).slice(0, 200)}`));
     await page.goto(`${home[name]}/chat?to=${PEOPLE[other(name)]}`, { timeout: 280000, waitUntil: 'domcontentloaded' });
   }
@@ -417,7 +426,7 @@ const CASES = {
 };
 
 /** These are played with messages that arrive, this many ms after they are sent. */
-const MAIL = { 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
+const MAIL = { 'the server went silent before the call': 400, 'the server went silent before the answer': 400, 'the answer never left': 400, 'the server does not let in': 400, 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
   'declined before the message arrives': 2500, 'they hang up and you call back': 1500, 'you hang up and call again': 1500, 'both call at the same time': 1200,
   'the call is sealed': 400, 'sealed, and the path is lost': 400, 'sealed, and voice becomes video': 400, 'sealed, and a shared screen': 400, 'sealed when the message comes late': 2500,
   'they load the page again and call once more': 400, 'another device of theirs has the id': 400 };
@@ -443,6 +452,31 @@ Object.assign(CASES, {
     const t = Date.now(); await dial(ana, kind); await until(bruno, /<incoming>/, 12000); await answer(bruno);
     await until(ana, /<call-screen>.*TIME/); await until(bruno, /<call-screen>.*TIME/);
     return { ok: true, why: `talking after ${Date.now() - t} ms` };
+  },
+  // A phone that slept: its socket says that it is open, and carries nothing. Nobody tells it (lib/calls/signalling-alive.ts).
+  'the server went silent before the call': async ({ ana, bruno }, kind) => {
+    deaf.add(sockets.ana); await ana.waitForTimeout(3500);
+    const t = Date.now(); await dial(ana, kind); await until(bruno, /<incoming>/, 12000); const rang = Date.now() - t; await answer(bruno);
+    await until(ana, /<call-screen>.*TIME/); await until(bruno, /<call-screen>.*TIME/);
+    return { ok: true, why: `rang after ${rang} ms, talking after ${Date.now() - t}` };
+  },
+  'the server went silent before the answer': async ({ ana, bruno }, kind) => {
+    deaf.add(sockets.bruno); await ana.waitForTimeout(3500);
+    const t = Date.now(); await dial(ana, kind); await until(bruno, /<incoming>/, 12000); await bruno.waitForTimeout(700); const tap = Date.now(); await answer(bruno);
+    await until(ana, /<call-screen>.*TIME/); await until(bruno, /<call-screen>.*TIME/);
+    return { ok: true, why: `rang after ${tap - 700 - t} ms, talking ${Date.now() - tap} after the tap` };
+  },
+  // Answered in the very moment in which the server stopped hearing: the other phone goes on calling.
+  'the answer never left': async ({ ana, bruno }, kind) => {
+    await ringing(ana, bruno, kind); await bruno.waitForTimeout(500); deaf.add(sockets.bruno); const tap = Date.now(); await answer(bruno);
+    await until(ana, /<call-screen>.*TIME/, 20000); await until(bruno, /<call-screen>.*TIME/, 20000);
+    return { ok: true, why: `talking ${Date.now() - tap} ms after the tap` };
+  },
+  // The socket opens and nobody says «you are in».
+  'the server does not let in': async ({ ana, bruno }, kind) => {
+    mute.on = true; await lines.ana.close({ code: 1006 }).catch(() => lines.ana.close()); const t = Date.now(); await ana.waitForTimeout(300); await dial(ana, kind); await ana.waitForTimeout(700); mute.on = false;
+    await until(bruno, /<incoming>/, 25000); const rang = Date.now() - t; await answer(bruno); await until(ana, /<call-screen>.*TIME/); await until(bruno, /<call-screen>.*TIME/);
+    return { ok: rang < 14000, why: `rang ${rang} ms after losing it` };
   },
   // What belongs to one call must not touch the next: messages arrive later than the direct ring and the direct hang-up.
   'declined before the message arrives': async ({ ana, bruno }, kind) => {
@@ -572,6 +606,34 @@ async function tidyFast(pages) { for (const p of Object.values(pages)) for (let 
 const MAIL_ALL = Number(process.env.MAIL_ALL || 0);
 let mailNow = MAIL_ALL; let bench = await open(mailNow);
 const results = []; const errors = [];
+/** MEASURE=P1,P6: no situations, only numbers (scripts/ui/call-measures.mjs). */
+if (process.env.MEASURE) {
+  if (!mailNow) { await bench.browser.close(); bench = await open(400); } // sealed, as calls are
+  const hands = { ringing, answer, until, listen, heard, since, losePath }; const all = {}; const run = process.env.WHAT === 'return' ? measureReturn : measureCall;
+  for (const kind of kinds) for (const p of process.env.MEASURE.split(',')) {
+    const rows = (all[`${kind} ${p}`] = []); let failed = 0;
+    for (let i = 0; i < TIMES; i++) {
+      try { await tidy(bench.pages); rows.push(await run(hands, road, PROFILES[p], kind, bench.pages)); console.log(`${kind} ${p} ${i + 1}: ${JSON.stringify(rows.at(-1))}`); }
+      catch (e) { failed += 1; console.log(`${kind} ${p} ${i + 1}: FAILED ${String(e).split('\n')[0].slice(0, 200)}`); road.ana.use(null); road.bruno.use(null); errors.push(...bench.errors); await bench.browser.close(); bench = await open(400); }
+    }
+    console.log(`== ${kind} ${p} [middle, worst]: ${JSON.stringify({ ...summary(rows), failed })}`); save(out, `measures-${process.env.WHAT || 'heard'}.json`, all);
+  }
+  await bench.browser.close(); console.log(`page errors: ${errors.join(' | ') || 'none'}`); process.exit(0);
+}
+if (process.env.STORM) {
+  if (!mailNow) { await bench.browser.close(); bench = await open(400); }
+  const dropLine = async (n) => { await lines[n]?.close({ code: 1006 }).catch(() => lines[n].close()); }; const deafen = (n) => { if (sockets[n]) deaf.add(sockets[n]); };
+  const hands = { last, arrives, press, dial, connected, showControls, losePath, dropLine, deafen, road, PROFILES, clean: tidyFast }; const all = []; const first = Number(process.env.SEED || 1);
+  for (let seed = first; seed < first + Number(process.env.STORM); seed++) {
+    let r; try { r = await storm(hands, seed, bench.pages); } catch (e) { r = { ok: false, seed, why: `the bench: ${String(e).split('\n')[0].slice(0, 200)}`, story: [] }; }
+    if (bench.errors.length) { r.ok = false; r.why += `; page errors: ${bench.errors.join(' | ')}`; }
+    if (!r.ok) for (const [n, p] of Object.entries(bench.pages)) { r[n] = (await since(p, 0).catch(() => [])).slice(-25); r[`${n}Said`] = p.__said.slice(-12); }
+    all.push(r); keep(out, all); console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${seed}: ${r.why}${r.ok ? '' : `\n     ${r.story.join('\n     ')}`}`);
+    // Each story starts from nothing: what one leaves is its own fault, not the next one's.
+    road.ana.use(null); road.bruno.use(null); deaf.clear(); gate.shut = false; await bench.browser.close(); bench = await open(400);
+  }
+  await bench.browser.close(); const bad = all.filter((r) => !r.ok); console.log(`${all.length - bad.length} of ${all.length}; to see again: ${bad.map((r) => r.seed).join(', ') || 'none'}`); process.exit(bad.length ? 1 : 0);
+}
 for (const kind of kinds) for (const [name, run] of Object.entries(CASES).flatMap((c) => Array(TIMES).fill(c))) {
   if (only.length && !only.some((o) => name.replaceAll(' ', '-').includes(o))) continue;
   let r;
