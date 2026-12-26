@@ -27,7 +27,7 @@ describe('the operations manuals', () => {
     expect(bad).toEqual([]);
   });
   it('name variables that the code, a script or the platform reads', () => {
-    const known = new Set(execFileSync('git', ['grep', '-ohE', '[A-Z][A-Z0-9]*(_[A-Z0-9]+)+', '--', '.env.example', 'start.sh', 'Dockerfile', '*.toml', 'lib', 'app', 'scripts', '.github', 'middleware.ts', 'instrumentation.ts', 'infra', 'prisma'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n'));
+    const known = new Set(execFileSync('git', ['grep', '-ohE', '[A-Z][A-Z0-9]*(_[A-Z0-9]+)+', '--', '.env.example', 'start.sh', 'Dockerfile', '*.toml', 'lib', 'app', 'scripts', '.github', 'middleware.ts', 'instrumentation.ts', 'infra', 'relay/src', 'prisma'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n'));
     const bad = PAGES.flatMap(p => lines(p).flatMap(l => [...l.matchAll(/`([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)(?:=[^`]*)?`/g)].map(m => m[1]!)).filter(v => !known.has(v)).map(v => `${p}: ${v}`));
     expect(bad).toEqual([]);
   });

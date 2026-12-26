@@ -634,6 +634,12 @@ async function tidyFast(pages) { for (const p of Object.values(pages)) for (let 
 const MAIL_ALL = Number(process.env.MAIL_ALL || 0);
 let mailNow = MAIL_ALL; let bench = await open(mailNow);
 const results = []; const errors = [];
+/** Each connection that is not closed, in a line: what somebody needs to know why a call is silent. */
+const links = (p) => p.evaluate(async () => {
+  const read = async (pc) => { const o = { in: 0, out: 0, seen: 0 }; (await pc.getStats()).forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'audio') { o.in += r.packetsReceived; o.seen += 1; } if (r.type === 'outbound-rtp' && r.kind === 'audio') o.out += r.packetsSent; }); return o; };
+  const all = window.__pcs.filter((pc) => pc.connectionState !== 'closed'); const was = await Promise.all(all.map(read)); await new Promise((ok) => setTimeout(ok, 2000)); const now = await Promise.all(all.map(read));
+  return all.map((pc, i) => `${pc.connectionState}/${pc.iceConnectionState}/${pc.signalingState}, voice in 2 s: ${now[i].in - was[i].in} in and ${now[i].out - was[i].out} out; ${pc.getTransceivers().map((t) => `${t.receiver.track.kind} ${t.currentDirection} of ${t.direction}, sends ${t.sender.track ? `${t.sender.track.readyState}${t.sender.track.enabled ? '' : ' off'}` : 'nothing'}`).join('; ')}; ptime ${(/a=ptime:(\d+)/.exec(pc.remoteDescription?.sdp ?? '') ?? [])[1] ?? 'none'}`);
+});
 /** MEASURE=P1,P6: no situations, only numbers (scripts/ui/call-measures.mjs). */
 if (process.env.MEASURE) {
   if (!mailNow) { await bench.browser.close(); bench = await open(400); } // sealed, as calls are
@@ -655,8 +661,9 @@ if (process.env.STORM) {
   for (let seed = first; seed < first + Number(process.env.STORM); seed++) {
     let r; try { r = await storm(hands, seed, bench.pages); } catch (e) { r = { ok: false, seed, why: `the bench: ${String(e).split('\n')[0].slice(0, 200)}`, story: [] }; }
     if (bench.errors.length) { r.ok = false; r.why += `; page errors: ${bench.errors.join(' | ')}`; }
-    if (!r.ok) for (const [n, p] of Object.entries(bench.pages)) { r[n] = (await since(p, 0).catch(() => [])).slice(-25); r[`${n}Said`] = p.__said.slice(-12); }
+    if (!r.ok) for (const [n, p] of Object.entries(bench.pages)) { r[n] = (await since(p, 0).catch(() => [])).slice(-25); r[`${n}Said`] = p.__said.slice(-12); r[`${n}Links`] = await links(p).catch(() => []); }
     all.push(r); keep(out, all); console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${seed}: ${r.why}${r.ok ? '' : `\n     ${r.story.join('\n     ')}`}`);
+    if (!r.ok) for (const n of ['ana', 'bruno']) console.log(`     ${n}: ${[...(r[`${n}Links`] ?? []), ...(r[`${n}Said`] ?? []).map((x) => x[1])].join('\n       ')}`);
     // Each story starts from nothing: what one leaves is its own fault, not the next one's.
     road.ana.use(null); road.bruno.use(null); deaf.clear(); gate.shut = false; await bench.browser.close(); bench = await open(400);
   }
