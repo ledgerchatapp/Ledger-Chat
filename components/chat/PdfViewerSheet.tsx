@@ -75,7 +75,7 @@ function PdfPage({ doc, n, onVisible }: { doc: PdfDocument; n: number; onVisible
   }, [near, doc, n]);
 
   return (
-    <div ref={box} id={`pdf-page-${n}`} data-page={n} className="ld-card overflow-hidden" role="img" aria-label={tr("Page {page}", { page: n })} style={{ aspectRatio: `1 / ${ratio}` }}>
+    <div ref={box} id={`pdf-page-${n}`} data-page={n} className="ld-card overflow-hidden shrink-0" role="img" aria-label={tr("Page {page}", { page: n })} style={{ aspectRatio: `1 / ${ratio}` }}>
       {failed ? (
         <p className="ld-meta p-4 flex items-center gap-1.5"><AlertTriangle size={14} aria-hidden="true" />{tr("This page could not be drawn.")}</p>
       ) : (

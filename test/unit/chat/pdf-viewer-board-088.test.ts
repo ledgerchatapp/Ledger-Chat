@@ -129,6 +129,8 @@ describe('the viewer, the reader and the bubble (source)', () => {
   it('pages are pictures: no link layer, so nothing in the PDF navigates', () => {
     expect(sheet).not.toMatch(/AnnotationLayer|annotationMode|TextLayer/);
     expect(sheet).toMatch(/<canvas/);
+    // Seen in the shots of 0622e3c4: in the scrolling column the pages shrank to a sliver. Each page keeps its height.
+    expect(sheet).toMatch(/className="ld-card overflow-hidden shrink-0" role="img"[^>]*aspectRatio/);
   });
 
   it('the sheet: Back, Escape, a confirmation before the file leaves unencrypted, and nothing on hover', () => {
