@@ -135,14 +135,17 @@ export const MUTED_FOR_MS = 4_000;
 
 /**
  * Watches a track that the system can silence without ending it: a phone call, an assistant, another app. `changed`
- * runs each time, so the other person is told; `stuck` when it stays silent with the app in front.
+ * runs each time, so the other person is told; `stuck` when it stays silent with the app in front after somebody was away from
+ * it, as for a phone call. Silenced with the app in front the whole time it was the person: the key of a laptop, or the
+ * browser's own button. That is not undone.
  */
 export function watchMuted(track: Pick<MediaStreamTrack, 'muted' | 'readyState' | 'addEventListener'>, on: { changed: () => void; stuck: () => void }, page: Page | undefined = thisPage()): void {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined; let away = false;
   const wait = () => {
     clearTimeout(timer);
-    if (!track.muted || track.readyState !== 'live') { page?.removeEventListener('visibilitychange', wait); return; }
-    if (page && page.visibilityState !== 'visible') return; // it is in the other app: nothing opens from here
+    if (!track.muted || track.readyState !== 'live') { page?.removeEventListener('visibilitychange', wait); away = false; return; }
+    if (page && page.visibilityState !== 'visible') { away = true; return; } // it is in the other app: nothing opens from here
+    if (page && !away) return;
     timer = setTimeout(() => { if (track.muted && track.readyState === 'live') on.stuck(); }, MUTED_FOR_MS);
   };
   track.addEventListener('mute', () => { on.changed(); page?.addEventListener('visibilitychange', wait); wait(); });

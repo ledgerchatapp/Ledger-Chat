@@ -15,7 +15,8 @@ decline and hang-up signals; PeerJS carries the WebRTC offer, answer and candida
 
 ### Recovery (network change, Wi-Fi ↔ mobile, a dropped path)
 
-PeerJS cannot renegotiate a running connection, and closes it when ICE fails. So:
+PeerJS never negotiates a running connection again, and closes it when ICE fails. So a new connection is dialled, and
+since 26 Dec 2026 another path is asked for first on the connection that is there:
 
 1. Three seconds in which nothing arrives on the path (1.2 s just after a change of network), ICE
    `disconnected` for 2.5 s, or the connection closing, starts a recovery on a running call
@@ -31,6 +32,17 @@ PeerJS cannot renegotiate a running connection, and closes it when ICE fails. So
    which is then closed.
    If the old path recovers first, it is kept and the attempt is dropped.
 5. After 25 s without success, the call ends on both sides ("The call lost its connection").
+
+**A new path on the same connection** (`lib/calls/repath.ts`, `NEXT_PUBLIC_CALL_REPATH`). Whoever sees the path lost
+starts ICE again and says it to the other side through the signalling server, inside a CANDIDATE message: PeerJS closes
+a connection when it reads a second OFFER for it. Only three things are believed in such a message, the ICE name, its
+password and the candidates; the certificate of the call stays the one it started with, so the second encryption
+(`lib/calls/seal`) sees no change. The new connection of step 2 is dialled anyway if the path does not come back in time:
+four round trips and 0.3 s, never less than 1 s nor more than 4.5 s. The first of the two that has a path stays.
+With an app that does not know this, the call goes on as in step 2.
+
+**The voice tells first.** Pings can go on for seconds after the voice has stopped. When the voice had been arriving
+steadily, 1.6 s without any is a lost path (`createSteadyMeter`).
 
 Losing the PeerJS signalling socket during a call no longer destroys the peer (that used to end
 every call on a network change). The socket reconnects at once, then every second and later every 3 s,
@@ -49,6 +61,18 @@ our site. Relay credentials are kept while they are good (`iceConfigFor`).
 
 Nobody waits for that turn to call or to answer: both make the connection at once (`peerSoon`), and so does a
 phone that starts to ring or an app that is opened again.
+
+### A signalling socket that is open and dead (26 Dec 2026)
+
+A phone that slept, or an operator that forgot the connection, leaves a socket that looks open and carries nothing.
+Every call and every answer of that person was lost until the page was reloaded. `lib/calls/signalling-alive.ts`:
+
+- before a call, before an answer, when a phone starts to ring and when the app is looked at again, the app says
+  something to itself through the server. No echo in 2.5 s, and the socket is made again. Anything heard from the server
+  in the last 3 s counts as an echo;
+- a socket that the server has not let in after 7 s is made again;
+- an answer is said again if the socket came back while the call was still connecting: it may have been lost with the
+  old one. The other side takes the first and ignores the second.
 
 ### Which call a message belongs to
 
@@ -106,6 +130,24 @@ second), or only the voice. A stopped picture is not a camera turned off: the ot
 paused: weak connection", yours says "Paused", and it comes back by itself. After a path that was lost, a
 call starts again with the small picture. `NEXT_PUBLIC_CALL_ADAPT=0` turns this off.
 
+The voice changes with it (`lib/calls/send.ts`, `NEXT_PUBLIC_CALL_PACKETS`, 26 Dec 2026). Each packet of voice carries
+some 90 bytes of headers and seals, more than the voice in it, so on a narrow road fewer and longer packets leave room:
+
+| | Voice | A packet every |
+|---|---|---|
+| everything | 32 kbps | 20 ms |
+| small picture | 24 kbps | 40 ms |
+| only the voice | 24 kbps | 60 ms |
+| only the voice, and it does not fit | 16 kbps | 60 ms |
+
+- The length of a packet is changed on the running call without saying anything to the other side: this browser
+  describes its own side again and reads again the last description it had, with `a=ptime` added (`lib/calls/packets.ts`).
+- Chrome fills an audio-only call with empty packets to measure the road, and more of them the worse it gets. A call
+  without a picture does not need that measure, so it is not negotiated (`withoutProbes`, `lib/calls/sdp.ts`).
+- Each side tells the other how much of its voice is being lost, on the call's data channel, instead of waiting for the
+  browser's own report.
+- A network whose first round trip takes 0.9 s or more starts low and goes up, and not the other way round.
+
 `scripts/ui/slow-link.mjs` slows one person's road to the relay (speed, queue, delay, losses in runs), with
 the networks of Part 7 of `docs/plan/PROMPT_LLAMADAS_2026-12-24.md`.
 
@@ -153,27 +195,15 @@ Cloudflare Realtime TURN, step by step (free tier: 1,000 GB a month):
 
 ### Own signalling server (required before heavy traffic)
 
-On Railway, in the same project:
-
-1. New → Docker Image → `peerjs/peerjs-server`.
-2. Settings → Deploy → Custom Start Command:
-   `peerjs --port $PORT --path / --key ledgerchat --proxied true --concurrent_limit 20000`
-   (`--proxied` because Railway's proxy terminates TLS; the default limit is 5000 sockets).
-3. Settings → Networking → Generate Domain, or add `peer.ledgerchat.org` (CNAME at your DNS).
-4. Check: `https://peer.ledgerchat.org/` answers with a small JSON naming the PeerJS server.
-5. In the web service's Variables: `NEXT_PUBLIC_PEERJS_HOST=peer.ledgerchat.org`,
-   `NEXT_PUBLIC_PEERJS_KEY=ledgerchat`. Redeploy (they are build variables, passed by the Dockerfile ARGs).
-
-The key is not a secret (it is in the page); it only keeps other apps off the server.
+It is `relay/` in this repository. The steps, the check (`scripts/calls/check-signalling.mjs`) and how to go back are in
+`docs/runbooks/senal-propia.md`.
 
 #### Background
 
 
-By default PeerJS uses its free public cloud server (shared, best effort). One small Railway
-service from the `peerjs/peerjs-server` image removes that dependency. Then set, as build
-variables: `NEXT_PUBLIC_PEERJS_HOST` (e.g. `peer.ledgerchat.org`), and if needed
-`NEXT_PUBLIC_PEERJS_PORT` (default 443), `NEXT_PUBLIC_PEERJS_PATH` (default `/`),
-`NEXT_PUBLIC_PEERJS_KEY`. TLS is always used. All clients must use the same server: during the
+By default PeerJS uses its free public cloud server (shared, best effort). One small service removes that
+dependency. The build variables are `NEXT_PUBLIC_PEERJS_HOST`, and if needed `NEXT_PUBLIC_PEERJS_PORT` (default 443),
+`NEXT_PUBLIC_PEERJS_PATH` (default `/`; `/peerjs/` for our relay) and `NEXT_PUBLIC_PEERJS_KEY`. TLS is always used. All clients must use the same server: during the
 switch, people on a page loaded before the deploy cannot reach people on the new one until they
 reload.
 
@@ -197,7 +227,13 @@ Two people can be tried on one machine: `scripts/ui/calls-two-person.mjs` (CI: "
 Each call records, on the device only (`lib/calls/metrics.ts`): time to the other person's stream
 (`setupMs`), time to their voice playing (`firstAudioMs`), route (direct or relay) and round trip,
 recoveries, and JavaScript memory every 30 s (Chrome and Edge). The last 10 calls are in
-`sessionStorage["hl.call.metrics"]`; in the console, `window.__ledgerCalls` after a call ends.
+`sessionStorage["hl.call.metrics"]`; in the console, `window.__ledgerCalls` after a call ends. Since 26 Dec 2026 also
+what was heard: how much of the other person's voice the browser had to invent, how long it was held back to smooth it,
+and how much was lost (`voice`).
+
+On the bench (`scripts/ui/calls-two-person.mjs`): `MEASURE=audio` or `video` with the networks to try measures calls,
+`WHAT=return` the time without voice after a lost path, and `STORM=<stories> SEED=<n>` plays random stories of two people
+calling, answering, hanging up and losing their network, and checks that nobody is left stuck.
 
 ## Validation checklist (two real devices)
 

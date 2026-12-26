@@ -24,6 +24,8 @@ export interface SendReading {
   voiceLoss: number | null;
   videoLoss: number | null;
   reportAt: number;
+  /** Fraction of our voice that they have just said, by the call itself, that they do not get (createLossMeter). */
+  said?: number | null;
 }
 
 interface StatsLike { forEach(cb: (r: any) => void): void }
@@ -32,17 +34,21 @@ interface StatsLike { forEach(cb: (r: any) => void): void }
 export const LOST_WINDOW_MS = 3_000;
 export const LOST_SAY_PCT = 12;
 
-/** Reads what arrives of the other's voice. Gives the percentage lost when it has to be said, once for each window. */
+/**
+ * Reads what arrives of the other's voice. Gives the percentage lost when it has to be said, once for each window. One gap is
+ * not said, however long: it is counted whole in the reading after it, and a network that hiccups once is not a weak one.
+ */
 export function createLossMeter() {
-  let at = 0; let lost = -1; let got = 0;
+  let at = 0; let lost = -1; let got = 0; let seen = 0; let gaps = 0;
   return {
     read(now: number, stats: StatsLike | null | undefined): number | null {
       let l = 0; let g = 0;
       stats?.forEach((r) => { if (r?.type === 'inbound-rtp' && r.kind === 'audio') { l += Number(r.packetsLost) || 0; g += Number(r.packetsReceived) || 0; } });
-      if (lost < 0 || g < got) { at = now; lost = l; got = g; return null; }
+      if (lost < 0 || g < got) { at = now; lost = seen = l; got = g; gaps = 0; return null; }
+      if (l > seen) gaps += 1; seen = l;
       if (now - at < LOST_WINDOW_MS) return null;
-      const missing = Math.max(0, l - lost); const all = missing + g - got; at = now; lost = l; got = g;
-      const pct = all >= 10 ? Math.round((missing / all) * 100) : 0;
+      const missing = Math.max(0, l - lost); const all = missing + g - got; at = now; lost = l; got = g; const several = gaps >= 2; gaps = 0;
+      const pct = several && all >= 10 ? Math.round((missing / all) * 100) : 0;
       return pct >= LOST_SAY_PCT ? pct : null;
     },
   };
@@ -100,12 +106,15 @@ const START_MS = 6_000;
 const QUICK_MS = 400;
 const CLIMB_MS = 10_000;
 
+/** What the other side said of the lost voice covers the browser's own report of the same moments, for this long. */
+const SAID_COVERS_MS = 5_000;
+
 export function createSendController(startedAt: number) {
   let level: SendLevel = 'full';
   let from = startedAt; let raisedAt = -Infinity; let loweredAt = -Infinity; let failures = 0; let nextUpAt = 0;
   let hadCamera = true; let cameraAt = -Infinity; let judged = false;
   let thin = false; let stillBad = 0; let nearest = Infinity;
-  let hopeless = 0; let narrow = 0; let tight = 0; let voiceBad = 0; let videoBad = 0; let goodSince = startedAt; let report = -1;
+  let hopeless = 0; let narrow = 0; let tight = 0; let voiceBad = 0; let videoBad = 0; let goodSince = startedAt; let report = -1; let saidAt = -Infinity; let reportedAt = -Infinity;
   // Going up looks at the usual loss and estimate, not at the last one: on a phone's network both jump about.
   let voice = 0; let picture = 0; let room: number | null = null;
   const blend = (was: number, is: number, part = 0.3) => was + (is - was) * part;
@@ -113,6 +122,15 @@ export function createSendController(startedAt: number) {
     if (down && now - raisedAt < TRIED_MS) { nextUpAt = now + RETRY_MS[Math.min(failures, RETRY_MS.length - 1)]; failures += 1; }
     if (down) loweredAt = now; else raisedAt = now;
     level = to; thin = false; stillBad = 0; picture = 0; voice = Math.min(voice, 0.06); hopeless = narrow = tight = voiceBad = videoBad = 0; goodSince = now;
+  };
+  /** So much of our voice (`v`) and of our picture (`p`) did not arrive. */
+  const missed = (now: number, v: number, p: number, rttMs: number) => {
+    voice = blend(voice, v, 0.5);
+    // A road that is full drops both alike, and the picture is reported every second, the voice every five.
+    voiceBad = v >= 0.4 ? voiceBad + 2 : v >= 0.1 || p >= 0.3 ? voiceBad + 1 : 0;
+    // What was lost while the road was still full of picture says nothing of the voice alone.
+    stillBad = level === 'voice' && now - loweredAt > THIN_AFTER_MS && v >= THIN_LOSS && rttMs - nearest >= THIN_QUEUE_MS ? stillBad + 1 : 0;
+    if (stillBad >= 2) thin = true;
   };
   return {
     level: () => level,
@@ -143,17 +161,14 @@ export function createSendController(startedAt: number) {
       narrow = est != null && est < VOICE_ONLY_KBPS && !climbing ? narrow + 1 : 0;
       if (est != null) room = room == null ? est : blend(room, est);
       tight = est != null && est < LIGHT_KBPS && now - from > START_MS && !climbing ? tight + 1 : 0;
+      // They have said it now, and the browser's report of the same moments comes a little before or after: it counts once.
+      if (r.said != null) { saidAt = now; if (now - reportedAt >= LOST_WINDOW_MS) missed(now, r.said, 0, r.rttMs ?? 0); }
       // The other side reports every few seconds: the same report counts once.
       if (r.reportAt !== report) {
         report = r.reportAt;
-        const v = r.voiceLoss ?? 0; const p = r.videoLoss ?? 0;
-        voice = blend(voice, v, 0.5); picture = blend(picture, p);
-        // A road that is full drops both alike, and the picture is reported every second, the voice every five.
-        voiceBad = v >= 0.4 ? voiceBad + 2 : v >= 0.1 || p >= 0.3 ? voiceBad + 1 : 0;
-        videoBad = p >= 0.08 ? videoBad + 1 : 0;
-        // What was lost while the road was still full of picture says nothing of the voice alone.
-        stillBad = level === 'voice' && now - loweredAt > THIN_AFTER_MS && v >= THIN_LOSS && (r.rttMs ?? 0) - nearest >= THIN_QUEUE_MS ? stillBad + 1 : 0;
-        if (stillBad >= 2) thin = true;
+        const p = r.videoLoss ?? 0;
+        picture = blend(picture, p); videoBad = p >= 0.08 ? videoBad + 1 : 0;
+        if (now - saidAt >= SAID_COVERS_MS) { missed(now, r.voiceLoss ?? 0, p, r.rttMs ?? 0); if ((r.voiceLoss ?? 0) >= 0.1) reportedAt = now; }
       }
       if (level !== 'voice' && (voiceBad >= 2 || hopeless >= HOPELESS_AFTER || (level === 'light' && narrow >= STOP_AFTER))) { go('voice', now, true); return level; }
       if (level === 'full' && (tight >= DOWN_AFTER || videoBad >= 2)) { go('light', now, true); return level; }

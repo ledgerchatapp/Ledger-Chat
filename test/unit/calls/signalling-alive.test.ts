@@ -31,10 +31,12 @@ describe('is the signalling server there', () => {
     const asked = serverHears(peer, 1_500, 0); await vi.advanceTimersByTimeAsync(1_600); expect(await asked).toBe(false);
   });
   it('a socket that nobody lets in is not waited for for ever, and a new try has its own time', async () => {
-    let gone = () => {}; const peer: any = { id: 'x', open: false, disconnected: false, destroyed: false, on: (_: string, f: any) => { gone = f; }, socket: { on: () => {}, send: () => {} } }; noteServer(peer);
+    let gone = () => {}; let say = (_: any) => {}; const peer: any = { id: 'x', open: false, disconnected: false, destroyed: false, on: (_: string, f: any) => { gone = f; }, socket: { on: (_: string, f: any) => { say = f; }, send: () => {} } }; noteServer(peer);
     await vi.advanceTimersByTimeAsync(OPENING_MS - 1); expect(stuckOpening(peer)).toBe(false); expect(await serverHears(peer)).toBe(true);
-    await vi.advanceTimersByTimeAsync(1); expect(stuckOpening(peer)).toBe(true); expect(await serverHears(peer)).toBe(false);
-    gone(); expect(stuckOpening(peer)).toBe(false); await vi.advanceTimersByTimeAsync(OPENING_MS); expect(stuckOpening(peer)).toBe(true);
+    await vi.advanceTimersByTimeAsync(1); expect(await serverHears(peer)).toBe(false); expect(stuckOpening(peer)).toBe(false); // said once
+    // On a network slower than any we know, cutting each one after the same time would let none in: twice as long.
+    gone(); await vi.advanceTimersByTimeAsync(2 * OPENING_MS - 1); expect(stuckOpening(peer)).toBe(false); await vi.advanceTimersByTimeAsync(1); expect(stuckOpening(peer)).toBe(true);
+    say({ type: 'OPEN' }); gone(); await vi.advanceTimersByTimeAsync(OPENING_MS); expect(stuckOpening(peer)).toBe(true); say({ type: 'OPEN' }); // one that got in: from the beginning
     peer.open = true; expect(stuckOpening(peer)).toBe(false); expect(stuckOpening(null)).toBe(false);
   });
   it('an answer that never left is said again, with its candidates, and only while there is no path', () => {
@@ -42,6 +44,14 @@ describe('is the signalling server there', () => {
     expect(answerAgain(conn())).toBe(true); expect(said).toEqual([{ type: 'ANSWER', dst: 'ana', payload: { sdp: { type: 'answer', sdp: 'v=0 candidate' }, type: 'media', connectionId: 'mc_1' } }]);
     for (const c of [null, conn({ localDescription: { type: 'offer', sdp: '' } }), conn({ connectionState: 'connected' }), conn({ iceConnectionState: 'completed' }), conn({}, false), { ...conn(), peerConnection: null }]) expect(answerAgain(c)).toBe(false);
     expect(said.length).toBe(1);
+  });
+  it('on a slow network it has three round trips, as seen in this socket or in the call', async () => {
+    const slow = peerOn(hub(), 'me', 1_600); await vi.advanceTimersByTimeAsync(HEARD_LATELY_MS + 4_000);
+    for (const f of slow.listeners) f({ type: 'OPEN' }); await vi.advanceTimersByTimeAsync(HEARD_LATELY_MS + 4_000); // it took seven seconds to let us in
+    const asked = serverHears(slow.peer); await vi.advanceTimersByTimeAsync(3_300); expect(await asked).toBe(true);
+    const other = peerOn(hub(), 'you', 1_600); await vi.advanceTimersByTimeAsync(HEARD_LATELY_MS + 4_000);
+    const called = serverHears(other.peer, 1_500, 0, 1_600); await vi.advanceTimersByTimeAsync(3_300); expect(await called).toBe(true);
+    other.o.deaf = true; const never = serverHears(other.peer, 1_500, 0, 60_000); await vi.advanceTimersByTimeAsync(8_001); expect(await never).toBe(false); // and never without end
   });
   it('a slow answer is still an answer, and a connection on its way is not judged', async () => {
     const { peer } = peerOn(hub(), 'me', 900); await vi.advanceTimersByTimeAsync(HEARD_LATELY_MS + 1_000); const asked = serverHears(peer); await vi.advanceTimersByTimeAsync(ECHO_MS + 1); expect(await asked).toBe(true);

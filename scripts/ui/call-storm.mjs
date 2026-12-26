@@ -80,7 +80,16 @@ export async function storm(h, seed, { ana, bruno }) {
   const at = Date.now(); let fault = null;
   for (let i = 0; i < STEPS && !fault; i++) {
     const list = can(await now()); if (!list.length) { await ana.waitForTimeout(500); continue; }
-    const [name, act] = pick(list); story.push(`${((Date.now() - at) / 1000).toFixed(1)}s ${name}`); await act();
+    const [name, act] = pick(list); story.push(`${((Date.now() - at) / 1000).toFixed(1)}s ${name}`);
+    // The screen can change under the finger: a call that comes in covers the button somebody was about to press.
+    for (const p of [ana, bruno]) p.setDefaultTimeout(4000);
+    const missed = await act().then(() => null, (e) => (/<[^\n]*(?:intercepts pointer events|not (?:visible|enabled|stable))[^\n]*/.exec(String(e))?.[0] ?? String(e).split('\n')[0]).slice(0, 300));
+    for (const p of [ana, bruno]) p.setDefaultTimeout(30_000);
+    if (missed) {
+      const s = await now();
+      if (s.ana === 'free' && s.bruno === 'free') { fault = `the button does not take the press: ${missed}`; story.push(`   ${fault}`); for (const n of ['ana', 'bruno']) await people[n].screenshot({ path: path.join(process.argv[3] || '.', `storm-${seed}-${n}.png`) }).catch(() => {}); break; }
+      story.push('   (something else was on the screen by then)');
+    }
     // Often the next thing comes before the last one has ended.
     if (random() < 0.45) { await ana.waitForTimeout(Math.floor(random() * 1500)); continue; }
     fault = await agree(rough ? 45_000 : 12_000); if (!rough) await ana.waitForTimeout(Math.floor(random() * 1200));

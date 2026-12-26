@@ -3,9 +3,10 @@
  *
  * Keeping a 1:1 call alive across network changes, and switching voice to video, on PeerJS.
  *
- * PeerJS cannot renegotiate a media connection (no `negotiationneeded` handling; an ICE "failed"
- * closes it), so neither an ICE restart nor adding a camera to a running connection is possible.
- * Both are done the same way instead, make-before-break:
+ * PeerJS never negotiates a media connection twice (no `negotiationneeded` handling; an ICE "failed"
+ * closes it; a second OFFER for it closes it too), so a camera is not added to a running connection.
+ * Another path on the running connection is asked for by hand, around PeerJS (lib/calls/repath.ts).
+ * A camera, and a path that does not come back, are done make-before-break:
  *
  *   1. one side dials a NEW media connection to the other, `metadata.kind = 'resume'`, carrying
  *      its current local stream (with a camera track, for an upgrade);

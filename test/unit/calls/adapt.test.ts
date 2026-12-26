@@ -144,6 +144,18 @@ describe('a call that starts on a network at its limit (26 Dec 2026)', () => {
     expect(m.read(6500, s(0, 5))).toBeNull(); expect(m.read(9500, s(0, 100))).toBeNull(); // another connection
     expect(m.read(12_500, s(0, 100))).toBeNull(); // nothing arrives: that is the path, and network.ts sees it
   });
+  it('one gap is not said, however long, and does not stop the picture', () => {
+    const m = createLossMeter(); const s = (lost: number, got: number) => [{ type: 'inbound-rtp', kind: 'audio', packetsLost: lost, packetsReceived: got }] as any;
+    for (const [t, lost, got] of [[0, 0, 0], [1000, 0, 50], [2000, 50, 60], [3000, 50, 110], [4000, 50, 160], [5000, 50, 210], [6000, 50, 260]]) expect(m.read(t, s(lost, got))).toBeNull();
+    // The browser's report tells the same gap once more, and once is not enough.
+    const c = createSendController(0); let t = 0; const read = (r: Partial<SendReading>) => c.read(t += 1000, { estimateKbps: 2000, voiceLoss: 0, videoLoss: 0, rttMs: 60, reportAt: Math.floor(t / 5000), ...r });
+    for (let i = 0; i < 20; i++) read({}); for (let i = 0; i < 5; i++) expect(read({ voiceLoss: 0.2, reportAt: 99 })).toBe('full');
+  });
+  it('what they said and the report of the same moments count once, and a clean report does not erase it', () => {
+    const start = () => { const c = createSendController(0); let t = 0; const read = (r: Partial<SendReading>) => c.read(t += 1000, { estimateKbps: 2000, voiceLoss: 0, videoLoss: 0, rttMs: 60, reportAt: 0, ...r }); for (let i = 0; i < 10; i++) read({}); return read; };
+    const a = start(); a({ said: 0.2, reportAt: 1, voiceLoss: 0.2 }); expect(a({ reportAt: 2, voiceLoss: 0.2 })).toBe('full');
+    const b = start(); b({ said: 0.2 }); b({ reportAt: 1 }); b({}); expect(b({ said: 0.2 })).toBe('voice');
+  });
   it('travels as a number and nothing else', () => {
     expect(parseControl(encodeControl({ t: 'lost', pct: 27 }))).toEqual({ t: 'lost', pct: 27 });
     for (const pct of [-1, 101, 2.5, '27', null]) expect(parseControl(JSON.stringify({ hl: 1, t: 'lost', pct }))).toBeNull();

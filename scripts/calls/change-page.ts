@@ -28,8 +28,11 @@ const stats = async (pc: RTCPeerConnection) => {
 };
 const nameOf = (d: RTCSessionDescription | null) => /^a=ice-ufrag:(\S+)/m.exec(d?.sdp ?? '')?.[1] ?? '';
 
-/** A call that is up. `oldApp`: the second side knows nothing of new paths. */
-async function up(oldApp = false) {
+/**
+ * A call that is up. `oldApp`: the second side knows nothing of new paths. `camera`: the first side asked for a call of
+ * voice, and whoever answers has just turned the camera on: it has a picture that nobody agreed on.
+ */
+async function up(oldApp = false, camera = false) {
   const [pa, pb] = [new RTCPeerConnection({ bundlePolicy: 'max-bundle' }), new RTCPeerConnection({ bundlePolicy: 'max-bundle' })];
   const troubles: string[] = []; let tracks = 0; let answered = 0;
   const conn = (me: string, other: string, pc: RTCPeerConnection): PathConn => ({ peer: other, connectionId: 'mc_1', peerConnection: pc, provider: { open: true, disconnected: false, options: { config: {} }, socket: { send: (m: any) => { const src = me; setTimeout(() => void deliver(other, { ...m, src }), TRIP); } } } });
@@ -45,7 +48,7 @@ async function up(oldApp = false) {
   pa.onicecandidate = (e) => { void pb.addIceCandidate(e.candidate ?? undefined).catch(() => {}); }; pb.onicecandidate = (e) => { void pa.addIceCandidate(e.candidate ?? undefined).catch(() => {}); };
   for (const pc of [pa, pb]) { const el = document.createElement('video'); el.volume = 0.05; el.autoplay = true; el.playsInline = true; document.body.append(el); pc.ontrack = (e) => { tracks += 1; el.srcObject = e.streams[0]; void el.play().catch(() => {}); }; }
   const [ma, mb] = [await media(), await media()];
-  pa.createDataChannel('c'); for (const t of ma.getTracks()) pa.addTrack(t, ma);
+  pa.createDataChannel('c'); for (const t of camera ? ma.getAudioTracks() : ma.getTracks()) pa.addTrack(t, ma);
   const o = await pa.createOffer(); await pa.setLocalDescription({ type: 'offer', sdp: tune(o.sdp!) }); await pb.setRemoteDescription(pa.localDescription!);
   for (const t of mb.getTracks()) pb.addTrack(t, mb);
   const r = await pb.createAnswer(); await pb.setLocalDescription({ type: 'answer', sdp: tune(r.sdp!) }); await pa.setRemoteDescription(pb.localDescription!);
@@ -78,4 +81,11 @@ async function path(who: 'a' | 'b' | 'both' | 'old' | 'mixed') {
   const tookMs = Math.round(performance.now() - t); await wait(1200);
   const r = { ok, tookMs, changed: c.names().map((n, i) => n !== before[i]), flow: await c.flow(), tracks: c.newTracks(), states: c.states(), troubles: c.troubles }; c.end(); return r;
 }
-(window as any).bench = { packets, path };
+/** A camera that was turned on while the other side dialled a call of voice: whatever is not taken, the voice goes on. */
+async function camera() {
+  const c = await up(false, true); const out: any[] = [{ step: 'before', ...(await c.flow()) }];
+  for (const ms of [60, 20] as PacketMs[]) { const ok = await setPacketMs(c.pb, ms, tune); out.push({ step: `packets of ${ms}`, ok, ...(await c.flow()) }); }
+  for (const who of ['b', 'a']) { const ok = await askForPath(who === 'a' ? c.ca : c.cb, c.opts(who)); await wait(1200); out.push({ step: `a path, asked by ${who === 'a' ? 'who called' : 'who answered'}`, ok, ...(await c.flow()) }); }
+  const r = { steps: out, states: c.states(), troubles: c.troubles }; c.end(); return r;
+}
+(window as any).bench = { packets, path, camera };

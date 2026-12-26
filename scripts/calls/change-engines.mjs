@@ -40,4 +40,7 @@ for (const who of ['a', 'b', 'both', 'old', 'mixed']) {
   say(flows(r.flow) && /connected\/connected stable\/stable/.test(r.states) && !r.troubles.length && r.tracks === 0 && (who === 'old' ? !r.ok[0] : moved && r.ok.some(Boolean)),
     `path, asked by ${{ a: 'who called', b: 'who answered', both: 'both at once', old: 'one, of an older app', mixed: 'both, with the packets changing' }[who]}: ${r.ok.join(', ')} in ${r.tookMs} ms, new on both sides: ${moved}; ${r.flow.aGets} and ${r.flow.bGets} packets of voice, ${r.flow.aSees} and ${r.flow.bSees} pictures; ${r.states}; ${r.troubles[0] ?? 'no trouble'}`);
 }
+const k = await page.evaluate(() => window.bench.camera().catch((e) => ({ error: String(e) })));
+if (k.error) say(false, `a camera nobody agreed on: ${k.error}`);
+else for (const s of k.steps) say(s.aGets > 25 && s.bGets > 25, `a camera nobody agreed on, ${s.step}: ${s.ok ?? ''} ${s.aGets} and ${s.bGets} arrive; ${s.madeMs.join(' and ')} ms made up; ${k.states} ${k.troubles[0] ?? ''}`);
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);
