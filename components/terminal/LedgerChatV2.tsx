@@ -30,7 +30,7 @@ import { ChatSelectionActions, ChatSelectionHeader } from '@/components/chat/lis
 import { bulkNotice, deleteQuestion, liveSelection, planSelection, startChatSelection, toggleChatSelection, type BulkAction } from '@/lib/chat/list-selection';
 import { OFFER_FRESH_MS, isFreshOffer, pendingCallOffer, ringWindowMs } from '@/lib/calls/pending-offer';
 import { SIGNAL_SKEW_CROSS_DEVICE_MS, SIGNAL_SKEW_SAME_CLOCK_MS, signalBelongsToCall } from '@/lib/calls/ring-guard';
-import { BUSY_HEARTBEAT_MS, BUSY_TTL_MS, CALL_TABS_CHANNEL, busyElsewhere, fromCalledPeer, isAnswerDial, readCallTabsMessage, ringMayPlay, stopsRingHere } from '@/lib/calls/ring-guard';
+import { BUSY_HEARTBEAT_MS, BUSY_TTL_MS, CALL_TABS_CHANNEL, busyElsewhere, fromCalledPeer, ANSWER_DIALS, ANSWER_DIAL_MS, isAnswerDial, readCallTabsMessage, ringMayPlay, stopsRingHere } from '@/lib/calls/ring-guard';
 import { CallsIcon, ChatsIcon, CommunitiesIcon, ContactsIcon, PaymentsIcon, SettingsIcon, StatusIcon } from '@/components/chat/icons/LedgerIcons';
 import { pinLockEnabled } from '@/lib/auth/pin-lock';
 import { classifyChatScan } from '@/lib/scan/chatScan';
@@ -4335,6 +4335,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       setCallTiming((t) => ({ ...t, setupMs: callMetricsRef.current?.setupMs }));
       playRemoteAudio();
     };
+    goLiveDetachRef.current?.(); // of a connection that this one replaced: if that one fails it is not the end of the call
     if (!pc || up()) { live(); return; }
     setCallState('connecting');
     // B17 (18 Dec 2026): the listeners go away on success, failure and hang-up alike (they stayed on
@@ -4358,7 +4359,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         connectFailedRef.current();
       }
     };
-    goLiveDetachRef.current?.();
     goLiveDetachRef.current = detach;
     pc.addEventListener('iceconnectionstatechange', onChange);
     pc.addEventListener('connectionstatechange', onChange);
@@ -4627,7 +4627,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (held === was) return;
     sayMediaStateRef.current();
     setPictureHeld(held);
-    if (held && mediaStateOf(localStreamRef.current).cam) toast.warning(tr("Weak network: your video is paused"), { duration: 5000 });
+    if (held && mediaStateOf(localStreamRef.current).cam) toast.warning(tr("Weak network: your video is paused"), { id: 'call-video-paused', duration: 5000 });
   };
   // The path of the call, listened to every half second (lib/calls/network.ts): silence on it, or a change
   // of network, starts the recovery seconds before ICE says "disconnected". It runs with the page hidden too.
@@ -4702,6 +4702,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     finishCallMetrics(callMetricsRef.current);
     callMetricsRef.current = null;
     setAudioBlocked(false);
+    toast.dismiss('call-video-paused'); // of a call that is over, and over its buttons
     // Its messages may still be on their way: none of them touches the next call (lib/calls/call-ids.ts).
     if (callPeerAddrRef.current || callIdRef.current) endedCallsRef.current.ended({ peer: callPeerAddrRef.current, callId: callIdRef.current, directly: endedDirectlyRef.current, offerOwed: !isCallerRef.current && !offerAtRef.current, now: Date.now() });
     if (callStateRef.current !== 'idle') callOverAtRef.current = Date.now();
@@ -5275,17 +5276,31 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         }
         // The caller may have reached us directly while we connected: that connection is answered already.
         if (!activeConnectionRef.current) {
-          const conn = livePeer.call(targetPeerId, stream, {
-            metadata: { kind: 'answer', callType: callTypeRef.current, from: (address || '').toLowerCase(), callId: callIdRef.current, path: callRepathOn(address) },
-            ...callSeal.sdp(),
-          });
-          if (!conn) {
+          const dialBack = (peer: any) => {
+            const conn = peer.call(targetPeerId, localStreamRef.current ?? stream, {
+              metadata: { kind: 'answer', callType: callTypeRef.current, from: (address || '').toLowerCase(), callId: callIdRef.current, path: callRepathOn(address) },
+              ...callSeal.sdp(),
+            });
+            if (!conn) return null;
+            setActiveConnection(conn);
+            wireCallRef.current(conn);
+            return conn;
+          };
+          let mine = dialBack(livePeer);
+          if (!mine) {
             toast.error(tr("Could not start the call. Please try again."));
             performEndCallRef.current();
             return;
           }
-          setActiveConnection(conn);
-          wireCallRef.current(conn);
+          // Nobody has taken it: it arrived while the caller's socket was open and dead, and nobody says it again
+          // (26 Dec 2026, scripts/ui/call-storm.mjs, SEED=105). By now they have another one.
+          let times = 0;
+          const again = setInterval(() => {
+            if (callNoRef.current !== answering || callStateRef.current !== 'connecting' || activeConnectionRef.current !== mine || mine.peerConnection?.signalingState !== 'have-local-offer' || times >= ANSWER_DIALS) { clearInterval(again); return; }
+            const peer = usablePeer(); if (!peer?.open) return;
+            const old = mine; const next = dialBack(peer); times += 1;
+            if (next) { mine = next; try { old.close(); } catch {} }
+          }, ANSWER_DIAL_MS);
         }
       }
 

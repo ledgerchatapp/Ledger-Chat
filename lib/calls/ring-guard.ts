@@ -48,6 +48,9 @@ export function stopsRingHere(input: {
   return ringing ? peer === ringing : peer === lc(input.openPeer);
 }
 
+/** A dial back that the caller did not take is made again this often, and this many times. */
+export const ANSWER_DIAL_MS = 5_000;
+export const ANSWER_DIALS = 5;
 /** A PeerJS dial that answers our call. It never starts a ring. */
 export function isAnswerDial(meta: unknown): boolean {
   return !!meta && (meta as { kind?: unknown }).kind === 'answer';

@@ -426,7 +426,7 @@ const CASES = {
 };
 
 /** These are played with messages that arrive, this many ms after they are sent. */
-const MAIL = { 'two missed calls and you call back at once': 400, 'the server went silent before the call': 400, 'the server went silent before the answer': 400, 'the answer never left': 400, 'the server does not let in': 400, 'the voice stops and the path does not': 400, 'the camera goes on as the path is lost': 400, 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
+const MAIL = { 'nobody is heard as the call is placed': 400, 'two missed calls and you call back at once': 400, 'the server went silent before the call': 400, 'the server went silent before the answer': 400, 'the answer never left': 400, 'the server does not let in': 400, 'the voice stops and the path does not': 400, 'the camera goes on as the path is lost': 400, 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
   'declined before the message arrives': 2500, 'they hang up and you call back': 1500, 'you hang up and call again': 1500, 'both call at the same time': 1200,
   'the call is sealed': 400, 'sealed, and the path is lost': 400, 'sealed, and voice becomes video': 400, 'sealed, and a shared screen': 400, 'sealed when the message comes late': 2500,
   'they load the page again and call once more': 400, 'another device of theirs has the id': 400 };
@@ -471,6 +471,11 @@ Object.assign(CASES, {
     await ringing(ana, bruno, kind); await bruno.waitForTimeout(500); deaf.add(sockets.bruno); const tap = Date.now(); await answer(bruno);
     await until(ana, /<call-screen>.*TIME/, 20000); await until(bruno, /<call-screen>.*TIME/, 20000);
     return { ok: true, why: `talking ${Date.now() - tap} ms after the tap` };
+  },
+  // Both sockets go dead as the call is placed: the dial is lost, and so is the dial back of whoever answers (SEED=105).
+  'nobody is heard as the call is placed': async ({ ana, bruno }, kind) => {
+    await dial(ana, kind); deaf.add(sockets.ana); await until(bruno, /<incoming>/, 12000); await bruno.waitForTimeout(400); const tap = Date.now(); await answer(bruno);
+    await until(ana, /<call-screen>.*TIME/, 30000); await until(bruno, /<call-screen>.*TIME/, 30000); return { ok: true, why: `talking ${Date.now() - tap} ms after the tap` };
   },
   // The socket opens and nobody says «you are in».
   'the server does not let in': async ({ ana, bruno }, kind) => {
