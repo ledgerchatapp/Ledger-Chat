@@ -40,7 +40,7 @@ describe('every form that signs with an Ethereum wallet', () => {
     expect(viem).toEqual([]);
   });
   it('shows and writes in the chat the number it signs, and not the text', () => {
-    expect(readFileSync(FORMS[0], 'utf8')).toContain('onSent(hash, typed.text, selectedToken.symbol)'); expect(readFileSync(FORMS[1], 'utf8')).toContain('onTipSent({ amount: typed.text,');
+    expect(readFileSync(FORMS[0], 'utf8')).toContain('onSent(outcome.receipt.transactionHash, typed.text, selectedToken.symbol)'); expect(readFileSync(FORMS[1], 'utf8')).toContain('onTipSent({ amount: typed.text,');
     for (const f of FORMS) expect(readFileSync(f, 'utf8'), f).not.toMatch(/\{\s*amount \|\| '[0?]'/);
   });
 });

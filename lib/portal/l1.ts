@@ -4,6 +4,7 @@
  * L1Clients as the Fee Juice bridge (lib/aztec/fee-juice.ts).
  */
 import { portalLogs, type L1Clients } from '../aztec/fee-juice';
+import { APPROVAL_UNCONFIRMED_MESSAGE, DEPOSIT_UNCONFIRMED_MESSAGE, ETHEREUM_UNCONFIRMED_MESSAGE, ethereumReceipt } from '../payments/ethereum-end';
 import type { PortalAsset, PortalConfig } from './config';
 import type { PendingDeposit } from './receivers';
 
@@ -161,9 +162,7 @@ export async function forwardReceiver(
     functionName: 'forward',
     args: [b32(r.secretHash), hex(r.rescueSigner), asset.native ? ZERO : hex(asset.l1), amount],
   });
-  const rc = await l1.waitForTransactionReceipt({ hash });
-  if (rc.status !== 'success') throw new Error('The forward transaction failed on Ethereum.');
-  return rc.transactionHash;
+  return (await ethereumReceipt(l1, hash, { reverted: 'The forward transaction failed on Ethereum.', unknown: ETHEREUM_UNCONFIRMED_MESSAGE })).transactionHash;
 }
 
 /** Deposits straight from the connected Ethereum wallet into one's own receiver secret. */
@@ -188,12 +187,10 @@ export async function depositFromWallet(
     if (current < amount) {
       if (current > 0n) {
         const reset = await l1.writeContract({ address: hex(asset.l1), abi: ERC20_APPROVE, functionName: 'approve', args: [hex(c.portal), 0n] });
-        const rr = await l1.waitForTransactionReceipt({ hash: reset });
-        if (rr.status !== 'success') throw new Error('The approval failed on Ethereum.');
+        await ethereumReceipt(l1, reset, { reverted: 'The approval failed on Ethereum.', unknown: APPROVAL_UNCONFIRMED_MESSAGE });
       }
       const approve = await l1.writeContract({ address: hex(asset.l1), abi: ERC20_APPROVE, functionName: 'approve', args: [hex(c.portal), amount] });
-      const ar = await l1.waitForTransactionReceipt({ hash: approve });
-      if (ar.status !== 'success') throw new Error('The approval failed on Ethereum.');
+      await ethereumReceipt(l1, approve, { reverted: 'The approval failed on Ethereum.', unknown: APPROVAL_UNCONFIRMED_MESSAGE });
     }
     hash = await l1.writeContract({
       address: hex(c.portal),
@@ -202,9 +199,7 @@ export async function depositFromWallet(
       args: [hex(asset.l1), amount, b32(secretHash)],
     });
   }
-  const rc = await l1.waitForTransactionReceipt({ hash });
-  if (rc.status !== 'success') throw new Error('The deposit failed on Ethereum.');
-  return rc.transactionHash;
+  return (await ethereumReceipt(l1, hash, { reverted: 'The deposit failed on Ethereum.', unknown: DEPOSIT_UNCONFIRMED_MESSAGE })).transactionHash;
 }
 
 /**
@@ -314,7 +309,5 @@ export async function executeWithdrawal(
       { epoch: w.proof.epoch, numCheckpointsInEpoch: w.proof.numCheckpointsInEpoch, leafIndex: w.proof.leafIndex, path: w.proof.path.map(b32) },
     ],
   });
-  const rc = await l1.waitForTransactionReceipt({ hash });
-  if (rc.status !== 'success') throw new Error('The withdrawal failed on Ethereum.');
-  return rc.transactionHash;
+  return (await ethereumReceipt(l1, hash, { reverted: 'The withdrawal failed on Ethereum.', unknown: ETHEREUM_UNCONFIRMED_MESSAGE })).transactionHash;
 }

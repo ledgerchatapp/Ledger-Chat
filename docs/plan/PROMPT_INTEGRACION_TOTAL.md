@@ -353,6 +353,7 @@ Las olas 28 a 31 chocaron siempre en los mismos cuatro sitios, porque todas aña
 Por eso:
 
 1. **Empieza siempre desde `origin/main` actualizado,** en una rama `claude/wave-<N>-<tema>`.
+   - **Textos nuevos:** en un fragmento propio, `lib/i18n/messages/<idioma>.d/claude-wave-<N>-<tema>.json`, con las mismas claves en es, de, ru y zh (`lib/i18n/fragments.ts`). No se añaden al final de los cuatro archivos comunes: así dos olas no chocan ahí.
 2. **Antes de abrir o actualizar el PR:** `git fetch origin main` y `git merge origin/main`. Si hay conflictos en esos cuatro sitios, son sumas: se quedan los dos lados.
    - **JSON:** todas las claves de los dos lados. Después, comprueba con Python que se lee, que no hay claves duplicadas y que los cuatro idiomas tienen el mismo conjunto de claves.
    - **Ledger:** las entradas de sesión, de la más nueva a la más antigua.

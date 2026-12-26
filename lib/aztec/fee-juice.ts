@@ -36,6 +36,7 @@
  */
 import { AZTEC_NETWORKS, type AztecNetworkId } from './sequencer/networks';
 import { identifyNode, type FeeNetwork } from './fees';
+import { APPROVAL_UNCONFIRMED_MESSAGE, DEPOSIT_UNCONFIRMED_MESSAGE, ethereumReceipt } from '../payments/ethereum-end';
 
 // ─── Pins ───────────────────────────────────────────────────────────────────
 
@@ -393,8 +394,7 @@ export async function bridgeFeeJuice(
     onStep('approving');
     const h = await l1.writeContract({ address: token, abi: ERC20_ABI, functionName: 'approve', args: [portal, args.amount], account: l1.account });
     onStep('approval-confirming', h);
-    const r = await l1.waitForTransactionReceipt({ hash: h });
-    if (r.status !== 'success') throw new Error('The approval failed on Ethereum. Nothing was bridged.');
+    await ethereumReceipt(l1, h, { reverted: 'The approval failed on Ethereum. Nothing was bridged.', unknown: APPROVAL_UNCONFIRMED_MESSAGE });
   }
 
   const call = {
@@ -408,8 +408,7 @@ export async function bridgeFeeJuice(
   const gas = (await l1.estimateContractGas(call)) * 2n;
   const hash = await l1.writeContract({ ...call, gas });
   onStep('deposit-confirming', hash);
-  const receipt = await l1.waitForTransactionReceipt({ hash });
-  if (receipt.status !== 'success') throw new Error('The deposit failed on Ethereum. Your AZTEC was not moved.');
+  const receipt = await ethereumReceipt(l1, hash, { reverted: 'The deposit failed on Ethereum. Your AZTEC was not moved.', unknown: DEPOSIT_UNCONFIRMED_MESSAGE });
 
   const ev = await findDepositEvent(receipt.logs, portal, args.recipient, args.amount, args.secretHash);
   if (!ev) throw new Error('The deposit was mined but its event was not found. Do not bridge again; reload to recover it.');

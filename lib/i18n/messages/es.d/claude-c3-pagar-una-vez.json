@@ -1,0 +1,8 @@
+{
+  "Sent, but not confirmed yet after 10 minutes. It may still go through: check your activity and balance before sending again.": "Enviado, pero sin confirmar después de 10 minutos. Todavía puede llegar: mira tu actividad y tu saldo antes de enviarlo otra vez.",
+  "Sent, and Ethereum has not confirmed it yet. Do not send it again: look at it in your wallet.": "Enviado, y Ethereum aún no lo ha confirmado. No lo envíes otra vez: míralo en tu wallet.",
+  "The deposit was sent, and Ethereum has not confirmed it yet. Do not make another one: reload this page in a few minutes to see it.": "El depósito se ha enviado y Ethereum aún no lo ha confirmado. No hagas otro: recarga esta página en unos minutos para verlo.",
+  "The approval was sent, and Ethereum has not confirmed it yet. No money moved. Try again in a few minutes.": "El permiso se ha enviado y Ethereum aún no lo ha confirmado. No se ha movido dinero. Inténtalo de nuevo en unos minutos.",
+  "There is no connection, so the payment did not leave this device. Nothing was sent. Try again when you are back online.": "No hay conexión, así que el pago no ha salido de este dispositivo. No se ha enviado nada. Inténtalo de nuevo cuando vuelvas a tener conexión.",
+  "The payment did not reach the Aztec network. Nothing was sent. Check your connection, then try again.": "El pago no ha llegado a la red Aztec. No se ha enviado nada. Revisa tu conexión e inténtalo de nuevo."
+}

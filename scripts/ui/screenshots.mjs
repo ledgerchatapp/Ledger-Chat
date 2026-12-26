@@ -165,6 +165,8 @@ const HARNESS = [
   ['harness-chatlist-first-sync-partial', '/chat?e2e=chatlist&state=first-sync-partial'],
   // Design 037: a computer linked from another of your devices.
   ['harness-chatlist-new-device', '/chat?e2e=chatlist&state=new-device'],
+  // Design 054: «New chat», a sheet of its own (contacts, Message …, Search Ledger Chat, New community, Scan a code).
+  ['harness-chatlist-new-chat', '/chat?e2e=chatlist&state=new-chat'],
   ['harness-conversation', '/chat?e2e=conversation'],
   ['harness-conversation-typing', '/chat?e2e=conversation&state=typing'],
   ['harness-conversation-media', '/chat?e2e=conversation&state=media'],
@@ -216,7 +218,7 @@ for (const scheme of ['light', 'dark']) {
 }
 
 // The sheets over a conversation (components/chat/e2e/ChatSheetsHarness.tsx), phone size, light and dark.
-const HARNESS_SHEETS = ['ask-agent', 'burn', 'safety', 'saved', 'schedule', 'search', 'notes', 'contact', 'files', 'links', 'report', 'report-account', 'revoke', 'forward', 'photo-edit', 'camera', 'call-incoming', 'call-outgoing', 'call-live', 'call-poor', 'call-waiting', 'backup', 'restore', 'aztec-node', 'relay', 'muted', 'notify-exceptions', 'export-chat', 'article', 'article-editor', 'story', 'story-mute', 'story-archive', 'story-replies', 'thread', 'meeting', 'call-ended', 'call-failed', 'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open'];
+const HARNESS_SHEETS = ['ask-agent', 'burn', 'safety', 'saved', 'schedule', 'search', 'notes', 'contact', 'files', 'links', 'report', 'report-account', 'revoke', 'forward', 'photo-edit', 'pdf', 'camera', 'call-incoming', 'call-outgoing', 'call-live', 'call-poor', 'call-waiting', 'backup', 'restore', 'aztec-node', 'relay', 'muted', 'notify-exceptions', 'export-chat', 'article', 'article-editor', 'story', 'story-mute', 'story-archive', 'story-replies', 'thread', 'meeting', 'call-ended', 'call-failed', 'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open'];
 for (const scheme of ['light', 'dark']) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: 'reduce' });
   for (const sheet of HARNESS_SHEETS) {
@@ -393,6 +395,8 @@ const COMMUNITY_VIEWS = [
   ['harness-community-member', '/chat?e2e=communities&view=member'],
   ['harness-community-reader', '/chat?e2e=communities&view=reader'],
   ['harness-community-invites', '/chat?e2e=communities&view=invites'],
+  // Design 135: Manage › Rules (a pinned post of the owner), with the editor.
+  ['harness-community-rules', '/chat?e2e=communities&view=rules'],
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
