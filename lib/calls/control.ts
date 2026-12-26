@@ -22,9 +22,15 @@ export interface MediaState {
   cam: boolean;
   /** The camera is on and its picture stopped, to leave the network to the voice (lib/calls/adapt.ts). */
   hold?: boolean;
+  /** This app understands a question for a new path (lib/calls/repath.ts). */
+  path?: boolean;
 }
 
-export type CallControl = { t: 'bye' } | { t: 'bye-ack' } | ({ t: 'state' } & MediaState);
+/**
+ * How much of the other's voice did not arrive in the last seconds, in percent. The browser says it by itself every
+ * five seconds, and a call that starts on a bad network spent the first fifteen drowned (26 Dec 2026).
+ */
+export type CallControl = { t: 'bye' } | { t: 'bye-ack' } | { t: 'lost'; pct: number } | ({ t: 'state' } & MediaState);
 
 /** The part of a PeerJS MediaConnection used here. */
 export interface ControlConn {
@@ -52,7 +58,8 @@ export function parseControl(data: unknown): CallControl | null {
   try { m = JSON.parse(data); } catch { return null; }
   if (!m || typeof m !== 'object' || m.hl !== VERSION) return null;
   if (m.t === 'bye' || m.t === 'bye-ack') return { t: m.t };
-  if (m.t === 'state' && typeof m.mic === 'boolean' && typeof m.cam === 'boolean') return { t: 'state', mic: m.mic, cam: m.cam, ...(m.hold === true && !m.cam ? { hold: true } : {}) };
+  if (m.t === 'lost') return Number.isInteger(m.pct) && m.pct >= 0 && m.pct <= 100 ? { t: 'lost', pct: m.pct } : null;
+  if (m.t === 'state' && typeof m.mic === 'boolean' && typeof m.cam === 'boolean') return { t: 'state', mic: m.mic, cam: m.cam, ...(m.hold === true && !m.cam ? { hold: true } : {}), ...(m.path === true ? { path: true } : {}) };
   return null;
 }
 
@@ -122,10 +129,11 @@ export function closedWhileUp(conn: object | null | undefined): boolean {
 
 /** How our microphone and camera are, read from the tracks themselves. */
 export function mediaStateOf(stream: { getAudioTracks(): TrackLike[]; getVideoTracks(): TrackLike[] } | null | undefined): MediaState {
-  const on = (t: TrackLike) => t.enabled && t.readyState === 'live';
+  // `muted`: the system took it (a phone call, an assistant) and nothing comes out of it.
+  const on = (t: TrackLike) => t.enabled && t.readyState === 'live' && !t.muted;
   return { mic: !!stream?.getAudioTracks().some(on), cam: !!stream?.getVideoTracks().some(on) };
 }
-type TrackLike = { enabled: boolean; readyState: string };
+type TrackLike = { enabled: boolean; readyState: string; muted?: boolean };
 
 /**
  * A video sender left without a track when the camera was turned off: turning it on again puts the new

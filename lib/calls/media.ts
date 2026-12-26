@@ -19,6 +19,7 @@
  */
 
 import type { SendLevel } from '@/lib/calls/adapt';
+import { inTurn } from '@/lib/calls/in-turn';
 import { hasStun, shapeIceServers } from './ice';
 import { organisationRelays, relayEnabled } from '@/lib/relay/relays';
 import { iceFromRelays } from '@/lib/relay/client';
@@ -130,14 +131,15 @@ export const CAMERA_MAX_BITRATE = 2_500_000;
 export const CAMERA_SAVER_BITRATE = 500_000;
 /** The small picture of a bad network (lib/calls/adapt.ts): 180 lines, 12 a second. */
 export const CAMERA_LIGHT = { bitrate: 100_000, fps: 12, lines: 180 };
-/** Voice, by level: Opus stays clear at 16 kbps and leaves room on a way out of 60. */
+/** Voice, by level, in packets of 20 ms. With longer ones: VOICE_PLAN in lib/calls/send.ts. */
 export const VOICE_BITRATE = { full: 32_000, light: 24_000, voice: 16_000 } as const;
 
 /** Sending priorities and caps. Best effort: a browser that refuses a field keeps its default. */
-export async function tuneSenders(pc: { getSenders: () => SenderLike[] } | null | undefined, opts: { screen?: boolean; saver?: boolean; level?: SendLevel } = {}) {
+export async function tuneSenders(pc: { getSenders: () => SenderLike[] } | null | undefined, opts: { screen?: boolean; saver?: boolean; level?: SendLevel; voiceBitrate?: number } = {}) {
   if (!pc?.getSenders) return;
   const level = opts.level ?? 'full';
-  await Promise.all(
+  // Two of these at once, and the browser refused the second without a word: the level asked for last did not arrive.
+  await inTurn(pc, () => Promise.all(
     pc.getSenders().map(async (sender) => {
       const kind = sender.track?.kind;
       if (!kind) return;
@@ -148,7 +150,7 @@ export async function tuneSenders(pc: { getSenders: () => SenderLike[] } | null 
           if (kind === 'audio') {
             e.priority = 'high';
             e.networkPriority = 'high';
-            e.maxBitrate = VOICE_BITRATE[level];
+            e.maxBitrate = opts.voiceBitrate ?? VOICE_BITRATE[level];
           } else if (opts.screen) {
             e.maxBitrate = 2_500_000;
             e.maxFramerate = 15;
@@ -175,7 +177,7 @@ export async function tuneSenders(pc: { getSenders: () => SenderLike[] } | null 
         /* not supported here: browser defaults */
       }
     }),
-  );
+  ));
 }
 
 /**

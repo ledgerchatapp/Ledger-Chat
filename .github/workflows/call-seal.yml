@@ -1,6 +1,8 @@
 # The second encryption of a call (lib/calls/seal) in every engine: two connections, real sound and picture, both video
 # formats, and what someone without the keys gets (scripts/calls/seal-engines.mjs, 26 Dec 2026). Safari and Firefox
 # are here to know when it can be switched on for them; today the app seals in Chrome, Edge and Android.
+# And what changes on a call that is running, the length of its voice packets and its path, in every engine
+# (scripts/calls/change-engines.mjs): a browser that does not take it goes on as before, and here it is written which.
 
 name: Sealed calls
 
@@ -11,6 +13,10 @@ on:
       - 'lib/crypto/hybrid-seal.ts'
       - 'lib/crypto/pq-envelope/**'
       - 'lib/crypto/ml-kem/**'
+      - 'lib/calls/packets.ts'
+      - 'lib/calls/repath.ts'
+      - 'lib/calls/sdp.ts'
+      - 'lib/calls/in-turn.ts'
       - 'scripts/calls/**'
       - '.github/workflows/call-seal.yml'
   workflow_dispatch:
@@ -49,3 +55,8 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node scripts/calls/seal-engines.mjs
+      - name: Packets and path of a running call
+        if: ${{ !cancelled() }}
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: node scripts/calls/change-engines.mjs

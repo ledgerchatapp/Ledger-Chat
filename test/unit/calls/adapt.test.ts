@@ -1,6 +1,6 @@
 // What this side sends when the network does not hold it all (lib/calls/adapt.ts).
 import { describe, expect, it } from 'vitest';
-import { RETRY_MS, UP_AFTER_MS, callAdaptOn, createSendController, sendReading, type SendLevel, type SendReading } from '@/lib/calls/adapt';
+import { FAR_MS, LOST_SAY_PCT, RETRY_MS, UP_AFTER_MS, callAdaptOn, createLossMeter, createSendController, sendReading, type SendLevel, type SendReading } from '@/lib/calls/adapt';
 import { tuneSenders } from '@/lib/calls/media';
 import { callQualityFromStats } from '@/lib/calls/metrics';
 import { encodeControl, parseControl } from '@/lib/calls/control';
@@ -119,5 +119,33 @@ describe('reading and sending', () => {
   });
   it('is on unless it is taken away', () => {
     expect(callAdaptOn('0xabc', undefined)).toBe(true); expect(callAdaptOn('0xabc', '')).toBe(true); expect(callAdaptOn('0xabc', '0')).toBe(false); expect(callAdaptOn(null, '20%')).toBe(false);
+  });
+});
+
+describe('a call that starts on a network at its limit (26 Dec 2026)', () => {
+  const voice = (c: ReturnType<typeof createSendController>, t: number, r: Partial<SendReading>) => c.read(t, { estimateKbps: null, voiceLoss: null, videoLoss: null, reportAt: 0, ...r }, false);
+  it('starts from below when the first round trip is very long, and only the first one says it', () => {
+    const c = createSendController(0); expect(voice(c, 1000, { rttMs: FAR_MS + 200 })).toBe('voice');
+    const v = createSendController(0); expect(v.read(1000, { estimateKbps: 300, voiceLoss: null, videoLoss: null, rttMs: FAR_MS + 200, reportAt: 0 }, true)).toBe('light');
+    const near = createSendController(0); expect(voice(near, 1000, { rttMs: 300 })).toBe('full'); expect(voice(near, 2000, { rttMs: 3000 })).toBe('full');
+  });
+  it('a voice call so far away goes up one step and does not fill the road to see', () => {
+    const c = createSendController(0); let t = 0; const seen = new Set<string>();
+    for (; t < 600_000; t += 1000) seen.add(voice(c, t, { rttMs: FAR_MS + 200, voiceLoss: 0.02, reportAt: t }));
+    expect([...seen].sort()).toEqual(['light', 'voice']); expect(c.level()).toBe('light');
+    for (const end = t + 60_000; t < end; t += 1000) voice(c, t, { rttMs: 200, voiceLoss: 0, reportAt: t });
+    expect(c.level()).toBe('full'); // the network got better
+  });
+  it('what does not arrive is said after three seconds, not when the browser gets to it', () => {
+    const m = createLossMeter(); const s = (lost: number, got: number) => [{ type: 'inbound-rtp', kind: 'audio', packetsLost: lost, packetsReceived: got }, { type: 'inbound-rtp', kind: 'video', packetsLost: 900, packetsReceived: 1 }] as any;
+    expect(m.read(0, s(0, 0))).toBeNull(); expect(m.read(1500, s(20, 60))).toBeNull(); expect(m.read(3000, s(40, 110))).toBe(27);
+    expect(m.read(4000, s(80, 130))).toBeNull(); // once for each window
+    expect(m.read(6000, s(41, 260))).toBeNull(); expect(LOST_SAY_PCT).toBeGreaterThan(10); // a bad 3G loses six, and a bit more by chance
+    expect(m.read(6500, s(0, 5))).toBeNull(); expect(m.read(9500, s(0, 100))).toBeNull(); // another connection
+    expect(m.read(12_500, s(0, 100))).toBeNull(); // nothing arrives: that is the path, and network.ts sees it
+  });
+  it('travels as a number and nothing else', () => {
+    expect(parseControl(encodeControl({ t: 'lost', pct: 27 }))).toEqual({ t: 'lost', pct: 27 });
+    for (const pct of [-1, 101, 2.5, '27', null]) expect(parseControl(JSON.stringify({ hl: 1, t: 'lost', pct }))).toBeNull();
   });
 });

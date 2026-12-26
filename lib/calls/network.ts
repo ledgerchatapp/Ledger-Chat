@@ -9,6 +9,11 @@
 
 /** Nothing at all arrives for this long: the path is lost. Longer than the pause between two checks. */
 export const STALL_MS = 3_000;
+/**
+ * The same when the voice was arriving without a pause: 17 packets a second at the least, muted or not. At the edge of
+ * coverage the longest pause between two of them was 0.4 s (26 Dec 2026), and the path is known to be lost 1.4 s sooner.
+ */
+export const STALL_VOICE_MS = 1_600;
 /** The same just after the device changed network, when a loss is what one expects. */
 export const STALL_AFTER_CHANGE_MS = 1_200;
 export const CHANGE_WINDOW_MS = 10_000;
@@ -26,20 +31,43 @@ export function arrivals(stats: StatsLike | null | undefined): number {
   return n;
 }
 
-/** How long the path has been silent. A page that was frozen starts to count again: it could not hear. */
+/** Packets of voice that arrived. After a question for another path (lib/calls/repath.ts) this says it was found. */
+export function voiceArrivals(stats: StatsLike | null | undefined): number {
+  let n = 0;
+  stats?.forEach((r) => { if (r?.type === 'inbound-rtp' && r.kind === 'audio') n += r.packetsReceived || 0; });
+  return n;
+}
+
+/**
+ * How long the path has been silent. A page that was frozen starts to count again: it could not hear. A count that goes
+ * down is not something that arrived: the browser forgot a pair of candidates.
+ */
 export function createSilenceMeter(maxGapMs = 2_500) {
   let count = -1; let heardAt = 0; let readAt = 0;
   return {
     read(now: number, arrived: number): number {
-      if (count < 0 || arrived !== count || now - readAt > maxGapMs) heardAt = now;
+      if (count < 0 || arrived > count || now - readAt > maxGapMs) heardAt = now;
       count = arrived; readAt = now;
       return now - heardAt;
     },
   };
 }
 
-export function stallLimit(now: number, networkChangedAt: number): number {
-  return networkChangedAt && now - networkChangedAt < CHANGE_WINDOW_MS ? STALL_AFTER_CHANGE_MS : STALL_MS;
+export function stallLimit(now: number, networkChangedAt: number, steady = false): number {
+  return networkChangedAt && now - networkChangedAt < CHANGE_WINDOW_MS ? STALL_AFTER_CHANGE_MS : steady ? STALL_VOICE_MS : STALL_MS;
+}
+
+/** Whether the voice of this connection has been arriving in every reading (one each half second) for four seconds. */
+export function createSteadyMeter(readings = 8) {
+  let count = -1; let run = 0;
+  return {
+    read(voice: number, silentMs: number): boolean {
+      // While nothing arrives it keeps what it knew: that is when it is asked.
+      if (count >= 0 && voice > count) run = Math.min(readings, run + 1); else if (silentMs === 0) run = 0;
+      count = voice;
+      return run >= readings;
+    },
+  };
 }
 
 /** Calls `then` once the connection has a path (or at once if it has one). Returns the way to stop waiting. */

@@ -7,6 +7,7 @@
  *   - route, rttMs: direct or through a TURN relay, and the round trip
  *   - path:         the candidate type of the selected pair (host, srflx, prflx or relay)
  *   - resumes:      recoveries after a network change (lib/calls/resume.ts)
+ *   - voice:        what was heard of the other person (VoiceHeard below), in readings of 2 s
  *   - heapMb:       JavaScript memory during the call, every 30 s (Chrome and Edge only)
  *
  * The last 10 calls are in sessionStorage ("hl.call.metrics") and in the console as
@@ -24,7 +25,26 @@ export interface CallMetrics {
   rttMs?: number | null;
   resumes: number;
   heapMb: number[];
+  voice?: VoiceTotals;
   endedAt?: number;
+}
+
+/**
+ * How the other person was heard. `invented`: the fraction of the sound this browser had to make up, because nothing
+ * arrived in time to be played. A packet that comes too late is a hole like one that never came, and packetsLost
+ * counts only the second (26 Dec 2026). `fec`: packets that carried a copy of the one before. `bufferMs`: how long the
+ * sound waits here before it is played. Null where a browser does not say it.
+ */
+export interface VoiceHeard { invented: number | null; fec: number | null; bufferMs: number | null }
+export interface VoiceTotals { readings: number; /** Mean and worst, in percent. */ invented: number; worst: number; bufferMs: number | null; fec: number | null }
+
+/** Adds a reading to the call's own. */
+export function noteVoice(m: CallMetrics | null, v: VoiceHeard | null | undefined): void {
+  if (!m || v?.invented == null) return;
+  const was = m.voice ?? { readings: 0, invented: 0, worst: 0, bufferMs: null, fec: null };
+  const n = was.readings + 1; const pct = v.invented * 100; const tenth = (x: number) => Math.round(x * 100) / 100;
+  const mean = (before: number | null, x: number | null) => (x == null ? before : before == null ? tenth(x) : tenth(before + (x - before) / n));
+  m.voice = { readings: n, invented: mean(was.invented, pct)!, worst: tenth(Math.max(was.worst, pct)), bufferMs: mean(was.bufferMs, v.bufferMs), fec: mean(was.fec, v.fec == null ? null : v.fec * 100) };
 }
 
 export type CandidatePath = 'host' | 'srflx' | 'prflx' | 'relay';
@@ -129,26 +149,35 @@ export function finishCallMetrics(
   }
   if (typeof window !== 'undefined') {
     (window as any).__ledgerCalls = list;
-    console.info('[call-metrics]', { setupMs: m.setupMs, firstAudioMs: m.firstAudioMs, route: m.route, path: m.path, rttMs: m.rttMs, resumes: m.resumes, heapMb: m.heapMb.slice(-3) });
+    console.info('[call-metrics]', { setupMs: m.setupMs, firstAudioMs: m.firstAudioMs, route: m.route, path: m.path, rttMs: m.rttMs, resumes: m.resumes, voice: m.voice, heapMb: m.heapMb.slice(-3) });
   }
   return list;
 }
 
-/** Packet counters of each inbound stream at the last reading. */
-export type LossCounters = Map<string, { lost: number; received: number }>;
+/** Counters of each inbound stream at the last reading. The last ones are only of sound, where the browser gives them. */
+export interface StreamCounters { lost: number; received: number; samples?: number; invented?: number; fec?: number; waited?: number; played?: number }
+export type LossCounters = Map<string, StreamCounters>;
+
+/** Of the sound of two seconds, the part made up that makes a call read as poor. */
+const POOR_VOICE = 0.05;
+const number = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
 
 /**
  * L13 (18 Dec 2026): is the call's network poor right now? Loss is measured between two readings
  * (it was counted from the start of the call, so a burst in the first seconds kept the call "poor"
  * for good), and the round trip is the selected candidate pair's (any succeeded pair counted, so a
  * far backup pair marked a good route as poor). Over 5 % loss or 400 ms round trip is poor.
+ *
+ * 26 Dec 2026: so is over 5 % of sound made up here, whatever the packets say. Packets that arrive too late to be
+ * played are not lost, and a call full of holes read as good.
  */
 export function callQualityFromStats(
   stats: { forEach(cb: (r: any) => void): void },
   previous: LossCounters,
   iceState?: string,
-): { poor: boolean; counters: LossCounters } {
+): { poor: boolean; counters: LossCounters; voice: VoiceHeard | null } {
   const counters: LossCounters = new Map();
+  let voice: VoiceHeard | null = null;
   let poor = iceState === 'disconnected';
   stats.forEach((r: any) => {
     // How the other side gets us: a call is not good when only one of the two hears well.
@@ -157,13 +186,28 @@ export function callQualityFromStats(
     const lost = Number(r.packetsLost) || 0;
     const received = Number(r.packetsReceived) || 0;
     const id = String(r.id ?? r.ssrc ?? '');
-    counters.set(id, { lost, received });
+    const now: StreamCounters = { lost, received };
     const before = previous.get(id);
+    if (r.kind === 'audio') {
+      // Silence that is made up after the voice has faded is not counted: there is nothing to hear in it, wrong or right.
+      const concealed = number(r.concealedSamples);
+      now.samples = number(r.totalSamplesReceived);
+      now.invented = concealed === undefined ? undefined : Math.max(0, concealed - (number(r.silentConcealedSamples) ?? 0));
+      now.fec = number(r.fecPacketsReceived); now.waited = number(r.jitterBufferDelay); now.played = number(r.jitterBufferEmittedCount);
+      const more = (k: 'samples' | 'invented' | 'fec' | 'waited' | 'played') => (before?.[k] === undefined || now[k] === undefined ? null : Math.max(0, now[k]! - before[k]!));
+      const heard = more('samples'); const invented = more('invented'); const played = more('played'); const waited = more('waited'); const copies = more('fec');
+      const got = before ? received - before.received : 0;
+      if (heard && invented != null) {
+        voice = { invented: Math.min(1, invented / heard), fec: copies != null && got > 0 ? Math.min(1, copies / got) : null, bufferMs: played && waited != null ? Math.round((waited / played) * 1000) : null };
+        if (voice.invented! > POOR_VOICE) poor = true;
+      }
+    }
+    counters.set(id, now);
     const dLost = before ? Math.max(0, lost - before.lost) : lost;
     const dReceived = before ? Math.max(0, received - before.received) : received;
     if (dReceived + dLost > 0 && dLost / (dReceived + dLost) > 0.05) poor = true;
   });
   const route = routeFromStats(stats);
   if (route?.rttMs != null && route.rttMs > 400) poor = true;
-  return { poor, counters };
+  return { poor, counters, voice };
 }
