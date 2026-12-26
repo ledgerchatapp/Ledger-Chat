@@ -1,0 +1,8 @@
+{
+  "Sent, but not confirmed yet after 10 minutes. It may still go through: check your activity and balance before sending again.": "Отправлено, но за 10 минут ещё не подтверждено. Платёж ещё может пройти: проверьте историю и баланс, прежде чем отправлять снова.",
+  "Sent, and Ethereum has not confirmed it yet. Do not send it again: look at it in your wallet.": "Отправлено, но Ethereum ещё не подтвердил перевод. Не отправляйте его снова: проверьте его в своём кошельке.",
+  "The deposit was sent, and Ethereum has not confirmed it yet. Do not make another one: reload this page in a few minutes to see it.": "Внесение отправлено, но Ethereum его ещё не подтвердил. Не делайте новое: обновите эту страницу через несколько минут, чтобы его увидеть.",
+  "The approval was sent, and Ethereum has not confirmed it yet. No money moved. Try again in a few minutes.": "Разрешение отправлено, но Ethereum его ещё не подтвердил. Деньги не перемещались. Попробуйте снова через несколько минут.",
+  "There is no connection, so the payment did not leave this device. Nothing was sent. Try again when you are back online.": "Нет соединения, поэтому платёж не покинул это устройство. Ничего не отправлено. Попробуйте снова, когда появится сеть.",
+  "The payment did not reach the Aztec network. Nothing was sent. Check your connection, then try again.": "Платёж не дошёл до сети Aztec. Ничего не отправлено. Проверьте соединение и попробуйте снова."
+}

@@ -26,6 +26,7 @@ import {
   CreateInvoiceParams
 } from '@/lib/zk/zkInvoice';
 import { getPrivateWallet, humanError } from '@/lib/aztec/wallet/client';
+import { UNCONFIRMED_MESSAGE, isUnconfirmedError } from '@/lib/aztec/wallet/unconfirmed';
 import { AZTEC_WALLET_CONFIG, networkLabel, type TokenKey } from '@/lib/aztec/wallet/config';
 import { localStoragePeerBindingStore, sdkBindingCrypto, verifiedPeerBinding } from '@/lib/aztec/peer-binding';
 import { AlphaRiskAck, NO_ACK, acked } from '@/components/chat/AlphaRiskAck';
@@ -81,6 +82,7 @@ export function ZkInvoiceModal({
   const issuerFingerprint = useAddressFingerprint(payeeAztec.address);
   const [showPublicRail, setShowPublicRail] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const [maybePaid, setMaybePaid] = useState(false);
   const payingRef = useRef(false);
   const [ack, setAck] = useState(NO_ACK); // per payment, never persisted
 
@@ -182,7 +184,7 @@ export function ZkInvoiceModal({
   const handlePayInvoice = async (publicFeePayerConfirmed: boolean = false) => {
     if (publicFeePayerConfirmed !== true) publicFeePayerConfirmed = false; // never an event object
     const useAck = publicFeePayerConfirmed && feeAsk ? feeAsk.ack : ack;
-    if (!existingInvoice || payingRef.current || !privateRail.ok || !payeeAztec.address || !peerInboxId) return;
+    if (!existingInvoice || payingRef.current || maybePaid || !privateRail.ok || !payeeAztec.address || !peerInboxId) return;
     if (AZTEC_WALLET_CONFIG.network === 'mainnet' && !acked(useAck)) return;
     payingRef.current = true;
     setIsPaying(true);
@@ -199,7 +201,9 @@ export function ZkInvoiceModal({
     } catch (err: any) {
       // A failed Aztec transaction changes nothing: no funds left the wallet.
       console.error('[Invoice] private payment failed:', err?.message || err);
-      if (isPrivateFeeUnavailable(err)) setFeeAsk({ ack: useAck });
+      // It left and nobody knows yet how it ended: it is not said that nothing was sent, and this sheet does not pay it again.
+      if (isUnconfirmedError(err)) { setMaybePaid(true); setPayError(__t(UNCONFIRMED_MESSAGE)); }
+      else if (isPrivateFeeUnavailable(err)) setFeeAsk({ ack: useAck });
       else setPayError(__t("{humanError} Nothing was sent. You can try again or pay on Ethereum.", { humanError: humanError(err) }));
     } finally {
       payingRef.current = false;
@@ -326,7 +330,7 @@ export function ZkInvoiceModal({
                 {AZTEC_WALLET_CONFIG.network === 'mainnet' && privateRail.ok && <AlphaRiskAck kind="payment" value={ack} onChange={setAck} disabled={isPaying} />}
                 <button
                   onClick={() => { void handlePayInvoice(false); }}
-                  disabled={isPaying || !privateRail.ok || (AZTEC_WALLET_CONFIG.network === 'mainnet' && !acked(ack))}
+                  disabled={isPaying || maybePaid || !privateRail.ok || (AZTEC_WALLET_CONFIG.network === 'mainnet' && !acked(ack))}
                   className="lg-ink w-full min-h-[44px] py-3.5 bg-[#141900] text-white text-[14px] font-semibold rounded-2xl hover:bg-[#141900] transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-40"
                 >
                   <Shield size={16} />{" "}{__t("Pay privately on")}{" "}{__t(networkLabel())} ({existingInvoice.totalAmount} {existingInvoice.token})
@@ -340,7 +344,7 @@ export function ZkInvoiceModal({
 
                 <button
                   onClick={() => setShowPublicRail(true)}
-                  disabled={isPaying}
+                  disabled={isPaying || maybePaid}
                   className="lg-recessed w-full min-h-[44px] py-3 bg-[#f2ede4] text-[#141900] text-[14px] font-semibold rounded-2xl hover:bg-[#e8e8e6] transition flex items-center justify-center gap-2 disabled:opacity-40"
                 >
                   <CreditCard size={16} />{" "}{__t("Pay publicly on Ethereum (")}{existingInvoice.totalAmount} {existingInvoice.token})

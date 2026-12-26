@@ -29,7 +29,7 @@ import { AZTEC_WALLET_CONFIG, FAUCET_AMOUNT, TOKEN_ORDER, assertNetworkAllowed, 
 import { deriveAccountKeys, deriveFeeJuiceClaimSecrets, deriveOxideDepositSalts, type WalletTypedData } from './keys';
 import { isValidAztecAddress } from '../grumpkin';
 import { parseAmountText, parseUnits } from './amounts';
-import { loadBalanceBaseline, loadLocalActivity, mergeActivity, pendingOutcome, saveBalanceBaseline, staleProvingOutcome, stampFirstSeen, trackNoteReceipts, upsertActivity, type Activity, type ActivityKind } from './history';
+import { DOUBTED_MS, loadBalanceBaseline, loadLocalActivity, mergeActivity, pendingOutcome, saveBalanceBaseline, staleProvingOutcome, stampFirstSeen, trackNoteReceipts, upsertActivity, type Activity, type ActivityKind } from './history';
 import { paymentReason, reportPayment } from './payment-report';
 import { assertFeeChoice, identifyNode } from '../fees';
 import { walletNodeRoute } from './node-choice';
@@ -532,7 +532,9 @@ class PrivateWallet {
         import('@aztec-labs/simulator/client'),
       ]);
       const simulator = new WASMSimulator();
-      this.wallet = await sdk.EmbeddedWallet.create(this.node, {
+      // From here on, what leaves this device is followed to its end (after-sending.ts).
+      const followed = (this.followed = follow(this.node, sdk.waitForTx, (hash) => this.leaving?.(hash)));
+      const embedded = await sdk.EmbeddedWallet.create(followed.node, {
         pxe: {
           store: stores.pxeStore,
           simulator,
@@ -542,6 +544,7 @@ class PrivateWallet {
           store: stores.walletStore,
         },
       });
+      this.wallet = waitThroughCuts(embedded, sdk.NO_WAIT, followed.wait);
       // Encrypted stores are open: plaintext stores from earlier versions only hold copies of keys and notes.
       void wipeLegacyPlainStores();
 
@@ -684,7 +687,7 @@ class PrivateWallet {
     }
     this.set({ phase: 'deploying', step: `Creating your private account on ${networkLabel()}. The first proof can take a minute.` });
     const id = `deploy-${this.me.toString()}`;
-    upsertActivity(this.me.toString(), { id, kind: 'deploy', status: 'proving', createdAt: Date.now() });
+    upsertActivity(this.me.toString(), { id, kind: 'deploy', status: 'proving', txHash: undefined, error: undefined, createdAt: Date.now() }); // the same entry for each attempt
     const deploy = await this.manager.getDeployMethod();
     // Account creation with estimated gas limits, like transfers: the account's own Fee Juice then
     // only has to cover the estimated maximum. If the estimate fails, the defaults are kept.
@@ -1270,16 +1273,17 @@ class PrivateWallet {
     this.inflight++;
     this.set({});
     let txHash: string | undefined;
+    if (record) this.leaving = (hash) => { upsertActivity(me, { id, kind: record.kind, txHash: hash, status: 'pending', createdAt: Date.now() }); };
     try {
       const sent = await interaction.send({ from: this.me, fee: gasSettings ? { ...(fee ?? {}), gasSettings } : fee, wait: sdk.NO_WAIT });
       txHash = sent.txHash.toString();
       if (record) upsertActivity(me, { id, kind: record.kind, txHash, status: 'pending', createdAt: Date.now() });
-      await sdk.waitForTx(this.node, sent.txHash, { timeout: 600, interval: 2 });
+      await this.followed!.wait(sent.txHash, { timeout: 600 });
       if (consumes) this.dropClaim(consumes);
       if (record) upsertActivity(me, { id, kind: record.kind, txHash, status: 'settled', createdAt: Date.now() });
       return { txHash: txHash as string };
     } catch (err: any) {
-      if (isConfirmationTimeout(err) && txHash) {
+      if (txHash && !networkSaidNo(err)) {
         if (record) upsertActivity(me, { id, kind: record.kind, txHash, status: 'pending', error: UNCONFIRMED_MESSAGE, createdAt: Date.now() });
         const e = new Error(`${UNCONFIRMED_MESSAGE} Transaction: ${txHash}`) as Error & { txHash?: string };
         e.txHash = txHash;
@@ -1288,6 +1292,7 @@ class PrivateWallet {
       if (record) upsertActivity(me, { id, kind: record.kind, status: 'failed', error: humanError(err), createdAt: Date.now() });
       throw err;
     } finally {
+      this.leaving = null;
       this.inflight--;
       this.set({ activity: await this.loadActivity().catch(() => this.snapshot.activity) });
     }
@@ -1552,6 +1557,9 @@ class PrivateWallet {
     }
   }
 
+  /** Transactions that the network has said it does not have, or reverted: not asked about again while this page is open. */
+  private readonly sureItFailed = new Set<string>();
+
   /**
    * A transaction sent but not confirmed within ten minutes stayed "Waiting for the network" for ever
    * when its token emits no event to settle it (cUSDC). On every read, while nothing is being sent
@@ -1564,7 +1572,9 @@ class PrivateWallet {
     const me = this.me.toString();
     const now = Date.now();
     for (const a of loadLocalActivity(me)) {
-      if (a.status !== 'pending' || !a.txHash) continue;
+      // One that was said to have failed is asked about too: until 26 Dec 2026 a cut after sending said so of payments that went through.
+      const doubted = a.status === 'failed' && now - (a.createdAt ?? 0) < DOUBTED_MS;
+      if ((a.status !== 'pending' && !doubted) || !a.txHash || this.sureItFailed.has(a.txHash)) continue;
       let r: any;
       try {
         r = await this.node.getTxReceipt(TxHash.fromString(a.txHash));
@@ -1572,7 +1582,10 @@ class PrivateWallet {
         continue;
       }
       const next = pendingOutcome(r, now - (a.createdAt ?? now));
-      if (next) upsertActivity(me, { ...a, ...next });
+      if (next && (!doubted || next.status === 'settled')) upsertActivity(me, { ...a, ...next, ...(doubted ? { late: true as const } : {}) });
+      // Said to have failed, and the network has it waiting: it may still go in.
+      else if (doubted && r?.isPending?.()) upsertActivity(me, { ...a, status: 'pending', error: undefined, late: true });
+      if (next?.status === 'failed') this.sureItFailed.add(a.txHash);
     }
   }
 
@@ -1951,9 +1964,19 @@ class PrivateWallet {
     }
     // Confirmed means confirmed: a failed balance read afterwards must not read as a failed payment.
     await this.refreshQuietly();
-    if (!receipt) throw new Error(this.snapshot.activity.find((a) => a.id === id)?.error ?? 'The transaction failed.');
+    if (!receipt) {
+      // Asked once more by that read: what the network says of it now counts, and not what was believed a moment ago.
+      const now = loadLocalActivity(this.me.toString()).find((a) => a.id === id);
+      if (now?.status === 'settled') return { txHash: now.txHash, blockNumber: now.blockNumber };
+      if (now?.status === 'pending' && now.txHash) throw new UnconfirmedSendError(now.txHash);
+      throw new Error(now?.error ?? 'The transaction failed.');
+    }
     return receipt;
   }
+
+  /** Hears the hash of the transaction that is about to leave, so that it is written down first (after-sending.ts). */
+  private leaving: ((hash: string) => void) | null = null;
+  private followed: Followed<any> | null = null;
 
   /** Proves and sends on this device, then waits for the network to include the transaction. */
   /** The error of the last failed send (sendAndWait records it and returns null). */
@@ -1984,14 +2007,18 @@ class PrivateWallet {
     const started = Date.now();
     const net = AZTEC_WALLET_CONFIG.network;
     reportPayment('attempted', { kind, network: net });
+    this.leaving = (hash) => {
+      upsertActivity(me, { id, kind, txHash: hash, status: 'pending', createdAt: Date.now() });
+      this.set({ activity: this.snapshot.activity.map((a) => (a.id === id ? { ...a, txHash: hash, status: 'pending' as const } : a)) });
+    };
     try {
       const sent = await sendFn();
       txHash = sent.txHash?.toString?.() ?? String(sent.txHash);
       reportPayment('sent', { kind, network: net, ms: Date.now() - started });
       recordTiming(Date.now() - started);
       upsertActivity(me, { id, kind, txHash, status: 'pending', createdAt: Date.now() });
-      this.set({ activity: await this.loadActivity() });
-      const receipt = await this.sdk!.waitForTx(this.node, sent.txHash, { timeout: 600, interval: 2 });
+      this.set({ activity: await this.loadActivity().catch(() => this.snapshot.activity) });
+      const receipt = await this.followed!.wait(sent.txHash, { timeout: 600 });
       upsertActivity(me, {
         id,
         kind,
@@ -2003,7 +2030,7 @@ class PrivateWallet {
       reportPayment('mined', { kind, network: net, ms: Date.now() - started });
       return receipt;
     } catch (err: any) {
-      if (txHash && isConfirmationTimeout(err)) {
+      if (txHash && !networkSaidNo(err)) {
         reportPayment('unconfirmed', { kind, network: net, ms: Date.now() - started });
         // Sent but not confirmed in time: it may still be included. Never shown as failed, so nobody sends it twice.
         upsertActivity(me, { id, kind, txHash, status: 'pending', error: UNCONFIRMED_MESSAGE, createdAt: Date.now() });
@@ -2016,6 +2043,7 @@ class PrivateWallet {
       this.healConsumedClaim(err);
       return null;
     } finally {
+      this.leaving = null;
       this.inflight--;
       this.set({ activity: await this.loadActivity().catch(() => this.snapshot.activity) });
     }
@@ -2162,6 +2190,7 @@ function unwrap(sim: any): bigint | number | string {
 // Shown when a transaction was sent but not confirmed in time (lib/aztec/wallet/unconfirmed.ts, light
 // enough for the sheets and their tests to import without the SDK).
 import { UNCONFIRMED_MESSAGE, UnconfirmedSendError, isUnconfirmedError } from './unconfirmed';
+import { follow, networkSaidNo, waitThroughCuts, type Followed } from './after-sending';
 export { UNCONFIRMED_MESSAGE, UnconfirmedSendError, isUnconfirmedError };
 
 /** waitForTx gave up waiting; the transaction itself was handed to the network. */

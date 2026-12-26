@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isTransientNodeError, makeNodeFetch, type RpcFetch } from '@/lib/aztec/wallet/node-fetch';
+import { isTransientNodeError, makeNodeFetch, oneCopy, walletNodeClientOptions, type RpcFetch } from '@/lib/aztec/wallet/node-fetch';
 import { relayResponseHeaders, relayUpstreams, validateRelayBody, RELAY_MAX_BATCH } from '@/lib/aztec/node-relay';
 
 const DIRECT = 'https://aztec-mainnet.drpc.org';
@@ -91,6 +91,27 @@ describe('node fetch: direct first, relay when the direct route fails', () => {
     const fetch = makeNodeFetch({ relay: null, fast: vi.fn(), patient });
     await fetch(DIRECT, {});
     expect(patient).toHaveBeenCalledTimes(1);
+  });
+
+  it('a transaction that is being followed leaves once each time, by the route that worked last (after-sending.ts)', async () => {
+    const tx = {}, body = [{ method: 'aztec_sendTx', params: [tx] }], fail = new Set([DIRECT]), { calls, f } = routes(fail), retried = vi.fn(async (h: string) => ok(h)); oneCopy.add(tx);
+    const fetch = makeNodeFetch({ relay: RELAY, fast: retried, patient: retried, once: f, now: () => 0 });
+    await expect(fetch(DIRECT, body)).rejects.toThrow('Load failed'); expect(calls).toEqual([DIRECT]); expect((await fetch(DIRECT, body)).response.result).toBe(RELAY); expect(calls).toEqual([DIRECT, RELAY]);
+    fail.add(RELAY).delete(DIRECT); await expect(fetch(DIRECT, body)).rejects.toThrow(); expect((await fetch(DIRECT, body)).response.result).toBe(DIRECT); expect(calls).toEqual([DIRECT, RELAY, RELAY, DIRECT]); expect(retried).not.toHaveBeenCalled();
+    await fetch(DIRECT, [{ method: 'aztec_sendTx', params: [{}] }]); await fetch(DIRECT, { method: 'aztec_getNodeInfo', params: [] }); expect(retried).toHaveBeenCalledTimes(2); expect(calls).toHaveLength(4);
+  });
+  it('what shares the batch with it keeps its retries, and each answer goes to its question', async () => {
+    const tx = {}, a = { id: 1, method: 'aztec_getNodeInfo', params: [] }, b = { id: 2, method: 'aztec_sendTx', params: [tx] }, c = { id: 3, method: 'aztec_getBlock', params: [] }; oneCopy.add(tx); let fail = true;
+    const say = (x: string) => vi.fn(async (_h: string, body: unknown) => ({ response: (body as { id: number }[]).map((q) => ({ id: q.id, result: x })).reverse(), headers: new Headers({ v: x }) })), patient = say('asked'), sent = say('sent');
+    const fetch = makeNodeFetch({ relay: null, fast: patient, patient, once: async (h, body) => { if (fail) throw new Error('Load failed'); return sent(h, body); } });
+    const lost = await fetch(DIRECT, [a, b, c]); expect(patient.mock.calls[0][1]).toEqual([a, c]); expect(lost.response.map((r: { id: number }) => r.id)).toEqual([1, 2, 3]); expect(lost.response[1].error).toMatchObject({ code: -32000, message: 'Load failed' }); expect(lost.response[1].error.data).toBeInstanceOf(Error); expect(lost.response[0].result).toBe('asked');
+    fail = false; const r = await fetch(DIRECT, [a, b, c]); expect(sent.mock.calls[0][1]).toEqual([b]); expect(r.response.map((x: { result: string }) => x.result)).toEqual(['asked', 'sent', 'asked']); expect(r.headers.get('v')).toBe('asked');
+    // The reads fail, or answer something that is not a list: the transaction, which was taken, does not pay for it.
+    for (const bad of [async () => { throw new Error('Load failed'); }, async () => ({ response: { message: 'busy' }, headers: new Headers() })]) { const x = await makeNodeFetch({ relay: null, fast: bad as never, patient: bad as never, once: sent })(DIRECT, [a, b, c]); expect(x.response[1]).toEqual({ id: 2, result: 'sent' }); expect(x.response[0].error.data).toBeInstanceOf(Error); expect(x.response[2].id).toBe(3); }
+  });
+  it('the wallet has that fetch with and without a relay, and it does not try twice', async () => {
+    const tx = {}; oneCopy.add(tx); const net = vi.fn(async () => { throw new TypeError('Load failed'); }); vi.stubGlobal('fetch', net);
+    try { for (const relay of [true, false]) { const o = await walletNodeClientOptions(3, { relay }); expect(o.maxBatchSize).toBe(3); net.mockClear(); await expect(o.fetch!(DIRECT, [{ method: 'aztec_sendTx', params: [tx] }])).rejects.toThrow('Load failed'); expect(net).toHaveBeenCalledTimes(1); } } finally { vi.unstubAllGlobals(); }
   });
 
   it('knows the browsers\' words for a failed request', () => {
