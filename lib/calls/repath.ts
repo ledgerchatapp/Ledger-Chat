@@ -79,9 +79,25 @@ export function repathHeadStartMs(rttMs: number | null | undefined): number {
 }
 
 type Heard = Extract<PathWord, { step: 'ask' | 'reply' }>;
-interface Under { asked: string | null; hear: ((w: Heard | null) => void) | null; early: Map<string, PathCandidate[]>; taken: string | null }
+interface Under {
+  asked: string | null; hear: ((w: Heard | null) => void) | null; early: Map<string, PathCandidate[]>; taken: string | null;
+  /** Our question waits for its turn. If theirs comes meanwhile and is the one that stays, it is answered instead. */
+  waiting: boolean; instead: Heard | null;
+  /** How many questions of theirs may still be answered, and since when that is counted. */
+  left: number; leftAt: number;
+}
+/** Each answer costs an address at the relay: this many in a row, and then one every three seconds. */
+const ANSWERS = 8; const ANSWER_EVERY_MS = 3_000;
+function mayAnswer(u: Under, now = Date.now()): boolean {
+  u.left = Math.min(ANSWERS, u.left + (now - u.leftAt) / ANSWER_EVERY_MS); u.leftAt = now;
+  if (u.left < 1) return false;
+  u.left -= 1; return true;
+}
 const under = new WeakMap<RTCPeerConnection, Under>();
-const stateOf = (pc: RTCPeerConnection): Under => { let u = under.get(pc); if (!u) { u = { asked: null, hear: null, early: new Map(), taken: null }; under.set(pc, u); } return u; };
+const stateOf = (pc: RTCPeerConnection): Under => { let u = under.get(pc); if (!u) { u = { asked: null, hear: null, early: new Map(), taken: null, waiting: false, instead: null, left: ANSWERS, leftAt: Date.now() }; under.set(pc, u); } return u; };
+
+/** `conn` came from the other side: its metadata is what their app said of itself. On one we dialled it is what we said. */
+export const cameFromThem = (conn: unknown): boolean => !!(conn as { options?: { _payload?: unknown } } | null)?.options?._payload;
 
 export interface RepathOptions {
   /** The name of the call, as the other side knows it. */
@@ -147,8 +163,11 @@ async function reply(conn: PathConn, pc: RTCPeerConnection, w: Heard, o: Omit<Re
  */
 export function askForPath(conn: PathConn, o: RepathOptions): Promise<boolean> {
   const pc = conn.peerConnection;
-  if (!pc || !canSay(conn) || stateOf(pc).hear) return Promise.resolve(false);
+  if (!pc || !canSay(conn) || stateOf(pc).hear || stateOf(pc).waiting) return Promise.resolve(false);
+  stateOf(pc).waiting = true;
   return inTurn(pc, async () => {
+    const theirsFirst = stateOf(pc).instead; stateOf(pc).waiting = false; stateOf(pc).instead = null;
+    if (theirsFirst) return reply(conn, pc, theirsFirst, o);
     const theirs = pc.remoteDescription?.sdp; const ours = pc.localDescription?.sdp;
     if (pc.signalingState !== 'stable' || !theirs || !ours || !canSay(conn)) return false;
     const n = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -198,8 +217,11 @@ export function hearPathWord(conn: PathConn, w: PathWord, o: RepathOptions, answ
     return;
   }
   if (w.step === 'reply') { if (u.hear && u.asked === w.n) u.hear(w); return; }
-  if (u.taken === w.n) return; // said twice
-  if (u.hear) { if (o.mineStays) return; answered(); u.hear(w); return; }
+  if (u.taken === w.n || u.instead?.n === w.n) return; // said twice
+  if ((u.hear || u.waiting) && o.mineStays) return;
+  if (!mayAnswer(u)) return;
+  if (u.hear) { answered(); u.hear(w); return; }
+  if (u.waiting) { answered(); u.instead = w; return; }
   answered();
   void inTurn(pc, () => reply(conn, pc, w, o));
 }

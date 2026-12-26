@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import chrome from '../../fixtures/calls/chrome-159-descriptions.json';
 import { askForPath, callRepathOn, hearPathWord, onPathWords, readPathWord, repathHeadStartMs, REPLY_MS, withCredentials, type PathConn } from '@/lib/calls/repath';
 import { setPacketMs, packetMsOf } from '@/lib/calls/packets';
+import { inTurn } from '@/lib/calls/in-turn';
 import { encodeControl, parseControl } from '@/lib/calls/control';
 
 const TRIP = 50; let serial = 0;
@@ -76,6 +77,17 @@ describe('a new path on the same connection', () => {
     const t = two(); const done = Promise.all([setPacketMs(t.pa, 60), askForPath(t.a, t.opt('a')), setPacketMs(t.pb, 40), setPacketMs(t.pa, 40)]); await run(2000);
     expect((await done).slice(1, 2)).toEqual([true]); expect(t.agree()).toBe(true); expect(t.pa.remoteDescription.sdp).toMatch(/a=ptime:40/); expect(t.pb.remoteDescription.sdp).toMatch(/a=ptime:40/);
   });
+  it('asked by both while one is busy with something else, one question stays', async () => {
+    for (const who of ['a', 'b'] as const) for (const ms of [60, 120, 300]) {
+      const t = two(); void inTurn((who === 'a' ? t.pa : t.pb), () => new Promise((r) => setTimeout(r, ms)));
+      const done = Promise.all([askForPath(t.a, t.opt('a')), askForPath(t.b, t.opt('b'))]); await run(8_000);
+      expect({ who, ms, done: await done, agree: t.agree() }).toEqual({ who, ms, done: [true, true], agree: true });
+    }
+  });
+  it('questions without end are not all answered: each costs an address at the relay', async () => {
+    const t = two(); for (let i = 0; i < 60; i++) { hearPathWord(t.b, { hl: 1, t: 'path', step: 'ask', n: `${i}`.padStart(12, '0'), call: 'the-call', ufrag: 'l+j9', pwd: 'fMEiXlllXUjatCpNu7aeLsv8' }, t.opt('b'), () => {}); await run(20); }
+    expect(t.said.filter((m) => m.payload.hl.step === 'reply').length).toBe(8);
+  });
   it('five hundred times in any order, the two sides end agreed and with a path', async () => {
     let x = 7; const random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
     for (let i = 0; i < 500; i++) {
@@ -83,6 +95,8 @@ describe('a new path on the same connection', () => {
       for (let k = 0; k < 6; k++) {
         const side = random() < 0.5 ? 'a' : 'b'; const c = side === 'a' ? t.a : t.b; const what = random();
         story.push(`${side}${what < 0.5 ? '?' : what < 0.75 ? '60' : '40'}`);
+        // Something else is being changed on this connection, and takes its time.
+        if (random() < 0.4) { const ms = Math.floor(random() * 250); story.push(`${side}~${ms}`); void inTurn(c.peerConnection!, () => new Promise((r) => setTimeout(r, ms))); }
         jobs.push(what < 0.5 ? askForPath(c, t.opt(side)) : setPacketMs(c.peerConnection, what < 0.75 ? 60 : 40));
         await run(Math.floor(random() * 160));
       }

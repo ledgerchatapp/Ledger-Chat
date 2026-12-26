@@ -126,6 +126,8 @@ describe('a microphone that something else took (26 Dec 2026)', () => {
     // In the other app nothing is opened: it waits for the person to come back.
     page.visibilityState = 'hidden'; mic.say('mute'); await vi.advanceTimersByTimeAsync(60_000); expect(stuck).not.toHaveBeenCalled();
     page.show(true); await vi.advanceTimersByTimeAsync(MUTED_FOR_MS + 10); expect(stuck).toHaveBeenCalledTimes(1);
+    // With the app in front the whole time it was the person: the key of a laptop, or the browser's own button.
+    mic.say('unmute'); mic.say('mute'); await vi.advanceTimersByTimeAsync(60_000); expect(changed).toHaveBeenCalledTimes(5); expect(stuck).toHaveBeenCalledTimes(1);
     mic.say('ended'); expect(page.seen.size).toBe(0); vi.useRealTimers();
   });
   it('the screen stays on in a voice call only where the page stops with it', () => {
