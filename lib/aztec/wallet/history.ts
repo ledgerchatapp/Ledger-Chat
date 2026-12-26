@@ -26,6 +26,8 @@ export interface Activity {
   status: ActivityStatus;
   error?: string;
   createdAt: number;
+  /** It was said to have failed and the network had it (client.ts reconcilePending): the balance may have been read since. */
+  late?: true;
   /** For an asset that is not one of the configured tokens (Oxide DAI, lib/aztec/oxide/activity.ts). */
   symbol?: string;
   decimals?: number;
@@ -267,22 +269,25 @@ export function trackNoteReceipts(input: {
   for (const b of input.balances) {
     const own = input.activity.filter((a) => a.token === b.key && (OWN_IN.includes(a.kind) || OWN_OUT.includes(a.kind)));
     if (own.some((a) => a.status === 'proving' || a.status === 'pending')) continue; // keeps its old baseline
-    let explained = 0n;
+    let explained = 0n, late = 0n;
     for (const a of own) {
       if (a.status !== 'settled' || accounted.has(a.id)) continue;
       accounted.add(a.id);
       const units = a.amount ? BigInt(a.amount) : 0n;
-      explained += OWN_IN.includes(a.kind) ? units : -units;
+      // Known late: its money may have left before the last reading or after it, so it only explains a fall that is seen now,
+      // and it is not taken off a floor: at worst, money received in the half hour that a floor lasts is not announced.
+      if (a.late && OWN_OUT.includes(a.kind)) late += units; else explained += OWN_IN.includes(a.kind) ? units : -units;
     }
     const cur = b.privateUnits;
     const prevText = balances[b.key];
     balances[b.key] = cur.toString();
     if (prevText === undefined || input.emitsEvents(b.key)) continue;
-    const expectedNow = BigInt(prevText) + explained;
+    const whole = BigInt(prevText) + explained;
+    const expectedNow = late > 0n && cur < whole ? (cur > whole - late ? cur : whole - late) : whole;
     const floor = floors[b.key] ? BigInt(floors[b.key].units) + explained : undefined;
     if (cur < expectedNow) {
       // Nothing this device did explains the fall: remember the higher of the old floor and the expected balance.
-      const keep = floor !== undefined && floor > expectedNow ? floor : expectedNow;
+      const keep = floor !== undefined && floor > whole ? floor : whole;
       floors[b.key] = { units: keep.toString(), at: floor !== undefined ? floors[b.key].at : now };
       continue;
     }
@@ -323,6 +328,9 @@ export function saveBalanceBaseline(aztecAddress: string, baseline: BalanceBasel
     // Storage full or blocked: detection resumes from the next successful read.
   }
 }
+
+/** How long a payment said to have failed is still looked up, when it had left this device (client.ts reconcilePending). */
+export const DOUBTED_MS = 30 * 24 * 3600_000;
 
 /** A transaction the node reports dropped is shown as failed only after this long (another node may still hold it). */
 export const DROP_GRACE_MS = 30 * 60_000;

@@ -47,6 +47,13 @@ function relayRefused(err: unknown): boolean {
   return /^(Unauthorized|Forbidden|Not Found|Payload Too Large|Unsupported Media Type)$/.test(text.trim()) || /\b(401|403|404|413|415)\b/.test(text);
 }
 
+/**
+ * Transactions of which every copy that leaves must be known (after-sending.ts): one request each time, by one route. The retries of
+ * `fast` and `patient` would send several, and a "no" to the second says nothing about the first.
+ */
+export const oneCopy = new WeakSet<object>();
+const isOneCopy = (call: unknown): boolean => { const tx = (call as { params?: unknown[] } | null)?.params?.[0]; return typeof tx === 'object' && tx !== null && oneCopy.has(tx); };
+
 export interface NodeFetchOptions {
   /** Same-origin relay URL, or null to never use one. */
   relay: string | null;
@@ -54,6 +61,8 @@ export interface NodeFetchOptions {
   fast: RpcFetch;
   /** Fetch with the full retry schedule. */
   patient: RpcFetch;
+  /** Fetch with no retry, for a transaction in `oneCopy`. */
+  once?: RpcFetch;
   /** How long to keep using the relay after the direct route failed. */
   stickyMs?: number;
   now?: () => number;
@@ -66,7 +75,19 @@ export function makeNodeFetch(opts: NodeFetchOptions): RpcFetch {
   const now = opts.now ?? Date.now;
   let relayUntil = 0;
 
-  return async (host, body, extraHeaders, noRetry) => {
+  const sendOnce = async (once: RpcFetch, ...[host, body, extraHeaders, noRetry]: Parameters<RpcFetch>) => {
+    const viaRelay = !!relay && host !== relay && now() < relayUntil;
+    try {
+      return await once(viaRelay ? relay : host, body, extraHeaders, noRetry);
+    } catch (err) {
+      // The next copy, if there is one, goes by the other route.
+      if (viaRelay && relayRefused(err)) { relayUntil = 0; opts.onRoute?.('direct'); }
+      else if (!viaRelay && relay && host !== relay && isTransientNodeError(err)) { relayUntil = now() + stickyMs; opts.onRoute?.('relay'); }
+      throw err;
+    }
+  };
+
+  const ask: RpcFetch = async (host, body, extraHeaders, noRetry) => {
     if (!relay || host === relay) return patient(host, body, extraHeaders, noRetry);
 
     if (now() < relayUntil) {
@@ -96,6 +117,22 @@ export function makeNodeFetch(opts: NodeFetchOptions): RpcFetch {
       }
     }
   };
+
+  const once = opts.once;
+  if (!once) return ask;
+  return async (host, body, extraHeaders, noRetry) => {
+    const calls = [body].flat() as { id?: unknown }[];
+    if (!calls.some(isOneCopy)) return ask(host, body, extraHeaders, noRetry);
+    if (calls.length === 1) return sendOnce(once, host, body, extraHeaders, noRetry);
+    // Other questions share the batch: they keep their retries. The error of the transaction goes in its own answer, as the client writes it.
+    const rest = calls.filter((c) => !isOneCopy(c)), txs = calls.filter(isOneCopy);
+    // Each half answers for itself: what one of them could not ask is no reason to doubt the other.
+    const half = (which: { id?: unknown }[], got: Promise<{ response: any; headers: any }>) => got.then((r) => (Array.isArray(r.response) ? r : Promise.reject(new Error('Failed request'))))
+      .catch((err: Error) => ({ response: which.map((c) => ({ jsonrpc: '2.0', id: c.id, error: { code: -32000, data: err, message: err.message } })), headers: undefined }));
+    const [others, sent] = await Promise.all([half(rest, rest.length ? ask(host, rest, extraHeaders, noRetry) : Promise.resolve({ response: [], headers: undefined })), half(txs, sendOnce(once, host, txs, extraHeaders, noRetry))]);
+    const answers = new Map([...others.response, ...sent.response].map((r: { id?: unknown }) => [r.id, r]));
+    return { response: calls.map((c) => answers.get(c.id)), headers: others.headers ?? sent.headers };
+  };
 }
 
 /** The relay of this site, when the browser can reach it and the build did not turn it off. */
@@ -109,7 +146,6 @@ export function relayUrl(): string | null {
 export async function walletNodeClientOptions(maxBatchSize: number, opts: { relay?: boolean } = {}): Promise<{ maxBatchSize: number; fetch?: RpcFetch }> {
   // A node the person chose (node-choice.ts) is never replaced by this site's relay.
   const relay = opts.relay === false ? null : relayUrl();
-  if (!relay) return { maxBatchSize };
   const { makeFetch } = (await import('@aztec-labs/foundation/json-rpc/client')) as any;
   if (typeof makeFetch !== 'function') return { maxBatchSize };
   return {
@@ -118,6 +154,7 @@ export async function walletNodeClientOptions(maxBatchSize: number, opts: { rela
       relay,
       fast: makeFetch([1], false),
       patient: makeFetch([1, 2, 3], false),
+      once: makeFetch([], false),
       onRoute: (r) => console.warn(`[wallet] Aztec node route: ${r === 'relay' ? 'via ledgerchat.org relay (direct route failed)' : 'direct'}`),
     }),
   };

@@ -21,7 +21,8 @@
 import { assertNewValueAllowed } from './value-mode';
 import { assertCusdcBetaAllows } from '../beta/cusdc-beta-client';
 import { personalLimitProblem } from '../payments/personal-limits';
-import { UNCONFIRMED_MESSAGE, isConfirmationTimeout } from './wallet/client';
+import { UNCONFIRMED_MESSAGE } from './wallet/client';
+import { stillUnknown } from './wallet/after-sending';
 import { assertClosedAlphaAllows } from '../alpha/gate-client';
 import type { AgreementInvite, EscrowInvite, StreamInvite } from './agreement-invite';
 import type { EscrowView, StreamView } from './agreements';
@@ -218,16 +219,22 @@ export async function openChatAgreement(r: OpenRequest): Promise<{ raw: string; 
           start: () => streamStart(Math.floor(Date.now() / 1000)),
         })));
   } catch (err) {
-    // C08: the invitation is posted before the funds move (the other person must hold its secret
-    // before money is locked). If funding then failed, the chat says so instead of leaving an
-    // invitation to an agreement with no money in it. A timeout is not a failure: it may still go in.
-    if (invitePosted && !isConfirmationTimeout(err)) {
-      await r.post('The agreement above was not funded. No money moved; it cannot be claimed.').catch(() => {});
-    }
-    throw err;
+    throw await fundingFailed(err, invitePosted, r.post);
   }
   await ctx.refresh().catch(() => {});
   return { raw: opened.raw, invite: opened.invite };
+}
+
+/**
+ * C08: the invitation is posted before the funds move (the other person must hold its secret before money is locked). If funding then failed,
+ * the chat says so instead of leaving an invitation to an agreement with no money in it. A timeout is not a failure: it may still go in, so
+ * nobody is told that no money moved, and the person who pays is not told to open another one (26 Dec 2026).
+ */
+export async function fundingFailed(err: unknown, posted: boolean, post: (text: string) => Promise<unknown>): Promise<unknown> {
+  if (!posted) return err;
+  if (stillUnknown(err)) return new Error(UNCONFIRMED_MESSAGE);
+  await post('The agreement above was not funded. No money moved; it cannot be claimed.').catch(() => {});
+  return err;
 }
 
 export type AcceptResult =
@@ -357,7 +364,7 @@ export async function actOnAgreement(inv: AgreementInvite, action: AgreementActi
     sent = await ctx.exclusive(async () => call.send({ from: ctx.me, fee: await ctx.prepareFee(), additionalScopes: [address], wait: { timeout: 600 } }));
   } catch (err) {
     // C09: a slow network is not a failure; saying "failed" invited a second claim or refund.
-    if (isConfirmationTimeout(err)) throw new Error(UNCONFIRMED_MESSAGE);
+    if (stillUnknown(err)) throw new Error(UNCONFIRMED_MESSAGE);
     throw err;
   }
   await ctx.refresh().catch(() => {});

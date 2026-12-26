@@ -101,7 +101,7 @@ describe('private wallet: stores are never left locked', () => {
   });
 
   it('the PXE uses the same node client (and failover route) as the checks', () => {
-    expect(src).toMatch(/EmbeddedWallet\.create\(this\.node,/);
+    expect(src).toMatch(/follow\(this\.node,[^\n]*\n\s+const embedded = await sdk\.EmbeddedWallet\.create\(followed\.node,/); // the same client, followed (after-sending.ts)
     expect(src).toMatch(/const route = walletNodeRoute\(AZTEC_WALLET_CONFIG\.nodeUrl\);/);
     expect(src).toMatch(/createAztecNodeClient\(route\.url, await walletNodeClientOptions\(RPC_OPTIONS\.maxBatchSize, \{ relay: route\.relay \}\)\)/);
   });

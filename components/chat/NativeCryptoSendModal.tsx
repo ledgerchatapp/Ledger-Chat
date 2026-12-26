@@ -21,7 +21,7 @@
  * (ZkInvoiceModal), which pre-fills the amount and token.
  */
 
-import React, { useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { singleFlight } from '@/lib/aztec/single-flight';
 import { X, Lock, AlertTriangle, Copy, Check, Send, QrCode, ChevronDown } from 'lucide-react';
 import { useSendTransaction, useWriteContract, useAccount, useChainId, useSwitchChain, usePublicClient, useBalance, useReadContract } from 'wagmi';
@@ -29,6 +29,7 @@ import { isAddress, encodeFunctionData, formatUnits, type Address } from 'viem';
 import { BrandedQr } from '@/components/chat/profile/BrandedQr';
 import { toast } from 'sonner';
 import { checkEvmSend } from '@/lib/payments/rails';
+import { CANCELLED_IN_WALLET_MESSAGE, ETHEREUM_UNCONFIRMED_MESSAGE, ethereumEnd } from '@/lib/payments/ethereum-end';
 import { typedAmount } from '@/lib/aztec/wallet/amounts';
 import { useT } from '@/lib/i18n/client';
 import { PUBLIC_TIP_TOKENS, resolveTipToken, type PublicTipSymbol } from '@/lib/payments/publicTipTokens';
@@ -122,6 +123,9 @@ export function NativeCryptoSendModal({
   const submittingRef = useRef(false);
   const [phase, setPhase] = useState<'idle' | 'checking' | 'signing' | 'confirming'>('idle');
   const [problem, setProblem] = useState<string | null>(null);
+  /** Handed to Ethereum, and nobody knows yet: this sheet does not send it a second time. */
+  const [maybeSent, setMaybeSent] = useState(false);
+  useEffect(() => { if (!isOpen) setMaybeSent(false); }, [isOpen]);
 
   const isPending = phase !== 'idle';
   const typed = useMemo(() => typedAmount(amount, selectedToken.decimals), [amount, selectedToken.decimals]), units = typed.units;
@@ -141,7 +145,7 @@ export function NativeCryptoSendModal({
 
   const once = useRef(singleFlight()).current; // 4.19, and nothing closes the page half way (lib/connect/signed-out-elsewhere.ts)
   const handleSend = useCallback(() => once(async () => {
-    if (submittingRef.current) return;
+    if (submittingRef.current || maybeSent) return;
     setProblem(null);
     if (!recipientAddress || !isAddress(recipientAddress)) {
       setProblem(tr("Invalid recipient address"));
@@ -190,25 +194,26 @@ export function NativeCryptoSendModal({
         : await writeContractAsync({ address: selectedToken.address!, abi: ERC20_ABI, functionName: 'transfer', args: [to, units], chainId: MAINNET });
 
       setPhase('confirming');
-      const receipt = await publicClient.waitForTransactionReceipt({ hash });
-      if (receipt.status !== 'success') {
-        setProblem(tr("The transfer reverted on Ethereum. No funds were moved."));
+      const outcome = await ethereumEnd(publicClient, hash);
+      if (outcome.end !== 'in') {
+        setMaybeSent(outcome.end === 'unknown');
+        setProblem(outcome.end === 'reverted' ? tr("The transfer reverted on Ethereum. No funds were moved.") : tr(outcome.end === 'cancelled' ? CANCELLED_IN_WALLET_MESSAGE : ETHEREUM_UNCONFIRMED_MESSAGE));
         return;
       }
       toast.success(tr("Payment confirmed on Ethereum"));
       refetchEth();
       refetchToken();
-      onSent(hash, typed.text, selectedToken.symbol);
+      onSent(outcome.receipt.transactionHash, typed.text, selectedToken.symbol); // the one that went in, if the person raised its fee
       onClose();
     } catch (err: unknown) {
       const e = err as { shortMessage?: string; message?: string };
       const msg = String(e?.shortMessage || e?.message || '');
-      setProblem(/user (rejected|denied)|rejected the request/i.test(msg) ? tr("You cancelled in your wallet. Nothing was sent.") : msg.slice(0, 160) || tr("Failed to send"));
+      setProblem(/user (rejected|denied)|rejected the request/i.test(msg) ? tr(CANCELLED_IN_WALLET_MESSAGE) : msg.slice(0, 160) || tr("Failed to send"));
     } finally {
       submittingRef.current = false;
       setPhase('idle');
     }
-  }), [once, recipientAddress, units, typed.text, selectedToken, publicClient, myAddress, walletChainId, sendTransactionAsync, writeContractAsync, onSent, onClose, refetchEth, refetchToken]);
+  }), [once, maybeSent, recipientAddress, units, typed.text, selectedToken, publicClient, myAddress, walletChainId, sendTransactionAsync, writeContractAsync, onSent, onClose, refetchEth, refetchToken]);
 
   // Offline QR URI
   // EIP-681. Built from the parsed amount, so a half-typed value never throws during render.
@@ -374,7 +379,7 @@ export function NativeCryptoSendModal({
             <button
               type="button"
               onClick={handleSend}
-              disabled={isPending || !units || units <= 0n || !recipientAddress || !isConnected}
+              disabled={isPending || maybeSent || !units || units <= 0n || !recipientAddress || !isConnected}
               className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl bg-[#141900] text-white font-semibold text-[15px] transition-colors duration-150 ease-out disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isPending ? (

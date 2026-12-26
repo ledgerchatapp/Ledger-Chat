@@ -1,0 +1,8 @@
+{
+  "Sent, but not confirmed yet after 10 minutes. It may still go through: check your activity and balance before sending again.": "已发送，但 10 分钟后仍未确认。它仍可能成功：再次发送前，请先查看你的活动记录和余额。",
+  "Sent, and Ethereum has not confirmed it yet. Do not send it again: look at it in your wallet.": "已发送，但以太坊尚未确认。请不要再次发送：在你的钱包中查看它。",
+  "The deposit was sent, and Ethereum has not confirmed it yet. Do not make another one: reload this page in a few minutes to see it.": "存款已发送，但以太坊尚未确认。请不要再存一次：几分钟后刷新此页面即可看到。",
+  "The approval was sent, and Ethereum has not confirmed it yet. No money moved. Try again in a few minutes.": "授权已发送，但以太坊尚未确认。资金没有移动。请几分钟后重试。",
+  "There is no connection, so the payment did not leave this device. Nothing was sent. Try again when you are back online.": "没有网络连接，所以这笔付款没有离开此设备。没有发送任何内容。恢复联网后请重试。",
+  "The payment did not reach the Aztec network. Nothing was sent. Check your connection, then try again.": "这笔付款没有到达 Aztec 网络。没有发送任何内容。请检查网络连接后重试。"
+}
