@@ -426,7 +426,7 @@ const CASES = {
 };
 
 /** These are played with messages that arrive, this many ms after they are sent. */
-const MAIL = { 'the server went silent before the call': 400, 'the server went silent before the answer': 400, 'the answer never left': 400, 'the server does not let in': 400, 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
+const MAIL = { 'two missed calls and you call back at once': 400, 'the server went silent before the call': 400, 'the server went silent before the answer': 400, 'the answer never left': 400, 'the server does not let in': 400, 'the voice stops and the path does not': 400, 'the camera goes on as the path is lost': 400, 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
   'declined before the message arrives': 2500, 'they hang up and you call back': 1500, 'you hang up and call again': 1500, 'both call at the same time': 1200,
   'the call is sealed': 400, 'sealed, and the path is lost': 400, 'sealed, and voice becomes video': 400, 'sealed, and a shared screen': 400, 'sealed when the message comes late': 2500,
   'they load the page again and call once more': 400, 'another device of theirs has the id': 400 };
@@ -477,6 +477,29 @@ Object.assign(CASES, {
     mute.on = true; await lines.ana.close({ code: 1006 }).catch(() => lines.ana.close()); const t = Date.now(); await ana.waitForTimeout(300); await dial(ana, kind); await ana.waitForTimeout(700); mute.on = false;
     await until(bruno, /<incoming>/, 25000); const rang = Date.now() - t; await answer(bruno); await until(ana, /<call-screen>.*TIME/); await until(bruno, /<call-screen>.*TIME/);
     return { ok: rang < 14000, why: `rang ${rang} ms after losing it` };
+  },
+  // The notice of the missed call covered the button of the chat for 12 s (SEED=109).
+  'two missed calls and you call back at once': async ({ ana, bruno }, kind) => {
+    for (let i = 0; i < 2; i++) { await ringing(ana, bruno, kind); await bruno.waitForTimeout(600); await ana.locator('[data-kind="outgoing"]').getByRole('button', { name: /Cancel/ }).click(); await until(bruno, OVER, 4000); await bruno.waitForTimeout(900); }
+    const t = Date.now(); await bruno.getByRole('button', { name: 'Voice call', exact: true }).first().click({ timeout: 2000 }); await until(ana, /<incoming>/, 12000); const rang = Date.now() - t;
+    await answer(ana); await until(ana, /<call-screen>.*TIME/); await until(bruno, /<call-screen>.*TIME/); return { ok: true, why: `rings ${rang} ms after the tap` };
+  },
+  // Whatever happened inside the other browser: it is connected, it answers, and its voice does not come.
+  'the voice stops and the path does not': async ({ ana, bruno }, kind) => {
+    await connected(ana, bruno, kind); await ana.waitForTimeout(3000); await listen(ana);
+    await bruno.evaluate(async () => { for (const pc of window.__pcs) if (pc.connectionState === 'connected') for (const s of pc.getSenders()) if (s.track?.kind === 'audio') await s.replaceTrack(null); });
+    await ana.waitForTimeout(14000); const h = await heard(ana); const words = (await since(ana, 0)).slice(-1)[0]?.[1] ?? '';
+    return { ok: h.gap > 2000 && h.now < 1500 && /<call-screen>.*TIME/.test(words), why: `without voice for ${h.gap} ms, ${h.now} now` };
+  },
+  // Found by a random story (call-storm.mjs, SEED=112): a connection of voice with a camera that nobody agreed on.
+  'the camera goes on as the path is lost': async ({ ana, bruno }) => {
+    road.ana.use(PROFILES.P6);
+    try {
+      await connected(ana, bruno, 'audio'); await ana.waitForTimeout(4000); await showControls(bruno);
+      await bruno.locator('[data-testid="call-screen"] button[aria-label="Turn camera on"]').first().click(); await ana.waitForTimeout(1100); await losePath(); await ana.waitForTimeout(20000);
+      const [a, b] = [await arrives(ana, 3000), await arrives(bruno, 3000)];
+      return { ok: a.packets > 25 && b.packets > 25, why: `${a.packets} and ${b.packets} packets of voice in 3 s` };
+    } finally { road.ana.use(null); }
   },
   // What belongs to one call must not touch the next: messages arrive later than the direct ring and the direct hang-up.
   'declined before the message arrives': async ({ ana, bruno }, kind) => {

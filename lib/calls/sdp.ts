@@ -48,6 +48,16 @@ export function dtlsRole(ours: string, theirs: string): 'active' | 'passive' | n
 }
 
 /**
+ * True when the other side knows every section of this offer. A camera that was turned on while they dialled a call of
+ * voice has one of its own that nobody agreed on: such an offer cannot be answered with what they said, and trying
+ * leaves the connection half way (26 Dec 2026, found by scripts/ui/call-storm.mjs).
+ */
+export function answerable(offer: string, theirs: string): boolean {
+  const kinds = (sdp: string) => read(sdp).map((l) => l[0].slice(0, l[0].indexOf(' '))).join(' ');
+  return kinds(offer) === kinds(theirs);
+}
+
+/**
  * `theirs` with only what `ours` has too, without its candidates, to be set again `as` an answer or an offer.
  * `to`: the offer that this answers.
  */

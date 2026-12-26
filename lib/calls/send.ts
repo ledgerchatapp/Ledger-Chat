@@ -10,8 +10,9 @@
  *   voice            16 kbps, 20 ms   54      24 kbps, 60 ms   35
  *   voice, thin                               16 kbps, 60 ms   28
  *
- * At 16 kbps and 20 ms Opus leaves out the copy that covers a lost packet, though it is asked for: not one arrived in
- * twelve calls. At 24 kbps in longer packets it is there. Longer packets add delay, so a good network keeps 20 ms.
+ * The road saved in headers goes to the voice: with one packet of ten lost, 24 kbps in packets of 60 ms sound better
+ * than 16 kbps in packets of 20 (PESQ 2.8 and 1.9 in the lab) and take less. Longer packets add delay, so a good
+ * network keeps 20 ms.
  */
 import type { SendLevel } from '@/lib/calls/adapt';
 import { tuneSenders } from '@/lib/calls/media';

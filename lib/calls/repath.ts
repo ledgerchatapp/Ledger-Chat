@@ -20,7 +20,7 @@
  *
  * The new connection of before is still dialled if this gives no sound soon (`repathHeadStartMs`).
  */
-import { agreedOnly, dtlsRole, sections } from '@/lib/calls/sdp';
+import { agreedOnly, answerable, dtlsRole, sections } from '@/lib/calls/sdp';
 import { inTurn } from '@/lib/calls/in-turn';
 import { ROLLOUT_SALT, inRollout } from '@/lib/flags/rollout';
 
@@ -158,7 +158,7 @@ export function askForPath(conn: PathConn, o: RepathOptions): Promise<boolean> {
     try {
       refresh(conn, pc);
       const offer = await pc.createOffer({ iceRestart: true }); const mine = credentialsOf(offer.sdp);
-      if (!mine) return false;
+      if (!mine || !answerable(offer.sdp ?? '', theirs)) return false;
       u.asked = n; tell(conn, pc, n, o.call);
       await pc.setLocalDescription({ type: 'offer', sdp: o.tune(offer.sdp ?? '') });
       say(conn, { hl: 1, t: 'path', step: 'ask', n, call: o.call, ...mine });

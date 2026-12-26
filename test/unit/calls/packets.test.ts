@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import chrome from '../../fixtures/calls/chrome-159-descriptions.json';
 import { inTurn } from '@/lib/calls/in-turn';
 import { packetMsOf, setPacketMs, withPacketMs } from '@/lib/calls/packets';
-import { agreedOnly, answerWay, dtlsRole, withoutProbes } from '@/lib/calls/sdp';
+import { agreedOnly, answerWay, answerable, dtlsRole, withoutProbes } from '@/lib/calls/sdp';
 import { callPacketsOn, sendAs, VOICE_PLAN } from '@/lib/calls/send';
 import { sealableVideo } from '@/lib/calls/seal/codec';
 import { createSendController, THIN_LOSS, THIN_QUEUE_MS } from '@/lib/calls/adapt';
@@ -81,6 +81,11 @@ describe('packets of a running call', () => {
   it('are left alone before there is a path, and with no connection', async () => {
     const pc = connection({ up: false }); expect(await setPacketMs(pc, 60)).toBe(false); expect(pc.calls).toEqual([]);
     expect(await setPacketMs(null, 60)).toBe(false);
+  });
+  it('are not asked for when this side has a camera that nobody agreed on: trying would leave the voice cut', async () => {
+    const pc = connection(); const voiceOnly = answer.split(/\r\n(?=m=)/).filter((x) => !x.startsWith('m=video')).join('\r\n') + '\r\n'; pc.remoteDescription = { type: 'answer', sdp: voiceOnly };
+    expect(answerable(offer, voiceOnly)).toBe(false); expect(answerable(offer, answer)).toBe(true);
+    expect(await setPacketMs(pc, 60)).toBe(false); expect(pc.calls).toEqual([]); expect(packetMsOf(pc)).toBe(20);
   });
   it('two changes at once go one after the other, and the last one stays', async () => {
     const pc = connection(); const got = await Promise.all([setPacketMs(pc, 60), setPacketMs(pc, 40), setPacketMs(pc, 60)]);

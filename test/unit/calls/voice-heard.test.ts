@@ -2,7 +2,7 @@
 // (lib/calls/metrics.ts), and when a path that was asked for gives sound (lib/calls/network.ts). 26 Dec 2026.
 import { describe, expect, it } from 'vitest';
 import { callQualityFromStats, finishCallMetrics, noteVoice, startCallMetrics, type LossCounters } from '@/lib/calls/metrics';
-import { arrivals, createSilenceMeter, createSteadyMeter, stallLimit, STALL_AFTER_CHANGE_MS, STALL_MS, STALL_VOICE_MS, voiceArrivals } from '@/lib/calls/network';
+import { arrivals, createSilenceMeter, createSteadyMeter, createVoiceWatch, stallLimit, STALL_AFTER_CHANGE_MS, STALL_MS, STALL_VOICE_MS, VOICE_GONE_MS, voiceArrivals } from '@/lib/calls/network';
 
 const sound = (o: Partial<Record<string, number>> = {}) => ({ type: 'inbound-rtp', kind: 'audio', id: 'a', packetsLost: 0, packetsReceived: 100, totalSamplesReceived: 96_000, concealedSamples: 0, silentConcealedSamples: 0, fecPacketsReceived: 0, jitterBufferDelay: 9_600, jitterBufferEmittedCount: 96_000, ...o });
 const none: LossCounters = new Map();
@@ -48,5 +48,24 @@ describe('sound on a path', () => {
     const other = createSteadyMeter(); for (let i = 0; i < 20; i++) expect(other.read(i % 3 ? i * 5 : (i - 1) * 5, 0)).toBe(false); // it comes and goes
     expect(stallLimit(60_000, 0, false)).toBe(STALL_MS); expect(stallLimit(2_000, 1_000, true)).toBe(STALL_AFTER_CHANGE_MS);
     expect(STALL_VOICE_MS).toBeGreaterThan(3 * 411); // the longest pause read at the edge of coverage
+  });
+});
+
+describe('a voice that stops on a path that works', () => {
+  const run = (w: ReturnType<typeof createVoiceWatch>, from: number, ms: number, o: { voice?: (t: number) => number; silent?: number; expected?: boolean } = {}) => {
+    const at: number[] = []; for (let t = from; t <= from + ms; t += 500) if (w.read(t, o.voice?.(t) ?? 40, o.silent ?? 0, o.expected ?? true)) at.push(t - from); return at;
+  };
+  it('is noticed once, after six seconds, whether it came before or never did', () => {
+    expect(run(createVoiceWatch(), 0, 12_000)).toEqual([VOICE_GONE_MS]);
+    expect(run(createVoiceWatch(), 0, 12_000, { voice: () => 0 })).toEqual([VOICE_GONE_MS]);
+  });
+  it('a voice that comes, a microphone that is off and a path that is gone are not that', () => {
+    expect(run(createVoiceWatch(), 0, 30_000, { voice: (t) => t / 60 })).toEqual([]);
+    expect(run(createVoiceWatch(), 0, 30_000, { expected: false })).toEqual([]);
+    expect(run(createVoiceWatch(), 0, 30_000, { silent: STALL_MS })).toEqual([]);
+  });
+  it('a page that slept starts to count again, and a call is cured three times at most', () => {
+    const w = createVoiceWatch(); run(w, 0, 4_000); expect(run(w, 60_000, 4_000)).toEqual([]);
+    expect(run(createVoiceWatch(), 0, 300_000).length).toBe(3);
   });
 });

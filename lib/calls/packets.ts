@@ -11,7 +11,7 @@
  * as the answer, the description of the other side that it already has, with another ptime. Nothing travels, the
  * other app does not notice, and an older one hears it the same.
  */
-import { agreedOnly, sections } from '@/lib/calls/sdp';
+import { agreedOnly, answerable, sections } from '@/lib/calls/sdp';
 import { inTurn } from '@/lib/calls/in-turn';
 
 export type PacketMs = 20 | 40 | 60;
@@ -44,6 +44,7 @@ export function setPacketMs(pc: Pc | null | undefined, ms: PacketMs, tune: (sdp:
     const theirs = pc.remoteDescription; const ours = pc.localDescription;
     if (pc.signalingState !== 'stable' || pc.connectionState !== 'connected' || !theirs?.sdp || !ours?.sdp) return false;
     const offer = await pc.createOffer();
+    if (!answerable(offer.sdp ?? '', theirs.sdp)) return false;
     const answer = withPacketMs(agreedOnly(theirs.sdp, ours.sdp, { as: 'answer', to: offer.sdp ?? '' }), ms);
     try {
       await pc.setLocalDescription({ type: 'offer', sdp: tune(offer.sdp ?? '') });

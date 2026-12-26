@@ -70,6 +70,28 @@ export function createSteadyMeter(readings = 8) {
   };
 }
 
+/** The path is alive and no voice comes by it for this long: another connection is made, without a word on the screen. */
+export const VOICE_GONE_MS = 6_000;
+const VOICE_GONE_AGAIN_MS = 20_000; const VOICE_GONE_TIMES = 3;
+
+/**
+ * True when the voice of the other person has stopped on a connection that works, and their app does not say why (their
+ * microphone is off, or another app has it). Whatever broke it there, a new connection takes their microphone again.
+ * Three times in a call at most: what that does not cure, it never will.
+ */
+export function createVoiceWatch() {
+  let count = -1; let since = 0; let readAt = 0; let times = 0; let last = 0;
+  return {
+    read(now: number, voice: number, silentMs: number, expected: boolean): boolean {
+      if (voice !== count || !expected || silentMs >= STALL_MS || now - readAt > 2_500) since = now;
+      count = voice; readAt = now;
+      if (now - since < VOICE_GONE_MS || times >= VOICE_GONE_TIMES || (times && now - last < VOICE_GONE_AGAIN_MS)) return false;
+      times += 1; last = now; since = now;
+      return true;
+    },
+  };
+}
+
 /** Calls `then` once the connection has a path (or at once if it has one). Returns the way to stop waiting. */
 export function whenUp(pc: Pick<RTCPeerConnection, 'iceConnectionState' | 'connectionState' | 'addEventListener' | 'removeEventListener'> | null | undefined, then: () => void): () => void {
   const up = () => !pc || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected';

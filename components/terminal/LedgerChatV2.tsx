@@ -501,7 +501,7 @@ import { moveStored } from '@/lib/chat/moved-message';
 import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
 import { CLEAN_CLOSE_GRACE_MS, closeWithBye, closedWhileUp, idleVideoSender, listenControl, mediaStateOf, sendControl, trackPath, type MediaState } from '@/lib/calls/control';
 import { callAdaptOn, createLossMeter, createSendController, sendReading, type SendLevel } from '@/lib/calls/adapt';
-import { RECLAIM_ID_MS, UNANSWERED_MS, arrivals, createSilenceMeter, createSteadyMeter, onNetworkChange, signallingToken, stallLimit, voiceArrivals, whenUp } from '@/lib/calls/network';
+import { RECLAIM_ID_MS, UNANSWERED_MS, arrivals, createSilenceMeter, createSteadyMeter, createVoiceWatch, onNetworkChange, signallingToken, stallLimit, voiceArrivals, whenUp } from '@/lib/calls/network';
 import { answerAgain, noteServer, serverHears, stuckOpening } from '@/lib/calls/signalling-alive';
 import { askForPath, callRepathOn, canSay, dropAsk, hearPathWord, onPathWords, repathHeadStartMs } from '@/lib/calls/repath';
 import { callPacketsOn, sendAs } from '@/lib/calls/send';
@@ -4434,6 +4434,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // tell: when the other person's app says its camera is off, their photo and name show instead.
   const remoteHasVideo = peerMedia?.cam !== false && (remoteVideoLive || !!remoteStream?.getVideoTracks().some((t) => t.readyState === 'live'));
   const peerMuted = peerMedia?.mic === false;
+  const peerMicRef = useRef(true); peerMicRef.current = !peerMuted;
   // While it turns around, one camera is closed and the other is on its way: that is not «Camera off».
   const localHasVideo = !!localStream?.getVideoTracks().some((t) => t.readyState === 'live' || cameraTurning);
   // The other person's camera fills the screen; the call's chrome then hides after a few seconds
@@ -4614,7 +4615,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useEffect(() => {
     if (callState !== 'active') return;
     let meter = createSilenceMeter(); let losses = createLossMeter(); let steady = createSteadyMeter(); let of: any = null; let changedAt = 0; let reading = false; let heard = 0;
-    const sending = callAdaptOn(address) ? createSendController(Date.now()) : null; let turn = 0;
+    const sending = callAdaptOn(address) ? createSendController(Date.now()) : null; let turn = 0; const watch = createVoiceWatch();
     const id = setInterval(async () => {
       const conn = activeConnectionRef.current;
       const pc: RTCPeerConnection | undefined = conn?.peerConnection;
@@ -4639,6 +4640,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         const repath = repathRef.current?.conn === conn ? repathRef.current : null; const voice = voiceArrivals(stats);
         if (repath && repath.from === undefined) repath.from = voice;
         const found = !!repath && voice - repath.from! >= 3;
+        // The path is there and their voice is not (createVoiceWatch).
+        if (watch.read(now, voice, silent, !reconnectRef.current && !pendingResumeRef.current && peerMicRef.current) && callRepathOn(address)) dialResumeRef.current('network');
         if (!reconnectRef.current) { if (silent >= stallLimit(now, changedAt, steady.read(voice, silent))) beginReconnectRef.current(); }
         // Heard again for two seconds before a new connection was ready: the old way is back, keep it.
         else if ((found || heard >= 4) && pendingResumeRef.current?.peerConnection?.connectionState !== 'connected') {
@@ -5820,6 +5823,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   announceMissedCallRef.current = (peerAddr, media) => {
     const peerAddrLc = String(peerAddr || '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(peerAddrLc)) return false;
+    // Their chat is in front: it has the missed call, with its own button. The notice covered the one on top for 12 s
+    // (26 Dec 2026, found by scripts/ui/call-storm.mjs). A message of the chat that is open is not announced either.
+    if (surfaceVisible !== false && String(activePeer || '').toLowerCase() === peerAddrLc && !activeCommunity && !(compactLayout && showList) && document.visibilityState === 'visible') return true;
     notifyMissedCall(getDisplayName(peerAddrLc), media, {
       callBack: () => { void startCallLatestRef.current(media, peerAddrLc); },
       open: () => {
