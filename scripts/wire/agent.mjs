@@ -31,6 +31,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
     fs.rmSync(to, { recursive: true, force: true });
     fs.mkdirSync(to, { recursive: true });
     for (const f of ['wire_wasm.js', 'wire_wasm_bg.wasm']) fs.copyFileSync(path.join(path.resolve(process.argv[at + 1]), f), path.join(to, f));
+    fs.copyFileSync(path.join(root, 'engine/licenses.json'), path.join(to, 'licenses.json'));
     // The package says "type": "module" already, and this says it for a folder on its own.
     fs.writeFileSync(path.join(to, 'package.json'), '{ "type": "module" }\n');
     console.log(`the engine is in ${path.relative(root, to)}`);

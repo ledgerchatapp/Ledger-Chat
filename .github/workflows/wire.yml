@@ -65,6 +65,7 @@ jobs:
       - run: rustup toolchain install "$RUST" --profile minimal -c clippy,rustfmt && rustup default "$RUST"
       - run: cargo fmt --all --check
       - run: cargo clippy --release --locked --workspace --all-features --all-targets -- -D warnings
+      - run: node ../scripts/wire/licenses.mjs --check
       - run: cargo test --release --locked --workspace --all-features
       # The first seed changes with each run and is written in the summary: with it, the same run is made again.
       - name: Bad luck, in memory

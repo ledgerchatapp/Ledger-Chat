@@ -18,8 +18,7 @@ test('the real engine keeps its device on this disk, closed with its key, and th
   const me = first.core.call('me', {});
   assert.equal(me.account, accountOf(ADDRESS));
   assert.match(me.device, /^[0-9a-f]{64}$/);
-  const { text } = first.core.call('goodbyeText', { device: me.device });
-  assert.match(text, /\S/);
+  assert.deepEqual(first.core.call('chats', {}), []);
   first.close();
 
   // Another process opens it, and is killed with it open.
