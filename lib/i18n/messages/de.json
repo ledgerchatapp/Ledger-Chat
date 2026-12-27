@@ -7730,5 +7730,18 @@
  "The call goes through the relay and the connection is slow: the sound may cut out.": "Der Anruf läuft über das Relay und die Verbindung ist langsam: Der Ton kann aussetzen.",
  "Slow relay": "Langsames Relay",
  "Review my devices": "Meine Geräte prüfen",
- "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Ein anderes Gerät verloren? Ein verknüpfter Computer wird unter Einstellungen › Verknüpfte Geräte getrennt. Ein Telefon mit eigenem Passkey kann von hier aus nicht abgemeldet werden."
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Ein anderes Gerät verloren? Ein verknüpfter Computer wird unter Einstellungen › Verknüpfte Geräte getrennt. Ein Telefon mit eigenem Passkey kann von hier aus nicht abgemeldet werden.",
+ "This channel is archived. You can read it, but not write.": "Dieser Kanal ist archiviert. Du kannst ihn lesen, aber nicht schreiben.",
+ "In an encrypted community each member's app keeps it closed. A modified or older app could still post.": "In einer verschlüsselten Community hält die App jedes Mitglieds ihn geschlossen. Eine veränderte oder ältere App könnte trotzdem posten.",
+ "Archived channel": "Archivierter Kanal",
+ "The administration archived this channel on {date}. You can read it, but not write.": "Die Administration hat diesen Kanal am {date} archiviert. Du kannst ihn lesen, aber nicht schreiben.",
+ "Unarchive": "Aus dem Archiv holen",
+ "Archive #{name}?": "#{name} archivieren?",
+ "Nobody will be able to write in #{name}. What was posted stays and can be read. You can unarchive it whenever you want.": "Niemand kann mehr in #{name} schreiben. Was gepostet wurde, bleibt und kann gelesen werden. Du kannst ihn jederzeit aus dem Archiv holen.",
+ "Not archived. The channel is still open.": "Nicht archiviert. Der Kanal ist weiter offen.",
+ "Not unarchived. The channel is still archived.": "Nicht aus dem Archiv geholt. Der Kanal ist weiter archiviert.",
+ "Channel {name} archived.": "Kanal {name} archiviert.",
+ "Channel {name} unarchived.": "Kanal {name} aus dem Archiv geholt.",
+ "The main channel cannot be archived. It carries the community's posts.": "Der Hauptkanal kann nicht archiviert werden. Er trägt die Beiträge der Community.",
+ "Too many changes. Wait a moment.": "Zu viele Änderungen. Warte einen Moment."
 }

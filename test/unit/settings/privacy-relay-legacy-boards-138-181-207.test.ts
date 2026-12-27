@@ -128,7 +128,7 @@ describe('138 legacy community', () => {
   });
 
   it('the harness has a legacy community you own', () => {
-    expect(read('components/chat/e2e/communityFixtures.ts')).toContain("'rules', 'legacy'] as const;");
+    expect(read('components/chat/e2e/communityFixtures.ts')).toMatch(/'rules', 'legacy'(, '[a-z-]+')*\] as const;/);
     expect(read('components/chat/e2e/CommunitiesHarness.tsx')).toContain("view === 'legacy'");
     expect(read('scripts/ui/screenshots.mjs')).toContain("['harness-community-legacy', '/chat?e2e=communities&view=legacy']");
   });

@@ -7730,5 +7730,18 @@
  "The call goes through the relay and the connection is slow: the sound may cut out.": "通话经由中继，连接较慢：声音可能会中断。",
  "Slow relay": "中继较慢",
  "Review my devices": "查看我的设备",
- "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "丢失了另一台设备？已关联的电脑可在“设置 › 已关联的设备”中取消关联。拥有自己通行密钥的手机无法从这里退出登录。"
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "丢失了另一台设备？已关联的电脑可在“设置 › 已关联的设备”中取消关联。拥有自己通行密钥的手机无法从这里退出登录。",
+ "This channel is archived. You can read it, but not write.": "此频道已归档。可以阅读，但不能发帖。",
+ "In an encrypted community each member's app keeps it closed. A modified or older app could still post.": "在加密社区中，由每位成员的应用保持其关闭。被修改或较旧的应用仍可能发帖。",
+ "Archived channel": "已归档的频道",
+ "The administration archived this channel on {date}. You can read it, but not write.": "管理员于 {date} 归档了此频道。可以阅读，但不能发帖。",
+ "Unarchive": "取消归档",
+ "Archive #{name}?": "归档 #{name}？",
+ "Nobody will be able to write in #{name}. What was posted stays and can be read. You can unarchive it whenever you want.": "任何人都无法在 #{name} 中发帖。已发布的内容会保留并可阅读。你可以随时取消归档。",
+ "Not archived. The channel is still open.": "未归档。频道仍然开放。",
+ "Not unarchived. The channel is still archived.": "未取消归档。频道仍处于归档状态。",
+ "Channel {name} archived.": "频道 {name} 已归档。",
+ "Channel {name} unarchived.": "频道 {name} 已取消归档。",
+ "The main channel cannot be archived. It carries the community's posts.": "主频道无法归档。它承载社区的帖子。",
+ "Too many changes. Wait a moment.": "更改过多。请稍等。"
 }

@@ -1931,6 +1931,9 @@ model CommunityChannel {
   // owner creates the group via lib/xmtp/groups.ts createSecureGroup().
   // Once set, posts are stored by XMTP and this server stores only metadata.
   xmtpGroupId String?
+  // Design 144 (27 Dec 2026): when the owner or an admin archived it; null = open. Nobody writes,
+  // reacts or votes in an archived channel; what was posted stays readable (lib/communities/archive.ts).
+  archivedAt  DateTime?
 
   community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
 

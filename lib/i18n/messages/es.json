@@ -7730,5 +7730,18 @@
  "The call goes through the relay and the connection is slow: the sound may cut out.": "La llamada va por el relé y la conexión va lenta: el sonido puede cortarse.",
  "Slow relay": "Relé lento",
  "Review my devices": "Revisar mis dispositivos",
- "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "¿Has perdido otro dispositivo? Un ordenador vinculado se desvincula en Ajustes › Dispositivos vinculados. Un teléfono con su propia llave de acceso no se puede cerrar desde aquí."
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "¿Has perdido otro dispositivo? Un ordenador vinculado se desvincula en Ajustes › Dispositivos vinculados. Un teléfono con su propia llave de acceso no se puede cerrar desde aquí.",
+ "This channel is archived. You can read it, but not write.": "Este canal está archivado. Se puede leer, pero no escribir.",
+ "In an encrypted community each member's app keeps it closed. A modified or older app could still post.": "En una comunidad cifrada lo mantiene cerrado la app de cada miembro. Una app modificada o antigua podría seguir publicando.",
+ "Archived channel": "Canal archivado",
+ "The administration archived this channel on {date}. You can read it, but not write.": "La administración archivó este canal el {date}. Se puede leer, pero no escribir.",
+ "Unarchive": "Desarchivar",
+ "Archive #{name}?": "¿Archivar #{name}?",
+ "Nobody will be able to write in #{name}. What was posted stays and can be read. You can unarchive it whenever you want.": "Nadie podrá escribir en #{name}. Lo publicado se queda y se puede leer. Puedes desarchivarlo cuando quieras.",
+ "Not archived. The channel is still open.": "No se archivó. El canal sigue abierto.",
+ "Not unarchived. The channel is still archived.": "No se desarchivó. El canal sigue archivado.",
+ "Channel {name} archived.": "Canal {name} archivado.",
+ "Channel {name} unarchived.": "Canal {name} desarchivado.",
+ "The main channel cannot be archived. It carries the community's posts.": "El canal principal no se puede archivar. Lleva las publicaciones de la comunidad.",
+ "Too many changes. Wait a moment.": "Demasiados cambios. Espera un momento."
 }

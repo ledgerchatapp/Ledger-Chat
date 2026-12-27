@@ -7730,5 +7730,18 @@
  "The call goes through the relay and the connection is slow: the sound may cut out.": "Звонок идёт через ретранслятор, и соединение медленное: звук может прерываться.",
  "Slow relay": "Медленный ретранслятор",
  "Review my devices": "Проверить мои устройства",
- "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Потеряли другое устройство? Привязанный компьютер отвязывается в Настройки › Привязанные устройства. Телефон со своим ключом доступа отсюда отключить нельзя."
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Потеряли другое устройство? Привязанный компьютер отвязывается в Настройки › Привязанные устройства. Телефон со своим ключом доступа отсюда отключить нельзя.",
+ "This channel is archived. You can read it, but not write.": "Этот канал в архиве. Его можно читать, но нельзя писать.",
+ "In an encrypted community each member's app keeps it closed. A modified or older app could still post.": "В зашифрованном сообществе канал закрытым держит приложение каждого участника. Изменённое или старое приложение всё ещё может публиковать.",
+ "Archived channel": "Канал в архиве",
+ "The administration archived this channel on {date}. You can read it, but not write.": "Администрация отправила этот канал в архив {date}. Его можно читать, но нельзя писать.",
+ "Unarchive": "Вернуть из архива",
+ "Archive #{name}?": "Отправить #{name} в архив?",
+ "Nobody will be able to write in #{name}. What was posted stays and can be read. You can unarchive it whenever you want.": "Никто не сможет писать в #{name}. Опубликованное останется, и его можно читать. Вернуть канал из архива можно в любой момент.",
+ "Not archived. The channel is still open.": "Не отправлено в архив. Канал по-прежнему открыт.",
+ "Not unarchived. The channel is still archived.": "Не возвращено из архива. Канал по-прежнему в архиве.",
+ "Channel {name} archived.": "Канал {name} в архиве.",
+ "Channel {name} unarchived.": "Канал {name} возвращён из архива.",
+ "The main channel cannot be archived. It carries the community's posts.": "Основной канал нельзя отправить в архив. В нём публикации сообщества.",
+ "Too many changes. Wait a moment.": "Слишком много изменений. Подождите немного."
 }
