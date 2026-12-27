@@ -56,6 +56,7 @@ export class Tabs implements WireLink {
   }
 
   private say(m: Said): void {
+    if (this.ends.signal.aborted) return; // the engine takes a moment to close, and still has things to tell
     try { this.channel.postMessage(m); } catch (e) { this.o.report?.('channel', e); }
   }
   private async lead(): Promise<void> {

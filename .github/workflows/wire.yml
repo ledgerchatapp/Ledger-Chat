@@ -16,7 +16,10 @@ on:
       - 'lib/xmtp/**'
       - 'test/wire/**'
       - 'scripts/wire/**'
-      - 'public/wire/**'
+      - 'scripts/xmtp/lab/**'
+      - 'test/fixtures/wire/**'
+      - 'Dockerfile'
+      - '.dockerignore'
       - '.github/workflows/wire.yml'
 
 permissions:
@@ -125,14 +128,24 @@ jobs:
           name: wire-wasm
           path: engine/browser/pkg
           retention-days: 7
-      # The one that the app serves, without the laboratory. If its source changed, it has to change too.
-      - run: node ../scripts/wire/engine.mjs build "$RUNNER_TEMP/engine"
+      # The one that the app serves, without the laboratory.
+      - run: ../scripts/wire/engine.sh "$RUNNER_TEMP/engine"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wire-engine
           path: ${{ runner.temp }}/engine
           retention-days: 30
-      - run: node ../scripts/wire/engine.mjs check "$RUNNER_TEMP/engine"
+      # The image of the app builds its own. In another system and other folders, it has to be the same one.
+      - run: |
+          docker build --target wire-engine --build-arg NEXT_PUBLIC_WIRE=on --output "type=local,dest=$RUNNER_TEMP/image" .
+          here=$(node scripts/wire/engine.mjs --version "$RUNNER_TEMP/engine")
+          there=$(node scripts/wire/engine.mjs --version "$RUNNER_TEMP/image")
+          echo "The engine of this source: $here. In the image of the app: $there" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$here" = "$there"
+          # And without the switch there is none, and nothing of Rust is built.
+          docker build --target wire-engine --output "type=local,dest=$RUNNER_TEMP/none" .
+          test -z "$(ls -A "$RUNNER_TEMP/none")"
+        working-directory: .
 
   # lib/wire and the functions of the chat, with the real engine and the real service as programs.
   chat:
@@ -155,6 +168,35 @@ jobs:
         working-directory: .
         env:
           WIRE_BIN: ${{ github.workspace }}/engine/target/release
+
+  # Our reader of the files that the old SDK left, against the old SDK itself, in Chrome and in Safari's engine.
+  history:
+    name: The old history in ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, image: ubuntu-24.04, large: 10000 }
+          - { browser: webkit, image: macos-15, large: 2000 }
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+        working-directory: .
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: .
+      - run: node scripts/wire/old-history.mjs ${{ matrix.large }} 12 | tee -a "$GITHUB_STEP_SUMMARY"
+        working-directory: .
+        env:
+          BROWSER: ${{ matrix.browser }}
+          PLAYWRIGHT_CORE: playwright
 
   browser:
     name: In ${{ matrix.browser }}

@@ -5,6 +5,8 @@
  * a program. Both are asked in the same way, so everything above this line is the same code.
  */
 
+import type { OldChat, OldMessage, OldPerson } from './import/old';
+
 /** What the engine tells without being asked. It says what to look at, not what there is. */
 export type WireNote =
   | { kind: 'message'; group: string; id: string }
@@ -27,6 +29,8 @@ export type WireNote =
   | { kind: 'idle' }
   /** The server did not accept the token or the device. */
   | { kind: 'refused' }
+  /** Said by lib/wire itself: how the history of the old network is coming (lib/wire/import). */
+  | { kind: 'old'; state: 'coming' | 'here' | 'later'; messages: number }
   /** Said by lib/wire itself: the person did not sign. */
   | { kind: 'declined'; why: string }
   /** Said by lib/wire itself: there is no connection now. */
@@ -37,8 +41,8 @@ export interface WireMe { account: string; address: string; device: string; devi
 export interface WireChat {
   id: string;
   kind: 'private' | 'own' | 'group' | 'unknown';
-  /** Only with "in" can this device read and write. */
-  state: 'opening' | 'in' | 'coming in' | 'out' | 'stopped';
+  /** Only with "in" can this device read and write. "old": it is only from before, and nobody has gone on with it here yet. */
+  state: 'opening' | 'in' | 'coming in' | 'out' | 'stopped' | 'old';
   born: number;
   peer: string | null;
   name: string | null;
@@ -47,6 +51,8 @@ export interface WireChat {
   owner: string | null;
   admins: string[] | null;
   announcements: boolean;
+  /** What it was called in the old network, if it comes from there. */
+  was?: string[];
 }
 export interface WireMessage {
   id: string;
@@ -58,11 +64,13 @@ export interface WireMessage {
   /** When the server took it, or when it was written. Milliseconds. */
   at: number;
   sentAt: number;
+  /** Only in one of the old network: its hour as it was counted there, in nanoseconds. Its `id` has 64 digits. */
+  ns?: string;
   state: 'waiting' | 'sent' | 'failed';
   kind: number;
   text: string;
 }
-export interface WireMember { account: string; address: string; devices: string[]; role: 'owner' | 'admin' | 'member' }
+export interface WireMember { account: string; address: string | null; devices: string[]; role: 'owner' | 'admin' | 'member' }
 export interface WirePerson { account: string; address: string | null; devices: WireDevice[] }
 export interface WireTrouble { group: string; seq: number; what: string }
 
@@ -88,14 +96,17 @@ export interface WireCalls {
   fingerprint: [{ group: string }, { epoch: number; print: string }];
   lookUp: [{ account: string }, null];
   person: [{ account: string }, WirePerson | null];
-  /** An empty value takes the setting away. They reach the person's other devices. */
-  set: [{ all: Record<string, string> }, null];
+  /** An empty value takes the setting away. They reach the person's other devices. `at`: decided before now. */
+  set: [{ all: Record<string, string>; at?: number }, null];
   settings: [{ start?: string }, Record<string, string>];
   goodbyeText: [{ device: string }, { text: string; at: number }];
   goodbye: [{ device: string; at: number; signature: string }, null];
   sign: [{ text: string }, string];
   verify: [{ key: string; text: string; signature: string }, boolean];
   renew: [Record<string, never>, null];
+  /** Some of the history of the old network. `mark` is for whoever brings it, to go on from there. */
+  keepOld: [{ mark: string; people?: OldPerson[]; chats?: OldChat[]; messages?: OldMessage[] }, { leftOut: number; messages: number }];
+  oldMark: [Record<string, never>, { mark: string; messages: number }];
   troubles: [Record<string, never>, WireTrouble[]];
 }
 export type WireCallName = keyof WireCalls;

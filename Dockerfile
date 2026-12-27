@@ -4,6 +4,9 @@
 # Architecture: 5-stage build  minimal production runner
 # 
 
+# Our own message engine in this build: "on", or nothing (lib/wire/config.ts). Here too because it chooses a stage.
+ARG NEXT_PUBLIC_WIRE
+
 #  STAGE 1: RUNTIME BASE 
 # Updated to ubuntu:24.04 to satisfy @aztec/bb.js requirements (GLIBCXX_3.4.32 / GCC 13).
 FROM ubuntu:24.04 AS runtime
@@ -80,6 +83,21 @@ COPY scripts/ ./scripts/
 # Using --legacy-peer-deps for compatibility with older Web3 libraries
 # Note: npm ci is preferred for speed and deterministic builds in CI
 RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+
+#  STAGE 3b: THE MESSAGE ENGINE, only in a build that uses it
+# From the source of this same commit: there is no built program in the repository that somebody would have to trust. The
+# workflow "Message engine" builds it apart and compares. Without the switch, Docker does not even start "on".
+FROM rust:1.97.1-bookworm AS wire-engine-on
+RUN rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --version 0.2.131 --locked
+COPY engine /src/engine
+COPY scripts/wire/engine.sh /src/scripts/wire/engine.sh
+RUN /src/scripts/wire/engine.sh /out
+FROM runtime AS wire-engine-off
+RUN mkdir -p /out
+FROM wire-engine-${NEXT_PUBLIC_WIRE:-off} AS wire-engine-chosen
+# Only to take it out and compare (.github/workflows/wire.yml)
+FROM scratch AS wire-engine
+COPY --from=wire-engine-chosen /out /
 
 #  STAGE 4: BUILD 
 FROM build-base AS builder
@@ -226,6 +244,10 @@ RUN node scripts/oss-licenses.mjs
 
 # Step 1c: the installer of Ledger Chat Agent for the computer (public/agent), from packages/ledgerchat-agent
 RUN node scripts/agent-installer.mjs
+
+# Step 1d: the message engine, in its place, if this build uses it
+COPY --from=wire-engine-chosen /out/ /tmp/wire-engine/
+RUN if [ "$NEXT_PUBLIC_WIRE" = on ]; then node scripts/wire/engine.mjs /tmp/wire-engine; fi; rm -rf /tmp/wire-engine
 
 # Step 2: Build Next.js application
 RUN npx next build

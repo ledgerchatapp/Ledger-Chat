@@ -149,6 +149,7 @@ export async function startLab() {
   const out = mkdtempSync(join(tmpdir(), 'xmtp-lab-'));
   const sdk = join(modules, 'browser-sdk', 'dist');
   await build({ entryPoints: { index: join(sdk, 'index.js'), 'workers/client': join(sdk, 'workers', 'client.js'), 'workers/utils': join(sdk, 'workers', 'utils.js') }, bundle: true, format: 'esm', outdir: out, logLevel: 'error' });
+  const reader = (await build({ entryPoints: [join(root, 'scripts', 'wire', 'old-reader.worker.ts')], bundle: true, write: false, format: 'esm', alias: { '@': root } })).outputFiles[0].text;
   const probe = (await build({ entryPoints: [join(root, 'lib', 'xmtp', 'db-probe.worker.ts')], bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
   const fresh = (await build({ stdin: { contents: NEW(root), resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', external: ['/v8/*'], define: { 'process.env.NODE_ENV': '"test"' }, alias: { '@': root }, logLevel: 'error' })).outputFiles[0].text;
   const tokens = await credentials(root);
@@ -186,6 +187,7 @@ export async function startLab() {
     if (url.pathname === '/page.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(PAGE); return; }
     if (url.pathname === '/jwks') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(tokens.jwks())); return; }
     if (url.pathname === '/new.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(fresh); return; }
+    if (url.pathname === '/old-reader.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(reader); return; }
     if (url.pathname === '/db-probe.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(probe); return; }
     const path = file(normalize(url.pathname));
     if (!path || !existsSync(path)) { res.writeHead(404).end(); return; }
@@ -207,8 +209,8 @@ export async function startLab() {
     trouble: null,
     net, own, origin, browser, name: `${kind} ${browser.version()}`,
     /** A new invented person: an account and an empty browser profile. With the address of another: a second device of theirs. */
-    async person(same) {
-      const account = accounts.get(same) ?? privateKeyToAccount(generatePrivateKey());
+    async person(same, key = generatePrivateKey()) {
+      const account = accounts.get(same) ?? privateKeyToAccount(key);
       const address = account.address.toLowerCase();
       accounts.set(address, account);
       const profile = await newProfile();

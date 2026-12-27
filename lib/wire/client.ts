@@ -29,10 +29,11 @@ export class WireOfflineError extends Error {
 }
 
 const shortId = (group: string) => group.slice(0, 32);
-const messageId = (m: { id: string; device: string; group: string }) => m.id + m.device.slice(0, 16) + m.group.slice(0, 16);
+/** One of the old network keeps the name that it had: others answer to it by that name. */
+const messageId = (m: { id: string; device: string; group: string }) => (m.id.length === 64 ? m.id : m.id + m.device.slice(0, 16) + m.group.slice(0, 16));
 const identifier = (address: string): ChatIdentifier => ({ identifier: address.toLowerCase(), identifierKind: 'Ethereum' });
 /** The hour, and inside it the place in the group: two messages of the same millisecond keep their order. */
-const nsOf = (m: WireMessage) => BigInt(m.at) * MS + BigInt((m.seq ?? 999_999) % 1_000_000);
+const nsOf = (m: WireMessage) => m.ns ? BigInt(m.ns) : BigInt(m.at) * MS + BigInt((m.seq ?? 999_999) % 1_000_000);
 
 function toMessage(m: WireMessage): ChatMessage {
   return {
@@ -116,6 +117,7 @@ class Client implements ChatClient {
     this.off = link.onNote((n) => {
       if (n.kind === 'settings') this.consents = null;
       if (n.kind === 'group') this.known.delete(shortId(n.group));
+      if (n.kind === 'old') { this.known.clear(); this.consents = null; }
     });
   }
 
@@ -123,7 +125,11 @@ class Client implements ChatClient {
 
   async chats(): Promise<WireChat[]> {
     const all = await this.link.call('chats', {});
-    all.forEach((c) => this.known.set(shortId(c.id), c));
+    for (const c of all) {
+      this.known.set(shortId(c.id), c);
+      // Also by the name of before, which can be written somewhere.
+      c.was?.forEach((was) => this.known.set(was, c));
+    }
     return all;
   }
   async chat(id: string): Promise<WireChat | undefined> {
@@ -254,15 +260,16 @@ class Conversation {
     await this.fresh();
   }
   async isActive(): Promise<boolean> {
-    const { state } = await this.fresh();
-    return state !== 'out' && state !== 'stopped';
+    const { state, kind } = await this.fresh();
+    // Anybody can go on with a private chat of before. With a group, only its owner, and then it is not "old" any more.
+    return state === 'old' ? kind === 'private' : state !== 'out' && state !== 'stopped';
   }
   async members(): Promise<ChatMember[]> {
     const chat = await this.fresh();
-    const inside = chat.state === 'in' || chat.state === 'opening' ? await this.c.link.call('members', { group: chat.id }) : [];
+    const inside = chat.state === 'in' || chat.state === 'opening' || chat.state === 'old' ? await this.c.link.call('members', { group: chat.id }) : [];
     const all = await Promise.all(inside.map(async (m): Promise<ChatMember> => ({
       inboxId: m.account,
-      accountIdentifiers: [identifier(m.address)],
+      accountIdentifiers: m.address ? [identifier(m.address)] : [],
       installationIds: m.devices,
       consentState: await this.c.consentOf('i', m.account),
       permissionLevel: m.role === 'owner' ? 2 : m.role === 'admin' ? 1 : 0,
@@ -309,6 +316,8 @@ class Conversation {
   async updateConsentState(state: ChatConsent): Promise<void> { await this.c.setConsent([{ kind: 'c', id: this.id, state }]); }
   async pausedForVersion(): Promise<undefined> { return undefined; }
   async debugInfo() {
+    const { state } = await this.fresh();
+    if (state === 'old') return { epoch: 0n, maybeForked: false, forkDetails: '' };
     const { epoch } = await this.c.link.call('fingerprint', { group: this.chat.id });
     return { epoch: BigInt(epoch), maybeForked: false, forkDetails: '' };
   }
@@ -392,7 +401,8 @@ class Conversations implements ChatConversations {
   }
   async getDmByIdentifier(who: ChatIdentifier) { return this.getDmByInboxId(await this.c.accountOf(who)); }
   async getMessageById(id: string): Promise<ChatMessage | undefined> {
-    const m = await this.c.link.call('message', { id: id.slice(0, 32).toLowerCase() });
+    const name = id.toLowerCase();
+    const m = (await this.c.link.call('message', { id: name })) ?? (await this.c.link.call('message', { id: name.slice(0, 32) }));
     return m ? toMessage(m) : undefined;
   }
 
@@ -464,6 +474,10 @@ class Conversations implements ChatConversations {
     const known = new Set((await this.c.chats()).filter((c) => c.kind === kind).map((c) => c.id));
     const s = new Stream<T>();
     return s.from(this.c.link.onNote((n) => {
+      if (n.kind === 'old' && n.state === 'here') {
+        // The history of before has arrived, with all its conversations.
+        void this.c.chats().then((all) => all.filter((c) => c.kind === kind && !known.has(c.id)).forEach((c) => { known.add(c.id); s.push(this.c.wrap(c) as T); })).catch(() => {});
+      }
       if (n.kind !== 'group' || known.has(n.group)) return;
       void this.c.link.call('chat', { group: n.group }).then((c) => {
         if (!c || c.kind !== kind || c.state !== 'in' || known.has(c.id)) return;

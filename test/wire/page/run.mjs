@@ -8,6 +8,7 @@
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -43,10 +44,29 @@ await build({ ...common, entryPoints: { worker: join(root, 'lib/wire/worker.ts')
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' ws:";
 const files = { '/': [null, 'text/html'], '/page.js': [join(out, 'page.js'), 'text/javascript'], '/worker.ts': [join(out, 'worker.js'), 'text/javascript'],
   '/engine/wire_wasm.js': [join(ENGINE, 'wire_wasm.js'), 'text/javascript'], '/engine/wire_wasm_bg.wasm': [join(ENGINE, 'wire_wasm_bg.wasm'), 'application/wasm'] };
+// The history of an invented person, as the old SDK left it (scripts/wire/old-history.mjs --fixture).
+const FIXTURE = join(root, 'test/fixtures/wire/old-xmtp.db.gz');
+const old = JSON.parse(await readFile(`${FIXTURE}.json`, 'utf8'));
+/** Puts the file where the old SDK has its own, with the name in the first bytes. Only a worker can write there in Safari. */
+const OLD_FILES = `onmessage = async ({ data }) => {
+  const root = await navigator.storage.getDirectory();
+  const dir = await (await root.getDirectoryHandle('.opfs-libxmtp-metadata', { create: true })).getDirectoryHandle('.opaque', { create: true });
+  if (data.put) {
+    const h = await (await dir.getFileHandle('0', { create: true })).createSyncAccessHandle();
+    h.write(new TextEncoder().encode(data.put + '\\0'), { at: 0 });
+    h.write(new Uint8Array(await (await fetch('/old.db')).arrayBuffer()), { at: 4096 });
+    h.flush(); h.close();
+  }
+  const all = [];
+  for await (const h of dir.values()) all.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await (await h.getFile()).arrayBuffer())), (x) => x.toString(16)).join(''));
+  postMessage(all.sort().join());
+};`;
 let tokens = 0;
 const site = http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   if (path === '/api/wire/token' && req.method === 'POST') { tokens++; res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ token: 't', expiresAt: 0 })); return; }
+  if (path === '/old-files.js') { res.writeHead(200, { 'content-type': 'text/javascript', 'content-security-policy': CSP }).end(OLD_FILES); return; }
+  if (path === '/old.db') { res.writeHead(200).end(gunzipSync(await readFile(FIXTURE))); return; }
   const f = files[path];
   if (!f) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': f[1], 'content-security-policy': CSP });
@@ -162,10 +182,30 @@ try {
   const again = await anew.call('open', keyA);
   expect('signatures without the key', again.signed, 1);
   if (again.device === a.device) wrong.push('without its key it is the same device');
+  await until(() => anew.call('settled').then(() => true, () => false), (x) => x);
+  await until(() => anew.call('inside', b.address), (x) => x);
   await his.call('send', a.address, ['welcome back']);
   expect('what the new device reads', await until(() => anew.call('texts', b.address), (t) => t.includes('welcome back')), ['welcome back']);
   await ana.context.close();
   await ben.context.close();
+
+  // Somebody who comes from the old network, with their files there.
+  const leo = await browserOf(await newProfile());
+  const before = await leo.tab();
+  const digest = await before.call('leaveOld', 'xmtp-production-old.db3');
+  await before.page.close();
+  const moved = await leo.tab();
+  const from = Date.now();
+  await moved.call('open', `0x${'1a'.repeat(32)}`);
+  const theirs = old.read.filter((m) => m.text !== null).map((m) => m.id).sort();
+  const brought = await until(() => moved.call('old'), (x) => x.messages >= theirs.length);
+  table['with the history of before (ms)'] = Date.now() - from;
+  expect('the messages of before, by their names', brought.names, theirs);
+  expect('the conversations of before', brought.conversations, 5);
+  await moved.call('close');
+  await new Promise((r) => setTimeout(r, 4_000));
+  expect('the old files afterwards', await moved.call('oldDigest'), digest);
+  await leo.context.close();
   table['tokens asked for'] = tokens;
 } catch (e) {
   wrong.push(`it stopped: ${e?.message ?? e}`);
@@ -178,5 +218,5 @@ try {
 console.log(`### The app's own code in ${name} ${version}\n\n| | |\n|---|---:|`);
 for (const [k, v] of Object.entries(table)) console.log(`| ${k} | ${v} |`);
 if (wrong.length) { console.log(`\n**Failed:**\n${wrong.map((w) => `- ${w}`).join('\n')}`); process.exit(1); }
-console.log('\nMessages once each and in order, with windows and connections that close in the middle; nothing readable in the files.');
+console.log('\nMessages once each and in order, with windows and connections that close in the middle; nothing readable in our files; and the history of the old network, whole, with its files as they were.');
 process.exit(0);
