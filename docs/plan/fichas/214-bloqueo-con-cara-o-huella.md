@@ -1,7 +1,7 @@
 # Ficha 214: bloqueo de la app con cara o huella
 
 ```
-Estado: Propuesta
+Estado: Aprobada por delegación del operador (27-12-2026), forma A (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 214
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

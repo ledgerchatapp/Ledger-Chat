@@ -189,10 +189,10 @@ describe('call waiting (175): texts, harness and board', () => {
     expect(board).toContain('[FUNCIÓN PROPUESTA] Poner a Sara en espera');
   });
 
-  it('the fichas: 175 approved in its narrowest form, 173 and 178 need the operator', () => {
+  it('the fichas: 175 approved in its narrowest form, 173 and 178 retired by the operator\'s delegation (27-12-2026)', () => {
     expect(read('docs/plan/fichas/175-llamada-en-espera.md')).toMatch(/^Estado: Aprobada por delegación del operador \(16-12-2026\)/m);
     for (const f of ['173-sala-de-espera.md', '178-unirse-por-enlace.md']) {
-      expect(read(`docs/plan/fichas/${f}`), f).toMatch(/^Estado: Propuesta\. Necesita decisión del operador/m);
+      expect(read(`docs/plan/fichas/${f}`), f).toMatch(/^Estado: Retirada por decisión delegada del operador \(27-12-2026/m);
     }
   });
 });

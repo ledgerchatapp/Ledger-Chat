@@ -1,7 +1,7 @@
 # Ficha 123: moderación de la comunidad, denuncias abiertas
 
 ```
-Estado: Propuesta
+Estado: Aprobada por delegación del operador (27-12-2026), la forma recomendada (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 123 (y la pestaña «Abiertas» que comparte con 141)
 Clase PROTOCOLO: (d) propuesta nuestra
 ```
