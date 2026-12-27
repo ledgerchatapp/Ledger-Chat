@@ -87,11 +87,13 @@ export async function bringOld(o: BringOptions): Promise<Brought | null> {
   return some ? out : null;
 }
 
-/** Who was accepted and who was blocked, with the hour in which it was decided: what was decided here later stays. */
+/** What the person has decided of each one, with the hour in which they did: what was decided here later stays. */
 async function keepConsents(h: OldHistory, call: Call): Promise<void> {
-  if (!h.consents.length) return;
   const now = new Map((await call('chats', {})).flatMap((c) => (c.was ?? []).map((was) => [was, c.id.slice(0, 32)] as const)));
   const all = h.consents.map((c) => ({ ...c, id: c.kind === 'c' ? now.get(c.id) : c.id })).filter((c) => c.id).sort((a, b) => a.at - b.at);
+  // What each group was called, for the other devices of this person: the app knows it by that name.
+  const groups = h.chats.filter((c) => !c.peer).flatMap((c) => (now.has(c.was) ? [[`was/${now.get(c.was)}`, c.was] as const] : []));
+  for (const some of parts(groups, CONSENTS)) await call('set', { all: Object.fromEntries(some), at: 1 });
   for (const some of parts(all, CONSENTS)) {
     await call('set', { all: Object.fromEntries(some.map((c) => [`consent/${c.kind}/${c.id}`, String(c.state)])), at: some[some.length - 1].at });
   }

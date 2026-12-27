@@ -51,6 +51,8 @@ export interface WireChat {
   owner: string | null;
   admins: string[] | null;
   announcements: boolean;
+  /** Anybody who is in it can let others in, and not only its admins. */
+  membersInvite: boolean;
   /** What it was called in the old network, if it comes from there. */
   was?: string[];
 }
@@ -86,12 +88,12 @@ export interface WireCalls {
   /** With an `id` of its own it can be asked twice and is still one message. */
   send: [{ group: string; text: string; id?: string }, string];
   openPrivate: [{ account: string }, string];
-  openGroup: [{ people: string[]; name?: string; description?: string; image?: string }, string];
+  openGroup: [{ people: string[]; name?: string; description?: string; image?: string; membersInvite?: boolean }, string];
   name: [{ group: string; name?: string; description?: string; image?: string }, null];
   add: [{ group: string; people: string[] }, null];
   putOut: [{ group: string; people: string[] }, null];
   leave: [{ group: string }, null];
-  rules: [{ group: string; admins?: string[]; announcements?: boolean }, null];
+  rules: [{ group: string; admins?: string[]; announcements?: boolean; membersInvite?: boolean }, null];
   members: [{ group: string }, WireMember[]];
   fingerprint: [{ group: string }, { epoch: number; print: string }];
   lookUp: [{ account: string }, null];

@@ -103,14 +103,16 @@ describe.skipIf(!built)('the history of the old network in ours', () => {
     // Ana's group goes on by itself, with whoever is here, and the name that it had.
     const family = await soon(async () => (await bea.client.conversations.listGroups())[0], (g) => g?.name === 'Familia, la buena');
     expect(family?.name).toBe('Familia, la buena');
-    expect(family!.id).toBe(mine!.id);
+    // The same group. Ana's app goes on calling it as before; for Bea, whose files are not in this browser, it is a new one.
+    const name = async (p: Phone) => (await p.runner.call('chats', {})).find((x) => x.name === 'Familia, la buena')?.id;
+    expect([mine!.id, await name(bea)]).toEqual([known.chats.mine, await name(ana)]);
     await family!.send('all together again');
     expect((await soon(() => texts(mine), (t) => t.at(-1) === 'all together again')).length).toBe(old(known.chats.mine).length + 1);
     // Leo comes last.
     const leo = await phone(LEO!);
     server.cut(); // the owner looks for whoever is missing every time that she connects
     const his = await soon(async () => (await leo.client.conversations.listGroups())[0], (g) => g?.name === 'Familia, la buena');
-    expect([his?.id, (await his!.members()).length]).toEqual([mine!.id, 3]);
+    expect([await name(leo), (await his!.members()).length]).toEqual([await name(ana), 3]);
   }, 60_000);
 
   it('stops and goes on, and what was decided here later stays', async () => {
