@@ -361,8 +361,9 @@ for (const [label, viewport, scale] of [['1440x900', { width: 1440, height: 900 
 }
 
 // A group chat from fixtures (components/chat/e2e/GroupHarness.tsx), designs 106 and 107: the
-// conversation (at 1440 with its details column) and the group's info sheet, light and dark.
-const GROUP_VIEWS = [['harness-group', '/chat?e2e=group'], ['harness-group-info', '/chat?e2e=group&view=info']];
+// conversation (at 1440 with its details column) and the group's info sheet, light and dark;
+// designs 109 (permissions) and 108 (add people) over it.
+const GROUP_VIEWS = [['harness-group', '/chat?e2e=group'], ['harness-group-info', '/chat?e2e=group&view=info'], ['harness-group-permissions', '/chat?e2e=group&view=permissions'], ['harness-group-add', '/chat?e2e=group&view=add']];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
@@ -400,6 +401,8 @@ const COMMUNITY_VIEWS = [
   // Design 135: Manage › Rules (a pinned post of the owner), with the editor.
   ['harness-community-rules', '/chat?e2e=communities&view=rules'],
   ['harness-community-legacy', '/chat?e2e=communities&view=legacy'],
+  ['harness-community-archived', '/chat?e2e=communities&view=archived'],
+  ['harness-community-archived-manage', '/chat?e2e=communities&view=archived-manage'],
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {

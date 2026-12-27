@@ -36,7 +36,8 @@ import { createChannelGroup, groupMemberAddresses, isMlsCommunity, mlsGroupOf, r
 import { restoreChannel, restoreChannelGroup } from '@/lib/communities/mls';
 import { isOpenCommunity, OPEN_MODERATION_SETTINGS, OPEN_STAYS_OPEN, OPEN_VISIBILITY_SENTENCE } from '@/lib/communities/open';
 import { toast } from 'sonner';
-import { Download, Lock, Share2 } from 'lucide-react';
+import { Archive, Download, Lock, Share2 } from 'lucide-react';
+import { ARCHIVED_ENFORCEMENT_MLS, isArchived } from '@/lib/communities/archive';
 import { BrandedQr, loadQrLogo } from '@/components/chat/profile/BrandedQr';
 import { drawBrandedQr } from '@/lib/chat/brandedQr';
 import {
@@ -437,6 +438,13 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
                 // Members who joined between the list read and the group's creation are welcomed now.
                 void syncEncrypted();
                 return true;
+              }}
+              onArchive={async (id, n, archive) => {
+                // Design 144: the owner and admins; never the main channel (the server checks both).
+                const r = await patch('/api/chat/communities', { action: archive ? 'ARCHIVE_CHANNEL' : 'UNARCHIVE_CHANNEL', communityId, channelId: id });
+                if (!r.ok) return fail(r.data, archive ? 'Not archived. The channel is still open.' : 'Not unarchived. The channel is still archived.');
+                setNote({ kind: 'ok', text: t(archive ? 'Channel {name} archived.' : 'Channel {name} unarchived.', { name: n }) });
+                fetchCommunity();
               }}
               onDelete={async (id, n) => {
                 const r = await patch('/api/chat/communities', { action: 'DELETE_CHANNEL', communityId, channelId: id });
@@ -1333,8 +1341,9 @@ function ChannelSync({ groupId, community, xmtpClient, me, onReplaced }: { group
   );
 }
 
-function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onDelete, onReplaced }: {
+function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onDelete, onArchive, onReplaced }: {
   onReplaced: () => Promise<unknown>;
+  onArchive: (id: string, name: string, archive: boolean) => Promise<void>;
   channels: any[];
   mls: boolean;
   community: any;
@@ -1349,6 +1358,7 @@ function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onD
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [archiving, setArchiving] = useState<{ id: string; name: string } | null>(null);
   const slug = channelSlug(n);
   const problem = channelNameProblem(slug, channels.map((c) => String(c.name)));
   const stepText = step === 1
@@ -1359,6 +1369,16 @@ function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onD
       <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
         {t(mls ? 'Each channel is its own end-to-end encrypted group with every member. The first channel carries the community’s main posts and cannot be deleted.' : 'The first channel carries the community’s main posts and cannot be deleted.')}
       </p>
+      {/* Design 144: archiving stops everyone writing there; it is undone with Unarchive. */}
+      <ConfirmDialog
+        open={!!archiving}
+        danger={false}
+        title={t('Archive #{name}?', { name: archiving?.name ?? '' })}
+        text={t('Nobody will be able to write in #{name}. What was posted stays and can be read. You can unarchive it whenever you want.', { name: archiving?.name ?? '' }) + (mls ? ' ' + t(ARCHIVED_ENFORCEMENT_MLS) : '')}
+        confirmLabel={t('Archive')}
+        onCancel={() => setArchiving(null)}
+        onConfirm={async () => { const a = archiving; setArchiving(null); if (!a) return; setBusy(true); await onArchive(a.id, a.name, true); setBusy(false); }}
+      />
       <ul className={`${card} divide-y divide-black/[0.06]`}>
         {channels.map((c, i) => (
           <li key={c.id} className="px-4 py-3 flex flex-col gap-2 min-h-[56px]">
@@ -1367,10 +1387,16 @@ function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onD
                 {c.xmtpGroupId && <Lock size={17} strokeWidth={2} aria-label={t('End-to-end encrypted')} />}
                 <span className="truncate">#{c.name}</span>
                 {i === 0 && <span className="shrink-0 rounded-full lg-recessed px-2.5 py-0.5 text-[14px] font-medium" style={{ color: INK_SOFT }}>{t('Main')}</span>}
+                {isArchived(c) && <span className="ld-status ld-status--muted shrink-0"><Archive size={16} aria-hidden="true" />{t('Archived')}</span>}
                 {typeof c.memberCount === 'number' && <span className="shrink-0 text-[15px] font-normal tabular-nums" style={{ color: INK_SOFT }}>{c.memberCount}</span>}
               </span>
               {onOpen && (!mls || c.xmtpGroupId) && (
                 <button type="button" className={secondary} style={{ color: INK }} onClick={() => onOpen(c.id)}>{t('Open')}</button>
+              )}
+              {i > 0 && (
+                isArchived(c)
+                  ? <button type="button" disabled={busy} className={secondary} style={{ color: INK }} onClick={async () => { setBusy(true); await onArchive(c.id, c.name, false); setBusy(false); }}>{t('Unarchive')}</button>
+                  : <button type="button" disabled={busy} className={secondary} style={{ color: INK }} onClick={() => setArchiving({ id: c.id, name: c.name })}>{t('Archive')}</button>
               )}
               {i > 0 && confirm !== c.id && (
                 <button type="button" className={secondary} style={{ color: DANGER, borderColor: DANGER }} onClick={() => setConfirm(c.id)}>{t("Delete")}</button>

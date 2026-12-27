@@ -88,6 +88,7 @@ import { idleStorage } from '@/lib/perf/idle-storage';
 import { contentText } from '@/lib/chat/normalizeContent';
 import { isControlContent, isControlMessage, isHlPayload, isSealedPqEnvelope } from '@/lib/xmtp/message-kind';
 import { isGroupActiveFor, readGroupRoster } from '@/lib/xmtp/groups';
+import { groupManageFor } from '@/lib/chat/group-manage-client';
 import { groupMembersLine, type GroupRoster, type GroupSummary } from '@/lib/chat/group-roster';
 import { createChatMessageRecord } from '@/lib/chat/messageRecord';
 import { frameBudget } from '@/lib/perf/scheduler';
@@ -204,6 +205,8 @@ import { AlphaNetworkBanner as AlphaNetworkBannerWeb } from '@/components/zk/Alp
 const AlphaNetworkBanner = moneyOnly(AlphaNetworkBannerWeb);
 import { SyncStatusStrip } from '@/components/chat/SyncStatusStrip';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
+import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
+import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
 import { StoriesRow } from '@/components/chat/list/StoriesRow';
 import { SharedTextBanner } from '@/components/chat/SharedTextBanner';
 import { isTombstone, REVOKED_MARK, tombstoneOf } from '@/lib/chat/revoked-tombstone';
@@ -1674,9 +1677,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // The roster of the open group (lib/chat/group-roster.ts), only while that group is open.
   const [groupRosterState, setGroupRoster] = useState<{ id: string; roster: GroupRoster } | null>(null);
   const activeGroupRoster = activePeer && groupRosterState?.id === activePeer.toLowerCase() ? groupRosterState.roster : null;
+  // Designs 108 and 109: add people and read the permissions of the open group (lib/chat/group-manage-client.ts).
+  const activeGroupManage = useMemo(() => {
+    if (!client || !activePeer || !isXmtpConversationId(activePeer)) return undefined;
+    const id = activePeer.toLowerCase();
+    const reread = () => { void readGroupRoster(client, id).then((roster) => { if (roster) setGroupRoster({ id, roster }); }).catch(() => {}); };
+    return groupManageFor(client, id, localContacts, reread);
+  }, [client, activePeer, localContacts]);
   const activeGroup = useMemo<GroupSummary | undefined>(() => (activePeer && isXmtpConversationId(activePeer)
-    ? { roster: activeGroupRoster, membersLine: groupMembersLine(activeGroupRoster, (a) => getDisplayName(a), tr) }
-    : undefined), [activePeer, activeGroupRoster, getDisplayName, tr]);
+    ? { roster: activeGroupRoster, membersLine: groupMembersLine(activeGroupRoster, (a) => getDisplayName(a), tr), manage: activeGroupManage }
+    : undefined), [activePeer, activeGroupRoster, getDisplayName, tr, activeGroupManage]);
   // Design 112: when a group opens, ask XMTP whether this device is still a member. Only a clear
   // "no" changes the screen; an unknown answer leaves the composer as it is.
   useEffect(() => {
@@ -10390,6 +10400,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       <DeviceKeyApprover wallet={address} />
       {/* Design 037: a computer linked from another of your devices, with It was me and Unlink. */}
       <NewDeviceNotice wallet={address} />
+      {/* Design 214, form A (27 Dec 2026): the app lock with the account's passkey, a curtain on this device. */}
+      <PasskeyLock on={passkeyLockOn(ledgerSettings?.passkey_lock, passkeyLockAvailable(address))} ready={pxeLoaded} after={ledgerSettings?.app_lock_after} />
       {/* "Is this new device yours?" and "is it still them?" (docs/design/SAME_PERSON.md). */}
       <SamePersonLayer person={samePerson} nameOf={getDisplayName} asking={checkingPerson} onAsked={() => setCheckingPerson(null)} onCompare={() => setShowEncryptionInfo(true)}
         unlock={async (text) => { if (isPasskeySession(address)) await signWithPasskey(String(address), text); }} />

@@ -49,6 +49,10 @@ export const SAID: Record<string, string> = {
   'Slow mode is on. You can post again in {seconds} s.': 'Slow mode is on. You can post again in {seconds} s.',
   'Post not found': 'Post not found',
   'The main channel cannot be deleted. It carries the community\'s posts.': 'The main channel cannot be deleted. It carries the community\'s posts.',
+  // Design 144: archived channels
+  'The main channel cannot be archived. It carries the community\'s posts.': 'The main channel cannot be archived. It carries the community\'s posts.',
+  'This channel is archived. You can read it, but not write.': 'This channel is archived. You can read it, but not write.',
+  'Too many changes. Wait a moment.': 'Too many changes. Wait a moment.',
   'The new community no longer exists.': 'The new community no longer exists.',
   'The owner is already a member': 'The owner is already a member',
   'The owner role cannot be changed': 'The owner role cannot be changed',

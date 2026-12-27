@@ -28,6 +28,7 @@ import { isSyncWaitError, redactXmtpError } from './syncErrors';
 import { isControlKindOrType } from './message-kind';
 import { groupsWaiting, isOut, NotPublishedError, publishWaiting, settle, withoutMoved } from './settle';
 import { rosterFromMembers, type GroupRoster } from '@/lib/chat/group-roster';
+import type { GroupPermissionsRead } from '@/lib/chat/group-manage';
 
 export { isPersistableXmtpGroupId } from './groupId';
 
@@ -821,6 +822,30 @@ export async function readGroupRoster(client: Client, groupId: string): Promise<
     const members = await runGroupSerial(groupId, () => Promise.resolve(group.members()));
     const roster = rosterFromMembers(members, (client as any)?.inboxId);
     return roster.count > 0 ? roster : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Design 109 (27 Dec 2026): the group's permission policy and your role in it, read on this device
+ * (`group.permissions()`, `isAdmin`, `isSuperAdmin`). Nothing is changed here: the operator's
+ * delegation shows the policy and never calls `updatePermission`. null when it cannot tell (no
+ * group, an engine without permissions, an error); the sheet then says it could not read it.
+ */
+export async function readGroupPermissions(client: Client, groupId: string): Promise<GroupPermissionsRead | null> {
+  try {
+    const group: any = await resolveGroupForClient(client, groupId);
+    if (!group || typeof group.permissions !== 'function') return null;
+    const self = String((client as any)?.inboxId || '');
+    return await runGroupSerial(groupId, async () => {
+      const permissions = await Promise.resolve(group.permissions());
+      const ask = async (fn: unknown) => {
+        if (!self || typeof fn !== 'function') return false;
+        try { return (await Promise.resolve((fn as (id: string) => unknown).call(group, self))) === true; } catch { return false; }
+      };
+      return { permissions, admin: await ask(group.isAdmin), superAdmin: await ask(group.isSuperAdmin) };
+    });
   } catch {
     return null;
   }

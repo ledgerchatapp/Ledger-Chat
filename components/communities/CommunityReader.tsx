@@ -41,12 +41,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ModerationBanner } from './ModerationBanner';
 import { isControlContent, isControlMessage as isXmtpControlMessage } from '@/lib/xmtp/message-kind';
 import { toast } from 'sonner';
-import { ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Forward, Images, Lock, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
+import { Archive, ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Forward, Images, Lock, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
 import { QUICK_REACTIONS, encodeReaction, encodeReply, encodeUnreact, plainSnippet, searchPosts, tallyReactions, unwrap } from '@/lib/communities/interactions';
 import { recordTiming } from '@/lib/perf/client-timings';
 import { CommunityMediaSheet } from '@/components/communities/CommunityMediaSheet';
 import { MemberSheet, MembersPanel, useCommunityMembers } from '@/components/communities/MemberSheet';
 import { ChannelColumn, StaffColumn } from '@/components/communities/CommunityColumns';
+import { ARCHIVED_REASON, archivedDate, channelsInOrder, isArchived } from '@/lib/communities/archive';
 import { PostBody, PollComposer } from '@/components/communities/PostBody';
 import { isControlMessage, type IndexInput } from '@/lib/communities/media-index';
 import { ContextMenu, useContextMenuTrigger, type MenuAt, type MenuItem } from '@/components/chat/ui/ContextMenu';
@@ -153,6 +154,8 @@ export interface ReaderChannel {
   id: string;
   name: string;
   xmtpGroupId: string | null;
+  /** Design 144: when the owner or an admin archived it (lib/communities/archive.ts), or null. */
+  archivedAt: string | null;
 }
 
 /**
@@ -167,9 +170,11 @@ export function readerChannels(c: { channels?: unknown } | null | undefined, mls
     if (!id) continue;
     const gid = typeof ch?.xmtpGroupId === 'string' && ch.xmtpGroupId.trim() ? ch.xmtpGroupId.trim() : null;
     if (mls && !gid) continue;
-    out.push({ id, name: typeof ch?.name === 'string' && ch.name ? ch.name : 'general', xmtpGroupId: gid });
+    const archivedAt = isArchived(ch) ? String(ch.archivedAt instanceof Date ? ch.archivedAt.toISOString() : ch.archivedAt) : null;
+    out.push({ id, name: typeof ch?.name === 'string' && ch.name ? ch.name : 'general', xmtpGroupId: gid, archivedAt });
   }
-  return out;
+  // Design 144: archived channels go last, each list in its own order.
+  return channelsInOrder(out);
 }
 
 /** Which channel is open: the one asked for if it exists, else the current one, else the first. */
@@ -290,6 +295,8 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   const shownGroup = useRef<string | null>(null);
   const openGroup = useRef<string | null>(null);
   const activeChannel = useMemo(() => channels.find((c) => c.id === activeChannelId) ?? channels[0] ?? null, [channels, activeChannelId]);
+  // Design 144: nobody writes, reacts or votes in an archived channel; it reads as before.
+  const archived = isArchived(activeChannel);
   // The open channel's MLS group: posts are read from and written to that group only.
   const mlsGroup = mlsOn ? activeChannel?.xmtpGroupId ?? null : null;
   // A public community whose posts are on our server (lib/communities/open.ts): the same screen, with
@@ -338,6 +345,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   const reactions = useMemo(() => tallyReactions(rawMsgs, me), [rawMsgs, me]);
   const openControl = useRef<(msg: string) => Promise<void>>(async () => {});
   const sendControl = useCallback(async (msg: string) => {
+    if (archived) return;
     if (openOn) { await openControl.current(msg); return; }
     if (!mlsGroup || !xmtpClient) return;
     try {
@@ -348,7 +356,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     }
     fetchPosts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mlsGroup, xmtpClient, openOn]);
+  }, [mlsGroup, xmtpClient, openOn, archived]);
   const memberRows = useCommunityMembers(communityId, peopleKey, f);
   const senders = useRef(new Map<string, string>());
   /** Authors whose address is being looked up now: asked once, however many reads happen meanwhile. */
@@ -1576,7 +1584,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
       items.push({ label: mine ? 'Copy your wallet' : 'Copy wallet address', icon: <Wallet size={16} strokeWidth={1.9} />, onSelect: () => copy(addr, 'Wallet address copied.') });
       if (!mine && onMessage) items.push({ label: tr("Message privately"), icon: <MessageCircle size={16} strokeWidth={1.9} />, onSelect: () => onMessage(addr) });
     }
-    if (live && !readOnly && !p.state && !p.id.startsWith('local-')) {
+    if (live && !readOnly && !archived && !p.state && !p.id.startsWith('local-')) {
       items.unshift({ label: tr("Reply"), icon: <CornerUpRight size={16} strokeWidth={1.9} />, onSelect: () => { setReplyTo({ id: p.id, snippet: plainSnippet(postText(p)) }); field.current?.focus(); } });
       items.push({ label: tr("React"), icon: <SmilePlus size={16} strokeWidth={1.9} />, onSelect: () => setReactFor(p.id) });
     }
@@ -1642,6 +1650,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                 className={`shrink-0 min-h-[44px] px-4 rounded-full text-[16px] font-semibold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25 ${on ? 'bg-[#141900] lg-ink text-white' : 'lg-recessed text-[#141900] hover:bg-[#e8e8e6]'}`}
               >
                 #{ch.name}
+                {ch.archivedAt && <span className="font-medium"> · {tr("Archived")}</span>}
               </button>
             );
           })}
@@ -1811,11 +1820,11 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                           {u.reply.snippet || tr("Message")}
                         </button>
                       )}
-                      <PostBody content={u.body} author={p.authorAddress} messages={rawMsgs} me={me} onVote={live && !readOnly && myRank !== null ? sendControl : undefined} nameFor={memberName} onMember={openWallet} />
+                      <PostBody content={u.body} author={p.authorAddress} messages={rawMsgs} me={me} onVote={live && !readOnly && !archived && myRank !== null ? sendControl : undefined} nameFor={memberName} onMember={openWallet} />
                       {(r || reactFor === p.id) && (
                         <div className="flex flex-wrap items-center gap-1.5 mt-2">
                           {r && [...r.counts].map(([emoji, n]) => (
-                            <button key={emoji} type="button" disabled={!live || readOnly} onClick={() => void sendControl(r.mine === emoji ? encodeUnreact(p.id) : encodeReaction(p.id, emoji))}
+                            <button key={emoji} type="button" disabled={!live || readOnly || archived} onClick={() => void sendControl(r.mine === emoji ? encodeUnreact(p.id) : encodeReaction(p.id, emoji))}
                               className={`icon-btn lg-pill h-8 px-2.5 rounded-full text-[14px] inline-flex items-center gap-1 ${r.mine === emoji ? 'ring-1 ring-[#141900]' : ''}`} aria-pressed={r.mine === emoji}>
                               <span>{emoji}</span><span className="tabular-nums text-[13px]" style={{ color: INK }}>{n}</span>
                             </button>
@@ -1933,6 +1942,17 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
               <p className="text-[18px] leading-snug mt-3" style={{ color: INK_SOFT }}>{tr("An owner or admin can re-create it end-to-end encrypted. You will then see a button here to join.")}</p>
             )}
             {moveError && <p className="text-[17px] font-semibold leading-snug mt-2" style={{ color: DANGER }} role="alert">{moveError}</p>}
+          </div>
+        </div>
+      ) : archived ? (
+        // Design 144: instead of the box to write, why, with the date; the state as an icon and a word.
+        <div className="lg-bar shrink-0 px-4 sm:px-6 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]" role="region" aria-label={tr("Archived channel")} data-testid="channel-archived">
+          <div className="max-w-[720px] mx-auto flex flex-col gap-2">
+            <span className="ld-status ld-status--muted"><Archive size={16} aria-hidden="true" />{tr("Archived channel")}</span>
+            <p className="ld-note">{(() => {
+              const d = archivedDate(activeChannel);
+              return d ? tr("The administration archived this channel on {date}. You can read it, but not write.", { date: d.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }) }) : tr(ARCHIVED_REASON);
+            })()}</p>
           </div>
         </div>
       ) : (
