@@ -7789,5 +7789,14 @@
  "Add 1 person": "Añadir a 1 persona",
  "Add {count} people": "Añadir a {count} personas",
  "From your contacts": "De tus contactos",
- "Who can add people and change the group's details": "Quién puede añadir personas y cambiar los datos del grupo"
+ "Who can add people and change the group's details": "Quién puede añadir personas y cambiar los datos del grupo",
+ "Notify me if I'm mentioned": "Avisarme si me mencionan",
+ "While it is muted, this community shows no number in your list. Its posts still arrive and you can read them inside it.": "Mientras esté silenciada, esta comunidad no muestra ningún número en tu lista. Sus publicaciones siguen llegando y puedes leerlas dentro.",
+ "Saved on this device and synced, encrypted, to your other devices. Nothing about it goes to our server.": "Se guarda en este dispositivo y se sincroniza, cifrado, con tus otros dispositivos. Nada de esto llega a nuestro servidor.",
+ " · Muted": " · Silenciada",
+ "1 mention of you": "1 mención tuya",
+ "{count} mentions of you": "{count} menciones tuyas",
+ "Could not mute on this device.": "No se pudo silenciar en este dispositivo.",
+ "Community muted": "Comunidad silenciada",
+ "Community unmuted": "La comunidad ya no está silenciada"
 }

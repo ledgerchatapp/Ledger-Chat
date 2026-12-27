@@ -7789,5 +7789,14 @@
  "Add 1 person": "Добавить 1 человека",
  "Add {count} people": "Добавить людей: {count}",
  "From your contacts": "Из ваших контактов",
- "Who can add people and change the group's details": "Кто может добавлять людей и менять данные группы"
+ "Who can add people and change the group's details": "Кто может добавлять людей и менять данные группы",
+ "Notify me if I'm mentioned": "Сообщать, если меня упомянут",
+ "While it is muted, this community shows no number in your list. Its posts still arrive and you can read them inside it.": "Пока сообщество без звука, в вашем списке у него нет счётчика. Публикации продолжают приходить, и их можно читать внутри.",
+ "Saved on this device and synced, encrypted, to your other devices. Nothing about it goes to our server.": "Сохраняется на этом устройстве и синхронизируется в зашифрованном виде с другими вашими устройствами. На наш сервер ничего из этого не попадает.",
+ " · Muted": " · Без звука",
+ "1 mention of you": "1 упоминание вас",
+ "{count} mentions of you": "Упоминаний вас: {count}",
+ "Could not mute on this device.": "Не удалось отключить звук на этом устройстве.",
+ "Community muted": "Сообщество без звука",
+ "Community unmuted": "Звук сообщества включён"
 }

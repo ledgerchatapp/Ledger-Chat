@@ -403,6 +403,9 @@ const COMMUNITY_VIEWS = [
   ['harness-community-legacy', '/chat?e2e=communities&view=legacy'],
   ['harness-community-archived', '/chat?e2e=communities&view=archived'],
   ['harness-community-archived-manage', '/chat?e2e=communities&view=archived-manage'],
+  // Design 146: mute a community, and the list's rows with a number, a mention while muted, «Muted».
+  ['harness-community-mute', '/chat?e2e=communities&view=mute'],
+  ['harness-community-mute-list', '/chat?e2e=communities&view=mute-list'],
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
