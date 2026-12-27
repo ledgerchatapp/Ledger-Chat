@@ -46,6 +46,22 @@ describe('supply chain', () => {
   });
 });
 
+describe('releases with security fixes are not undone', () => {
+  // The first release of its line that has every fix published for it. Going up is free; going below fails here, also when an
+  // old branch brings its own lockfile back.
+  const FLOOR: Record<string, [number, number, number]> = { next: [15, 5, 31] };
+  it.each(Object.entries(FLOOR))('%s', (name, floor) => {
+    const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8')) as { packages: Record<string, { version?: string }> };
+    const copies = Object.entries(lock.packages).filter(([k]) => k === `node_modules/${name}` || k.endsWith(`/node_modules/${name}`));
+    expect(copies.length).toBeGreaterThan(0);
+    for (const [where, { version }] of copies) {
+      const v = String(version).split('.').map(Number);
+      const below = v[0] === floor[0] && (v[1] < floor[1] || (v[1] === floor[1] && v[2] < floor[2]));
+      expect(`${where} ${version} ${v[0] < floor[0] || below ? 'is below' : 'has'} ${floor.join('.')}`).toContain(' has ');
+    }
+  });
+});
+
 describe('what runs can be matched with a commit and a signed release', () => {
   it('publishes the full build commit, and nothing when the platform gives none or junk', () => {
     const sha = 'a'.repeat(40);
