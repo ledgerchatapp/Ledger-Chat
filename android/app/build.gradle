@@ -23,7 +23,7 @@ plugins {
 def twaManifest = [
     applicationId: 'org.ledgerchat.app',
     hostName: 'ledgerchat.org', // The domain being opened in the TWA.
-    launchUrl: '/chat?source=twa', // The start path for the TWA. Must be relative to the domain.
+    launchUrl: '/chat?source=twa-near', // The start path for the TWA. Must be relative to the domain.
     name: 'Ledger Chat', // The application name.
     launcherName: 'Ledger Chat', // The name shown on the Android Launcher.
     themeColor: '#FFF9F2', // The color used for the status bar.
@@ -86,7 +86,7 @@ android {
 
         
             // The data for the app to support web share target.
-            resValue "string", "shareTarget", '{\\"action\\":\\"/share-target?source=twa\\",\\"method\\":\\"POST\\",\\"enctype\\":\\"multipart/form-data\\",\\"params\\":{\\"title\\":\\"title\\",\\"text\\":\\"text\\",\\"url\\":\\"url\\"}}'
+            resValue "string", "shareTarget", '{\\"action\\":\\"/share-target?source=twa-near\\",\\"method\\":\\"POST\\",\\"enctype\\":\\"multipart/form-data\\",\\"params\\":{\\"title\\":\\"title\\",\\"text\\":\\"text\\",\\"url\\":\\"url\\"}}'
         
 
         // The hostname is used when building the intent-filter, so the TWA is able to

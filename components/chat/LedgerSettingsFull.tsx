@@ -34,12 +34,12 @@ import {
   QrCode, Link, Unlink, Sun, Sliders, HardDrive, Archive, Clock,
   Mic, Video, VideoOff, WifiOff, BellOff, BellRing, EyeOff, FileText, Star, Hash,
   ChevronDown, Info, Send, ArrowDownToLine, ArrowUpFromLine, Cpu, ChevronLeft, BadgeCheck, Bot, Activity, BookOpen, LifeBuoy,
-  Pencil, History, Gamepad2, Smile, Server,
+  Pencil, History, Gamepad2, Smile, Server, Bluetooth,
 } from 'lucide-react';
 import { IdentitySettingsPanel, IdentitySummary } from '@/components/personhood/IdentitySettingsPanel';
 import { GoldTick, GoldTickFor } from '@/components/personhood/GoldTick';
 import { type SettingsGlyphName as MedallionGlyph } from '@/components/settings/Medallion';
-type SettingsGlyphName = MedallionGlyph | 'agent' | 'status' | 'guides' | 'support' | 'about';
+type SettingsGlyphName = MedallionGlyph | 'nearby' | 'agent' | 'status' | 'guides' | 'support' | 'about';
 import { useVerifiedName } from '@/lib/personhood/verified-names';
 import { useAccount, useBalance, useDisconnect, useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
@@ -81,6 +81,7 @@ import { ProfileHeaderCard, ProfilePanel, ProfileSharePanel, UsernameEditor } fr
 import { useT } from '@/lib/i18n/client';
 import { moneyOnly, useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { pageInMessaging } from '@/lib/edition/pages';
+import { appHasNear } from '@/lib/edition/play';
 import { AVATAR_RADIUS, UserAvatar } from '@/components/chat/UserAvatar';
 
 function downloadSettingsBackup(): void {
@@ -226,6 +227,8 @@ const SETTINGS_SECTIONS: { title: string; items: SettingsItem[] }[] = [
       { id: 'chat', label: 'Chat appearance', sublabel: 'Theme, wallpaper, text size, bubbles', glyph: 'chat' as SettingsGlyphName },
       { id: 'notifications', label: 'Notifications', sublabel: 'Sounds, vibration, alerts', glyph: 'notifications' as SettingsGlyphName },
       { id: 'calls', label: 'Calls', sublabel: 'Hide my IP address, video, vibration', glyph: 'calls' as SettingsGlyphName },
+      // By Bluetooth (lib/nearby): only in the Android app that has it.
+      { id: 'nearby', label: 'Nearby messages', sublabel: 'By Bluetooth, with no internet', glyph: 'nearby' as SettingsGlyphName, href: '/nearby' },
       { id: 'storage', label: 'Storage and data', sublabel: 'Cache, media, settings export', glyph: 'storage' as SettingsGlyphName },
     ],
   },
@@ -245,14 +248,14 @@ const SETTINGS_SECTIONS: { title: string; items: SettingsItem[] }[] = [
 ];
 
 /** The sections this edition has (lib/edition/play.ts): without money, no payments and no page that speaks of them. */
-const sectionsFor = (money: boolean) => money ? SETTINGS_SECTIONS : SETTINGS_SECTIONS
-  .map((s) => ({ ...s, items: s.items.filter((i) => i.id !== 'payments' && (!i.href || pageInMessaging(i.href))) }))
+const sectionsFor = (money: boolean) => SETTINGS_SECTIONS
+  .map((s) => ({ ...s, items: s.items.filter((i) => (i.id !== 'nearby' || appHasNear()) && (money || (i.id !== 'payments' && (!i.href || pageInMessaging(i.href))))) }))
   .filter((s) => s.items.length > 0);
 
 /** The line icon for each section, on the ld-row icon tile. Gold only for the verified identity. */
 const SECTION_ICON: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties; 'aria-hidden'?: boolean }>> = {
   profile: User, identity: BadgeCheck, security: Lock, privacy: Shield, about: Info,
-  agent: Bot, status: Activity, guides: BookOpen, support: LifeBuoy,
+  nearby: Bluetooth, agent: Bot, status: Activity, guides: BookOpen, support: LifeBuoy,
   chat: Palette, notifications: Bell, calls: Phone, storage: Database, payments: Wallet,
 };
 

@@ -502,6 +502,8 @@ import { applyStartCamera, callStartConstraints, callStartPrefs } from '@/lib/ca
 import { CallDock, CallMoreSheet, ScreenShareBar, SelfView, SelfViewOff, SignalOrb, StageTag, StageVideo, framedStageClass, FloatingReactions, AnimatePresence as CallPresence, useAutoHide, orbClass, chromeClass, hiddenTopClass, type Corner, type FloatingReaction, type MoreRow } from '@/components/chat/call/CallChrome';
 import { CALL_REACTION_GAP_MS, callReactionSignal, parseCallReaction } from '@/lib/calls/reactions';
 import { flushOutbox, leaveParked, localOutbox, park, unpark } from '@/lib/chat/outbox';
+import { useNearChat } from '@/components/nearby/useNear';
+import { NearbyWayIn } from '@/components/nearby/NearbyWayIn';
 import { callIdentity, type CallIdentity } from '@/lib/calls/seal/identity';
 import { OFFER_COMING_MS, useCallSeal } from '@/components/chat/call/useCallSeal';
 import { EndedCalls, newCallId, newerCallRings } from '@/lib/calls/call-ids';
@@ -3370,6 +3372,17 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // silently blocking mobile users from ever seeing the Activate button.
 
 
+  // Nearby messages, by Bluetooth, in the Android app (lib/nearby). Everywhere else this does nothing.
+  const nearChat = useNearChat({
+    account: address, client, open: activePeer, offline: isOffline,
+    show: (row: any) => {
+      if (activePeerRef.current?.toLowerCase() === row.senderAddress) setMessages(prev => (prev.some(m => m.id === row.id) ? prev : [...prev, row].sort((a, b) => a.sentAtNs - b.sentAtNs)));
+      else toast.info(tr("New message by Bluetooth from {name}", { name: getDisplayName(row.senderAddress) }));
+      loadConversations();
+    },
+    delivered: (id: string) => setMessages(prev => prev.map(m => (m.id === id ? { ...m, status: strongerStatus(m.status, 'delivered') } : m))),
+  });
+
   // Detect Offline Status & Process Queue
   // Uses executeSendRef to avoid stale closure — safe for production at scale
   useEffect(() => {
@@ -3395,6 +3408,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             send: async (peer, text, id) => {
               const realId = await pass.send(peer, text);
               // The bubble that said "Not sent" becomes the message that went out.
+              if (id && realId) nearChat.became(peer, id, realId);
               if (id && realId) setMessages(prev => confirmOptimistic(prev, id, realId).map((m: any) => (m.id === realId && m.failed ? { ...m, failed: false, error: undefined, status: 'sent' } : m)));
               if (id && waitsToPublish(client, peer)) throw new Error('not published yet'); // stays, and is found next time
             },
@@ -9637,6 +9651,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // Not kept: what carries a key, calls, and payment notices, which have their own list (notice-outbox.ts).
     const parked = !isOpaqueMsg && !isCallSig && !carriesSecret(finalContent) && !parsePaymentMessage(content) && (isOffline || (!isSignal && !isReaction));
 
+    let sentNear = false;
     let displayContent = finalContent;
     let burnAtNs: number | undefined = undefined;
     if (finalContent.startsWith('__BURN_')) {
@@ -9695,7 +9710,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // the other person for a call long over. Never a message that carries a key (isOpaqueMsg).
       if (parked) {
         park(localOutbox(address), { id: optimisticId, peer: activePeer, content: finalContent, at: Date.now() });
-        if (isOffline) toast.info(tr("You are offline. This message will be sent when you reconnect."));
+        // With Nearby on, it goes by Bluetooth now, and by the internet too when there is one (lib/nearby).
+        if (isOffline) sentNear = await nearChat.send(activePeer, finalContent, optimisticId, Date.now());
+        if (sentNear) setMessages(prev => prev.map(m => (m.id === optimisticId ? { ...m, status: strongerStatus(m.status, 'sent') } : m)));
+        if (isOffline) toast.info(sentNear ? tr("Sent by Bluetooth. It also goes by the internet when you reconnect.") : tr("You are offline. This message will be sent when you reconnect."));
       }
 
       // ALWAYS send via XMTP / offline queue — works both online AND offline.
@@ -9719,6 +9737,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // open; the entry stays so that the next start finishes it, without sending it twice.
         if (realId && !waitsToPublish(client, peerAtSend)) unpark(localOutbox(address), optimisticId);
         else leaveParked(localOutbox(address), optimisticId);
+        // A network that does not take it out: Wi-Fi without internet, for one.
+        if (realId && !sentNear && waitsToPublish(client, peerAtSend)) void nearChat.send(peerAtSend, finalContent, realId, Date.now());
       }
 
       if (realId && finalContent.startsWith('__CALL_')) {
@@ -9730,6 +9750,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (realId && !isReaction && !isSignal) {
         optimisticContentMap.current.delete(finalContent);
         confirmedMsgIds.current.add(realId);
+        if (sentNear) nearChat.became(peerAtSend, optimisticId, realId);
         const curClearCut = clearedAtMs(peerAtSend, [effectiveAddress, address]);
         const sentAtMs = Math.max(Date.now(), curClearCut > 0 ? curClearCut + 1 : 0);
         unmarkDeleted(peerAtSend.toLowerCase(), [effectiveAddress, address]);
@@ -9775,6 +9796,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // Use 'finalContent' (processed input) to match what we inserted into the map.
       optimisticContentMap.current.delete(finalContent);
       const errString = err?.message || String(err);
+      if (parked && !sentNear) sentNear = await nearChat.send(activePeer, finalContent, optimisticId, Date.now());
+      // Out by Bluetooth: it was sent, and the other copy waits for the internet.
+      if (sentNear) { leaveParked(localOutbox(address), optimisticId); setMessages(prev => prev.map(m => (m.id === optimisticId ? { ...m, status: 'sent' } : m))); return true; }
       setMessages(prev => failOptimistic(prev, optimisticId, errString));
       // Shown as not sent: it is tried again when the app opens or the network returns, except when the
       // other person has no account yet, which no retry can fix.
@@ -10226,6 +10250,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   //  Loading / Padlock Auth Screen
   if (!client) {
     return (
+      <>
+      <NearbyWayIn />
       <TuringShieldGate>
       <PadlockLoader
         isInitializing={isInitializing}
@@ -10284,6 +10310,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       {/* Adding a device needs this account's passkey, not its messages: it also works while they open, or if they cannot. */}
       <DeviceKeyApprover wallet={address} />
       </TuringShieldGate>
+      </>
     );
   }
   // The community guidelines are accepted on the sign-in screen (components/connect/ConnectView.tsx,
@@ -11567,7 +11594,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {isOffline && (
                 <div className="flex items-center justify-center gap-2 px-4 h-9 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]" role="status">
                   <WifiOff size={15} strokeWidth={1.9} aria-hidden="true" />
-                  {tr("You are offline. Messages will be sent when you reconnect.")}
+                  {nearChat.reaches
+                    ? <>{tr("You are offline. Messages go by Bluetooth, and by the internet when you reconnect.")}</>
+                    : <>{tr("You are offline. Messages will be sent when you reconnect.")}</>}
                 </div>
               )}
               {/*  Audio recording indicator  */}

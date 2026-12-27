@@ -49,7 +49,7 @@ const LinkedGate = dynamic(
 // 
 // /wallet: the middleware already asked for a session; LinkedGate would send its accounts back to /connect.
 // /agent: the same (22 Dec 2026).
-const PUBLIC_PREFIXES = ['/privacy', '/terms', '/connect', '/chat', '/wallet', '/agent'];
+const PUBLIC_PREFIXES = ['/privacy', '/terms', '/connect', '/chat', '/nearby', '/wallet', '/agent'];
 
 // 
 // Routes that must NOT get the legacy black Downhead footer
@@ -61,7 +61,7 @@ const NO_DOWNHEAD_PREFIXES = ['/privacy', '/terms', '/connect', '/settings', '/l
 // Everything except the landing page ("/") and the dashboard (managed by
 // LedgerProShell with its own fixed-inset shell) should be fully contained.
 // 
-const BOUNDED_PREFIXES = ['/settings', '/privacy', '/terms', '/legal', '/connect', '/admin', '/chat', '/docs', '/'];
+const BOUNDED_PREFIXES = ['/settings', '/privacy', '/terms', '/legal', '/connect', '/admin', '/chat', '/nearby', '/docs', '/'];
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const _pathname = usePathname();

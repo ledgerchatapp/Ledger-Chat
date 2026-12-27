@@ -197,6 +197,26 @@ public class MeshTest {
         }
     }
 
+    /** A phone with the long way of Bluetooth 5 is found at two addresses: up to four links between the same two phones, in any order. */
+    @Test public void aPhoneFoundAtTwoAddressesIsOnePhone() {
+        for (int order = 0; order < 16; order++) {
+            Air air = new Air();
+            Air.Phone a = air.new Phone(), b = air.new Phone();
+            for (int i = 0; i < 4; i++) {
+                if ((order >> i & 1) == 0) air.join(a, b); else air.join(b, a);
+                air.run(1);
+                assertEquals("order " + order + ", link " + i, 1, a.mesh.near());
+                assertEquals(1, b.mesh.near());
+                assertEquals("one link and its other end", 2, air.ends.size());
+            }
+            assertTrue("it is not a phone that breaks the rules", a.bad.isEmpty() && b.bad.isEmpty());
+            b.mesh.expect(only(5));
+            assertTrue(a.mesh.submit(note(5), now));
+            air.run(3);
+            assertEquals(1, b.arrivals);
+        }
+    }
+
     @Test public void aPhoneThatPushesOrLiesIsThrownOut() {
         Air air = new Air();
         Air.Phone good = air.new Phone(), evil = air.new Phone();

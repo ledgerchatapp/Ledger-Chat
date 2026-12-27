@@ -89,3 +89,45 @@ describe('a chunk that fails again right after a reload shows the panel (V01)', 
     expect(layout).toMatch(/reloading = true;\n\s+clearAndReload\(\);/);
   });
 });
+
+describe('the page of nearby messages opens with no network (lib/nearby)', () => {
+  const HTML = '<link rel="stylesheet" href="/_next/static/css/a1.css"><script src="/_next/static/chunks/app/nearby/page-1.js" async></script><script src="/i18n/es.0a1b.js"></script><script>self.__next_f.push([1,"x:[\\"/_next/static/chunks/77-b.js\\"]"])</script>';
+  function world(broken = '') {
+    const handlers: Record<string, (e: any) => void> = {}, asked: string[] = [], kept = new Map<string, Map<string, Response>>();
+    const at = (k: any) => new URL(typeof k === 'string' ? k : k.url, 'https://ledgerchat.org');
+    const find = (m: Map<string, Response>, k: any, o?: { ignoreSearch?: boolean }) => [...m].find(([u]) => (o?.ignoreSearch ? new URL(u).pathname === at(k).pathname : u === at(k).href))?.[1].clone();
+    const caches = {
+      async open(n: string) { const m = kept.get(n) ?? kept.set(n, new Map()).get(n)!; return { async match(k: any) { return find(m, k); }, async put(k: any, r: Response) { m.set(at(k).href, r); }, async add() {}, async keys() { return []; } }; },
+      async match(k: any, o?: any) { for (const m of kept.values()) { const r = find(m, k, o); if (r) return r; } return undefined; },
+      async keys() { return [...kept.keys()]; }, async delete(n: string) { return kept.delete(n); },
+    };
+    let online = true;
+    const fetch = async (u: any) => { const p = at(u).pathname; asked.push(p); if (!online) throw new TypeError('offline'); return p === broken ? new Response('', { status: 404 }) : new Response(p === '/nearby' ? HTML : 'x', { headers: { 'content-type': p === '/nearby' ? 'text/html; charset=utf-8' : 'text/javascript' } }); };
+    const self: any = { location: new URL('/sw.js?v=1734567890123', 'https://ledgerchat.org'), addEventListener: (t: string, fn: any) => { handlers[t] = fn; }, registration: {}, skipWaiting() {}, clients: { claim: async () => {} } };
+    class Res extends Response { static redirect(u: string, s: number) { return Response.redirect(new URL(u, 'https://ledgerchat.org').href, s); } static error() { return Response.error(); } }
+    vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), { self, caches, Response: Res, Headers, URL, Request, fetch, console, setTimeout });
+    return {
+      asked, kept, cut: () => { online = false; },
+      ask: async () => { const w: Promise<unknown>[] = []; handlers.message({ data: { type: 'NEARBY' }, waitUntil: (p: Promise<unknown>) => w.push(p) }); await Promise.all(w); },
+      go: async (path: string) => { let r: Promise<Response> | undefined; handlers.fetch({ request: { method: 'GET', mode: 'navigate', url: `https://ledgerchat.org${path}` }, preloadResponse: Promise.resolve(undefined), respondWith: (x: Promise<Response>) => { r = x; }, waitUntil() {} }); return r!; },
+    };
+  }
+  it('is kept with every file it names, once for each build', async () => {
+    const w = world();
+    await w.ask();
+    expect(w.asked.sort()).toEqual(['/_next/static/chunks/77-b.js', '/_next/static/chunks/app/nearby/page-1.js', '/_next/static/css/a1.css', '/i18n/es.0a1b.js', '/nearby']);
+    await w.ask();
+    expect(w.asked).toHaveLength(5);
+    w.cut();
+    expect(await (await w.go('/nearby?source=twa')).text()).toBe(HTML);
+    // The chat was never opened with this build: it goes to the page that does work, and not to the front one.
+    expect((await w.go('/chat?source=twa')).headers.get('location')).toBe('https://ledgerchat.org/nearby');
+  });
+  it('half of it is not kept', async () => {
+    const w = world('/_next/static/chunks/77-b.js');
+    await w.ask();
+    w.cut();
+    expect((await w.go('/nearby')).type).toBe('error');
+    expect((await w.go('/chat')).type).toBe('error');
+  });
+});

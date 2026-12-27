@@ -12,7 +12,7 @@
   "navigationDividerColorDark": "#141900",
   "backgroundColor": "#FFF9F2",
   "enableNotifications": true,
-  "startUrl": "/chat?source=twa",
+  "startUrl": "/chat?source=twa-near",
   "iconUrl": "https://ledgerchat.org/icon-512.png",
   "maskableIconUrl": "https://ledgerchat.org/icon-maskable-512.png",
   "monochromeIconUrl": "https://ledgerchat.org/android/monochrome-512.png",
@@ -35,7 +35,7 @@
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "shareTarget": {
-    "action": "/share-target?source=twa",
+    "action": "/share-target?source=twa-near",
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": { "title": "title", "text": "text", "url": "url" }

@@ -25,6 +25,8 @@ export type Edition = 'web' | 'messaging';
 
 const KEY = 'hl:edition';
 const APP_ID = 'org.ledgerchat.app';
+/** The app of this phone carries messages by Bluetooth: from version 1.1.0 it says ?source=twa-near (lib/nearby). */
+const NEAR = 'hl:near-app';
 const APP_REFERRER = `android-app://${APP_ID}`;
 
 /** Whether this tab is the Android app, from what the browser says. `stored` is what this tab was told before. */
@@ -69,6 +71,7 @@ export function edition(): Edition {
   try { stored = sessionStorage.getItem(KEY); } catch { /* storage closed: this page load still knows */ }
   const from = { search: window.location.search, referrer: document.referrer, stored };
   app = openedByApp(from);
+  if (new URLSearchParams(from.search).get('source') === 'twa-near') try { localStorage.setItem(NEAR, '1'); } catch { /* storage closed: it is not offered */ }
   known = detectEdition({ ...from, chatOnly: chatOnlyHere() });
   if (app) { if (stored !== 'messaging') keep('messaging'); return known; }
   if (!untold(stored)) return known;
@@ -83,6 +86,9 @@ export const moneyInApp = (): boolean => edition() === 'web';
 
 /** Inside the Android app, and not only without money: there, only its pages are opened. */
 export const insideApp = (): boolean => edition() === 'messaging' && !asking && app;
+
+/** Inside an app that has nearby messages. An older one does not, and it is never offered there. */
+export const appHasNear = (): boolean => { try { return insideApp() && localStorage.getItem(NEAR) === '1'; } catch { return false; } };
 
 /** For tests: forget what this tab was told. */
 export function forgetEditionForTests(): void { known = null; app = false; asking = false; }

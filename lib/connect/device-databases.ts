@@ -12,6 +12,7 @@ const FIXED = [
   'hl_community_history_v1', // lib/communities/mls-history-backfill.ts
   'hl-record-keys', // lib/chat/record-keys.ts
   'hl-pq-v2', 'hl-pq-v1', // lib/chat/pq-store.ts, and the one before it
+  'hl-near-v1', // lib/nearby/store.ts
   'ledger-agent-v1', // lib/assistant/store.ts
   'keyval-store', // the prover's reference strings (lib/storage/usage.ts)
   // What the wallet libraries keep.

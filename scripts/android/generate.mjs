@@ -77,6 +77,7 @@ try {
     ['<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>', `<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
         <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
         <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+        <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30"/>
         <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
         <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s"/>
         <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
@@ -93,7 +94,7 @@ try {
         <!-- Opened by the page. It only asks: the person says yes there, and then to Android. -->
         <activity android:name=".near.NearActivity" android:exported="true" android:excludeFromRecents="true" android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
+            <intent-filter tools:ignore="AppLinkUrlError">
                 <action android:name="org.ledgerchat.app.NEARBY" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -152,6 +153,10 @@ import org.ledgerchat.app.near.Page;
   cpSync(path.join(OWN, 'LaunchUrlsTest.java'), path.join(out, 'app/src/test/java/org/ledgerchat/app/LaunchUrlsTest.java'));
   for (const f of readdirSync(path.join(OWN, 'near'))) cpSync(path.join(OWN, 'near', f), path.join(out, f.endsWith('Test.java') ? 'app/src/test/java/org/ledgerchat/app/near' : `${APP[1]}/near`, f));
   for (const d of readdirSync(RES)) cpSync(path.join(RES, d, 'near.xml'), path.join(res, d, 'near.xml'));
+  // Our words are in five languages; what ties the app to its site is in none.
+  const strings = path.join(res, 'values/strings.xml'), words = readFileSync(strings, 'utf8'), tie = '<string name="assetStatements">';
+  if (!words.includes(tie)) throw new Error('the generator wrote no assetStatements');
+  writeFileSync(strings, words.replace(tie, '<string name="assetStatements" translatable="false">'));
 
   rmSync(path.join(ANDROID, 'app'), { recursive: true, force: true });
   // Not the Gradle wrapper: the template ships an old one that matches no published checksum. Ours is Gradle's own

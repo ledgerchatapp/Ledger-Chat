@@ -19,6 +19,7 @@
  */
 import type { ChatClient as Client } from '@/lib/xmtp/contract';
 import { movedView, withoutMoved } from '@/lib/xmtp/settle';
+import { isNearMessage, nearHere } from '@/lib/nearby/mark';
 import { isPqMessage, PqConversation, unavailableText, type PqStatus } from '@/lib/crypto/pq-envelope/session';
 
 /** Read by its literal name so Next.js inlines it in the client bundle. */
@@ -231,6 +232,14 @@ async function goBack(client: AnyClient, conversationId: string, conv: PqConvers
 
 /** Returns the message to show, or null to hide it. Never throws. */
 export async function pqTransform<T extends Record<string, any>>(client: AnyClient, m: T): Promise<T | null> {
+  const read = await opened(client, m);
+  if (!read) return null;
+  // The keys of nearby messages (lib/nearby) are never a message of the chat. And one that already came that way is one, not two.
+  const keys = isNearMessage(read.content);
+  if (nearHere()) void import('@/lib/nearby/live').then((l) => (keys ? l.nearControl(client, read) : l.arrivedTwice(read))).catch(() => undefined);
+  return keys ? null : read;
+}
+async function opened<T extends Record<string, any>>(client: AnyClient, m: T): Promise<T | null> {
   // One written again, or the note that says so (settle.ts). Here because every reading passes here.
   const shown = movedView(m);
   if (!shown) return null;
@@ -270,7 +279,7 @@ export async function pqTransform<T extends Record<string, any>>(client: AnyClie
 export async function pqTransformList<T extends Record<string, any>>(client: AnyClient, list: T[] | null | undefined): Promise<T[]> {
   if (!Array.isArray(list) || list.length === 0) return list ?? [];
   list = withoutMoved(list);
-  if (!PQ_DM_ENABLED && !list.some((m) => isPqMessage(m?.content)) && !list.some((m) => known(client, String(m?.conversationId ?? '')))) return list;
+  if (!PQ_DM_ENABLED && !nearHere() && !list.some((m) => isPqMessage(m?.content) || isNearMessage(m?.content)) && !list.some((m) => known(client, String(m?.conversationId ?? '')))) return list;
   // Read from the oldest on, whatever the order of the list: what opens a message was sent before it.
   const at = (m: any): bigint => { try { return BigInt(m?.sentAtNs ?? 0); } catch { return 0n; } };
   const byAge = list.map((m, i) => ({ m, i, at: at(m) })).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.i - b.i));

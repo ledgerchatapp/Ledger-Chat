@@ -14,6 +14,7 @@
 import React, { useEffect, useState } from 'react';
 import { CloudOff, RefreshCw, Smartphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
+import { nearHere } from '@/lib/nearby/mark';
 import { getDeviceSetup, onDeviceSetup, READY_VISIBLE_MS, type DeviceSetup } from '@/lib/sync/device-setup';
 
 export const BACK_ONLINE_MS = 4_000;
@@ -74,7 +75,10 @@ export function SyncStatusStrip() {
       style={warn ? undefined : { background: 'var(--ld-subtle)', borderColor: 'var(--ld-line)', color: 'var(--ld-text-2)' }}
     >
       <Icon size={16} strokeWidth={1.9} aria-hidden="true" className="mt-[2px] shrink-0" />
-      <span>{tr(line.text, line.vars)}</span>
+      <span>
+        {tr(line.text, line.vars)}
+        {line.kind === 'offline' && nearHere() ? <>{' '}<a href="/nearby" style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>{tr('Write by Bluetooth')}</a></> : null}
+      </span>
     </div>
   );
 }

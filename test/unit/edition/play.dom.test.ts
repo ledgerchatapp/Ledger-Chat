@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import manifest from '@/app/manifest';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { appInstalled, detectEdition, edition, forgetEditionForTests, insideApp, moneyInApp, onEdition } from '@/lib/edition/play';
+import { appHasNear, appInstalled, detectEdition, edition, forgetEditionForTests, insideApp, moneyInApp, onEdition } from '@/lib/edition/play';
 import { insteadInMessaging, pageInMessaging } from '@/lib/edition/pages';
 import { isMoneyMessage } from '@/lib/edition/money-messages';
 import { moneyOnly, useMoneySheet } from '@/components/edition/useMoneyInApp';
@@ -159,5 +159,21 @@ describe('a window that opened by itself, from a notification', () => {
     const src = readFileSync('middleware.ts', 'utf8');
     expect(src).toMatch(/return \/\^twa\[a-z0-9-\]\{0,24\}\$\/\.test\(source\) \? source : null;/);
     expect(src).toMatch(/if \(source\) url\.searchParams\.set\('source', source\);/);
+  });
+});
+
+describe('nearby messages are offered only where they are', () => {
+  const open = (search: string) => { forgetEditionForTests(); window.history.replaceState(null, '', `/chat${search}`); edition(); return appHasNear(); };
+  it('in the app that has them, also when it opens another page; not in an older app, nor in a browser', () => {
+    localStorage.clear(); sessionStorage.clear();
+    expect(open('?source=twa')).toBe(false);
+    expect(open('?source=twa-near')).toBe(true);
+    expect(open('')).toBe(true); // the same tab, inside
+    sessionStorage.clear();
+    expect(open('')).toBe(false); // Chrome on the same phone
+  });
+  it('the row of Settings and the one of a contact ask for it', () => {
+    expect(readFileSync('components/chat/LedgerSettingsFull.tsx', 'utf8')).toContain("(i.id !== 'nearby' || appHasNear())");
+    expect(readFileSync('components/nearby/useNear.ts', 'utf8')).toContain("appHasNear() && !group");
   });
 });

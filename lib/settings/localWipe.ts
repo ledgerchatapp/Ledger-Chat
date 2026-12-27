@@ -88,6 +88,11 @@ export async function wipeLocalChatData(address: string): Promise<void> {
     const { wipePqStore } = await import('@/lib/chat/pq-store');
     await wipePqStore();
   } catch {}
+  // Nearby messages: their keys and texts, and what the Android app carries (lib/nearby).
+  try {
+    const { leaveNear } = await import('@/lib/nearby/live');
+    await leaveNear();
+  } catch {}
   // The agent on the phone: the Anthropic key, its conversations and files (lib/assistant/store.ts).
   try {
     const { eraseAll } = await import('@/lib/assistant/store');

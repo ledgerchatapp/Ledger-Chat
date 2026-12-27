@@ -123,7 +123,35 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Nearby messages (app/nearby, lib/nearby): the page of whoever has them on has to open with no network, also the first
+// time after a deploy, which drops the pages kept before. The chat asks for it when it opens with internet: the page and
+// the files it names, once for each build. The page itself needs nothing else (components/nearby/NearbyScreen.tsx).
+const NEARBY = '/nearby';
+async function keepNearby() {
+  try {
+    const shell = await caches.open(SHELL_CACHE);
+    if (await shell.match(NEARBY)) return;
+    const res = await fetch(NEARBY, { cache: 'no-store', credentials: 'same-origin' });
+    if (!res.ok || res.redirected || !res.headers.get('content-type')?.includes('text/html')) return;
+    const html = await res.clone().text();
+    const files = new Set((html.match(/\/_next\/static\/[\w\-./%~@()[\]]+\.(?:js|css|woff2)|\/i18n\/[\w\-.]+\.js/g) || []));
+    const kept = await caches.open(STATIC_CACHE);
+    // The page is kept last: half of it would open to nothing.
+    await Promise.all([...files].map(async (f) => {
+      if (await kept.match(f)) return;
+      const got = await fetch(f, { credentials: 'same-origin' });
+      if (!got.ok) throw new Error(f);
+      await kept.put(f, got);
+    }));
+    await shell.put(NEARBY, res);
+  } catch { /* the next time the chat opens */ }
+}
+
 self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'NEARBY') {
+    if (event.waitUntil) event.waitUntil(keepNearby()); else void keepNearby();
+    return;
+  }
   if (event.data && event.data.type === 'I18N') {
     // V12: the page's own translations of the words above, kept for pushes that arrive while no
     // page is open. Only these three strings, each a short plain string.
@@ -229,7 +257,10 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         // Without a network: this very page, or the same one opened another way (/chat from an alert, from the icon, from the app).
-        .catch(async () => (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true })) || (await caches.match('/')) || Response.error()),
+        .catch(async () => (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }))
+          // The chat was not kept, and this phone writes by Bluetooth: that page, and not the front one.
+          || (url.pathname.startsWith('/chat') && (await caches.match(NEARBY)) ? Response.redirect(NEARBY, 302) : null)
+          || (await caches.match('/')) || Response.error()),
     );
   }
 });
