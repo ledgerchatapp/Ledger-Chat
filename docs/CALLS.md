@@ -42,7 +42,13 @@ four round trips and 0.3 s, never less than 1 s nor more than 4.5 s. The first o
 With an app that does not know this, the call goes on as in step 2.
 
 **The voice tells first.** Pings can go on for seconds after the voice has stopped. When the voice had been arriving
-steadily, 1.6 s without any is a lost path (`createSteadyMeter`).
+steadily, 1.6 s without any is a lost path (`createSteadyMeter`). And when the path works and the voice does not come,
+whatever the reason in the other browser, a new connection is dialled after 6 s, without a word on the screen and three
+times in a call at most (`createVoiceWatch`).
+
+**A connection that was not agreed whole is not touched.** Somebody who turns the camera on while the other dials a call
+of voice has a camera in that connection that nobody agreed on. Neither the packets nor the path are changed there
+(`answerable`, `lib/calls/sdp.ts`): trying cut the voice for good.
 
 Losing the PeerJS signalling socket during a call no longer destroys the peer (that used to end
 every call on a network change). The socket reconnects at once, then every second and later every 3 s,
@@ -68,11 +74,13 @@ A phone that slept, or an operator that forgot the connection, leaves a socket t
 Every call and every answer of that person was lost until the page was reloaded. `lib/calls/signalling-alive.ts`:
 
 - before a call, before an answer, when a phone starts to ring and when the app is looked at again, the app says
-  something to itself through the server. No echo in 2.5 s, and the socket is made again. Anything heard from the server
-  in the last 3 s counts as an echo;
-- a socket that the server has not let in after 7 s is made again;
+  something to itself through the server. No echo in 2.5 s, or in three round trips if the network is slow, and the socket
+  is made again. Anything heard from the server in the last 3 s counts as an echo;
+- a socket that the server has not let in after 7 s is made again, and the next one has twice as long;
 - an answer is said again if the socket came back while the call was still connecting: it may have been lost with the
-  old one. The other side takes the first and ignores the second.
+  old one. The other side takes the first and ignores the second;
+- whoever answered without a connection, only with the message, dials the caller back, and does it again every 5 s while
+  nobody takes it.
 
 ### Which call a message belongs to
 
@@ -145,7 +153,7 @@ some 90 bytes of headers and seals, more than the voice in it, so on a narrow ro
 - Chrome fills an audio-only call with empty packets to measure the road, and more of them the worse it gets. A call
   without a picture does not need that measure, so it is not negotiated (`withoutProbes`, `lib/calls/sdp.ts`).
 - Each side tells the other how much of its voice is being lost, on the call's data channel, instead of waiting for the
-  browser's own report.
+  browser's own report. One gap is not said, however long: it does not make a weak network.
 - A network whose first round trip takes 0.9 s or more starts low and goes up, and not the other way round.
 
 `scripts/ui/slow-link.mjs` slows one person's road to the relay (speed, queue, delay, losses in runs), with

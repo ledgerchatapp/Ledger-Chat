@@ -32,7 +32,7 @@ One person at the edge of coverage and the other on a good network, 14 runs: the
 
 ## What was tried and does not work
 
-- `adaptivePtime`, to send fewer and larger voice packets: accepted by Chromium 159 and without effect, 50 packets a second in every setting. The headers of those packets are most of what the voice takes. It needs a change in the negotiation, which PeerJS does not allow during a call.
+- `adaptivePtime`, to send fewer and larger voice packets: accepted by Chromium 159 and without effect, 50 packets a second in every setting. The headers of those packets are most of what the voice takes. It needs a change in the negotiation, which PeerJS does not allow during a call. (Corrected on 26 Dec 2026: it can be done without telling PeerJS or the other side, `lib/calls/packets.ts` and `docs/audit/VERIFICATION_2026-12-26_LLAMADAS_VOZ_Y_RED.md`.)
 - Voice at 12 kbps instead of 16: no better.
 
 - The browser's estimate with the camera off: little is sent, it sinks on the best of networks, and the picture came back «Paused» when the camera was turned on. The bench found it. The estimate now counts only while a picture is sent.

@@ -1,6 +1,6 @@
 # El cristal del kit en toda la app · 26 y 27-dic-2026
 
-Encargo del operador: [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (MIT, commit `2107a38`) en todo Ledger Chat. Rama `claude/liquid-glass-total`, sobre `main` en `d37734b`. En laboratorio, sin tarjeta gráfica. Nada tocó producción. Cómo funciona: `docs/design/LIQUID_GLASS.md`.
+Encargo del operador: [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (MIT, commit `2107a38`) en todo Ledger Chat. Rama `claude/liquid-glass-total`, sobre `main` en `d37734b`, con el `main` de `cc3375e` (#908, llamadas) unido después: pruebas, tipos, compilación, siete pantallas al azar y 15 fotos repetidas sobre la mezcla. En laboratorio, sin tarjeta gráfica. Nada tocó producción. Cómo funciona: `docs/design/LIQUID_GLASS.md`.
 
 ## Qué cambia
 | Dónde | Ahora |
@@ -55,7 +55,7 @@ Navegador Chrome con gráfica por software; «procesador ÷4» es el freno de su
 ## No verificado
 - Un teléfono real, con su gráfica, su batería y su calor. Es lo primero que hay que mirar, mejor en uno de gama media.
 - La app instalada desde Google Play. Carga la web, así que no hace falta otra versión en la tienda.
-- Safari y Firefox con el kit. Aquí solo hay Chrome; Safari lo prueban los flujos `settings-webkit` y `landing-webkit` del repositorio.
+- Safari y Firefox con el kit. Aquí solo hay Chrome. Los flujos `settings-webkit` y `landing-webkit` del repositorio pasan en el motor de Safari (commit `2326828`), pero sin gráfica, así que no dicen cómo se ve en un iPhone.
 - El primer dibujo en un móvil con gráfica. Con el procesador es un parón de unos 700 ms; por eso ahí no se usa.
 - El desplazamiento dentro de una conversación larga: la de prueba cabe en la pantalla.
 - La app con sesión iniciada, mensajes reales y una llamada entre dos personas: se han usado las escenas de prueba.

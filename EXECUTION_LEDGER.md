@@ -1281,3 +1281,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - G7 v3 (#798): it was a draft that nothing called and that could not have worked with the keys of Aztec 6. Connected to the chat and to payments, off (`NEXT_PUBLIC_G7_IVSK_POP`). Evidence: docs/audit/VERIFICATION_2026-12-25_G7_V3.md. No review from outside the team.
 - Names log (off): when a chat opened it read its 60 oldest messages, not the last ones. Fixed, with a test of a long chat.
 - Reported by the operator, without archived evidence yet: payments with Oxide work, and two people who are not the operator paid each other. docs/alpha/R8_LEVEL2_RECORD.md still needs both transactions and both consents, so no public text changes.
+
+## 27 Dec 2026 — Calls: the voice on a weak signal, and connections left half way (claude/llamadas-voz-y-red)
+- V2 of the plan (docs/plan/PROMPT_LLAMADAS_V2_2026-12-26.md), F1 to F5. #905 and #906 were merged from the operator's account before the work was finished; the PR after them carries the rest: whoever answers dials back again, the measurements and the documents.
+- Between #905 and #906 production had a fault of this work: a camera turned on as the network was lost could leave one person unheard. Found by scripts/ui/call-storm.mjs, fixed in #906.
+- Switches, on for everyone: NEXT_PUBLIC_CALL_PACKETS and NEXT_PUBLIC_CALL_REPATH. "0" and a new deploy take them away.
+- Open for the operator: our own signalling server in production (docs/runbooks/senal-propia.md), D-02, D-04, D-06, D-07, D-08, and an iPhone and an Android for F7.
+- Evidence: docs/audit/VERIFICATION_2026-12-26_LLAMADAS_VOZ_Y_RED.md. Not verified: a real phone, a real mobile network, any comparison with other apps.
