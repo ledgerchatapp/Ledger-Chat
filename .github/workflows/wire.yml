@@ -262,6 +262,7 @@ jobs:
       JWT_SECRET: test_secret_key_minimum_32_characters_long_for_ci
       ENCLAVE_PIN_PEPPER: test_pepper_secret_minimum_32_chars
       ENCLAVE_PIN_SECRET: test_pin_secret_minimum_32_chars
+      NEXTAUTH_SECRET: test_secret_key_minimum_32_characters_long_for_ci
       NEXT_PUBLIC_APP_URL: http://localhost:3100
       NEXT_PUBLIC_WIRE: 'on'
       NEXT_PUBLIC_WIRE_URL: wss://localhost:3443/wire
