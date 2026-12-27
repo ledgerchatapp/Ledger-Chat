@@ -7748,5 +7748,18 @@
  "This browser cannot ask for your passkey": "此浏览器无法请求你的通行密钥",
  "So the lock cannot cover Ledger Chat here, and it opened. You can turn the lock off in Settings › Security.": "因此锁定无法在这里遮住 Ledger Chat，它已打开。你可以在“设置 › 安全”中关闭锁定。",
  "Your account opens on your devices, with Face ID, your fingerprint or your screen lock. Choose how to enter.": "你的账户在你的设备上打开，使用面容 ID、指纹或屏幕锁定。选择登录方式。",
- "To sign in we don't ask for an email, a phone number, a password or a document.": "登录时我们不会要求电子邮件、电话号码、密码或证件。"
+ "To sign in we don't ask for an email, a phone number, a password or a document.": "登录时我们不会要求电子邮件、电话号码、密码或证件。",
+ "This channel is archived. You can read it, but not write.": "此频道已归档。可以阅读，但不能发帖。",
+ "In an encrypted community each member's app keeps it closed. A modified or older app could still post.": "在加密社区中，由每位成员的应用保持其关闭。被修改或较旧的应用仍可能发帖。",
+ "Archived channel": "已归档的频道",
+ "The administration archived this channel on {date}. You can read it, but not write.": "管理员于 {date} 归档了此频道。可以阅读，但不能发帖。",
+ "Unarchive": "取消归档",
+ "Archive #{name}?": "归档 #{name}？",
+ "Nobody will be able to write in #{name}. What was posted stays and can be read. You can unarchive it whenever you want.": "任何人都无法在 #{name} 中发帖。已发布的内容会保留并可阅读。你可以随时取消归档。",
+ "Not archived. The channel is still open.": "未归档。频道仍然开放。",
+ "Not unarchived. The channel is still archived.": "未取消归档。频道仍处于归档状态。",
+ "Channel {name} archived.": "频道 {name} 已归档。",
+ "Channel {name} unarchived.": "频道 {name} 已取消归档。",
+ "The main channel cannot be archived. It carries the community's posts.": "主频道无法归档。它承载社区的帖子。",
+ "Too many changes. Wait a moment.": "更改过多。请稍等。"
 }

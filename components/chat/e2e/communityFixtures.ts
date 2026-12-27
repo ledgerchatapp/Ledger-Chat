@@ -6,7 +6,7 @@
 import { HARNESS_ME } from './chatFixtures';
 import { encodePoll } from '@/lib/communities/media-index';
 
-export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy'] as const;
+export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy', 'archived', 'archived-manage'] as const;
 export type HarnessCommunityView = (typeof HARNESS_COMMUNITY_VIEWS)[number];
 
 export function harnessCommunityView(raw: string | null): HarnessCommunityView {
@@ -132,6 +132,20 @@ export const legacyFixtureFetch: typeof fetch = async (input) => {
   else if (url.endsWith(`/communities/${LEGACY_FIXTURE.id}`)) body = { community: LEGACY_FIXTURE };
   else if (url.endsWith('/members')) body = { members: FIXTURE_MEMBERS, requests: [] };
   return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};
+
+/**
+ * Design 144 (wave 101): the open community with #eventos archived on 1 December, read by its owner
+ * in that channel (view=archived) and in Manage › Channels (view=archived-manage).
+ */
+const ARCHIVED_FIXTURE = { ...OPEN_FIXTURE, channels: OPEN_FIXTURE.channels.map((c) => (c.id === 'ch-eventos' ? { ...c, archivedAt: '2026-12-01T10:00:00.000Z' } : c)) };
+export const ARCHIVED_CHANNEL_ID = 'ch-eventos';
+export const archivedFixtureFetch: typeof fetch = async (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if ((init?.method ?? 'GET').toUpperCase() === 'GET' && url.endsWith(`/communities/${OPEN_FIXTURE.id}`)) {
+    return new Response(JSON.stringify({ community: ARCHIVED_FIXTURE }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  return openFixtureFetch(input, init);
 };
 
 /**

@@ -14,6 +14,7 @@ import { memberNames } from './member-names';
 import { postBodyColumns } from './postBody';
 import { rankIn, type Rank } from './settings';
 import { classifyOpenMessage, mayWriteOpen, MAX_OPEN_POST, OPEN_CONTROLS, OPEN_PAGE } from './open';
+import { ARCHIVED_REASON, isArchived } from './archive';
 
 type Row = { id: string; channelId: string | null; authorAddress: string; content: string; createdAt: Date; pinnedAt: Date | null };
 type Community = { id: string; ownerAddress?: string | null; moderationStatus?: unknown; moderationReason?: string | null; permissions?: unknown };
@@ -27,11 +28,11 @@ const SELECT = { id: true, channelId: true, authorAddress: true, content: true, 
  * two pages; the app joins pages by id. */
 
 /** Rows of a channel. Rows without a channel belong to the first one, as in older communities. */
-async function channelOf(communityId: string, wanted: string | null): Promise<{ id: string; where: object } | null> {
-  const list: { id: string }[] = await db.communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true } });
+async function channelOf(communityId: string, wanted: string | null): Promise<{ id: string; where: object; archived: boolean } | null> {
+  const list: { id: string; archivedAt?: Date | null }[] = await db.communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true, archivedAt: true } });
   const i = wanted ? list.findIndex((c) => c.id === wanted) : 0;
   if (i < 0 || !list[i]) return null;
-  return { id: list[i].id, where: i === 0 ? { OR: [{ channelId: list[i].id }, { channelId: null }] } : { channelId: list[i].id } };
+  return { id: list[i].id, where: i === 0 ? { OR: [{ channelId: list[i].id }, { channelId: null }] } : { channelId: list[i].id }, archived: isArchived(list[i]) };
 }
 
 export async function listOpenPosts(req: NextRequest, community: Community): Promise<NextResponse> {
@@ -92,6 +93,8 @@ export async function writeOpenPost(req: NextRequest, community: Community, call
   if (!rl.allowed) return err(429, 'You are sending messages too fast. Wait a moment.');
   const ch = await channelOf(community.id, typeof body?.channelId === 'string' ? body.channelId : null);
   if (!ch) return err(404, 'Channel not found');
+  // Design 144: nobody posts, reacts or votes in an archived channel (here our server can enforce it).
+  if (ch.archived) return err(403, ARCHIVED_REASON);
 
   const clientId = typeof body?.clientId === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(body.clientId) ? body.clientId : null;
   const id = clientId ? postIdFor(community.id, caller, clientId) : undefined;

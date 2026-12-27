@@ -400,6 +400,8 @@ const COMMUNITY_VIEWS = [
   // Design 135: Manage › Rules (a pinned post of the owner), with the editor.
   ['harness-community-rules', '/chat?e2e=communities&view=rules'],
   ['harness-community-legacy', '/chat?e2e=communities&view=legacy'],
+  ['harness-community-archived', '/chat?e2e=communities&view=archived'],
+  ['harness-community-archived-manage', '/chat?e2e=communities&view=archived-manage'],
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {

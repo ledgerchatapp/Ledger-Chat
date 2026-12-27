@@ -10,6 +10,8 @@ import { isPersistableXmtpGroupId } from '@/lib/xmtp/groupId';
 import { refuseGroupInUse } from '@/lib/communities/group-ids';
 import { prisma } from '@/lib/prisma';
 import { requireWallet } from '@/lib/security/requireWallet';
+import { checkRateLimit, getClientIP } from '@/lib/security/rateLimiter';
+import { archiveUpdate } from '@/lib/communities/archive';
 import { randomBytes } from 'crypto';
 import {
   listInMemoryCommunities,
@@ -520,6 +522,26 @@ export async function PATCH(req: NextRequest) {
         const removed = await (prisma as any).communityChannel.deleteMany({ where: { id: channelId, communityId } });
         if (!removed?.count) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
         return NextResponse.json({ ok: true });
+      }
+
+      if (action === 'ARCHIVE_CHANNEL' || action === 'UNARCHIVE_CHANNEL') {
+        // Design 144 (27 Dec 2026): only the owner and admins (checked above), never the main channel,
+        // only a channel of this community (IDOR), at a bounded rate, and idempotent.
+        const rl = await checkRateLimit(`${caller.toLowerCase()}|${getClientIP(req)}`, { max: 20, windowSec: 60, prefix: 'rl:channel-archive' });
+        if (!rl.allowed) return NextResponse.json({ error: 'Too many changes. Wait a moment.' }, { status: 429 });
+        const { channelId } = body;
+        if (!channelId || typeof channelId !== 'string') return NextResponse.json({ error: 'Invalid channelId' }, { status: 400 });
+        const all = await (prisma as any).communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true, archivedAt: true } });
+        const current = all.find((c: { id: string }) => c.id === channelId);
+        if (!current) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
+        if (all[0]?.id === channelId) {
+          return NextResponse.json({ error: 'The main channel cannot be archived. It carries the community\'s posts.', code: 'MAIN_CHANNEL' }, { status: 400 });
+        }
+        const data = archiveUpdate(action, current);
+        if (!data) return NextResponse.json({ ok: true, channel: { id: channelId, archivedAt: current.archivedAt ?? null }, unchanged: true });
+        const changed = await (prisma as any).communityChannel.updateMany({ where: { id: channelId, communityId }, data });
+        if (!changed?.count) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
+        return NextResponse.json({ ok: true, channel: { id: channelId, archivedAt: data.archivedAt } });
       }
 
       if (action === 'UPDATE_PERMISSIONS') {

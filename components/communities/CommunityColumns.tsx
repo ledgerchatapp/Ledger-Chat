@@ -22,7 +22,7 @@ import { staffList } from '@/lib/communities/roles';
 const shortWallet = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function ChannelColumn({ channels, activeId, onPick }: {
-  channels: readonly { id: string; name: string }[];
+  channels: readonly { id: string; name: string; archivedAt?: string | null }[];
   activeId: string | null;
   onPick: (id: string) => void;
 }) {
@@ -48,6 +48,7 @@ export function ChannelColumn({ channels, activeId, onPick }: {
           >
             <Hash size={18} strokeWidth={1.9} aria-hidden="true" style={{ color: on ? 'var(--ld-ink)' : 'var(--ld-text-3)' }} className="shrink-0" />
             <span className="ld-body truncate" style={{ fontWeight: on ? 600 : 500 }}>{ch.name}</span>
+            {ch.archivedAt ? <span className="ld-meta shrink-0 ml-auto">{t('Archived')}</span> : null}
           </button>
         );
       })}

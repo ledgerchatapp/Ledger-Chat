@@ -27,7 +27,7 @@ import { MemberSheet } from '@/components/communities/MemberSheet';
 import { ReceivedInvitesSheet } from '@/components/communities/ReceivedInvitesSheet';
 import { setPeerProfile } from '@/lib/chat/peerProfiles';
 import { HARNESS_ME } from './chatFixtures';
-import { FIXTURE_COMMUNITY, FIXTURE_COMMUNITY_NAME, FIXTURE_MEMBER_ADDRESS, FIXTURE_MEMBERS, FIXTURE_RECEIVED_INVITES, fixtureFetch, harnessCommunityView, legacyFixtureFetch, LEGACY_FIXTURE_ID, openFixtureFetch, OPEN_FIXTURE_ID, rulesFixtureFetch } from './communityFixtures';
+import { FIXTURE_COMMUNITY, FIXTURE_COMMUNITY_NAME, FIXTURE_MEMBER_ADDRESS, FIXTURE_MEMBERS, FIXTURE_RECEIVED_INVITES, archivedFixtureFetch, ARCHIVED_CHANNEL_ID, fixtureFetch, harnessCommunityView, legacyFixtureFetch, LEGACY_FIXTURE_ID, openFixtureFetch, OPEN_FIXTURE_ID, rulesFixtureFetch } from './communityFixtures';
 
 const noop = () => undefined;
 
@@ -55,6 +55,17 @@ export default function CommunitiesHarness() {
         // Design 138: a read-only community from before 24 November 2026, owned by you.
         <div className="h-[100dvh] flex flex-col">
           <CommunityReader communityId={LEGACY_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onManage={noop} fetchImpl={legacyFixtureFetch} />
+        </div>
+      )}
+      {view === 'archived' && (
+        // Design 144: an archived channel, read; no box to write, and why.
+        <div className="h-[100dvh] flex flex-col">
+          <CommunityReader communityId={OPEN_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onManage={noop} fetchImpl={archivedFixtureFetch} initialChannelId={ARCHIVED_CHANNEL_ID} />
+        </div>
+      )}
+      {view === 'archived-manage' && (
+        <div className="mx-auto w-full max-w-[720px] flex-1 min-h-0 flex flex-col">
+          <CommunityManage communityId={OPEN_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onGone={noop} fetchImpl={archivedFixtureFetch} initialView="channels" onOpenChannel={noop} />
         </div>
       )}
       {view === 'open-privacy' && (
