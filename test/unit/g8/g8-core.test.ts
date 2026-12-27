@@ -31,6 +31,26 @@ describe('G8 hashing (same functions as circuits/g8_admission)', () => {
     expect(typeof (await sanctionRoot(p2, []))).toBe('bigint');
   });
 
+  it('says no to a number the circuit could not hold, instead of hashing another one in its place', async () => {
+    const p2 = await foundationPoseidon2();
+    const l = { jurisdiction: 724, tExp: 100, attrs: 9, salt: 77n }, max = 2 ** 32 - 1;
+    // Index 2^32 gave the same root as index 0, and -1 the same as the last one.
+    for (const index of [2 ** 32, -1, 1.5, NaN]) await expect(merkleRoot(p2, 1n, index, zeros()), String(index)).rejects.toThrow(/out of range/);
+    for (const bad of [{ jurisdiction: 2 ** 32 }, { jurisdiction: -1 }, { attrs: 2 ** 32 }, { attrs: -1 }, { tExp: -1 }, { tExp: 1.5 }, { tExp: 2 ** 53 }]) {
+      await expect(leafHash(p2, 11n, { ...l, ...bad }), JSON.stringify(bad)).rejects.toThrow(/out of range/);
+    }
+    await expect(merkleRoot(p2, 1n, max, zeros())).resolves.toBeTypeOf('bigint');
+    await expect(leafHash(p2, 11n, { ...l, jurisdiction: max, attrs: max, tExp: Number.MAX_SAFE_INTEGER })).resolves.toBeTypeOf('bigint');
+  });
+
+  it('never leaves a country out of the sanctions list in silence', async () => {
+    const p2 = await foundationPoseidon2(), sixteen = Array.from({ length: 16 }, (_, i) => i + 1);
+    // The seventeenth was cut off: the root was that of the first sixteen, and that country passed.
+    await expect(sanctionRoot(p2, [...sixteen, 643])).rejects.toThrow(/at most 16/);
+    await expect(sanctionRoot(p2, [2 ** 32])).rejects.toThrow(/out of range/);
+    await expect(sanctionRoot(p2, sixteen)).resolves.toBeTypeOf('bigint');
+  });
+
   it('context binding pins wallet, inbox, nonce and time (no replay from another account)', async () => {
     const base = { wallet: '0x' + 'a'.repeat(40), inbox: 'inbox-a', nonce: 'n1', tNow: 1_800_000_000 };
     const c = await contextBinding(base);
