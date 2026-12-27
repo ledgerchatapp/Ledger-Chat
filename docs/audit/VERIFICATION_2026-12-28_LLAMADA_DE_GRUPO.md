@@ -33,11 +33,23 @@ Seis personas, solo voz, la última entra con las otras cinco ya dentro. Tiempo 
 
 | | Antes | Ahora |
 |---|---|---|
-| Todas las direcciones del relay contestan | 0,8 s | 0,6 s |
+| Todas las direcciones del relay contestan | 0,7 s | 0,6 s |
 | Una no contesta (un hotel, una oficina) | **8,5 s** | **1,1 s** |
-| Una no contesta y cada mensaje del grupo tarda 600 ms | sin medir | 2,7 s |
+| Una no contesta y cada mensaje del grupo tarda 600 ms | **10,0 s** | 2,7 s |
 
 Cada lado esperaba 4 s a que contestaran todas. Basta con la primera, y 250 ms más por si llega otra (`gathered`, `lib/calls/group-call-session.ts`).
+
+## Cambiar de red en plena llamada
+
+El camino de una persona muere sin avisar, como al salir del alcance del Wi-Fi, y al instante hay otro. Tiempo hasta que se la oye otra vez, con mensajes del grupo que tardan 300 ms:
+
+| Personas | Antes | Ahora |
+|---|---|---|
+| 2 | sin medir | 4,3 s |
+| 4 | **19,8 s** | **4,9 s** |
+| 6 | sin medir | 6,2 s |
+
+Antes se esperaba a que el navegador diera la conexión por perdida. Ahora, si 3 s no llega nada de nadie, este dispositivo vuelve a entrar (`lostRoad`, con la detección de las llamadas de dos, `lib/calls/network.ts`). Si solo calla una persona, el camino perdido es el suyo y se la muestra como desconectada. En 3G buena, 3G mala y borde de cobertura no salta por error.
 
 ## Con la app de antes
 

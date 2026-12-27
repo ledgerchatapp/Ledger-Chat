@@ -41,6 +41,7 @@ import { createSendController, sendReading, type SendController, type SendLevel 
 import type { recoverMicrophone, watchMuted } from './devices';
 import { atFirst, ESTIMATE_COUNTS_FROM, isWant, pictureFor, quietOpus, tuneLink, voiceFor, type Want } from './group-send';
 import { inTurn } from './in-turn';
+import { arrivals, createSilenceMeter, stallLimit } from './network';
 
 export type GroupCallLink = 'connecting' | 'connected' | 'lost';
 
@@ -115,6 +116,11 @@ const MANY_LINKS = 4;
 const MORE_WAYS_MS = 250;
 /** How long a new connection sends fewer lines (atFirst, lib/calls/group-send.ts). */
 const SETTLE_MS = 1_200;
+/**
+ * After joining again because nothing came from anybody: how long until it may do it once more. Each time costs everybody
+ * in the call a connection, so on a road that comes and goes it is not done without end.
+ */
+const AGAIN_MS = [8_000, 16_000, 32_000];
 const RETRY_MS = 3_000;
 const MAX_RETRIES = 3;
 /** Joins and offers one person may make this device answer in a minute; the rest are not heard. */
@@ -135,6 +141,8 @@ interface Link {
   want: Want;
   level: SendLevel;
   road: SendController;
+  /** How long nothing at all has come by this road. */
+  silence: ReturnType<typeof createSilenceMeter>;
   /** Connected long enough to know what the road carries. */
   settled: boolean;
   /** What was last asked of this connection, so that the same is not asked twice. */
@@ -163,6 +171,8 @@ export class GroupCallSession {
   private stopMicSearch: (() => void) | null = null;
   private wants: Readonly<Record<string, Want>> = {};
   private turn = 0;
+  private changedAt = 0;
+  private again = { times: 0, notBefore: 0 };
   private joinedAt: number;
   private readonly now: () => number;
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
@@ -202,7 +212,7 @@ export class GroupCallSession {
       this.setTimer(() => void this.tickMembers(), MEMBERS_EVERY_MS),
       this.setTimer(() => this.tickState(), STATE_EVERY_MS),
     );
-    if (this.deps.adapt) this.timers.push(this.setTimer(() => void this.tickRoads(), ROAD_EVERY_MS));
+    this.timers.push(this.setTimer(() => void this.tickRoads(), ROAD_EVERY_MS));
     this.keepMic(this.local?.getAudioTracks()[0]);
     this.emit();
     await this.send(joinSignal(this.roster));
@@ -236,6 +246,9 @@ export class GroupCallSession {
     await this.send(joinSignal(this.roster));
     this.emit();
   }
+
+  /** This device went from one network to another: a road that goes quiet now is believed lost sooner. */
+  moved(): void { this.changedAt = this.now(); }
 
   setMic(on: boolean): void {
     this.mic = on;
@@ -465,15 +478,38 @@ export class GroupCallSession {
 
   private tuneAll() { for (const l of this.links.values()) void this.tune(l); }
 
+  /**
+   * Nothing comes from anybody: it is this device that lost its road, as from Wi-Fi to mobile data. The browser says it some
+   * 5 s later and gives the connection up at 15; measured, a person was not heard for 20 s. Here everybody is asked again at
+   * 3 s, or at 1.2 s after a change of network. When only one is quiet the road lost is theirs, and it is they who ask.
+   */
+  private lostRoad(quiet: number, read: number, now: number) {
+    if (now < this.again.notBefore) return;
+    const alone = !Object.keys(this.roster.peers).length;
+    if (read ? quiet < read : !(alone && this.again.times)) return;
+    if (this.again.times >= AGAIN_MS.length) return;
+    this.again = { times: this.again.times + 1, notBefore: now + AGAIN_MS[this.again.times] };
+    void this.rejoin();
+  }
+
   /** How each road is, by what the browser reads of it. */
   private async tickRoads() {
     if (this.phase !== 'in') return;
     this.turn += 1;
-    const links = [...this.links].filter(([, l], i) => l.link === 'connected' && (this.links.size <= MANY_LINKS || i % 2 === this.turn % 2));
+    const now = this.now(); let quiet = 0; let read = 0; let changed = false;
+    const links = [...this.links].filter(([, l], i) => l.pc.connectionState !== 'new' && l.pc.connectionState !== 'connecting' && (this.links.size <= MANY_LINKS || i % 2 === this.turn % 2));
     await Promise.all(links.map(async ([key, l]) => {
       let stats: RTCStatsReport;
       try { stats = await l.pc.getStats(); } catch { return; }
       if (this.links.get(key) !== l) return;
+      read += 1;
+      if (l.silence.read(now, arrivals(stats)) >= stallLimit(now, this.changedAt)) {
+        quiet += 1;
+        if (l.link !== 'lost') { l.link = 'lost'; changed = true; }
+        return;
+      }
+      if (l.link === 'lost' && l.pc.connectionState === 'connected') { l.link = 'connected'; changed = true; }
+      if (!this.deps.adapt) return;
       const sending = !!this.picture() && l.want !== 'none';
       const plan = pictureFor({ others: Object.keys(this.roster.peers).length, want: l.want, level: 'full', screen: !!this.screen });
       const r = sendReading(stats);
@@ -484,6 +520,10 @@ export class GroupCallSession {
       void this.tune(l);
       this.sayState(key, l);
     }));
+    if (this.phase !== 'in') return;
+    if (read && quiet < read && now >= this.again.notBefore) this.again = { times: 0, notBefore: 0 };
+    if (changed) this.emit();
+    this.lostRoad(quiet, read, now);
   }
 
   private senderOf(pc: RTCPeerConnection, kind: 'audio' | 'video'): RTCRtpSender | undefined {
@@ -493,7 +533,7 @@ export class GroupCallSession {
   private connection(key: string): Link {
     this.drop(key);
     const pc = this.deps.makeConnection({ iceServers: this.ice, iceTransportPolicy: 'relay' });
-    const link: Link = { pc, channel: null, stream: null, link: 'connecting', mic: null, cam: null, screen: false, screenAt: 0, held: false, retries: 0, want: 'big', level: 'full', road: createSendController(this.now()), settled: false, tuned: '' };
+    const link: Link = { pc, channel: null, stream: null, link: 'connecting', mic: null, cam: null, screen: false, screenAt: 0, held: false, retries: 0, want: 'big', level: 'full', road: createSendController(this.now()), silence: createSilenceMeter(), settled: false, tuned: '' };
     this.links.set(key, link);
     pc.ontrack = (ev) => {
       if (this.links.get(key) !== link) return;
@@ -582,7 +622,7 @@ export class GroupCallSession {
   /**
    * Waits for the way through the relay, so that one post carries the whole offer: the first candidate of the relay and
    * MORE_WAYS_MS for others. Not for all of them: one address of the relay that does not answer (a hotel or an office that
-   * lets only some through) held each side 4 s, and joining took 8.5 s instead of 0.8.
+   * lets only some through) held each side 4 s, and joining took 8.5 s instead of 0.7.
    */
   private gathered(pc: RTCPeerConnection): Promise<void> {
     if (pc.iceGatheringState === 'complete') return Promise.resolve();

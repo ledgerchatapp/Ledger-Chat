@@ -82,6 +82,8 @@ export async function onAWeakRoad(o) {
   say(x.voice > 3, `the voice of who is on a weak network goes on: ${x.voice.toFixed(0)} packets a second, picture ${x.w}x${x.h}@${x.fps.toFixed(1)} (${levels.join(', ')})`);
   if (carla) say(y.fps > 8, `the others go on between them as before: ${y.w}x${y.h}@${y.fps.toFixed(1)}`);
   say((await of(bruno, ana))?.link === 'connected', 'nobody drops');
+  const joins = (await ana.page.evaluate(() => window.person.posts())).filter((x) => x.t === 'join').length;
+  say(joins === 1, `and a bad network is not taken for a lost one (${joins} joining)`);
   heal();
   say(await until(async () => (await ana.page.evaluate(() => window.person.levels())).every((l) => l.startsWith('full')), 100_000), 'and when the network is good again, so is the picture');
 }

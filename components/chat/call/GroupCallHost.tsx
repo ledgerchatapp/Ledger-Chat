@@ -13,6 +13,7 @@ import { GroupCallSession, type GroupCallView } from '@/lib/calls/group-call-ses
 import { callAdaptOn } from '@/lib/calls/adapt';
 import { recoverMicrophone, watchMuted } from '@/lib/calls/devices';
 import type { Want } from '@/lib/calls/group-send';
+import { onNetworkChange } from '@/lib/calls/network';
 import { pickSpeaker, type GroupCallMedia, type Speaker } from '@/lib/calls/group-call';
 import { groupCallsVersion, localGroupCall, ongoingGroupCall, onGroupCallSignal, setLocalGroupCall, watchGroupCalls } from '@/lib/calls/group-call-bus';
 import { postToGroup, readCallMembers, readRecentCallSignals, relayServersFor, type GroupCallMember } from '@/lib/calls/group-call-client';
@@ -237,9 +238,10 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
     const t = setInterval(() => setNow(Date.now()), 1000);
     const online = () => { void session.current?.rejoin(); };
     const away = () => { void session.current?.leave(); };
+    const stopWatching = onNetworkChange(() => session.current?.moved());
     window.addEventListener('online', online);
     window.addEventListener('pagehide', away);
-    return () => { clearInterval(t); window.removeEventListener('online', online); window.removeEventListener('pagehide', away); };
+    return () => { clearInterval(t); stopWatching(); window.removeEventListener('online', online); window.removeEventListener('pagehide', away); };
   }, [inCall]);
 
   const streams: Record<string, MediaStream | null> = {};

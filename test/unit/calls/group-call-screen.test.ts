@@ -110,7 +110,9 @@ class Pc {
   }
   getTransceivers() { return this.tr; }
   getSenders() { return this.tr.map((t) => t.sender); }
-  async getStats() { return new Map(); }
+  arrived = 0;
+  async getStats() { this.arrived += this.talks ? 100 : 0; return new Map([['p', { type: 'candidate-pair', bytesReceived: this.arrived }]]); }
+  talks = true;
   async createOffer() { this.offers += 1; return { type: 'offer', sdp: SDP }; }
   async createAnswer() { return { type: 'answer', sdp: SDP }; }
   async setLocalDescription(d: { sdp: string }) { this.localDescription = d; this.signalingState = 'have-local-offer'; }
@@ -270,6 +272,42 @@ describe('joining', () => {
     expect(offers()).toBe(0);
     waits.at(-1)!.f(); await flush();
     expect(offers()).toBe(1);
+  });
+});
+
+describe('a road that is lost', () => {
+  const inTime = async (people: Array<[string, string]>) => {
+    let now = 1_000; const ticks: Array<{ f: () => void; ms: number }> = [];
+    const c = await call({ now: () => now, setTimer: (f, ms) => { ticks.push({ f, ms }); return 0; } });
+    const pcs: Pc[] = []; for (const [inbox, dev] of people) pcs.push(await c.join(inbox, dev));
+    const pass = async (seconds: number) => { for (let i = 0; i < seconds; i++) { now += 1_000; for (const t of ticks) if (t.ms === 1_000) t.f(); await flush(); } };
+    const joins = () => c.posts.filter((p) => parseGroupCallSignal(p, A)?.t === 'join').length;
+    return { ...c, pcs, pass, joins };
+  };
+
+  it('nothing comes from anybody: this device joins again, in seconds and not without end', async () => {
+    const { pcs, pass, joins, last } = await inTime([[B, DB], [C, DC]]);
+    await pass(5); expect(joins()).toBe(1);
+    for (const pc of pcs) pc.talks = false;
+    await pass(2); expect(joins()).toBe(1);
+    await pass(2); expect(joins()).toBe(2);
+    expect(last().peers).toEqual([]);
+    await pass(120); expect(joins()).toBe(4); // two more tries with nobody there, and it waits to be back online
+  });
+
+  it('only one is quiet: it is their road, they are shown as lost and nobody is asked again', async () => {
+    const { pcs, pass, joins, last } = await inTime([[B, DB], [C, DC]]);
+    pcs[0].talks = false; await pass(6);
+    expect(joins()).toBe(1);
+    expect(last().peers.map((p) => p.link)).toEqual(['lost', 'connected']);
+    pcs[0].talks = true; await pass(2);
+    expect(last().peers.map((p) => p.link)).toEqual(['connected', 'connected']);
+  });
+
+  it('after a change of network it is believed sooner', async () => {
+    const { s, pcs, pass, joins } = await inTime([[B, DB]]);
+    await pass(3); s.moved(); pcs[0].talks = false;
+    await pass(2); expect(joins()).toBe(2);
   });
 });
 
