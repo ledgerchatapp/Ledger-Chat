@@ -96,11 +96,16 @@ try {
   if (LARGE) {
     await ana.reload(); await ana.open();
     const from = Date.now();
-    await ana.run(async ([dm, n]) => {
-      const v = await lab.c.conversations.getConversationById(dm);
-      for (let i = 0; i < n; i += 100) { await Promise.all(Array.from({ length: Math.min(100, n - i) }, (_, k) => v.sendOptimistic(`message ${i + k} `.repeat(1 + ((i + k) % 9))))); }
-      for (let i = 0; i < 550; i++) await v.sendOptimistic(`${i} `.padEnd(200_000, 'y'));
-    }, [said.dm, LARGE]);
+    // A step of the lab has a minute and a half, so in parts.
+    for (let done = 0; done < LARGE; done += 500) {
+      await ana.run(async ([dm, from, to]) => {
+        const v = await lab.c.conversations.getConversationById(dm);
+        for (let i = from; i < to; i += 100) await Promise.all(Array.from({ length: Math.min(100, to - i) }, (_, k) => v.sendOptimistic(`message ${i + k} `.repeat(1 + ((i + k) % 9)))));
+      }, [said.dm, done, Math.min(LARGE, done + 500)]);
+    }
+    for (let done = 0; done < 550; done += 50) {
+      await ana.run(async ([dm, from]) => { const v = await lab.c.conversations.getConversationById(dm); for (let i = from; i < from + 50; i++) await v.sendOptimistic(`${i} `.padEnd(200_000, 'y')); }, [said.dm, done]);
+    }
     const read = await ana.read();
     await ana.close();
     const before = await ana.files();

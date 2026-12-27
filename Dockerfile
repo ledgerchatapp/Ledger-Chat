@@ -86,8 +86,10 @@ RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
 #  STAGE 3b: THE MESSAGE ENGINE, only in a build that uses it
 # From the source of this same commit: there is no built program in the repository that somebody would have to trust. The
-# workflow "Message engine" builds it apart and compares. Without the switch, Docker does not even start "on".
+# workflow "Message engine" builds this same stage, and what it tries in the three browsers is what comes out of it. Without
+# the switch, Docker does not even start "on".
 FROM rust:1.97.1-bookworm AS wire-engine-on
+RUN apt-get update && apt-get install -y --no-install-recommends clang && rm -rf /var/lib/apt/lists/*
 RUN rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --version 0.2.131 --locked
 COPY engine /src/engine
 COPY scripts/wire/engine.sh /src/scripts/wire/engine.sh
@@ -95,7 +97,7 @@ RUN /src/scripts/wire/engine.sh /out
 FROM runtime AS wire-engine-off
 RUN mkdir -p /out
 FROM wire-engine-${NEXT_PUBLIC_WIRE:-off} AS wire-engine-chosen
-# Only to take it out and compare (.github/workflows/wire.yml)
+# Only to take it out and try it (.github/workflows/wire.yml)
 FROM scratch AS wire-engine
 COPY --from=wire-engine-chosen /out /
 
