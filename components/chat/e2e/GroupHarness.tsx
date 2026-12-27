@@ -9,6 +9,8 @@
  * Reachable only in builds with NEXT_PUBLIC_E2E_HARNESS=1:
  *   /chat?e2e=group             the conversation (and its details column at 1440 × 900)
  *   /chat?e2e=group&view=info   the group's info sheet over it
+ *   /chat?e2e=group&view=permissions   design 109, the group's permissions (a fixture policy)
+ *   /chat?e2e=group&view=add           design 108, «Add people» from the saved contacts
  * scripts/ui/screenshots.mjs captures both at 390×844, 412×915 and 1440×900, light and dark.
  */
 import React, { useMemo, useState } from 'react';
@@ -19,10 +21,13 @@ import { canvasStyle, canvasTone, chatThemeStyle } from '@/components/chat/Theme
 import { DEFAULT_CHAT_THEME_ID, findChatTheme } from '@/lib/chat/themes';
 import { ConversationHeader } from '@/components/chat/conversation/ConversationHeader';
 import { ChatDetailsPanel } from '@/components/chat/ChatDetailsPanel';
-import { ContactInfoPanel } from '@/components/chat/ContactInfoPanel';
+import { ContactInfoModal, ContactInfoPanel } from '@/components/chat/ContactInfoPanel';
+import { GroupPermissionsView } from '@/components/chat/group/GroupPermissionsView';
+import { AddPeopleView } from '@/components/chat/group/AddPeopleView';
+import { PERMISSION_POLICY as P, type GroupManage } from '@/lib/chat/group-manage';
 import { groupMembersLine, rosterFromMembers, type GroupSummary } from '@/lib/chat/group-roster';
 import { useT } from '@/lib/i18n/client';
-import { FIXTURE_CHATS, HARNESS_INBOX_ME, HARNESS_ME } from './chatFixtures';
+import { FIXTURE_CHATS, FIXTURE_CONTACTS, HARNESS_INBOX_ME, HARNESS_ME } from './chatFixtures';
 
 /** A group id in the shape XMTP gives (32 hex), so every piece takes its group branch. */
 export const FIXTURE_GROUP_ID = '0a1b2c3d4e5f60718293a4b5c6d7e8f9';
@@ -48,13 +53,35 @@ const MESSAGES = [
 const THEME = findChatTheme(DEFAULT_CHAT_THEME_ID);
 const noop = () => undefined;
 
+/**
+ * Designs 108 and 109 without XMTP or our server: a fixture policy in the shape group.permissions()
+ * returns (every member adds people and changes the details), you as a plain member, and «Add
+ * people» that answers yes for everyone and adds nobody for real.
+ */
+const FIXTURE_PERMISSIONS = {
+  policyType: 0,
+  policySet: {
+    addMemberPolicy: P.Allow, removeMemberPolicy: P.Admin, addAdminPolicy: P.SuperAdmin, removeAdminPolicy: P.SuperAdmin,
+    updateGroupNamePolicy: P.Allow, updateGroupDescriptionPolicy: P.Allow, updateGroupImageUrlSquarePolicy: P.Allow, updateMessageDisappearingPolicy: P.Admin,
+  },
+};
+const readFixturePermissions = () => Promise.resolve({ permissions: FIXTURE_PERMISSIONS, admin: false, superAdmin: false });
+export const FIXTURE_GROUP_MANAGE: GroupManage = {
+  contacts: FIXTURE_CONTACTS,
+  readPermissions: readFixturePermissions,
+  checkInvite: () => Promise.resolve('allowed'),
+  addMember: () => Promise.resolve(),
+  readMembers: () => Promise.resolve(PEOPLE.map((p) => p.peerAddress)),
+};
+
 export default function GroupHarness() {
   const tr = useT();
   const [menuOpen, setMenuOpen] = useState(false);
-  const info = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'info';
+  const view = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('view') : null;
+  const info = view === 'info';
   const group = useMemo<GroupSummary>(() => {
     const roster = rosterFromMembers(FIXTURE_GROUP_MEMBERS, HARNESS_INBOX_ME);
-    return { roster, membersLine: groupMembersLine(roster, nameOf, tr) };
+    return { roster, membersLine: groupMembersLine(roster, nameOf, tr), manage: FIXTURE_GROUP_MANAGE };
   }, [tr]);
   const senderOf = (inbox: string) => {
     const i = PEOPLE.findIndex((_, k) => inboxOf(k) === inbox);
@@ -143,6 +170,16 @@ export default function GroupHarness() {
           onClearChat={noop}
           group={group}
         />
+      )}
+      {view === 'permissions' && (
+        <ContactInfoModal title={tr('Permissions')} onClose={noop}>
+          <GroupPermissionsView groupName={FIXTURE_GROUP_NAME} read={readFixturePermissions} />
+        </ContactInfoModal>
+      )}
+      {view === 'add' && (
+        <ContactInfoModal title={tr('Add people')} onClose={noop}>
+          <AddPeopleView groupName={FIXTURE_GROUP_NAME} roster={group.roster} self={HARNESS_ME} manage={FIXTURE_GROUP_MANAGE} verifiedName={() => null} onClose={noop} />
+        </ContactInfoModal>
       )}
     </div>
   );

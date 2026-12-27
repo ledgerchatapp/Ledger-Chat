@@ -6,6 +6,8 @@ Pantallas: 109 (va con 108 y 114)
 Clase PROTOCOLO: (d) propuesta nuestra
 ```
 
+Integrada en la ola 103 (27-12-2026), solo mostrar: `components/chat/group/GroupPermissionsView.tsx` y `readGroupPermissions` en `lib/xmtp/groups.ts`; nada llama a `updatePermission`. Lo que `Default` deja hacer sigue sin verificar con dos clientes: la hoja lo lee del grupo, no lo supone.
+
 Escrita en la ola 74 (23-dic-2026), ola 59 del plan («Grupos»). **Necesita decisión** del operador (§9): cambia lo que unos miembros pueden hacer a otros. Sin código hasta que la apruebe; esta ficha no se aprueba por la delegación del 16-12-2026, porque el encargo de esta ejecución deja fuera lo que tiene efectos sobre terceros.
 
 ## 1. Hoy (comprobado con `git grep` en `main` 6a476d2)

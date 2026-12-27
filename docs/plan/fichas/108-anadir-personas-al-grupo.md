@@ -6,6 +6,8 @@ Pantallas: 108
 Clase PROTOCOLO: (d) propuesta nuestra
 ```
 
+Integrada en la ola 103 (27-12-2026): `components/chat/group/AddPeopleView.tsx`, `lib/chat/group-manage.ts` y `lib/chat/group-manage-client.ts`; `/api/user/privacy/invite` con límite de frecuencia. Sin el `ConfirmDialog` por encima de N personas (no hay tope). Falta la aceptación en Alpha con dos cuentas propias de §7.
+
 Escrita en la ola 40 (16-dic-2026). PENDIENTE la daba como «Solo diseño» porque `addMembers` existe en `lib/xmtp/groups.ts`, pero en la app no hay ninguna pantalla ni botón que la use para un grupo de chat: es una función nueva con efectos sobre terceros. Hasta que el operador la apruebe no hay código de esta función. **Necesita decisión** (§9).
 
 ## 1. Hoy

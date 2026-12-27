@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Phone, Video, Search, ChevronLeft, ChevronRight, X, Lock, Bell, Image as ImageIcon,
-  Star, Palette, Clock, KeyRound, Download, Trash2, Ban, Flag, Copy, Check, Wallet, Link as LinkIcon, Users,
+  Star, Palette, Clock, KeyRound, Download, Trash2, Ban, Flag, Copy, Check, Wallet, Link as LinkIcon, Users, UserPlus, ShieldCheck,
 } from 'lucide-react';
 import { EncryptionInfoSheet } from './EncryptionInfoSheet';
 import { usePostQuantum } from './usePostQuantum';
@@ -27,6 +27,9 @@ import { groupMetaLine, type GroupSummary } from '@/lib/chat/group-roster';
 import { buildChatFiles, firstChatFilesTab, type ChatFilesTab } from '@/lib/chat/chat-files';
 import { ChatFilesSheet } from './ChatFilesSheet';
 import { ChatExportSheet } from './settings/ChatExportSheet';
+import { mayAct, permissionsView, type GroupPermissionsRead } from '@/lib/chat/group-manage';
+import { GroupPermissionsView } from './group/GroupPermissionsView';
+import { AddPeopleView } from './group/AddPeopleView';
 
 /**
  * Contact info for one chat, in two places that share one body (ContactInfoSections):
@@ -171,7 +174,7 @@ const Group = ({ title, footer, variant, children }: { title?: string; footer?: 
   </section>
 );
 
-const Modal = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => {
+export const ContactInfoModal = ({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) => {
   const tr = useT();
   // Back closes this dialog only; the Contact info panel underneath stays open.
   useBackLayer(true, onClose);
@@ -245,7 +248,20 @@ export function ContactInfoSections({
   const [isFav, setIsFav] = useState(false);
   const [disappearing, setDisappearing] = useState<'off' | '24h' | '7d' | '90d'>('off');
   const [toast, setToast] = useState<string | null>(null);
-  const [modal, setModal] = useState<'disappearing' | 'wallpaper' | 'encryption' | 'export' | null>(null);
+  const [modal, setModal] = useState<'disappearing' | 'wallpaper' | 'encryption' | 'export' | 'permissions' | 'add' | null>(null);
+  // Designs 108 and 109: the group's policy and your role, read once on this device to offer «Add people».
+  const manage = group?.manage;
+  const [groupPerm, setGroupPerm] = useState<GroupPermissionsRead | null>(null);
+  const readPerm = manage?.readPermissions;
+  useEffect(() => {
+    setGroupPerm(null);
+    if (!readPerm) return;
+    let live = true;
+    readPerm().then((r) => { if (live) setGroupPerm(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [readPerm]);
+  const groupView = groupPerm ? permissionsView(groupPerm.permissions) : null;
+  const canAdd = !!groupView && !!groupPerm && mayAct(groupView.addPeople, groupPerm) === true;
   // Design 060: Files and links of this chat, opened on one of its tabs.
   const [filesTab, setFilesTab] = useState<ChatFilesTab | null>(null);
   const controlled = mutedProp !== undefined && !!onToggleMute;
@@ -378,8 +394,11 @@ export function ContactInfoSections({
       <div className={compact ? 'flex flex-col gap-5' : 'flex flex-col'}>
         {group ? (
           <Group title={tr("Members")} {...g}>
-            {/* Read from the group's member list on this device; changing it is designs 108 and 114. */}
+            {/* Read from the group's member list on this device. 108: «Add people» only when the group's policy lets you. */}
             <Row compact={compact} icon={<Users {...ICON} />} label={tr("Members")} sublabel={group.roster ? group.membersLine : tr("Shown once the group has synced on this device.")} value={group.roster ? String(group.roster.count) : undefined} />
+            {manage && canAdd && <Row compact={compact} icon={<UserPlus {...ICON} />} label={tr("Add people")} sublabel={tr("From your contacts")} onTap={() => setModal('add')} />}
+            {/* 109: the group's permissions, shown and never changed. */}
+            {manage && <Row compact={compact} icon={<ShieldCheck {...ICON} />} label={tr("Permissions")} sublabel={tr("Who can add people and change the group's details")} onTap={() => setModal('permissions')} />}
             <Row compact={compact} icon={<Star {...ICON} />} label={tr("Favorite chat")} toggle={isFav} onTap={toggleFav} />
           </Group>
         ) : (
@@ -435,7 +454,7 @@ export function ContactInfoSections({
         )}
 
         {modal === 'disappearing' && (
-          <Modal title={tr("Disappearing messages")} onClose={() => setModal(null)}>
+          <ContactInfoModal title={tr("Disappearing messages")} onClose={() => setModal(null)}>
             <div className="flex flex-col gap-2.5">
               <p className="text-[13px] text-[#626554] mb-1 leading-relaxed">
                 {group
@@ -457,11 +476,11 @@ export function ContactInfoSections({
                 </button>
               ))}
             </div>
-          </Modal>
+          </ContactInfoModal>
         )}
 
         {modal === 'export' && (
-          <Modal title={tr("Export a chat")} onClose={() => setModal(null)}>
+          <ContactInfoModal title={tr("Export a chat")} onClose={() => setModal(null)}>
             <ChatExportSheet
               peer={peerAddress}
               name={displayName}
@@ -469,7 +488,19 @@ export function ContactInfoSections({
               onClose={() => setModal(null)}
               onPlainText={() => { setModal(null); exportChat(); }}
             />
-          </Modal>
+          </ContactInfoModal>
+        )}
+
+        {modal === 'permissions' && manage && (
+          <ContactInfoModal title={tr("Permissions")} onClose={() => setModal(null)}>
+            <GroupPermissionsView groupName={displayName} read={manage.readPermissions} />
+          </ContactInfoModal>
+        )}
+
+        {modal === 'add' && manage && group && (
+          <ContactInfoModal title={tr("Add people")} onClose={() => setModal(null)}>
+            <AddPeopleView groupName={displayName} roster={group.roster} self={myAddress} manage={manage} onClose={() => setModal(null)} />
+          </ContactInfoModal>
         )}
 
         {filesTab && (
@@ -485,7 +516,7 @@ export function ContactInfoSections({
         )}
 
         {modal === 'wallpaper' && (
-          <Modal title={tr("Chat wallpaper")} onClose={() => setModal(null)}>
+          <ContactInfoModal title={tr("Chat wallpaper")} onClose={() => setModal(null)}>
             <p className="text-[13px] text-[#626554] mb-3 leading-relaxed">{tr("Choose a background for your chat with {displayName}.", { displayName })}</p>
             <div className="grid grid-cols-3 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
               {WALLPAPER_OPTIONS.map((opt) => (
@@ -513,7 +544,7 @@ export function ContactInfoSections({
                 </button>
               ))}
             </div>
-          </Modal>
+          </ContactInfoModal>
         )}
       </AnimatePresence>
       <EncryptionInfoSheet
