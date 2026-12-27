@@ -14,7 +14,7 @@ import { CALL_ENTRY_LABELS } from '@/lib/chat/callLog';
 
 export const PREVIEW_LABELS: readonly string[] = [
   'Message', 'This message was deleted', 'Message updated', 'Encrypted message',
-  'Voice message', 'Photo', 'Video', 'File', 'Attachment', 'Location', 'Poll', 'Sticker', 'GIF', 'Article',
+  'Voice message', 'Photo', 'Video', 'File', 'Attachment', 'Location', 'Poll', 'Sticker', 'GIF', 'Article', 'Contact',
   'Call', 'Video call', 'Voice call', ...CALL_ENTRY_LABELS,
   'Sealed note', 'Sealed file', 'Record',
   'Payment', 'Invoice', 'Gift', 'Private agreement', 'Private payment', 'Private escrow', 'Private payment stream', 'Payment request', 'Payment stream',
@@ -27,6 +27,7 @@ const KNOWN: ReadonlySet<string> = new Set(PREVIEW_LABELS);
 export const PREVIEW_PATTERNS: ReadonlyArray<readonly [prefix: string, key: string]> = [
   ['Disappearing: ', 'Disappearing: {text}'],
   ['Article: ', 'Article: {text}'],
+  ['Contact: ', 'Contact: {text}'],
   ['Video call scheduled: ', 'Video call scheduled: {text}'],
   ['Voice call scheduled: ', 'Voice call scheduled: {text}'],
 ];

@@ -29,6 +29,8 @@ import { activeAgentFor, useLinkedAgents } from '@/lib/agents/linked-agents';
 import { AgentMessageCard } from '@/components/agents/AgentMessageCard';
 import { parseMeeting } from '@/lib/chat/meeting';
 import { MeetingCard } from './MeetingCard';
+import { ContactCard } from './ContactCard';
+import { parseContactCard, type ContactRelation } from '@/lib/chat/contact-card';
 import { isAttachmentMessage, parseAttachmentMessage } from '@/lib/chat/remote-attachment';
 import { gifUrl, inlineAttachment, inlineVoice } from '@/lib/chat/outside-media';
 import { RemoteAttachmentBubble } from './RemoteAttachmentBubble';
@@ -127,6 +129,8 @@ export interface MessageProps {
    */
   replySender?: (replyId: string) => { name: string; isMe: boolean } | null;
   onJoinGroupCall?: (roomId: string, password: string) => void;
+  /** Design 099: who a shared contact is to you (yourself, a chat you have, or new); the card's button follows it. */
+  contactRelation?: (address: string) => ContactRelation;
   /** The other person's XMTP inbox when this is a direct conversation; agreements need it. */
   dmPeerInboxId?: string;
   /** Display name or shortened wallet of the author in multi-member group chats. */
@@ -645,7 +649,7 @@ MessageTicks.displayName = 'MessageTicks';
 const MessageBubbleBody = React.memo(({
   msg, isMe, showDate, dateStr, fontFamily, fontSizePx, bubbleStyle = 'default',
   clientInboxId, onReply, onReact, onContextMenu, onOpenLightbox,
-  formatMessagePreview, onVotePoll, onJoinGroupCall, dmPeerInboxId, senderLabel, senderAddress, dmPeerAddress, dmPeerName, recordMembers, enter = false, onRetry, onDiscard, replySender, threadCount = 0, onOpenThread,
+  formatMessagePreview, onVotePoll, onJoinGroupCall, contactRelation, dmPeerInboxId, senderLabel, senderAddress, dmPeerAddress, dmPeerName, recordMembers, enter = false, onRetry, onDiscard, replySender, threadCount = 0, onOpenThread,
 }: MessageProps) => {
   const tr = useT();
   const { agents: linkedAgents } = useLinkedAgents();
@@ -750,6 +754,8 @@ const MessageBubbleBody = React.memo(({
   const recordMessage = isAgreement || remoteAttachment || largeFile ? null : (isRecordMessage(content) ? content : null);
   // Scheduled calls (lib/chat/meeting.ts).
   const meeting = isAgreement ? null : parseMeeting(content);
+  // A shared contact (099, lib/chat/contact-card.ts): only a username; the card looks the name up.
+  const contactCard = isAgreement || meeting ? null : parseContactCard(content);
   const isPremium    = content.startsWith('[PREMIUM:') || content.startsWith('__STICKER__[PREMIUM:');
   const isSticker    = content.startsWith('__STICKER__') && !isPremium;
   const isAudio      = content.startsWith('__AUDIO__');
@@ -874,7 +880,7 @@ const MessageBubbleBody = React.memo(({
   // Design 082: no text and no fallback means this device could not read the message; say so as a
   // notice, not as a bubble that looks like something the person wrote.
   const unreadable = typeof msg.content !== 'string' && !msg.fallback;
-  const isPlainText = !unreadable && !moneyElsewhere && !(isAgreement || meeting || remoteAttachment || largeFile || recordMessage || isSticker || isArticle || isPoll
+  const isPlainText = !unreadable && !moneyElsewhere && !(isAgreement || meeting || contactCard || remoteAttachment || largeFile || recordMessage || isSticker || isArticle || isPoll
     || isZkPayment || isZkEscrow || isZkTip || isZkStream || isZkInvoice || isPayment || isTip || isCallLog || isCallOffer
     || isGroupCall || isMissedCall || gif || unknownAttachment || isPremium || (isAudio && audioSrc) || (isLocation && locationCoords)
     || isMedia || attachment || msg.senderInboxId === '__bot__' || isCodeBlock);
@@ -986,6 +992,8 @@ const MessageBubbleBody = React.memo(({
               <AgreementCard raw={content} isMe={isMe} dmPeerInboxId={dmPeerInboxId} senderInboxId={msg.senderInboxId} selfInboxId={clientInboxId} sentAtMs={typeof msg.sentAtNs === 'number' ? (msg.sentAtNs > 1e15 ? msg.sentAtNs / 1e6 : msg.sentAtNs) : undefined} />
             ) : meeting ? (
               <MeetingCard invite={meeting} isMe={isMe} />
+            ) : contactCard ? (
+              <ContactCard card={contactCard} isMe={isMe} peerName={dmPeerName} relationOf={contactRelation} />
             ) : remoteAttachment ? (
               <RemoteAttachmentBubble att={remoteAttachment} isMe={isMe} onOpenLightbox={onOpenLightbox} />
             ) : largeFile ? (
