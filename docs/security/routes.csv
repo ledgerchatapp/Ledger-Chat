@@ -108,7 +108,6 @@ route,methods,is_public,auth_mechanism,tables,file_path
 "/api/internal/etherscan","GET",false,"getVerifiedCaller","none","app/api/internal/etherscan/route.ts"
 "/api/internal/moonpay/sign","POST",false,"getVerifiedCaller","none","app/api/internal/moonpay/sign/route.ts"
 "/api/ledger/alerts/check","GET",false,"getSession","alertRule;watchedWallet","app/api/ledger/alerts/check/route.ts"
-"/api/ledger-stream","GET",true,"none","none","app/api/ledger-stream/route.ts"
 "/api/link-preview","GET",true,"none","none","app/api/link-preview/route.ts"
 "/api/market/ticker","GET",true,"none","none","app/api/market/ticker/route.ts"
 "/api/metrics/users","GET",true,"none","user","app/api/metrics/users/route.ts"

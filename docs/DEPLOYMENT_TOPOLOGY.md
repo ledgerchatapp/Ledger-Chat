@@ -55,6 +55,6 @@ Existen en el código. Las cifras de millones de personas que esta página prome
 | Archivos en R2 | `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`; el tope por persona y hora, `CHAT_UPLOAD_QUOTA_BYTES_PER_HOUR` |
 | Conexiones de Postgres | `DATABASE_URL` (por PgBouncer), `DATABASE_URL_UNPOOLED` (migraciones), `PRISMA_CONNECTION_LIMIT`, `DATABASE_READ_URL` si hay réplica |
 | Varias instancias | `REDIS_URL` y `REDIS_REQUIRED_IN_CLUSTER`: sin Redis, varias instancias no se arrancan |
-| Avisos en directo | `MAX_CONCURRENT_SSE`, canales por instancia |
+| Avisos en directo | `MAX_EVENT_STREAMS`, canales por instancia (`app/api/chat/events/route.ts`) |
 | Nodo de Aztec | `AZTEC_NODE_RELAY_UPSTREAMS`, varios nodos por si uno falla |
 | Imagen más pequeña | `NEXT_OUTPUT_STANDALONE` |

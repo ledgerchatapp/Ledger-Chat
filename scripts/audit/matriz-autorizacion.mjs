@@ -109,7 +109,7 @@ const bodyFor = (community, action) => ({
   role: 'ADMIN', isPrivate: false, name: 'cambiado', title: 'cambiado', content: 'cambiado', body: 'cambiado por otra persona', status: 'closed', reason: 'spam', settings: { theme: 'dark' }, confirm: 'DELETE', kind: 'account',
 });
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : /./; // ONLY=tickets checks one area
-const skip = /logout|\[\.\.\.|events|ledger-stream/;
+const skip = /logout|\[\.\.\.|events/;
 const files = execSync('git ls-files app/api', { encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('route.ts') && !skip.test(f) && only.test(f));
 const cases = [];
 for (const f of files) {
