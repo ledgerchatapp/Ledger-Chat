@@ -1,7 +1,7 @@
 # Ficha 099: compartir un contacto
 
 ```
-Estado: Aprobada por delegación del operador (27-12-2026), solo lo que ya es público, sin la marca de verificada (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta. Necesita decisión del operador (identidad de un tercero: qué se comparte de otra persona y si la tarjeta enseña su marca de verificada)
+Estado: Aprobada por delegación del operador (27-12-2026), solo lo que ya es público, sin la marca de verificada (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta. Necesita decisión del operador (identidad de un tercero: qué se comparte de otra persona y si la tarjeta enseña su marca de verificada). Integrada en la ola 106 (27-12-2026), sin elegir de tus contactos: la app no sabe sus nombres de usuario, así que se escribe el exacto
 Pantallas: 099
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

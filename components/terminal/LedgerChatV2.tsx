@@ -183,6 +183,8 @@ const SendTipModal = moneyOnly(dynamic(() => import('@/components/chat/SendTipMo
 const ScheduleMessageSheet = dynamic(() => import('@/components/chat/ScheduleMessageSheet').then(m => m.ScheduleMessageSheet), { ssr: false });
 const ChatDetailsPanel = dynamic(() => import('@/components/chat/ChatDetailsPanel').then(m => m.ChatDetailsPanel), { ssr: false });
 const ScheduleMeetingSheet = dynamic(() => import('@/components/chat/ScheduleMeetingSheet').then(m => m.ScheduleMeetingSheet), { ssr: false });
+// Design 099: share a contact (only the username), from the attach sheet.
+const ShareContactSheet = dynamic(() => import('@/components/chat/ShareContactSheet').then(m => m.ShareContactSheet), { ssr: false });
 const InChatSearch = dynamic(() => import('@/components/chat/InChatSearch').then(m => m.InChatSearch), { ssr: false });
 const LedgerCallsTab = dynamic(() => import('@/components/chat/LedgerCallsTab').then(m => m.LedgerCallsTab), { ssr: false });
 const LedgerCommunitiesTab = dynamic(() => import('@/components/chat/LedgerCommunitiesTab').then(m => m.LedgerCommunitiesTab), { ssr: false });
@@ -378,7 +380,7 @@ export const isSystemSignal = (content: any): boolean => {
 /** What may be stored or shown as a conversation's last message: never the text of a secret-bearing message. */
 // Scheduled-call invitations are stored as their label too: the list keeps only the first 30 characters, which would cut the JSON.
 // Articles too: the list would show the start of their JSON.
-const lastMessageOf = (content: string): string => (carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::'))) ? formatMessagePreview(content) : content);
+const lastMessageOf = (content: string): string => (carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::') || content.includes(CONTACT_PREFIX))) ? formatMessagePreview(content) : content);
 
 const carriesSecret = (content: unknown): boolean => {
   if (typeof content !== 'string') return false;
@@ -414,6 +416,8 @@ export const formatMessagePreview = (content: string): string => {
   // Scheduled calls: a short label, never the JSON.
   const meeting = parseMeeting(cleanContent);
   if (meeting) return meetingPreview(meeting);
+  // A shared contact (099): its username, never the JSON.
+  if (cleanContent.startsWith(CONTACT_PREFIX)) return contactCardPreview(parseContactCard(cleanContent));
 
   if (!moneyInApp() && isMoneyMessage(cleanContent)) return 'Message';
 
@@ -538,6 +542,7 @@ function attachVideo(el: HTMLVideoElement | null, stream: MediaStream | null) {
 import { Archive, ArchiveRestore, ChevronUp, ChevronDown, MessageSquare, MessageCircleQuestion, Plus, ArrowUp, WifiOff, Pin, Check, ScanQrCode, Camera, FileText, Sticker, ListChecks, CreditCard, Receipt, Waves, Navigation, Timer, Info, Minimize2, Mail, ShieldCheck, Reply, Forward, Pencil, Flag, MessagesSquare, Globe, Gift } from 'lucide-react';
 import { MonitorUp, SwitchCamera } from 'lucide-react';
 import { SquarePen, Palette, BellOff, Keyboard, CalendarClock, CalendarPlus, CircleDot, CheckCheck, PinOff, QrCode, AtSign, BookOpen, CheckSquare } from 'lucide-react';
+import { CONTACT_OPEN_EVENT, CONTACT_PREFIX, contactCardPreview, parseContactCard } from '@/lib/chat/contact-card';
 import { MEETING_JOIN_EVENT, MEETINGS_EVENT, loadMeetings, meetingPreview, parseMeeting, rememberMeeting, upcomingMeetings, type StoredMeeting } from '@/lib/chat/meeting';
 import { forgetReceivedInvite, ownInviteHosts, rememberInvitesFrom } from '@/lib/communities/received-invites';
 import { SCHEDULED_EVENT, addScheduled, describeSendTime, dueScheduled, loadScheduled, markAttempt, removeScheduled, scheduleTimeError, scheduledForPeer, thisDeviceId, type ScheduledMessage } from '@/lib/chat/scheduled';
@@ -1723,6 +1728,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // Messages waiting to be sent later (lib/chat/scheduled.ts) and scheduled calls (lib/chat/meeting.ts).
   const [scheduledList, setScheduledList] = useState<ScheduledMessage[]>([]);
   const [showMeetingSheet, setShowMeetingSheet] = useState(false);
+  const [showShareContact, setShowShareContact] = useState(false);
   const [meetings, setMeetings] = useState<StoredMeeting[]>([]);
   // Emojis, stickers and GIFs (components/chat/ExpressionPicker.tsx).
   const [expression, setExpression] = useState<ExpressionTab | null>(null);
@@ -2052,6 +2058,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useBackLayer(showBurnSheet, () => setShowBurnSheet(false), compactLayout);
   useBackLayer(showScheduleSheet, () => setShowScheduleSheet(false), compactLayout);
   useBackLayer(showMeetingSheet, () => setShowMeetingSheet(false), compactLayout);
+  useBackLayer(showShareContact, () => setShowShareContact(false), compactLayout);
   useBackLayer(showSearch, () => setShowSearch(false), compactLayout);
   useBackLayer(showAppDrawer, () => setShowAppDrawer(false), compactLayout);
   useBackLayer(showUserSearch, () => setShowUserSearch(false), compactLayout);
@@ -5526,6 +5533,17 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     };
     window.addEventListener(MEETING_JOIN_EVENT, onJoin);
     return () => window.removeEventListener(MEETING_JOIN_EVENT, onJoin);
+  }, []);
+
+  // A shared contact (099): the same path as typing their exact @username (054), so a new person
+  // gets a request and a person you already write to opens their chat.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const username = (e as CustomEvent).detail?.username;
+      if (typeof username === 'string' && username) void handleStartConversationWithPeerRef.current?.(`@${username}`);
+    };
+    window.addEventListener(CONTACT_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(CONTACT_OPEN_EVENT, onOpen);
   }, []);
 
   // Remember the scheduled calls in the open chat, for the Calls tab and the reminder.
@@ -9531,9 +9549,11 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // A record pointer carries its key. It is sent as built, never rewritten,
     // and never parked in the plain-text offline outbox.
     const isRecordMsg = isRecordMessage(content);
-    const isOpaqueMsg = isAgreementMsg || isAttachmentMsg || isMeetingMsg || isRecordMsg;
+    // A shared contact (099) is sent exactly as built too: only the username, no text transforms.
+    const isContactMsg = parseContactCard(content) !== null;
+    const isOpaqueMsg = isAgreementMsg || isAttachmentMsg || isMeetingMsg || isRecordMsg || isContactMsg;
     if (isOpaqueMsg && isOffline) {
-      toast.error(isAgreementMsg ? tr("You are offline. Agreements are only sent while connected.") : isMeetingMsg ? tr("You are offline. Invitations are only sent while connected.") : isRecordMsg ? tr("You are offline. Records are only sent while connected.") : tr("You are offline. Attachments are only sent while connected."));
+      toast.error(isAgreementMsg ? tr("You are offline. Agreements are only sent while connected.") : isMeetingMsg ? tr("You are offline. Invitations are only sent while connected.") : isRecordMsg ? tr("You are offline. Records are only sent while connected.") : isContactMsg ? tr("You are offline. Nothing was sent.") : tr("You are offline. Attachments are only sent while connected."));
       return false;
     }
     const moderationFlag = isOpaqueMsg ? null : moderateContent(content);
@@ -11425,6 +11445,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                           senderAddress={senderWallet}
                           dmPeerAddress={activePeer && !isXmtpConversationId(activePeer) ? activePeer : undefined}
                           dmPeerName={activePeer && !isXmtpConversationId(activePeer) ? getDisplayName(activePeer) : undefined}
+                          contactRelation={(a) => (a === (address || '').toLowerCase() ? 'self' : conversationsRef.current.some(c => c.peerAddress?.toLowerCase() === a) ? 'contact' : 'new')}
                           showDate={false} // Virtualized list needs grouped items or custom header for dates
                           dateStr={dateStr}
                           isSecretChat={isSecretChat}
@@ -11776,6 +11797,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             { id: 'record-note', group: 'Share', icon: <Lock size={19} strokeWidth={1.8} />, label: tr("Seal this note"), sublabel: hasDraft ? tr("A record of the text you wrote") : tr("Write the note in the field first"), disabled: !hasDraft, onClick: () => { void sealDraftAsRecord(); } },
                             { id: 'record-file', group: 'Share', icon: <Lock size={19} strokeWidth={1.8} />, label: tr("Sealed file"), sublabel: tr("A record of a file, up to 20 MB"), onClick: () => { recordFileRef.current?.click(); setShowAppDrawer(false); } },
                             { id: 'article', group: 'Share', icon: <BookOpen size={19} strokeWidth={1.8} />, label: tr("Article"), sublabel: tr("Headings, tables, formulas, columns"), onClick: () => { setShowArticleEditor(true); setShowAppDrawer(false); } },
+                            { id: 'contact', group: 'Share', icon: <UserPlus size={19} strokeWidth={1.8} />, label: tr("Contact"), sublabel: tr("Share a username"), onClick: () => { setShowShareContact(true); setShowAppDrawer(false); } },
                             { id: 'poll', group: 'Plan', icon: <ListChecks size={19} strokeWidth={1.8} />, label: tr("Poll"), sublabel: tr("Ask a question with options"), onClick: () => { setShowPollCreator(true); setShowAppDrawer(false); } },
                             { id: 'meeting', group: 'Plan', icon: <CalendarPlus size={19} strokeWidth={1.8} />, label: tr("Schedule a call"), sublabel: tr("Voice or video, at a set time"), onClick: () => { setShowMeetingSheet(true); setShowAppDrawer(false); } },
                             { id: 'schedule', group: 'Plan', icon: <CalendarClock size={19} strokeWidth={1.8} />, label: tr("Schedule a message"), sublabel: tr("Write now, send later"), onClick: () => { setShowScheduleSheet(true); setShowAppDrawer(false); } },
@@ -13566,6 +13588,20 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 if (invite) rememberMeeting(address, activePeer, invite, true);
                 toast.success(tr("Invitation sent"));
               }
+              return ok;
+            }}
+          />
+        )}
+
+        {/* ── Share a contact (099): only the username goes ── */}
+        {activePeer && showShareContact && (
+          <ShareContactSheet
+            open={showShareContact}
+            onClose={() => setShowShareContact(false)}
+            peerName={!isXmtpConversationId(activePeer) ? getDisplayName(activePeer) : undefined}
+            onSend={async (message: string) => {
+              const ok = executeSendRef.current ? await executeSendRef.current(message) : false;
+              if (ok) toast.success(tr("Contact shared"));
               return ok;
             }}
           />

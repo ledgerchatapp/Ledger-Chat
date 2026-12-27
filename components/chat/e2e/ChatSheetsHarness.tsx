@@ -50,8 +50,11 @@ import { FIXTURE_MEDIA_MESSAGES, FIXTURE_MESSAGES, FIXTURE_PEER, HARNESS_INBOX_M
 import { ChatFilesSheet } from '@/components/chat/ChatFilesSheet';
 import { PdfViewerSheet } from '@/components/chat/PdfViewerSheet';
 import { fixturePdf } from './pdfFixture';
+import { ContactCard } from '@/components/chat/ContactCard';
+import { ShareContactSheet } from '@/components/chat/ShareContactSheet';
+import type { ContactRelation, FoundContact } from '@/lib/chat/contact-card';
 
-export const HARNESS_SHEETS = ['ask-agent', 'burn', 'safety', 'saved', 'schedule', 'search', 'notes', 'contact', 'files', 'links', 'report', 'report-account', 'revoke', 'forward', 'photo-edit', 'pdf', 'camera', 'call-incoming', 'call-outgoing', 'call-live', 'call-poor', 'call-waiting', 'backup', 'restore', 'aztec-node', 'relay', 'muted', 'notify-exceptions', 'export-chat', 'article', 'article-editor', 'story', 'story-mute', 'story-archive', 'story-replies', 'thread', 'meeting', 'call-ended', 'call-failed', 'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open', 'call-relay-slow'] as const;
+export const HARNESS_SHEETS = ['ask-agent', 'burn', 'safety', 'saved', 'schedule', 'search', 'notes', 'contact', 'files', 'links', 'report', 'report-account', 'revoke', 'forward', 'photo-edit', 'pdf', 'camera', 'call-incoming', 'call-outgoing', 'call-live', 'call-poor', 'call-waiting', 'backup', 'restore', 'aztec-node', 'relay', 'muted', 'notify-exceptions', 'export-chat', 'article', 'article-editor', 'story', 'story-mute', 'story-archive', 'story-replies', 'thread', 'meeting', 'call-ended', 'call-failed', 'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open', 'call-relay-slow', 'contact-card', 'share-contact'] as const;
 export type HarnessSheet = (typeof HARNESS_SHEETS)[number];
 
 export function isHarnessSheet(v: string | null): v is HarnessSheet {
@@ -140,6 +143,36 @@ const HARNESS_ARTICLE: Article = {
     { id: 'p3', type: 'paragraph', text: 'Escribe primero los nullifiers y después las notas nuevas.' },
   ],
 };
+
+const HARNESS_CONTACTS: Record<string, FoundContact | null> = {
+  estudio_arce: { address: `0x${'e'.repeat(40)}`, username: 'estudio_arce', name: 'Estudio Arce', moved: false },
+  marina_c: { address: `0x${'c'.repeat(40)}`, username: 'marina_c', name: 'Marina Castro', moved: true },
+  ana_g: { address: FIXTURE_PEER.peerAddress.toLowerCase(), username: 'ana_g', name: FIXTURE_PEER.displayLabel, moved: false },
+  yo_mismo: { address: HARNESS_ME.toLowerCase(), username: 'yo_mismo', name: 'Yo', moved: false },
+  nombre_libre: null,
+};
+const HARNESS_CONTACT_LOOKUP = async (u: string): Promise<FoundContact | null> => {
+  if (u === 'busqueda_lenta') return new Promise<FoundContact | null>(() => undefined);
+  if (u === 'sin_servicio') throw new Error('Search is unavailable right now.');
+  return HARNESS_CONTACTS[u] ?? null;
+};
+const harnessRelation = (a: string): ContactRelation => (a === HARNESS_ME.toLowerCase() ? 'self' : a === FIXTURE_PEER.peerAddress.toLowerCase() ? 'contact' : 'new');
+
+/** Yours, new, moved since you last looked, a chat you have, you, a name nobody has, a failed lookup and one still running. */
+function ContactCardsHarness() {
+  const cards: Array<[string, boolean]> = [['estudio_arce', true], ['estudio_arce', false], ['marina_c', false], ['ana_g', false], ['yo_mismo', false], ['nombre_libre', false], ['sin_servicio', false], ['busqueda_lenta', false]];
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: 'var(--ld-canvas)' }} data-harness-ready="contact-card">
+      <div className="mx-auto flex max-w-[420px] flex-col gap-4 p-4">
+        {cards.map(([u, isMe], i) => (
+          <div key={`${u}-${i}`} style={{ display: 'flex', justifyContent: isMe ? 'flex-end' : 'flex-start' }}>
+            <ContactCard card={{ u }} isMe={isMe} peerName={FIXTURE_PEER.displayLabel} relationOf={harnessRelation} lookup={HARNESS_CONTACT_LOOKUP} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function ChatSheetsHarness({ sheet }: { sheet: HarnessSheet }) {
   switch (sheet) {
@@ -275,6 +308,11 @@ export function ChatSheetsHarness({ sheet }: { sheet: HarnessSheet }) {
         />
       );
     // Designs 094, 095 and 157 (wave 39). The editor opens empty: its draft key is the harness's own.
+    // Wave 106 (099): a shared contact in each of its states, and the sheet that shares one. No network: the lookups are fixtures.
+    case 'contact-card':
+      return <ContactCardsHarness />;
+    case 'share-contact':
+      return <ShareContactSheet open peerName={FIXTURE_PEER.displayLabel} onSend={async () => false} onClose={noop} lookup={HARNESS_CONTACT_LOOKUP} />;
     case 'article':
       return <ArticleReader article={HARNESS_ARTICLE} onClose={noop} />;
     case 'article-editor':
