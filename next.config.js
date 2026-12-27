@@ -550,6 +550,14 @@ const nextConfig = {
     // The only CSP is the enforced, nonce-based one from middleware.ts. The old
     // Report-Only policy here allowed 'unsafe-inline'/'unsafe-eval' and only
     // produced noise next to it, so it was removed (SEG-H4).
+
+    // /keyhole lives on its own service (27 Dec 2026). A redirect and not a proxy: one small answer per visitor here, so
+    // a busy day there never takes capacity from the chat. Next.js applies this before middleware.ts, so no session is asked.
+    async redirects() {
+        return [
+            { source: '/keyhole/:path*', destination: 'https://keyhole.ledgerchat.org/:path*', permanent: false },
+        ];
+    },
     async headers() {
         return [
             {
