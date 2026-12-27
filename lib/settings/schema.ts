@@ -97,6 +97,8 @@ export interface LedgerProtocolSettings {
   sticker_effects?: boolean;
   /** More contrast: darker borders and secondary text (lib/chat/contrast.ts, design 232) */
   high_contrast: boolean;
+  /** Less glass: solid bars and buttons, no transparency and no moving light (lib/ui/glass-support.ts) */
+  reduce_glass: boolean;
   /** Which emoji you see: the device's own or Twemoji, the same on every device (lib/chat/emoji-style.ts, design 234) */
   emoji_style: 'system' | 'app';
   // ───────────────────────────────────
@@ -196,6 +198,7 @@ export const DEFAULT_PXE_SETTINGS: LedgerProtocolSettings = {
   watermark_enabled: false,
   sticker_effects: false,
   high_contrast: false,
+  reduce_glass: false,
   // Emoji: the device's own until you choose Twemoji (design 234)
   emoji_style: 'system',
   // Stories: off until you turn it on (design 154)

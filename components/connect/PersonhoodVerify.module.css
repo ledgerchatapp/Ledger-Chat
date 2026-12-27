@@ -2,7 +2,7 @@
 .root { min-height: 100dvh; background: #fff9f2; color: #141900; display: flex; flex-direction: column; font-family: var(--font-text); }
 .top { display: flex; align-items: center; justify-content: space-between; padding: max(16px, env(safe-area-inset-top)) 22px 12px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: 16px; letter-spacing: -0.01em; color: #141900; text-decoration: none; }
-.ghost { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 9px 14px; border-radius: 999px; border: 1px solid #e8e8e6; background: #fff9f2; color: #292e17; font-size: 14px; font-weight: 550; text-decoration: none; cursor: pointer; }
+.ghost { composes: kit-pearl from global; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 9px 14px; border-radius: 999px; border: 1px solid #e8e8e6; background: #fff9f2; color: #292e17; font-size: 14px; font-weight: 550; text-decoration: none; cursor: pointer; }
 .ghost:hover { background: #f9f3ea; }
 .main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 12px 22px 28px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 40px; align-items: start; }
 .intro { padding-top: 18px; }
@@ -27,7 +27,7 @@
 .cardTitle { margin: 4px 0 0; font-size: 21px; font-weight: 680; letter-spacing: -0.015em; }
 .cardTitleSm { margin: 4px 0 0; font-size: 16px; font-weight: 650; }
 .muted { margin: 0; max-width: 30em; font-size: 14.5px; line-height: 1.5; color: #626554; }
-.primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 13px 26px; border-radius: 999px; border: 0; background: #141900; color: #fff9f2; font-size: 16px; font-weight: 620; text-decoration: none; cursor: pointer; }
+.primary { composes: kit-ink from global; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 13px 26px; border-radius: 999px; border: 0; background: #141900; color: #fff9f2; font-size: 16px; font-weight: 620; text-decoration: none; cursor: pointer; }
 .primary:hover { background: #292e17; }
 .primary:disabled { opacity: 0.5; cursor: default; }
 .primary:focus-visible, .ghost:focus-visible, .download:focus-visible { outline: 2px solid #141900; outline-offset: 3px; }

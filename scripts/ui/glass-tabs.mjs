@@ -68,7 +68,7 @@ for (const [name, engine, device, { defaultBrowserType: _d, ...opts }] of SETUPS
     await page.mouse.move(...at(from)); await page.mouse.down();
     for (let i = 1; i <= 14; i++) await page.mouse.move(...at(from + ((to - from) * i) / 14));
     await page.waitForTimeout(450);
-    const held = await page.locator(sel).evaluate((e) => ({ on: e.hasAttribute('data-lg-held'), bent: !!e.querySelector('.lg-tabs__glass').style.filter }));
+    const held = await page.locator(sel).evaluate((e) => ({ on: e.hasAttribute('data-lg-held'), bent: e.hasAttribute('data-lg-glass') || !!e.querySelector('.lg-tabs__glass').style.filter }));
     const dark = await ink(sel);
     if (shot) await page.screenshot({ path: path.join(out, `${name}-${device}-${shot}.png`) });
     await page.mouse.up(); await page.waitForTimeout(1100);

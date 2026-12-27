@@ -166,9 +166,9 @@
 
 .actions { width: 100%; display: flex; gap: 10px; margin-top: 12px; }
 .primary, .secondary { flex: 1; height: 48px; border-radius: 14px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.15s ease, background 0.2s ease; }
-.primary { background: #141900; color: #fff9f2; border: 0; }
+.primary { composes: kit-ink from global; background: #141900; color: #fff9f2; border: 0; }
 .primary:hover { background: #292e17; }
-.secondary { background: #fff9f2; color: #141900; border: 1px solid rgba(20, 25, 0, 0.14); }
+.secondary { composes: kit-pearl from global; background: #fff9f2; color: #141900; border: 1px solid rgba(20, 25, 0, 0.14); }
 .primary:active, .secondary:active { transform: scale(0.98); }
 .primary:focus-visible, .secondary:focus-visible, .iconBtn:focus-visible { outline: 2px solid #141900; outline-offset: 2px; }
 

@@ -72,6 +72,7 @@ export function PhotoEditorFrame({
   return (
     <div
       data-chat-theme="dark"
+      data-ld-tone="dark"
       data-testid="photo-editor"
       role="dialog"
       aria-modal="true"

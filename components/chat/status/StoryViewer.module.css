@@ -47,6 +47,7 @@
 .time { font-size: 12.5px; color: rgba(255, 249, 242, 0.7); }
 
 .iconBtn {
+  composes: kit-lens from global;
   width: 44px;
   height: 44px;
   display: inline-flex;
@@ -115,6 +116,7 @@
 }
 
 .pill {
+  composes: kit-lens from global;
   min-height: 46px;
   padding: 0 20px;
   display: inline-flex;
@@ -159,7 +161,7 @@
 .viewer:hover { background: #f9f3ea; }
 .viewerName { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; min-width: 0; }
 .viewerTime { font-size: 12.5px; color: #626554; }
-.closeDark { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid #e8e8e6; background: #fff9f2; color: #4b4f3b; cursor: pointer; }
+.closeDark { composes: kit-pearl from global; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid #e8e8e6; background: #fff9f2; color: #4b4f3b; cursor: pointer; }
 .empty { padding: 26px 22px 30px; text-align: center; font-size: 14px; color: #626554; }
 
 /* Designs 147 and 150 (14 Dec 2026) */
@@ -169,7 +171,7 @@
 .viewersActions { padding: 8px 22px 18px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #e8e8e6; }
 .actionRow { display: flex; gap: 8px; }
 .actionRow > * { flex: 1; }
-.btnSecondary { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #e8e8e6; background: #fff9f2; color: #141900; font-size: 15px; font-weight: 600; cursor: pointer; }
+.btnSecondary { composes: kit-pearl from global; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #e8e8e6; background: #fff9f2; color: #141900; font-size: 15px; font-weight: 600; cursor: pointer; }
 .btnDanger { color: #c0362c; border-color: #f1c7c3; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,6 +6,7 @@ import { AlertCircle, Camera, ChevronRight, Check, MapPin, AtSign, User, Shield,
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { pinLockEnabled } from '@/lib/auth/pin-lock';
 import { useT } from '@/lib/i18n/client';
+import { LdSwitch } from '@/components/ledger-ds';
 import { AVATAR_RADIUS } from '@/components/chat/UserAvatar';
 import { downscaleAvatar } from '@/lib/chat/profileSync';
 import { LanguagePicker } from '@/components/i18n/LanguagePicker';
@@ -368,7 +369,7 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
 
                 <button
                   onClick={handleNext}
-                  className="w-full py-4 bg-black hover:bg-black/90 active:scale-95 rounded-2xl text-white font-semibold text-[16px] flex items-center justify-center gap-2 transition shadow-xl shadow-black/10"
+                  className="kit-ink w-full py-4 bg-black hover:bg-black/90 active:scale-95 rounded-2xl text-white font-semibold text-[16px] flex items-center justify-center gap-2 transition shadow-xl shadow-black/10"
                 >
                   {t("Continue")}{" "}<ChevronRight size={20} />
                 </button>
@@ -486,18 +487,13 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
                       <p className="text-[13px] text-[#626554] mt-0.5">{t("Alerts for messages & calls")}</p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => setNotificationsEnabled(!notificationsEnabled)}
-                    className={`icon-btn w-14 h-8 rounded-full relative transition-colors duration-300 ${notificationsEnabled ? 'bg-[#141900]' : 'bg-black/15'}`}
-                  >
-                    <div className={`icon-btn w-6 h-6 rounded-full bg-white absolute top-1 transition-transform duration-300 shadow-sm ${notificationsEnabled ? 'translate-x-7' : 'translate-x-1'}`} />
-                  </button>
+                  <LdSwitch checked={notificationsEnabled} onChange={setNotificationsEnabled} label={t("Enable Notifications")} />
                 </div>
 
                 <button
                   onClick={handleFinish}
                   disabled={isSubmitting}
-                  className="w-full py-4 bg-black hover:bg-black/90 disabled:opacity-50 active:scale-95 rounded-2xl text-white font-semibold text-[16px] flex items-center justify-center gap-2 transition shadow-xl shadow-black/10"
+                  className="kit-ink w-full py-4 bg-black hover:bg-black/90 disabled:opacity-50 active:scale-95 rounded-2xl text-white font-semibold text-[16px] flex items-center justify-center gap-2 transition shadow-xl shadow-black/10"
                 >
                   {/* Words, not a spinning icon: nothing loops (NORMA §7). */}
                   {isSubmitting ? (

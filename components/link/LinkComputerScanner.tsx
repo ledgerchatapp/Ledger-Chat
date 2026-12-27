@@ -219,7 +219,7 @@ export function LinkComputerScanner({
             ) : null}
             <div className="mt-4 flex gap-2">
               {camError ? (
-                <button type="button" onClick={() => void startCamera()} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white">
+                <button type="button" onClick={() => void startCamera()} className="kit-ink flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white">
                   <RotateCcw size={16} aria-hidden="true" />{t('Try the camera again')}
                 </button>
               ) : null}
@@ -254,7 +254,7 @@ export function LinkComputerScanner({
             <p className="mt-3 text-[12.5px] text-[#626554]">{t('Only link a computer you are using right now. You can unlink it at any time in Settings → Linked devices.')}</p>
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={rescan} disabled={phase.k === 'linking'} className="lg-pill h-12 flex-1 rounded-2xl border border-[#e8e8e6] bg-white text-[15px] font-medium text-[#141900] disabled:opacity-50">{t('Cancel')}</button>
-              <button type="button" onClick={() => void link()} disabled={phase.k === 'linking'} className="flex h-12 flex-[1.4] items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white disabled:opacity-80">
+              <button type="button" onClick={() => void link()} disabled={phase.k === 'linking'} className="kit-ink flex h-12 flex-[1.4] items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white disabled:opacity-80">
                 {phase.k === 'linking' ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
                 {phase.k === 'linking' ? t('Linking…') : t('Link this computer')}
               </button>
@@ -288,9 +288,9 @@ export function LinkComputerScanner({
             <p className="mt-2 text-[14px] leading-[1.55] text-[#4b4f3b]">{phase.message}</p>
             <div className="mt-4 flex gap-2">
               {phase.signIn ? (
-                <a href={phase.verify ? '/connect?verify=1' : '/connect'} className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-[#141900] text-[15px] font-semibold text-white">{phase.verify ? t('Verify with ZKPassport') : t('Sign in')}</a>
+                <a href={phase.verify ? '/connect?verify=1' : '/connect'} className="kit-ink flex h-12 flex-1 items-center justify-center rounded-2xl bg-[#141900] text-[15px] font-semibold text-white">{phase.verify ? t('Verify with ZKPassport') : t('Sign in')}</a>
               ) : (
-                <button type="button" onClick={rescan} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white">
+                <button type="button" onClick={rescan} className="kit-ink flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white">
                   <RotateCcw size={16} aria-hidden="true" />{t('Scan again')}
                 </button>
               )}
@@ -316,7 +316,7 @@ export function LinkComputerScanner({
 
       {/* Top bar */}
       <div className="relative z-10 flex items-center justify-between px-4" style={{ paddingTop: 'max(14px, env(safe-area-inset-top))' }}>
-        <button type="button" onClick={onClose} aria-label={t('Close')} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
+        <button type="button" onClick={onClose} aria-label={t('Close')} className="flex h-10 w-10 items-center justify-center rounded-full kit-lens bg-white/15 backdrop-blur-md">
           <X size={19} aria-hidden="true" />
         </button>
         <h2 id="link-scan-title" className="text-[16px] font-semibold tracking-[-0.01em]">{t('Link a computer')}</h2>

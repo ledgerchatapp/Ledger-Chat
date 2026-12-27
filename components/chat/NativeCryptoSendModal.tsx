@@ -371,7 +371,7 @@ export function NativeCryptoSendModal({
               type="button"
               onClick={() => switchChainAsync({ chainId: MAINNET }).catch(() => setProblem(tr("Your wallet did not switch networks.")))}
               disabled={isSwitching}
-              className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl bg-[#141900] text-white font-semibold text-[15px] disabled:opacity-40"
+              className="kit-ink w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl bg-[#141900] text-white font-semibold text-[15px] disabled:opacity-40"
             >
               {isSwitching ? tr("Switching…") : tr("Switch wallet to Ethereum mainnet")}
             </button>
@@ -380,7 +380,7 @@ export function NativeCryptoSendModal({
               type="button"
               onClick={handleSend}
               disabled={isPending || maybeSent || !units || units <= 0n || !recipientAddress || !isConnected}
-              className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl bg-[#141900] text-white font-semibold text-[15px] transition-colors duration-150 ease-out disabled:opacity-40 disabled:cursor-not-allowed"
+              className="kit-ink w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl bg-[#141900] text-white font-semibold text-[15px] transition-colors duration-150 ease-out disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isPending ? (
                 phase === 'checking' ? tr("Checking balance and gas…") : phase === 'signing' ? tr("Confirm in your wallet…") : tr("Waiting for Ethereum…")

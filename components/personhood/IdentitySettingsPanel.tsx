@@ -56,14 +56,14 @@ export function IdentitySettingsPanel({ wallet }: { wallet: string }) {
             <div className="lg-group rounded-[20px] p-5 space-y-3">
               <p className="text-[15px] font-semibold text-[#141900]">{t('Your face has not been checked')}</p>
               <p className="text-[14px] leading-relaxed text-[#626554]">{t('We checked your document, not that you are its holder. With the face check of ZKPassport you also get the gold tick.')}</p>
-              <Link href="/connect?verify=1&face=1" className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold">{t('Verify with ZKPassport')}</Link>
+              <Link href="/connect?verify=1&face=1" className="kit-ink inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold">{t('Verify with ZKPassport')}</Link>
             </div>
           ) : needsName ? (
             // Verified before the name was kept: one more scan adds the name shown with the gold tick.
             <div className="rounded-[20px] border border-[#eadfc4] bg-gradient-to-br from-[#fffdf7] to-[#f6ecd2] p-5 space-y-3">
               <p className="text-[15px] font-semibold text-[#141900]">{t('Show your verified name')}</p>
               <p className="text-[14px] leading-relaxed text-[#626554]">{t('Scan with ZKPassport once more and everyone will see your given name and surname initial with the gold tick. It takes a minute and cannot be changed afterwards.')}</p>
-              <Link href="/connect?verify=1&name=1" className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold">{t('Scan with ZKPassport')}</Link>
+              <Link href="/connect?verify=1&name=1" className="kit-ink inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold">{t('Scan with ZKPassport')}</Link>
             </div>
           ) : name ? (
             <p className="text-center text-[13.5px] text-[#626554]">{t('Everyone sees you as {name}, with the gold tick.', { name })}</p>
@@ -76,7 +76,7 @@ export function IdentitySettingsPanel({ wallet }: { wallet: string }) {
           <p className="text-[14px] leading-relaxed text-[#626554]">{chatWithoutDocument()
             ? t('Optional for chatting. One ZKPassport proof adds the gold tick to your name: one person, one verified account.')
             : t('Ledger Chat asks every account for one ZKPassport proof: one person, one account.')}</p>
-          <Link href="/connect?verify=1" className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold">{t('Verify with ZKPassport')}</Link>
+          <Link href="/connect?verify=1" className="kit-ink inline-flex items-center justify-center min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold">{t('Verify with ZKPassport')}</Link>
         </div>
       )}
 

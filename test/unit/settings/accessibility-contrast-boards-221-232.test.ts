@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { CONTRAST_CLASS, REDUCED_MOTION_QUERY, applyHighContrast, contrastOn, deviceReducesMotion } from '@/lib/chat/contrast';
+import { readDictionary } from '@/lib/i18n/fragments';
 import { DEFAULT_PXE_SETTINGS, SYNCED_SETTING_KEYS } from '@/lib/settings/schema';
 import { sanitizeSyncedSettings } from '@/lib/settings/sanitize';
 import { SETTING_EFFECTS } from '@/lib/settings/effects';
@@ -128,7 +129,7 @@ describe('Accessibility (221) and More contrast (232): the screens', () => {
     const keys = [...panel.matchAll(/tr\("([^"]+)"\)/g)].map((m) => m[1]);
     expect(keys.length).toBeGreaterThanOrEqual(12);
     for (const l of ['es', 'de', 'ru', 'zh']) {
-      const dict = JSON.parse(read(`lib/i18n/messages/${l}.json`)) as Record<string, string>;
+      const dict = readDictionary(l as 'es');
       for (const k of keys) expect(dict[k], `${l}: ${k}`).toBeTruthy();
     }
     expect(panel).not.toMatch(/>\s*[A-Z][a-z]+ [a-z]+[^<{]*</);
@@ -143,7 +144,9 @@ describe('Accessibility (221) and More contrast (232): the screens', () => {
   });
 
   it('says what the code does: no reduce-motion switch, no voice note captions', () => {
-    expect(panel.match(/<LdSwitch/g)).toHaveLength(1);
+    // More contrast and, since 26 Dec 2026, Less glass (setting reduce_glass). Neither is about motion.
+    expect(panel.match(/<LdSwitch/g)).toHaveLength(2);
+    expect(panel).toMatch(/<LdSwitch checked=\{lessGlass === true\} onChange=\{onLessGlass\}/);
     expect(panel).not.toMatch(/tr\("[^"]*[Cc]aption/);
     expect(panel).toMatch(/href="\/support"/);
   });

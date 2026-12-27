@@ -85,7 +85,7 @@ export const DeleteAccountSheet: React.FC<{
         type="button"
         disabled={!ready}
         onClick={confirm}
-        className={`w-full min-h-[48px] py-4 rounded-2xl text-white font-semibold text-[16px] bg-[#c0362c] ${ready ? '' : 'opacity-30 cursor-not-allowed'}`}
+        className={`kit-ink w-full min-h-[48px] py-4 rounded-2xl text-white font-semibold text-[16px] bg-[#c0362c] ${ready ? '' : 'opacity-30 cursor-not-allowed'}`}
       >
         {working ? tr("Deleting…") : tr("Delete my account")}
       </button>

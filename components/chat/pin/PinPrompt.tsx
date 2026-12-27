@@ -247,10 +247,13 @@ export function PinPrompt({
   );
 
   if (variant === 'screen') {
-    return <div className={`${s.wrap} ${s.screen}`}>{body}</div>;
+    return <div data-lg-secret="" data-glass-skip="" className={`${s.wrap} ${s.screen}`}>{body}</div>;
   }
   return (
     <div
+      // Never drawn by the glass kit, nor into the picture another glass takes of the page (lib/ui/glass-hosts.ts).
+      data-lg-secret=""
+      data-glass-skip=""
       className={`${s.wrap} ${s.overlay}`}
       role="dialog"
       aria-modal="true"

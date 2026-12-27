@@ -119,7 +119,7 @@ export function MemberSheet({ people, address, me, nameFor, communityName, onClo
       <div className="w-full sm:max-w-[420px] max-h-[92dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] pb-[max(16px,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center px-3 pt-3">
           <span className="w-10 h-1 rounded-full bg-[#d3d4ce] mx-auto sm:hidden" aria-hidden="true" />
-          <button type="button" onClick={onClose} className="icon-btn absolute right-3 top-3 w-10 h-10 grid place-items-center rounded-full hover:bg-[#f2ede4]" aria-label={t('Close')}><X size={20} /></button>
+          <button type="button" onClick={onClose} className="icon-btn lg-orb absolute right-3 top-3 w-10 h-10 grid place-items-center rounded-full" aria-label={t('Close')}><X size={20} /></button>
         </div>
         {/* Design 128: what this sheet is and where, then the person, then one thing to do. */}
         <p className="ld-meta text-center px-12 truncate" data-testid="member-profile-title">{communityName ? `${t('Member profile')} · ${communityName}` : t('Member profile')}</p>
@@ -212,7 +212,7 @@ export function MembersPanel({ people, me, nameFor, onOpen, onClose }: {
       <div className="lg-drawer w-full sm:max-w-[440px] h-[100dvh] flex flex-col" onClick={(e) => e.stopPropagation()}>
         <header className="border-b border-[#e8e8e6] pt-[max(8px,env(safe-area-inset-top))]">
           <div className="flex items-center gap-1 px-2 h-14">
-            <button type="button" onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full hover:bg-[#f2ede4]" aria-label={t('Back')}><ArrowLeft size={20} /></button>
+            <button type="button" onClick={onClose} className="lg-orb w-11 h-11 grid place-items-center rounded-full" aria-label={t('Back')}><ArrowLeft size={20} /></button>
             <p className="text-[16px] font-semibold text-[#141900]">{t('Members')} <span className="text-[#626554] font-normal tabular-nums">{people.members.length}</span></p>
           </div>
           <label className="lg-recessed flex items-center gap-2 mx-3 mb-2 h-10 px-3 rounded-xl bg-[#f2ede4] text-[#626554]">

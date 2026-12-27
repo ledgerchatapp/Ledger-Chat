@@ -108,7 +108,7 @@
 .toggle:hover { background: var(--hl-bg-hover); }
 .toggle[aria-pressed='true'] { color: var(--ink); border-color: var(--ink); font-weight: 560; }
 .send, .stop { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; border: 0; cursor: pointer; }
-.send { background: var(--lime); color: var(--ink); }
+.send { composes: kit-ink from global; background: var(--lime); color: var(--ink); }
 .send:disabled { background: var(--hl-bg-pressed); color: var(--hl-ink-3); cursor: default; }
 .stop { background: var(--ink); color: var(--paper); }
 .quoteCard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 6px 6px 12px 16px; border: 1px solid var(--hl-border-strong); border-radius: var(--hl-radius-xl); }

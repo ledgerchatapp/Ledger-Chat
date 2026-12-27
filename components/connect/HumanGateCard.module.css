@@ -108,6 +108,7 @@
   cursor: pointer;
   transition: transform 0.12s ease, background 0.2s ease;
 }
+.primary { composes: kit-ink from global; }
 .primary:active, .pulseBtn:active { transform: scale(0.98); }
 .primary:focus-visible, .pulseBtn:focus-visible, .switch:focus-visible { outline: 3px solid #141900; outline-offset: 3px; }
 

@@ -184,7 +184,7 @@ function Key({
   const cls = kind === 'answer' ? s.keyAnswer : kind === 'decline' ? s.keyDecline : s.keyGlass;
   // lg-lens: the liquid glass light follows the pointer and the finger (app/liquid-glass.css);
   // on coloured keys and over the camera it is the softer, dark-glass light.
-  const lens = kind === 'glass' && !dark ? 'lg-lens' : 'lg-lens lg-lens-dark';
+  const lens = kind === 'glass' && !dark ? 'lg-lens' : `lg-lens lg-lens-dark${kind === 'glass' ? ' kit-lens' : ''}`;
   return (
     <div className={`${s.action} ${dark ? s.actionDark : ''}`}>
       <button ref={keyRef} type="button" className={`${s.key} ${cls} ${lens}`} onClick={onClick} disabled={disabled} aria-label={ariaLabel}>

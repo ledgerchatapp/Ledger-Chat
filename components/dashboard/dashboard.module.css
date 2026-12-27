@@ -86,6 +86,7 @@
 .account code { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); background: var(--soft); border-radius: 8px; padding: 2px 6px; }
 .headTools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .pill {
+  composes: kit-pearl from global;
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -355,6 +356,7 @@
 .shown { font-size: 12.5px; color: var(--ink-3); padding: 0 4px 10px; }
 
 .btn {
+  composes: kit-ink from global;
   appearance: none;
   display: inline-flex;
   align-items: center;

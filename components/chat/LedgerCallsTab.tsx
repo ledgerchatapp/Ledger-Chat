@@ -116,7 +116,7 @@ export const LedgerCallsTab: React.FC<LedgerCallsTabProps> = ({ callHistory, myA
 
   return (
     <div className="flex-1 overflow-y-auto flex flex-col bg-transparent">
-      <div className="px-4 pt-3 pb-1 flex flex-col">
+      <div className="px-4 pt-3 pb-1 flex flex-col gap-2">
         <button
           type="button"
           onClick={() => { setPickFor('call'); setShowNewCall(true); }}

@@ -233,7 +233,11 @@ describe('the section and the hero', () => {
 
   it('the phone landing does not download the app: the shell is its own chunk', () => {
     const layout = read('app/layout.tsx');
-    expect(layout).toContain('{withoutShell ? children : <AppShellLoader cookies={wallet}>{children}</AppShellLoader>}');
+    // 26 Dec 2026: with the live glass, which is fetched once the page is idle and is in none of what it downloads to appear.
+    expect(layout).toContain('{withoutShell ? <>{children}<GlassStart /></> : <AppShellLoader cookies={wallet}>{children}</AppShellLoader>}');
+    const start = read('components/ui/GlassStart.tsx');
+    expect(start).toContain("import('@/components/ui/LiquidGlassFx')");
+    expect(start).not.toMatch(/^import .*(LiquidGlassFx|glass\/|liquid-glass)/m);
     expect(layout).not.toMatch(/import .*(Providers|ClientLayout|LiveActivityLayer|ClientOverlays|MobileEnforcer)/);
     expect(read('components/layout/AppShellLoader.tsx')).toContain("dynamic(() => import('@/components/layout/AppShell'))");
   });

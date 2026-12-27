@@ -398,6 +398,7 @@
 }
 
 .btnPrimary {
+  composes: kit-ink from global;
   background: var(--hl-ink);
   color: var(--hl-ink-inverse, #fff9f2);
   border: 1px solid var(--hl-ink);
@@ -1052,9 +1053,9 @@
 
 /* ZKPassport-first sign-in (29 Nov 2026). */
 .zkActions { display: grid; gap: 10px; margin: 2px 0 6px; }
-.zkPrimary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 20px; border-radius: 16px; border: 0; background: #141900; color: #fff9f2; font-size: 16px; font-weight: 640; cursor: pointer; }
+.zkPrimary { composes: kit-ink from global; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 20px; border-radius: 16px; border: 0; background: #141900; color: #fff9f2; font-size: 16px; font-weight: 640; cursor: pointer; }
 .zkPrimary:hover { background: #292e17; }
-.zkSecondary { min-height: 50px; padding: 0 20px; border-radius: 16px; border: 1px solid #e8e8e6; background: #fff9f2; color: #141900; font-size: 15px; font-weight: 600; cursor: pointer; }
+.zkSecondary { composes: kit-pearl from global; min-height: 50px; padding: 0 20px; border-radius: 16px; border: 1px solid #e8e8e6; background: #fff9f2; color: #141900; font-size: 15px; font-weight: 600; cursor: pointer; }
 .zkSecondary:hover { background: #f9f3ea; }
 .zkPrimary:disabled, .zkSecondary:disabled { opacity: 0.55; cursor: default; }
 .zkPrimary:focus-visible, .zkSecondary:focus-visible { outline: 2px solid #141900; outline-offset: 3px; }

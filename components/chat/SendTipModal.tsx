@@ -200,7 +200,7 @@ export function SendTipModal({ open, onClose, recipientAddress, recipientName, o
           type="button"
           onClick={handleSendTip}
           disabled={isSending || units === null || !recipientOk}
-          className="w-full min-h-[48px] bg-[#141900] text-white font-semibold rounded-xl text-[14px] flex items-center justify-center gap-2 disabled:opacity-50 transition-colors duration-150 ease-out"
+          className="kit-ink w-full min-h-[48px] bg-[#141900] text-white font-semibold rounded-xl text-[14px] flex items-center justify-center gap-2 disabled:opacity-50 transition-colors duration-150 ease-out"
         >
           {isSending ? (
             tr("Confirm in your wallet…")

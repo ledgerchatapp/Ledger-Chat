@@ -31,7 +31,7 @@ export function BootWait({ label, afterMs = SLOW_BOOT_MS }: { label: string; aft
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-4 min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold"
+            className="kit-ink mt-4 min-h-[44px] px-5 rounded-full bg-[#141900] text-white text-[15px] font-semibold"
           >
             {t("Reload")}
           </button>

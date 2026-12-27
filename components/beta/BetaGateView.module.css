@@ -75,11 +75,11 @@
 @keyframes stepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* Actions, as on /connect. */
-.primary { appearance: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; border-radius: 16px; border: 0; background: var(--ink); color: #fff9f2 !important; font: inherit; font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer; text-decoration: none !important; transition: background-color 0.15s ease; }
+.primary { composes: kit-ink from global; appearance: none; display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; border-radius: 16px; border: 0; background: var(--ink); color: #fff9f2 !important; font: inherit; font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; cursor: pointer; text-decoration: none !important; transition: background-color 0.15s ease; }
 .primary:hover { background: #292e17; }
 .primary:disabled { background: #e8e8e6; color: #626554 !important; cursor: default; }
 .primary:focus-visible, .secondary:focus-visible, .quiet:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.secondary { appearance: none; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border-radius: 16px; border: 1px solid #e8e8e6; background: #fff9f2; color: var(--ink) !important; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none !important; transition: border-color 0.15s ease; }
+.secondary { composes: kit-pearl from global; appearance: none; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border-radius: 16px; border: 1px solid #e8e8e6; background: #fff9f2; color: var(--ink) !important; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none !important; transition: border-color 0.15s ease; }
 .secondary:hover { border-color: rgba(20, 25, 0, 0.3); }
 .quiet { appearance: none; border: 0; background: none; padding: 6px 4px; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--ink-3); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(20, 25, 0, 0.2); }
 .quiet:hover { color: var(--ink); }

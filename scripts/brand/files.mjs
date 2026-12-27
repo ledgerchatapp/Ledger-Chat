@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process';
 
 /** Pictures with colours of their own, the marks of others, the QR and the card it is on (it must scan: dark on white) and the logos. */
 export const NOT_OURS = [
-  /^app\/globals-compiled\.css$/, /^lib\/i18n\//, /^lib\/games?\//, /^app\/play\//, /^components\/(games?|play|overlap)\//, /^components\/gifts\/three\//, /^lib\/gifts\/(catalogue|picture)\.ts$/,
+  /^app\/globals-compiled\.css$/, /^components\/liquid-glass\//, /^lib\/i18n\//, /^lib\/games?\//, /^app\/play\//, /^components\/(games?|play|overlap)\//, /^components\/gifts\/three\//, /^lib\/gifts\/(catalogue|picture)\.ts$/,
   /[Bb]randedQr/, /HumanIdCard/, /ZkPassportQr/, /PhoneLinkQr/, /TokenLogo/, /UserAvatar/, /shared\/(HL|LedgerChat)Logo/, /^lib\/chat\/(themes|bubbleStyles|wallpapers)\.ts$/, /^app\/(icon|apple-icon)\.tsx$/, /^components\/zk\/wallet\/(WalletParticles|particles)/, /sticker-scenes/, /^lib\/chat\/stickers\.ts$/, /identicon/i, /avatarPattern|glyphAvatar/i, /WalletIcon|TokenIcon|tokenLogo|walletLogos/i, /ZkPassport(Logo|Mark)/i,
   /\/legal(Entity)?\.ts$/, /confetti/i, /^lib\/brand\/aztec\.ts$/, /^lib\/chat\/usernames\.ts$/, /^lib\/blockchain\/OmniChainConstants\.ts$/, /^lib\/docs\/pages\/brand\.ts$/, /^components\/brand\//,
 ];

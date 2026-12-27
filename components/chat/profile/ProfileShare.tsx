@@ -193,7 +193,7 @@ export function ProfilePanel({ address, name, photo, onEditName, onEditUsername,
                       setConfirmDelete(false);
                     }
                   }}
-                  className={`icon-btn h-9 px-3 rounded-full text-[14px] font-semibold text-white bg-[#c0362c] hover:bg-[#a82e25] disabled:opacity-40 ${FOCUS}`}
+                  className={`kit-ink icon-btn h-9 px-3 rounded-full text-[14px] font-semibold text-white bg-[#c0362c] hover:bg-[#a82e25] disabled:opacity-40 ${FOCUS}`}
                 >
                   {tr("Delete")}
                 </button>

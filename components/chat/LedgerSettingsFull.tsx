@@ -402,7 +402,7 @@ const NukeModalContent: React.FC<{
           setWorking(true);
           try { await onConfirm(); } catch { setWorking(false); toast.error(tr("Could not delete everything. Try again.")); }
         }}
-        className={`w-full py-4 rounded-2xl text-white font-semibold text-[16px] transition-opacity ${confirmed ? 'bg-[#c0362c]' : 'bg-[#c0362c] opacity-30 cursor-not-allowed'}`}
+        className={`kit-ink w-full py-4 rounded-2xl text-white font-semibold text-[16px] transition-opacity ${confirmed ? 'bg-[#c0362c]' : 'bg-[#c0362c] opacity-30 cursor-not-allowed'}`}
       >
         {working ? tr("Deleting…") : tr("Delete everything")}
       </button>
@@ -728,7 +728,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                       type="button"
                       onClick={() => avatarFileRef.current?.click()}
                       // 32 px to see, 44 px to tap: the ::before ring widens the target without changing the look (16 Dec 2026).
-                      className="icon-btn absolute -bottom-1 -right-1 w-8 h-8 bg-[#141900] rounded-full flex items-center justify-center shadow-md border-2 border-white hover:bg-black transition-colors before:absolute before:-inset-1.5 before:content-['']"
+                      className="kit-ink icon-btn absolute -bottom-1 -right-1 w-8 h-8 bg-[#141900] rounded-full flex items-center justify-center shadow-md border-2 border-white hover:bg-black transition-colors before:absolute before:-inset-1.5 before:content-['']"
                       title={tr("Change photo")}
                       aria-label={tr("Change photo")}
                     >
@@ -775,7 +775,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                         placeholder={tr("Display name")}
                         maxLength={32}
                       />
-                      <button type="button" onClick={saveDisplayName} className="icon-btn w-9 h-9 bg-[#141900] rounded-full flex items-center justify-center shadow-sm">
+                      <button type="button" onClick={saveDisplayName} className="kit-ink icon-btn w-9 h-9 bg-[#141900] rounded-full flex items-center justify-center shadow-sm">
                         <Check size={16} className="text-white" />
                       </button>
                     </div>
@@ -804,7 +804,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                         placeholder={tr("About / bio")}
                         maxLength={100}
                       />
-                      <button type="button" onClick={saveBio} className="icon-btn w-8 h-8 bg-[#141900] rounded-full flex items-center justify-center shadow-sm mt-1">
+                      <button type="button" onClick={saveBio} className="kit-ink icon-btn w-8 h-8 bg-[#141900] rounded-full flex items-center justify-center shadow-sm mt-1">
                         <Check size={14} className="text-white" />
                       </button>
                     </div>
@@ -2126,7 +2126,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                     type="button"
                     disabled={signingOut}
                     onClick={confirmSignOut}
-                    className={`w-full py-4 bg-[#c0362c] rounded-2xl text-white font-semibold text-[16px] ${signingOut ? 'opacity-60 cursor-wait' : ''}`}
+                    className={`kit-ink w-full py-4 bg-[#c0362c] rounded-2xl text-white font-semibold text-[16px] ${signingOut ? 'opacity-60 cursor-wait' : ''}`}
                   >
                     {signingOut ? tr("Signing out…") : tr("Sign out")}
                   </button>
@@ -2152,6 +2152,8 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   textSizeLabel={tr(textSizeName(settings.text_size ?? DEFAULT_TEXT_SIZE_LEVEL))}
                   highContrast={settings.high_contrast}
                   onHighContrast={v => updateSetting('high_contrast', v)}
+                  lessGlass={settings.reduce_glass}
+                  onLessGlass={v => updateSetting('reduce_glass', v)}
                   onOpenTextSize={() => setModal('font_size')}
                   onClose={() => setModal(null)}
                 />

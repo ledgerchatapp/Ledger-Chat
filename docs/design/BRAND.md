@@ -80,6 +80,8 @@ On since 23 December 2026, by the operator's decision (D-1 closed). It names the
 
 No gradient, no glass for its own sake, no shape of the year: ink on paper, one light, and letters drawn for reading. What dates a design is what it adds to be noticed; this one is built by taking away. The tokens are few and named by what they do, so a new screen of 2030 can be made with them without looking at this page.
 
+The operator chose glass on every control on 26 December 2026. The rule holds for how it is drawn: it takes the control's own ink, paper or lime, it brings no colour of its own, and without it the screen is the same (`docs/design/LIQUID_GLASS.md`).
+
 ## How to check it
 
 | Command | What it reads |

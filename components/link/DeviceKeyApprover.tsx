@@ -184,7 +184,7 @@ export function DeviceKeyApprover({ wallet }: { wallet?: string | null }) {
           : tr('{device} passed ZKPassport as you and asks to open your account. Confirm only if you are holding it now and it shows this code:', { device: current.req.label })}</p>
         <p className="ld-label">{tr('Check that it matches')}</p>
         <div className="ld-card ld-card--pad" style={{ textAlign: 'center' }}>
-          <p aria-label={tr('Pairing code')} style={{ margin: 0, fontSize: 28, lineHeight: '34px', fontWeight: 600, letterSpacing: '0.14em', fontVariantNumeric: 'tabular-nums', color: 'var(--ld-ink)' }}>{current.code}</p>
+          <p data-lg-secret="" data-glass-skip="" aria-label={tr('Pairing code')} style={{ margin: 0, fontSize: 28, lineHeight: '34px', fontWeight: 600, letterSpacing: '0.14em', fontVariantNumeric: 'tabular-nums', color: 'var(--ld-ink)' }}>{current.code}</p>
           <p className="ld-small" style={{ marginTop: 6 }}>{tr('The same code appears on the other device')}</p>
         </div>
         <LdNote icon="alert">{tr('Whoever has that device will open your account, your messages and your balances. Different code, or not you? Tap Not me.')}</LdNote>

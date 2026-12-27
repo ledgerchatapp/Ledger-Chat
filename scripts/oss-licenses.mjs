@@ -46,8 +46,11 @@ export function licensesFromLock(lock) {
   });
 }
 
-export function licensesDocument(lock) {
-  const packages = licensesFromLock(lock);
+/** Code copied into this repository, which no lockfile lists (NOTICE). */
+export const COPIED = [['bilalgursen/liquid-glass', '2107a38', 'MIT']];
+
+export function licensesDocument(lock, copied = []) {
+  const packages = [...licensesFromLock(lock), ...copied].sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase(), 'en'));
   return { source: 'package-lock.json', count: packages.length, packages };
 }
 
@@ -55,7 +58,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const root = process.cwd();
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  const out = JSON.stringify(licensesDocument(lock));
+  const out = JSON.stringify(licensesDocument(lock, COPIED));
   if (process.argv.includes('--stdout')) {
     process.stdout.write(out + '\n');
   } else {

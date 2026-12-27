@@ -2,8 +2,9 @@
    app/liquid-glass.css — Ledger Chat liquid glass, the live layer (5 Dec 2026)
 
    Builds on the five Liquid Porcelain materials (app/glassmorphism.css) with the behaviour of
-   bilalgursen/liquid-glass (MIT), without its WebGL: a chat shows hundreds of controls and a page
-   gets about sixteen WebGL contexts. Driven by components/ui/LiquidGlassFx.tsx, one listener for
+   bilalgursen/liquid-glass (MIT), without its WebGL. Since 26 Dec 2026 that kit, which now draws everything with
+   one context, draws over this on the controls of a device that can (app/liquid-glass-kit.css); this file is
+   what every other device has, and what is left when the kit goes. Driven by components/ui/LiquidGlassFx.tsx, one listener for
    the whole page.
 
      1 springs      real damped springs, sampled into linear() (lib/ui/springs.ts has the same three)
@@ -240,7 +241,7 @@ html[data-lg-fx] [role="switch"][data-lg-press]:is(.lg-ink, .lg-recessed) > span
 .lg-tabs[data-lg-tabs="ink"][data-lg-ready] > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { transition-delay: 90ms; }
 
 /* Held: the drop is out of the bar, over the labels. */
-.lg-tabs[data-lg-held] > .lg-tabs__lens {
+.lg-tabs[data-lg-held=""] > .lg-tabs__lens {
   z-index: 2;
   background-image: none;
   box-shadow:
@@ -252,11 +253,11 @@ html[data-lg-fx] [role="switch"][data-lg-press]:is(.lg-ink, .lg-recessed) > span
     0 4px 10px -5px rgba(20, 25, 0, 0.22);
 }
 /* Solid ground under the enlarged labels, or the ones behind would show twice. */
-.lg-tabs[data-lg-held] > .lg-tabs__lens { background-color: #f9f3ea; }
+.lg-tabs[data-lg-held=""] > .lg-tabs__lens { background-color: #f9f3ea; }
 .lg-tabs__glass { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .lg-tabs__optic { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 /* While it is out, every label is dark: the drop is clear over them in both tones. */
-.lg-tabs[data-lg-held] > :not(.lg-tabs__lens),
+.lg-tabs[data-lg-held=""] > :not(.lg-tabs__lens),
 .lg-tabs__optic > * { color: #141900 !important; transition: none !important; }
 .lg-tabs__optic > * { background: transparent !important; box-shadow: none !important; }
 /* The light on the drop: where it enters, and the faint colours of its edge. */
@@ -283,8 +284,8 @@ html[data-lg-fx] [role="switch"][data-lg-press]:is(.lg-ink, .lg-recessed) > span
   -webkit-mask-composite: xor;
   mask: linear-gradient(#141900 0 0) content-box exclude, linear-gradient(#141900 0 0);
 }
-.lg-tabs[data-lg-held] > .lg-tabs__lens::before,
-.lg-tabs[data-lg-held] > .lg-tabs__lens::after { opacity: 1; }
+.lg-tabs[data-lg-held=""] > .lg-tabs__lens::before,
+.lg-tabs[data-lg-held=""] > .lg-tabs__lens::after { opacity: 1; }
 
 /* 9. FLOATING DOCK -----------------------------------------------------------------------------
    Scrolling down the list, the dock draws in a little and leaves room to read; scrolling up, or a touch
@@ -298,10 +299,10 @@ html[data-lg-fx] [role="switch"][data-lg-press]:is(.lg-ink, .lg-recessed) > span
 html[data-lg-tier="lite"] :is(.lg-bar, .ld-header, .ld-bar) { -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%); }
 html[data-lg-tier="lite"] :is(.lg-dock, .lg-composer, .lg-orb, .lg-sheet, .lg-drawer, .ld-sheet, .lg-smoke) { -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); }
 html[data-lg-tier="lite"] :is(.lg-scrim, .ld-scrim) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20, 25, 0, 0.30); }
-html[data-lg-tier="solid"] :is(.lg-bar, .lg-dock, .lg-composer, .lg-orb, .lg-sheet, .lg-drawer, .lg-scrim, .lg-smoke, .ld-header, .ld-bar, .ld-sheet, .ld-scrim) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-lg-tier="solid"] :is(.lg-bar, .lg-dock, .lg-composer, .lg-orb:not(.lg-orb-active), .lg-sheet, .lg-drawer, .ld-header, .ld-bar, .ld-sheet) { background-color: #f9f3ea; }
-html[data-lg-tier="solid"] :is(.lg-scrim, .ld-scrim) { background: rgba(20, 25, 0, 0.38); }
-html[data-lg-tier="solid"] .lg-smoke { background-color: rgba(20, 25, 0, 0.78); }
+html:is([data-lg-tier="solid"], [data-lg-less]) :is(.lg-bar, .lg-dock, .lg-composer, .lg-orb, .lg-sheet, .lg-drawer, .lg-scrim, .lg-smoke, .ld-header, .ld-bar, .ld-sheet, .ld-scrim) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:is([data-lg-tier="solid"], [data-lg-less]) :is(.lg-bar, .lg-dock, .lg-composer, .lg-orb:not(.lg-orb-active), .lg-sheet, .lg-drawer, .ld-header, .ld-bar, .ld-sheet) { background-color: #f9f3ea; }
+html:is([data-lg-tier="solid"], [data-lg-less]) :is(.lg-scrim, .ld-scrim) { background: rgba(20, 25, 0, 0.38); }
+html:is([data-lg-tier="solid"], [data-lg-less]) .lg-smoke { background-color: rgba(20, 25, 0, 0.78); }
 
 @media (prefers-reduced-motion: reduce) {
   .lg-tabs__lens, .lg-tabs__lens::before, .lg-tabs__lens::after { transition: none; }

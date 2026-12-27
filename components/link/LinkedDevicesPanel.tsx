@@ -116,7 +116,7 @@ export function LinkedDevicesPanel({ address, onClose }: { address?: string | nu
       {/* The title and Close stay in view while the list scrolls (visibility, 16 Dec 2026). */}
       <div className="sticky top-0 z-10 -mx-6 mb-4 flex items-center justify-between bg-white/95 px-6 py-2 backdrop-blur">
         <h3 className="text-[20px] font-semibold tracking-[-0.01em] text-[#141900]">{t('Linked devices')}</h3>
-        <button type="button" onClick={onClose} aria-label={t('Close')} className="lg-recessed flex shrink-0 items-center justify-center rounded-full bg-[#f2ede4]" style={{ width: 44, height: 44 }}>
+        <button type="button" onClick={onClose} aria-label={t('Close')} className="lg-orb flex shrink-0 items-center justify-center rounded-full" style={{ width: 44, height: 44 }}>
           <X size={16} className="text-[#626554]" />
         </button>
       </div>
@@ -137,7 +137,7 @@ export function LinkedDevicesPanel({ address, onClose }: { address?: string | nu
             <li className="flex gap-3"><span className="mt-[1px] flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[12px] font-semibold text-[#141900] ring-1 ring-[#e8e8e6]">2</span><span>{t('Tap "Link a computer" here and scan the code.')}</span></li>
           </ol>
           {isPhone ? (
-            <button type="button" onClick={() => setScan(true)} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white active:scale-[0.99]">
+            <button type="button" onClick={() => setScan(true)} className="kit-ink mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#141900] text-[15px] font-semibold text-white active:scale-[0.99]">
               <QrCode size={17} aria-hidden="true" />{t('Link a computer')}
             </button>
           ) : (

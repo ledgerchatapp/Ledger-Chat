@@ -71,7 +71,7 @@ export default function CommunitiesPage() {
             </Link>
             <Link
               href="/chat"
-              className="h-11 px-4 shrink-0 whitespace-nowrap inline-flex items-center bg-[#141900] hover:bg-[#292E17] text-white rounded-xl text-[13px] font-medium transition-colors duration-150 ease-out"
+              className="kit-ink h-11 px-4 shrink-0 whitespace-nowrap inline-flex items-center bg-[#141900] hover:bg-[#292E17] text-white rounded-xl text-[13px] font-medium transition-colors duration-150 ease-out"
             >
               {t("Open Ledger Chat")}
             </Link>

@@ -1,0 +1,20 @@
+{
+  "source": "https://github.com/bilalgursen/liquid-glass",
+  "path": "src/components/liquid-glass",
+  "commit": "2107a389cc0afecacc98e94c3ebb935123eea4d9",
+  "date": "2026-12-25",
+  "licence": "MIT",
+  "files": {
+    "LICENSE": "d2efc5797d974d50e4a7e6270bd6564be163ce3406d58398c5ddbc886e08d669",
+    "controls/glass/draw.ts": "a2dda8280fbe9842120adfeb660a65a0e8e61909b314ed78c23637d43ff99d49",
+    "controls/glass/physics.ts": "bff75e98981989b20adf305e28983ed0adccee2223ef97573b109749f16c62f4",
+    "controls/glass/runtime.ts": "2096c60f9779277985fa278f64bd3abfbc9b746ae06446b7c92d4491cfab60cd",
+    "controls/glass/tokens.ts": "c627c1be17e2ef26489eba8df7559d3acecf9e7da202f7e66b8df76c373a2d84",
+    "dom-snapshot.ts": "a9d00276d5080f2565e9c35f3ebd2b1f457df642fc4b8c120b45f7953476807a",
+    "engine.ts": "be9cc882649371717ba430a4cc2f82d81e7bfd633382be2483e9f7180d541ea5",
+    "glass-adapt.ts": "5aa75231396e131ece8e565b25dc4db3a5c2c50a58abfa182795c1b4d48517c3",
+    "glass-layer.tsx": "945412c1742536800c93055a272a143d1cfb2ba0d2a29c7139133ecc9795924f",
+    "glass-lens.tsx": "782684758e51b0665534dadb86f54b83c2d6aa01eb8703500ef1b3b56e3c46fe",
+    "glass-surface.tsx": "42f5d19f47fca7072c5a8fb3f1ae89a888f51178609a18ca018256538b058ae6"
+  }
+}
