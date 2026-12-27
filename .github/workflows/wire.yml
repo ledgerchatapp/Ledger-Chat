@@ -12,6 +12,11 @@ on:
     paths:
       - 'engine/**'
       - 'infra/wire/**'
+      - 'lib/wire/**'
+      - 'lib/xmtp/**'
+      - 'test/wire/**'
+      - 'scripts/wire/**'
+      - 'public/wire/**'
       - '.github/workflows/wire.yml'
 
 permissions:
@@ -120,13 +125,43 @@ jobs:
           name: wire-wasm
           path: engine/browser/pkg
           retention-days: 7
+      # The one that the app serves, without the laboratory. If its source changed, it has to change too.
+      - run: node ../scripts/wire/engine.mjs build "$RUNNER_TEMP/engine"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wire-engine
+          path: ${{ runner.temp }}/engine
+          retention-days: 30
+      - run: node ../scripts/wire/engine.mjs check "$RUNNER_TEMP/engine"
+
+  # lib/wire and the functions of the chat, with the real engine and the real service as programs.
+  chat:
+    name: The chat over this engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: cargo build --release --locked -p wire-app --features host && cargo build --release --locked -p wire-sim --features door --bin wire-door
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: .
+      - run: npx vitest run test/wire --retry=0
+        working-directory: .
+        env:
+          WIRE_BIN: ${{ github.workspace }}/engine/target/release
 
   browser:
     name: In ${{ matrix.browser }}
     needs: wasm
     # WebKit on Linux has no private files for a page; on a Mac it has them, as Safari.
     runs-on: ${{ matrix.image }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -149,3 +184,19 @@ jobs:
           path: engine/browser/pkg
       - run: npm install --prefix browser --no-save --no-audit --no-fund --ignore-scripts playwright@1.57.0 && npx --prefix browser playwright install --with-deps ${{ matrix.browser }}
       - run: node browser/run.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      # And the app's own code: lib/wire in the page, with several windows, over the real service.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wire-engine
+          path: ${{ runner.temp }}/engine
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-sim --features door --bin wire-door
+      - run: |
+          # Only what the page needs, at the versions of the app.
+          v() { node -p "require('./package-lock.json').packages['node_modules/$1'].version"; }
+          npm install --prefix "$RUNNER_TEMP/page" --no-save --no-audit --no-fund "esbuild@$(v esbuild)" "ws@$(v ws)" "viem@$(v viem)" "@noble/hashes@$(v @noble/hashes)" playwright@1.57.0
+          ln -s "$RUNNER_TEMP/page/node_modules" node_modules
+          node test/wire/page/run.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        working-directory: .
+        env:
+          ENGINE: ${{ runner.temp }}/engine
+          WIRE_BIN: ${{ github.workspace }}/engine/target/release

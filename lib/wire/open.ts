@@ -5,7 +5,7 @@
 import type { ChatClient } from '@/lib/xmtp/contract';
 import { wireAccount } from './account';
 import { wireClient } from './client';
-import type { WireCallName, WireCalls, WireLink, WireNote } from './core';
+import type { WireCallName, WireCalls, WireDevice, WireLink, WireNote } from './core';
 import { ENGINE_PATH } from './engine-version';
 import { comeIn } from './runner';
 import { Tabs } from './tabs';
@@ -27,7 +27,7 @@ class Remote implements WireLink {
   readonly over = new Promise<void>((r) => { this.ended = r; });
   private constructor(private readonly w: Worker) {}
 
-  static open(o: { account: string; address: string; url: string; sign: (t: string) => Promise<string>; report?: Report }): Promise<Remote> {
+  static open(o: { name: string; address: string; url: string; sign: (t: string) => Promise<string>; report?: Report }): Promise<Remote> {
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     const r = new Remote(w);
     return new Promise((resolve, reject) => {
@@ -52,7 +52,7 @@ class Remote implements WireLink {
           case 'closed': r.dead(new Error('closed')); break;
         }
       };
-      r.post({ do: 'open', account: o.account, address: o.address, url: o.url, engine: ENGINE_PATH });
+      r.post({ do: 'open', name: o.name, address: o.address, url: o.url, engine: ENGINE_PATH });
     });
   }
   private post(m: ToWorker) { this.w.postMessage(m); }
@@ -85,26 +85,62 @@ const withLock: ConstructorParameters<typeof Tabs>[0]['lock'] = async (name, hav
   await navigator.locks.request(name, { signal }, have);
 };
 
-/** One for each account in this window. The page and the panels ask for it on their own. */
-export async function openWire(signer: WireSigner, url: string, report?: Report): Promise<ChatClient> {
-  const address = (await signer.getAddress()).toLowerCase();
+export interface OpenOptions {
+  /** Goes up when this device starts again as a new one (reconnectThisDevice). Each one has its own database. */
+  generation?: number;
+  report?: Report;
+}
+function start(address: string, signer: WireSigner, url: string, o: OpenOptions): { link: Tabs; account: string; sign: (t: string) => Promise<string> } {
   const account = wireAccount(address);
   if (!account) throw new Error('only an Ethereum account can use the messages');
   const sign = (text: string) => signer.signMessage(text);
+  const name = o.generation ? `${account}-${o.generation}` : account;
   const link = new Tabs({
-    name: account,
-    start: () => Remote.open({ account, address, url, sign, report }),
+    name,
+    start: () => Remote.open({ name, address, url, sign, report: o.report }),
     lock: withLock,
     channel: (n) => new BroadcastChannel(n),
-    report,
+    report: o.report,
   });
+  return { link, account, sign };
+}
+
+/** One for each account in this window. The page and the panels ask for it on their own (lib/xmtp/client.ts). */
+export async function openWire(signer: WireSigner, url: string, o: OpenOptions = {}): Promise<ChatClient> {
+  const { link, account, sign } = start((await signer.getAddress()).toLowerCase(), signer, url, o);
   try {
     await comeIn(link);
+    return await wireClient({ link, sign });
   } catch (e) {
     link.close();
     // The chat knows this one, and offers to take old devices out (LedgerChatV2).
-    if ((e as Error).message === 'WIRE_LIMIT_REACHED') throw Object.assign(new Error(`XMTP_LIMIT_REACHED:${account}`), { devices: (e as { devices?: unknown }).devices });
+    if ((e as Error).message === 'WIRE_LIMIT_REACHED') throw new Error(`XMTP_LIMIT_REACHED:${account}`);
     throw e;
   }
-  return wireClient({ link, sign });
+}
+
+/** Takes the oldest devices of the account out, one signature for each, and leaves the newest `keep`. Gives how many went. */
+export async function makeRoom(signer: WireSigner, url: string, keep: number, o: OpenOptions = {}): Promise<number> {
+  const { link, sign } = start((await signer.getAddress()).toLowerCase(), signer, url, o);
+  try {
+    let told: (devices: WireDevice[]) => void = () => {};
+    // What the server says of the account now: the ten devices, or that there is room.
+    const said = () => new Promise<WireDevice[]>((resolve, reject) => {
+      const late = setTimeout(() => reject(new Error('no answer from the message server')), 20_000);
+      told = (devices) => { clearTimeout(late); resolve(devices); };
+    });
+    let next = said();
+    link.onNote((n) => { if (n.kind === 'full') told(n.devices); if (n.kind === 'room') told([]); });
+    const out = [...(await next)].sort((a, b) => b.since - a.since).slice(Math.max(0, keep));
+    for (const { id: device } of out) {
+      const { text, at } = await link.call('goodbyeText', { device });
+      next = said();
+      await link.call('goodbye', { device, at, signature: (await sign(text)).replace(/^0x/, '') });
+      await next;
+    }
+    return out.length;
+  } finally {
+    link.close();
+    await link.over.catch(() => {});
+  }
 }

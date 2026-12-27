@@ -44,6 +44,7 @@ import { findSent } from '@/lib/chat/outbox';
 import { isCallSignalText } from '@/lib/calls/signals';
 import { isControlKindOrType } from './message-kind';
 import { reportSyncCode } from '@/lib/sync/telemetry-report';
+import { wireConfig } from '@/lib/wire/config';
 import { dmHealth, findReadableDuplicate, forgetDmHealth, clearDmHealth, singleFlight, isEphemeralSignal } from './dm-health';
 
 //  Type definitions matching the pinned browser-sdk 
@@ -462,6 +463,8 @@ async function createXMTPClient(address: string, wagmiSigner: XmtpWalletSigner):
   if (clientRegistry.has(address)) {
     return clientRegistry.get(address)!;
   }
+  const own = wireConfig();
+  if (own) return createOwnClient(address, wagmiSigner, own.url);
 
   //  Use Standard Wallet Signer 
   // The time a signature takes (the person switching to the wallet app, or approving on their
@@ -606,13 +609,19 @@ async function createXMTPClient(address: string, wagmiSigner: XmtpWalletSigner):
 
   // Only a kind that registered successfully is remembered.
   rememberKind((signer as any).type === 'SCW' ? { type: 'SCW', chainId: Number((signer as any).getChainId()) } : { type: 'EOA' });
-  clientRegistry.set(address, client);
-  liveClients.add(client);
-  diag('client_ready', { env: XMTP_ENV, inbox: short((client as any).inboxId), installation: short((client as any).installationId) });
+  began(address, client);
 
   // Our own engine holds the files now, so they must read as busy. Free means it runs in memory (a browser
   // that refuses private files): nothing would be kept, and the log says how often that happens.
   void probeMessageDb().then((s) => { if (s === 'free' && clientRegistry.get(address) === client) reportDelivery('db_in_memory', 'the engine did not open the database files'); });
+  return client;
+}
+
+/** A client is open: the rest of the app finds it, and it is watched while it is the one in use. */
+function began(address: string, client: Client): void {
+  clientRegistry.set(address, client);
+  liveClients.add(client);
+  diag('client_ready', { env: XMTP_ENV, inbox: short((client as any).inboxId), installation: short((client as any).installationId) });
 
   // Warm up the inboxId → address cache in the background
   warmInboxIdCache(client).catch(() => {});
@@ -624,8 +633,28 @@ async function createXMTPClient(address: string, wagmiSigner: XmtpWalletSigner):
       void checkInstallationActive(client);
     }, 10 * 60_000);
   }
+}
 
-  return client;
+/**
+ * Our own engine (lib/wire), when this build is for it. Nothing of XMTP starts: neither its engine nor its files. All the
+ * windows of an account share one, so another window does not stop this one, and there is no database to wait for.
+ */
+async function createOwnClient(address: string, signer: XmtpWalletSigner, url: string): Promise<Client> {
+  // One account at a time in a window, as always.
+  for (const [other, c] of [...clientRegistry]) if (other !== address) { clientRegistry.delete(other); closeClient(c); }
+  const generation = clientGeneration.get(address) ?? 0;
+  try {
+    const { openWire } = await import('@/lib/wire/open');
+    const client = await openWire(signer, url, { generation: dbGeneration(address), report: (code, e) => reportDelivery(`wire_${code}`, e) });
+    if ((clientGeneration.get(address) ?? 0) !== generation) { closeClient(client); throw signedOut(); }
+    began(address, client);
+    return client;
+  } catch (e: any) {
+    diag('client_failed', { env: 'wire', error: String(e?.message ?? e).slice(0, 120) });
+    messagingHealth.lastClientError = redactXmtpError(e).slice(0, 160);
+    messagingHealth.lastClientErrorAt = Date.now();
+    throw e;
+  }
 }
 
 /** How many of the newest installations survive an automatic cleanup. */
@@ -668,6 +697,11 @@ export async function revokeXMTPInstallations(
   },
   inboxId: string
 ): Promise<number> {
+  const own = wireConfig();
+  if (own) {
+    const { makeRoom } = await import('@/lib/wire/open');
+    return makeRoom(wagmiSigner, own.url, KEEP_RECENT_INSTALLATIONS);
+  }
   const owner = (await wagmiSigner.getAddress()).toLowerCase();
   const kind = isPasskeySession(owner) ? { type: 'EOA' as const } : await detectWalletKind(owner).catch(() => ({ type: 'EOA' as const }));
   const signer = buildXmtpSigner(wagmiSigner, kind);
@@ -698,7 +732,10 @@ const askByName = createInboxLookup(() => new LabsUtils() as unknown as LookupWo
  */
 const canMessage = async (ids: { identifier: string; identifierKind: 'Ethereum' }[], env: XmtpEnv): Promise<Map<string, boolean>> => {
   const open = [...clientRegistry.values()].find((c: any) => typeof c?.canMessage === 'function') as any;
-  return open ? open.canMessage(ids) : askByName(ids, env);
+  if (open) return open.canMessage(ids);
+  // Our own network is asked only by whoever is in it, and XMTP Labs' knows nothing of it.
+  if (wireConfig()) throw new Error('the messages are not open yet');
+  return askByName(ids, env);
 };
 
 /** Which of these addresses have an XMTP inbox (one network lookup; keys lower case). */

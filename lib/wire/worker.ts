@@ -8,7 +8,8 @@ import { fromHex } from './core';
 import { databaseKey } from './key';
 import { Runner, type Socket } from './runner';
 
-export interface OpenRequest { do: 'open'; account: string; address: string; url: string; engine: string }
+/** `name`: the account, and which of its databases if this device had to start again. */
+export interface OpenRequest { do: 'open'; name: string; address: string; url: string; engine: string }
 export type ToWorker =
   | OpenRequest
   | { do: 'call'; id: number; name: WireCallName; args: unknown }
@@ -75,8 +76,8 @@ async function open(o: OpenRequest): Promise<void> {
   const engine = (await import(/* webpackIgnore: true */ `${o.engine}/wire_wasm.js`)) as Engine;
   await engine.default({ module_or_path: `${o.engine}/wire_wasm_bg.wasm` });
   disk = await engine.Disk.open('.wire');
-  const { key, made } = await databaseKey(o.account);
-  const name = `${o.account}.db`;
+  const { key, made } = await databaseKey(o.name);
+  const name = `${o.name}.db`;
   // The browser threw the key away and not the files: nobody can open what is there. The device starts again as a new one.
   if (made) disk.forget(name);
   try {

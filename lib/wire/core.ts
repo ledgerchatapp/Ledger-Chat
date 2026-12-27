@@ -15,6 +15,8 @@ export type WireNote =
   | { kind: 'sign'; text: string; at: number }
   /** The account has ten devices. One has to go first. */
   | { kind: 'full'; devices: WireDevice[] }
+  /** There is room in the account now. Only told to whoever did not ask to come in. */
+  | { kind: 'room' }
   /** The device is in its account. */
   | { kind: 'in' }
   /** The account took this device out. */

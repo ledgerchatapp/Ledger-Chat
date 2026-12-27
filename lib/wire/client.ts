@@ -328,6 +328,11 @@ class Group extends Conversation implements ChatGroup {
   get description(): string | undefined { return this.chat.description ?? undefined; }
   get imageUrl(): string | undefined { return this.chat.image ?? undefined; }
 
+  /** Asks the others to take this person out: nobody can take themselves out of an MLS group (lib/xmtp/groups.ts, leaveGroup). */
+  async requestRemoval(): Promise<void> {
+    await this.c.link.call('leave', { group: this.chat.id });
+    await this.publishMessages();
+  }
   private async rename(what: { name?: string; description?: string; image?: string }): Promise<void> {
     await this.c.link.call('name', { group: this.chat.id, ...what });
     await this.fresh();
