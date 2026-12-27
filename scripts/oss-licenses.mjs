@@ -58,7 +58,9 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const root = process.cwd();
   const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
-  const out = JSON.stringify(licensesDocument(lock, COPIED));
+  // The message engine, when this build brings it (scripts/wire/licenses.mjs).
+  const engine = process.env.NEXT_PUBLIC_WIRE === 'on' ? JSON.parse(fs.readFileSync(path.join(root, 'engine/licenses.json'), 'utf8')) : [];
+  const out = JSON.stringify(licensesDocument(lock, [...COPIED, ...engine]));
   if (process.argv.includes('--stdout')) {
     process.stdout.write(out + '\n');
   } else {

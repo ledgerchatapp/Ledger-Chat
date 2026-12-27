@@ -21,6 +21,7 @@
 /android
 /engine/target
 /engine/browser/pkg
+/packages/ledgerchat-agent/engine
 # 'scripts' is required for production background workers (system-mesh.ts etc)
 /k8s
 /typechain-types

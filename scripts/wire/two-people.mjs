@@ -6,7 +6,7 @@
  *   WIRE_BIN=folder/of/wire-server WIRE_DATABASE_URL=... node scripts/wire/two-people.mjs <http://localhost:3100> <outDir>
  *
  * The app is built with NEXT_PUBLIC_WIRE=on and NEXT_PUBLIC_WIRE_URL=wss://localhost:3443/wire, and is started with
- * KEYS/private.jwk.json as WIRE_JWT_PRIVATE_JWK (scripts/wire/new-key.mjs). See .github/workflows/wire-app.yml.
+ * KEYS/private.jwk.json as WIRE_JWT_PRIVATE_JWK (scripts/wire/new-key.mjs). See the job "app" of .github/workflows/wire.yml.
  *
  * DEV=1 is for working on this without a database nor WebAssembly: `next dev`, the answers of our web server played here, and
  * the same engine as a program (wire-app-host) behind the worker. It proves the screens, and not what is played.
@@ -194,7 +194,9 @@ async function person(name) {
   const page = await ctx.newPage();
   const p = { name, address, wallet, ctx, page };
   const listen = (pg) => {
-    pg.on('pageerror', (e) => errors.push(`${name}: ${String(e).slice(0, 200)}`));
+    // The other hosts are closed on purpose, and what a library says of that is not ours. Of our own, nothing may fail.
+    pg.on('pageerror', (e) => { if (!/^TypeError: Failed to fetch$/.test(String(e))) errors.push(`${name}: ${String(e?.stack ?? e).slice(0, 300)}`); });
+    pg.on('requestfailed', (r) => { const why = r.failure()?.errorText; if (r.url().startsWith(base) && why !== 'net::ERR_ABORTED') errors.push(`${name}: ${why} ${r.url()}`); });
     pg.on('console', (m) => fs.appendFileSync(path.join(out, 'console.txt'), `${name} ${m.type()} ${m.text().slice(0, 400)}\n`));
   };
   listen(page);
@@ -209,14 +211,31 @@ async function person(name) {
 }
 const chatWith = async (p, other) => { await p.page.goto(`${base}/chat?to=${other.address}`, { timeout: 280_000, waitUntil: 'domcontentloaded' }); };
 const box = (p) => p.page.getByRole('textbox', { name: 'Message', exact: true }).first();
-const write = async (p, text) => { await box(p).fill(text); await box(p).press('Enter'); };
-/** What a person can see. */
-const sees = (p, text, ms = 60_000) => p.page.getByText(text, { exact: true }).first().waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
+/** If the app gives the text back, as it does when the other person has not finished coming in, it is sent again, as anybody would. */
+const write = async (p, text) => {
+  await box(p).fill(text);
+  for (let i = 0; i < 10; i++) {
+    await box(p).press('Enter');
+    await p.page.waitForTimeout(3_000);
+    if ((await box(p).inputValue()) !== text) return;
+  }
+};
+/** What a person can see in the chat that is open. The time is written in the same bubble, so the text is a part of it. */
+const bubble = (p, text) => p.page.locator('[id^="msg-"]').filter({ hasText: text });
+const sees = async (p, text, ms = 60_000) => {
+  const all = bubble(p, text);
+  if (await all.filter({ visible: true }).first().waitFor({ timeout: ms }).then(() => true, () => false)) return true;
+  if (ms > 1_000) console.log(`--- not seen: ${text}\n${JSON.stringify(await all.evaluateAll((l) => l.map((e) => ({ tag: e.tagName, class: e.className, box: e.getBoundingClientRect().toJSON(), in: e.closest('[role],[aria-label],[aria-hidden]')?.outerHTML.slice(0, 160) }))).catch(String))}\n${(await p.page.evaluate(() => document.body.innerText).catch(String)).replace(/\n+/g, ' / ').slice(0, 1500)}`);
+  return false;
+};
+/** The first time, the app greets with a window on top of everything. */
+const greeted = (p) => p.page.getByRole('button', { name: 'Start using Ledger Chat' }).click({ timeout: 30_000 }).then(() => true, () => false);
 
 try {
   const [ana, ben] = [await person('ana'), await person('ben')];
   await Promise.all([chatWith(ana, ben), chatWith(ben, ana)]);
   for (const p of [ana, ben]) await box(p).waitFor({ timeout: 240_000 });
+  for (const p of [ana, ben]) await greeted(p);
   await ana.shot('1-open'); await ben.shot('1-open');
   const wired = await new Promise((ok) => { const t0 = Date.now(); const i = setInterval(() => { const n = [ana, ben].map((p) => p.wallet.signed.filter((t) => /Let this device read and send my messages/.test(t)).length); if (n.every(Boolean) || Date.now() - t0 > 60_000) { clearInterval(i); ok(n); } }, 100); });
   check('each one signs once, in words that can be read, to let the device in', wired.join() === '1,1', wired.join());
@@ -236,16 +255,22 @@ try {
   check('it has not reached Ben', !(await sees(ben, 'written with no network', 300)));
   network(true);
   check('and when the network comes back it reaches him by itself', await sees(ben, 'written with no network'));
-  const times = await ben.page.getByText('written with no network', { exact: true }).count();
-  check('once', times <= 2, `${times} on the screen, counting the list`);
+  await ben.page.waitForTimeout(3_000);
+  const times = await bubble(ben, 'written with no network').count();
+  check('once', times === 1, `${times} on the screen`);
 
   // The page closes and opens again: the same device, everything there, nothing to sign.
   const before = ana.wallet.signed.length;
   await ana.page.close();
   ana.page = await ana.ctx.newPage(); ana.listen(ana.page);
   await chatWith(ana, ben);
+  const opened = Date.now();
   await box(ana).waitFor({ timeout: 240_000 });
-  check('Ana opens the app again and everything is there', (await sees(ana, 'hello from Ana, over our own network')) && (await sees(ana, 'and hello from Ben')));
+  const all = (await sees(ana, 'hello from Ana, over our own network')) && (await sees(ana, 'and hello from Ben')) && (await sees(ana, 'written with no network'));
+  check('Ana opens the app again and everything is there', all, `${Date.now() - opened} ms after the page came`);
+  const read = await bubble(ana, 'hello from Ana, over our own network').getByLabel('Read by the other person').first().waitFor({ timeout: 60_000 }).then(() => true, () => false);
+  check('with the mark that Ben had read it', read);
+  await ana.shot('4-opened');
   check('with nothing to sign', ana.wallet.signed.length === before, `${ana.wallet.signed.length - before} more`);
   await write(ana, 'back again');
   check('and goes on', await sees(ben, 'back again'));

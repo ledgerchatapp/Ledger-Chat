@@ -250,6 +250,7 @@ export class Bridge {
     try {
       id = await this.transport.send(text, key);
     } catch (first) {
+      if (first?.kept) return this.#kept();
       // A transport without idempotency keys could deliver the message twice if retried: no retry there.
       if (this.transport.idempotentSends === false) {
         this.#lastError = first?.message ?? String(first);
@@ -260,6 +261,7 @@ export class Bridge {
       try {
         id = await this.transport.send(text, key);
       } catch (e) {
+        if (e?.kept) return this.#kept();
         this.#lastError = e?.message ?? String(e);
         throw new BridgeError('SEND_FAILED', `The message did not reach Ledger Chat (${this.#lastError}). Try again later; a retry never makes the owner see it twice.`);
       }
@@ -267,6 +269,13 @@ export class Bridge {
     this.#sent.push(this.now());
     this.#persist();
     return id;
+  }
+
+  /** Our own network keeps a message on this computer until there is a connection: it counts as sent, and is not to be repeated. */
+  #kept() {
+    this.#sent.push(this.now());
+    this.#persist();
+    throw new BridgeError('SEND_WAITING', 'There is no connection to Ledger Chat now. The message is kept on this computer and reaches your owner by itself when there is one. Do not send it again.');
   }
 
   async notify({ text, urgent = false }) {

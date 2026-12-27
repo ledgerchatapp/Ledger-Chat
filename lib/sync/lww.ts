@@ -55,6 +55,10 @@ const KEY_RULES: Array<{ re: RegExp; ok: (v: SyncValue) => boolean }> = [
   { re: new RegExp(`^storymute:${PEER}$`), ok: v => v === true || v === null },
   // Design 217 (23 Dec 2026): a chat that alerts you even with Do not disturb (lib/chat/notify-exceptions.ts).
   { re: new RegExp(`^alwaysnotify:${PEER}$`), ok: v => v === true || v === null },
+  // Design 146 (27 Dec 2026): a community muted, Always (true) or until an end in ms, and whether its
+  // mentions are muted too; only between your own devices (lib/communities/community-mute.ts).
+  { re: /^cmute:[A-Za-z0-9_-]{6,64}$/, ok: v => v === null || v === true || (typeof v === 'number' && Number.isFinite(v) && v > 0) },
+  { re: /^cmuteall:[A-Za-z0-9_-]{6,64}$/, ok: v => v === true || v === null },
   { re: new RegExp(`^disappearing:${PEER}$`), ok: v => v === null || (typeof v === 'string' && DISAPPEARING.has(v)) },
   { re: new RegExp(`^wallpaper:${PEER}$`), ok: v => v === null || (typeof v === 'string' && WALLPAPER_ID.test(v)) },
   { re: new RegExp(`^delmsg:${MSG_ID}$`), ok: v => v === null || v === true || (typeof v === 'string' && v.length > 0 && v.length <= 64) },

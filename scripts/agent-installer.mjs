@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PKG = path.join(ROOT, 'packages/ledgerchat-agent');
-const BINARY = /\.(ico|png)$/;
+const BINARY = /\.(ico|png|wasm)$/;
 
 /** One file of a ustar archive. No date, no owner: only the name and the content count. */
 function entry(name, data) {
@@ -41,7 +41,8 @@ export function agentFiles() {
     if (fs.statSync(full).isDirectory()) for (const f of fs.readdirSync(full)) add(`${rel}/${f}`);
     else out.push(rel);
   };
-  for (const f of [...pkg.files, 'package.json', 'package-lock.json']) add(f);
+  // The engine of our own network is only there if this build made it (scripts/wire/agent.mjs --engine).
+  for (const f of [...pkg.files, 'package.json', 'package-lock.json']) if (f !== 'engine' || fs.existsSync(path.join(PKG, f))) add(f);
   return { version: pkg.version, files: out.sort() };
 }
 

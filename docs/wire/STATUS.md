@@ -1,17 +1,20 @@
 # Motor propio de mensajes: por dónde va
 
-Plan: `docs/plan/PROMPT_MOTOR_PROPIO_2026-12-27.md`. Código: `engine/`. **Nada de esto llega a la app:** ninguna página lo carga.
+Plan: `docs/plan/PROMPT_MOTOR_PROPIO_2026-12-27.md`. Código: `engine/`. **En la app está detrás de un interruptor apagado** (`NEXT_PUBLIC_WIRE`): hoy nadie lo usa.
 Revisión interna; no sustituye a una externa.
 
 ## Fases
 
 | Fase | Estado | Prueba |
 |---|---|---|
-| F0 · ¿Se puede? | **En curso.** Hechas la 1, la 2, la 3 y la 6; de la 4, lo que se puede medir en un ordenador. Falta la 5 | `.github/workflows/wire-engine.yml` |
+| F0 · ¿Se puede? | **Hecha**, menos medir en un móvil real | `.github/workflows/wire-engine.yml` |
 | F1 · Formatos y especificación | **Hecha** (#925). Falta que alguien de fuera la lea | `docs/protocol/WIRE_SPEC.md` |
 | F2 · Núcleo y simulador | **Hecha** (#925). Un millón de mensajes simulados: pendiente de la pasada de la noche | `engine/crates/wire-core`, `engine/crates/wire-sim`, `.github/workflows/wire.yml` |
-| F3 · Servidor | **En curso.** Funciona sobre PostgreSQL y aguanta que maten a uno de dos. La puerta con la app, la conexión cifrada con la base y las órdenes del operador están escritas. Una copia se ha restaurado y comparado. Si se restaura una copia vieja, los móviles lo notan y vuelven a enviar lo que falta. Faltan desplegarlo y la carga con 1.000 y 10.000 dispositivos | `engine/crates/wire-server`, `engine/kill-a-server.sh`, `infra/wire/`, `test/unit/wire/token.test.ts` |
-| F4 en adelante | Sin empezar | |
+| F3 · Servidor | **Escrito y medido. Falta desplegarlo, que es del operador.** Funciona sobre PostgreSQL y aguanta que maten a uno de dos y 10.000 conexiones. Una copia se ha restaurado y comparado. Si se restaura una copia vieja, los móviles lo notan y vuelven a enviar lo que falta | `engine/crates/wire-server`, `engine/kill-a-server.sh`, `infra/wire/`, `test/unit/wire/token.test.ts`, `wire-load` |
+| F4 y F6 · La app | **Escrita y apagada.** El chat, los grupos y las comunidades funcionan sobre nuestro motor sin cambiar sus pantallas. Dos personas hablan en la app compilada como en producción, con el servidor real. El agente del ordenador también, y cambia de red solo. Falta probarla en móviles | `lib/wire/`, `test/wire/`, `scripts/wire/two-people.mjs`, `packages/ledgerchat-agent/src/wire/` |
+| F5 · Grupos y comunidades | **En curso.** Hechas las comunidades cifradas de hoy. El cambio de cifrado está ensayado con la librería, no en el motor. Faltan entrar con un enlace sin que haya nadie, y «escribiendo» y llamadas con su clave aparte | `test/wire/communities.test.ts`, `engine/crates/wire-spike/tests/library_facts.rs` |
+| F7 · Historial antiguo | **Hecha.** Los grupos y los canales continúan. La copia antigua, que no está cifrada, se borra con un botón en Ajustes › Almacenamiento | `lib/wire/import/`, `scripts/wire/old-history.mjs`, `test/wire/old.test.ts` |
+| F8 a F11 | Sin empezar. La guía del día está en `docs/wire/DIA_DEL_PASO.md` | |
 
 ### F0, tarea a tarea
 
@@ -21,8 +24,8 @@ Revisión interna; no sustituye a una externa.
 | 2 · Los dos proveedores criptográficos | Los dos funcionan y se entienden entre sí | `engine/crates/wire-spike/tests/works.rs` |
 | 3 · SQLite cifrado sobre OPFS | **Hecho** en Chrome 159, Firefox 144 y WebKit 26.0 | `engine/spike/store-run.mjs` |
 | 4 · Medir | Hecho en ordenador. **Móvil real: sin verificar** | Abajo |
-| 5 · Importar una base real del SDK 5.2 | Sin empezar | |
-| 6 · Cómo se entrega el WebAssembly | Se compila en GitHub, dos veces y en dos ordenadores, y tienen que salir los mismos bytes. Railway no necesita Rust. Falta decidir cómo llega a la app | El trabajo «For the browser» |
+| 5 · Importar una base real del SDK 5.2 | **Hecho** en Chrome y en WebKit | `scripts/wire/old-history.mjs` |
+| 6 · Cómo se entrega el WebAssembly | Se compila en GitHub, dos veces y en dos ordenadores, y tienen que salir los mismos bytes. Llega a la app sin binarios en el repositorio: su imagen lo compila del mismo código, solo con el interruptor encendido (`Dockerfile`) | El trabajo «For the browser» |
 
 ## Números
 
@@ -87,6 +90,57 @@ En los ordenadores de GitHub, guardar un mensaje cuesta 24 ms en Firefox 144 y 0
 
 En las tres, todos los mensajes llegaron una vez y en orden. En la tercera hubo 87 reconexiones.
 
+Con mucha gente conectada, el mismo día y en la misma máquina de dos núcleos:
+
+| | Mensajes | Por segundo | Mediana | 95 de cada 100 | 99 de cada 100 | Memoria del servidor |
+|---|---:|---:|---:|---:|---:|---:|
+| 10.000 dispositivos quietos y 200 que hablan | 6.000 | 69 | 24 ms | 84 ms | 171 ms | 114 MB |
+| 1.000 dispositivos que hablan todos | 10.000 | 104 | 782 ms | 2.275 ms | 2.877 ms | 150 MB |
+
+- **Cada conexión ocupaba 133 KB, y ahora 9.** La librería reserva 128 KB para leer de cada una. Con 10.000 conexiones eran 1.336 MB, y la máquina prevista en Fly tiene 512: se habría quedado sin memoria hacia las 3.700. Lo encontró esta medida.
+- Si el servidor muere con los 10.000 dentro, todos están de vuelta en menos de cuatro segundos desde que arranca otro.
+- En la segunda fila el límite es quien mide: los mil dispositivos cifran de verdad en los mismos dos núcleos. Con 4.000 así, la herramienta no da abasto y la prueba no termina, con el servidor al 11 % de un núcleo. No dice nada del servidor.
+- **Sin medir:** la máquina de Fly (un núcleo compartido) y la red de verdad.
+
+Se repite con `wire-load` (`engine/crates/wire-sim/src/load.rs`).
+
+### En la página, con el código de la app
+
+En los ordenadores de GitHub, con el servicio real detrás. Varias ventanas, conexiones que se cortan y el navegador cerrado de golpe.
+
+| | Chromium 143 | Firefox 144 |
+|---|---:|---:|
+| Entrar por primera vez, con su firma | 258 ms | 364 ms |
+| Cada mensaje, hasta que lo tiene el servidor | 14 ms | 52 ms |
+| Abrir una segunda ventana | 9 ms | 27 ms |
+| Volver a abrir otro día, sin firmar | 126 ms | 213 ms |
+
+En WebKit 26.0 también pasa.
+
+El texto no aparece en los ficheros y la llave no se puede sacar del navegador.
+
+### Dos personas en la app de verdad
+
+La app compilada como en producción, con el interruptor encendido, su PostgreSQL, nuestro servidor y dos carteras que firman. Entran, se escriben, se corta la red, se cierra y se abre. Todo aparece una vez y en orden, sin volver a firmar, y con la marca de «leído». Volver a abrir la app con todo a la vista: 2,5 segundos. La consola no nombra a XMTP. Es el trabajo «Two people in the app».
+
+### El agente del ordenador
+
+Usa el mismo motor que la app, dentro de Node y sobre el disco. Conserva su dirección. Con el servicio real: escribe a su dueño, oye la respuesta, recibe lo que llegó mientras estaba cerrado, y si no hay red guarda el mensaje y sale solo. Lo que dice otra persona no cuenta como del dueño. Revocado, deja de escribir.
+
+Pregunta a la web en qué red está el chat, al arrancar y cada quince minutos. El día del paso cambia solo, y si se vuelve atrás, vuelve también (`test/wire/agent.test.ts`, `packages/ledgerchat-agent/test/wire.test.js`).
+
+### El historial antiguo
+
+Personas inventadas se escriben con el SDK de hoy en un navegador real, y nuestro lector lee los ficheros que quedan. Sale lo mismo que lee el propio SDK, mensaje a mensaje: texto, autor, hora y nombre. Los ficheros quedan iguales, byte a byte.
+
+| | Chrome 159, dos núcleos | WebKit 26.0 |
+|---|---:|---:|
+| 2.568 mensajes, 223 MB | 5,9 s | 0,6 s |
+| La pausa más larga | 42 ms | 48 ms |
+| Cortes a media escritura, y mensajes perdidos | 4 y 0 | 12 y 0 |
+
+Llega por partes sin parar el chat. Si la app se cierra, sigue por donde iba. Lo que nunca salió aparece como no enviado. De un fichero estropeado se guarda lo que se puede leer.
+
 ### El simulador
 
 Red que pierde y repite, programas que mueren a mitad de una escritura y discos que fallan. 1.200 mundos con el código de este cambio: 75.774 mensajes, 203.536 entregas y 23.144 muertes. Ninguno perdido, ninguno repetido.
@@ -97,11 +151,17 @@ Es el caso V-15 de la auditoría, que «casi nunca se prueba»: los móviles van
 
 Ahora cada dispositivo lo nota, averigua hasta dónde llega la copia, vuelve a enviar lo suyo y arregla el grupo. Mientras haya dentro alguien a quien vio salir, no dice nada.
 
-Simulado en uno de cada tres mundos: 1.300 mundos, 686 restauraciones, 81.966 mensajes y ninguno perdido de los que alguien conservaba. Con PostgreSQL de verdad, 90 mundos y 45 restauraciones. Hay cuatro pruebas directas en `engine/crates/wire-sim/tests/attacks.rs`.
+Simulado en uno de cada dos mundos con el código de hoy: 9.000 mundos, 4.734 restauraciones, 344.453 mensajes y ninguno perdido de los que alguien conservaba. Con PostgreSQL de verdad, 120 mundos y 66 restauraciones. Hay cuatro pruebas directas en `engine/crates/wire-sim/tests/attacks.rs`.
 
 **Lo que no se salva:** lo que otros escriban, en los minutos que tarde en volver un dispositivo que había perdido un cambio del grupo. Ese dispositivo lo dice.
 
 ## Lo que ha salido por el camino
+
+- **Una marca de «leído» se perdía al volver a abrir un chat.** Pasaba con cualquier motor. Lo enseñó la prueba de las dos personas.
+- **Cerrar sesión habría destruido los mensajes.** El cierre borra las bases que no conoce, y la llave nueva no estaba en la lista. Cada entrada habría gastado uno de los diez dispositivos. Lo encontró un test que ya existía (#946).
+- **Un chat privado podía perderse** si dos personas lo abrían a la vez y justo entonces se restauraba una copia del servidor. Lo encontró el simulador tras 4.588 mundos (`a_chat_that_was_about_to_be_joined_is_opened_again`).
+- **Una invitación se tiraba sin comprobar que era del mismo grupo.** Tras una restauración, quien la tiraba perdía lo escrito hasta que volvía a entrar. Ahora pregunta antes.
+- **El simulador también se equivocaba.** Dos avisos eran del juez: contaba una expulsión que nunca salió de un aparato retirado, y no contaba una invitación que sí se había guardado.
 
 - **Cualquiera de un grupo podía echar a otro un momento, y hacerle perder mensajes.** OpenMLS llama «propio» a todo sobre que dice venir de este dispositivo, y eso va cerrado con una clave que tiene el grupo entero. Bastaba volver a subir un sobre ajeno: su autor tomaba su memoria por una copia vieja y salía. Cerrado, con su prueba (`nobody_puts_another_out_with_a_copy_of_their_words`). No llegó a nadie: el motor no está en la app.
 - **Dos dispositivos nuevos a la vez** dejaban a uno fuera para siempre. Ahora la persona firma otra vez y sigue, sin perder nada (`two_new_devices_at_once`).
@@ -113,7 +173,7 @@ Simulado en uno de cada tres mundos: 1.300 mundos, 686 restauraciones, 81.966 me
 - **En una ventana privada de Safari no hay dónde guardar.** El navegador contesta «operation failed for an unknown transient reason». La app tiene que decirlo con palabras claras antes de entrar, y no dejar que parezca una avería.
 - **Una clave de tamaño equivocado no da error.** Esa versión de SQLite3 Multiple Ciphers la toma por una contraseña y sigue. El tamaño lo comprobamos nosotros.
 - **Solo cabe un SQLite.** OpenMLS trae su propio almacén (`openmls_sqlite_storage`), que pide una versión concreta. Usamos la misma, y así sus claves y nuestros mensajes se podrán guardar en una sola transacción. Todavía no lo hemos probado.
-- **No todo es MIT.** La pieza que abre las bienvenidas (`hpke-rs`) tiene licencia MPL-2.0. Se puede usar sin cambiarla, y hay que decir dónde está su código al publicar la app. `NOTICE` se cambia en F6, cuando llegue a la gente.
+- **No todo es MIT.** La pieza que abre las bienvenidas (`hpke-rs`) tiene licencia MPL-2.0. Se puede usar sin cambiarla, y hay que decir dónde está su código al publicar la app. `NOTICE` ya lo dice, y Ajustes › Acerca de lista las 220 piezas del motor cuando la versión lo lleva (`engine/licenses.json`).
 
 ## Pido al operador
 

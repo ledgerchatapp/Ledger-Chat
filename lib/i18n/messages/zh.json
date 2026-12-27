@@ -7807,5 +7807,14 @@
  "You are in this call": "你在这个通话中",
  "Group calls go through the relay, and none is available right now. Nothing was sent. Try again later.": "群组通话需经过中继，目前没有可用的中继。未发送任何内容。请稍后再试。",
  "You continued this call on another of your devices.": "你已在自己的另一台设备上继续此通话。",
- "You are no longer in this group, so you left its call.": "你已不在此群组中，因此已离开其通话。"
+ "You are no longer in this group, so you left its call.": "你已不在此群组中，因此已离开其通话。",
+ "Notify me if I'm mentioned": "有人提到我时提醒我",
+ "While it is muted, this community shows no number in your list. Its posts still arrive and you can read them inside it.": "静音期间，此社区在你的列表中不显示数字。帖子仍会送达，你可以进入社区阅读。",
+ "Saved on this device and synced, encrypted, to your other devices. Nothing about it goes to our server.": "保存在此设备上，并以加密方式同步到你的其他设备。这些都不会发送到我们的服务器。",
+ " · Muted": " · 已静音",
+ "1 mention of you": "1 条提到你的内容",
+ "{count} mentions of you": "{count} 条提到你的内容",
+ "Could not mute on this device.": "无法在此设备上静音。",
+ "Community muted": "社区已静音",
+ "Community unmuted": "已取消社区静音"
 }

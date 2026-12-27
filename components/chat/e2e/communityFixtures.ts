@@ -6,7 +6,7 @@
 import { HARNESS_ME } from './chatFixtures';
 import { encodePoll } from '@/lib/communities/media-index';
 
-export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy', 'archived', 'archived-manage'] as const;
+export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy', 'archived', 'archived-manage', 'mute', 'mute-list'] as const;
 export type HarnessCommunityView = (typeof HARNESS_COMMUNITY_VIEWS)[number];
 
 export function harnessCommunityView(raw: string | null): HarnessCommunityView {
@@ -155,4 +155,27 @@ export const archivedFixtureFetch: typeof fetch = async (input, init) => {
 export const FIXTURE_RECEIVED_INVITES = [
   { code: 'LVK7Q2', from: fixtureAddress(0xb1), at: Date.parse('2026-12-22T18:30:00.000Z'), name: 'Clara Fuentes' },
   { code: 'DPX9M4', from: fixtureAddress(0xb2), at: Date.parse('2026-12-20T09:15:00.000Z'), name: 'Marta López' },
+] as const;
+
+/**
+ * Design 146 (wave 104): three rows of the list of communities. One with posts you have not read on
+ * this device, one muted that still counts a mention of you, one muted with nothing to show. Invented
+ * names and ids; the numbers are fixed here, not counted.
+ */
+export const FIXTURE_MUTE_ROWS = [
+  {
+    c: { id: 'fixture-mute-a', name: FIXTURE_COMMUNITY_NAME, description: 'Un libro al mes, en el barrio.', membersCount: 24, isPrivate: true, createdAt: 0, joinCode: '' },
+    mute: { muted: false, until: null, mentions: true },
+    badge: { count: 3, mentionsOnly: false },
+  },
+  {
+    c: { id: 'fixture-mute-b', name: 'Huerto de la Arganzuela', description: 'Turnos de riego y semillas.', membersCount: 9, isPrivate: true, createdAt: 0, joinCode: '' },
+    mute: { muted: true, until: null, mentions: true },
+    badge: { count: 1, mentionsOnly: true },
+  },
+  {
+    c: { id: 'fixture-mute-c', name: 'Ciclistas del Manzanares', description: 'Rutas de los domingos.', membersCount: 41, isPrivate: false, createdAt: 0, joinCode: '' },
+    mute: { muted: true, until: null, mentions: false },
+    badge: { count: 0, mentionsOnly: false },
+  },
 ] as const;

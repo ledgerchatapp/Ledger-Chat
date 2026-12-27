@@ -7,6 +7,7 @@ import { alertShows } from '@/lib/privacy/defaults';
 import { setLinkPreviewsEnabled } from '@/lib/chat/link-previews';
 import { HistoryBackupSheet } from '@/components/chat/settings/HistoryBackupSheet';
 import { NodeChoiceSheet } from '@/components/chat/settings/NodeChoiceSheet';
+import { OldMessagesCopy } from '@/components/chat/settings/OldMessagesCopy';
 import { RelaySheet } from '@/components/chat/settings/RelaySheet';
 import { relayEnabled } from '@/lib/relay/relays';
 import { PaymentsSettingsSheet } from '@/components/chat/settings/PaymentsSettingsSheet';
@@ -1716,6 +1717,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
           ════════════════════════════════════════════════════════════════════ */}
           {activeTab === 'storage' && (
             <>
+              <OldMessagesCopy tr={tr} />
               {(() => {
                 // Measured asynchronously in an effect (lib/storage/usage.ts), never during render.
                 const shown = formatBytes(storageUsage?.originBytes ?? storageUsage?.localBytes ?? 0);

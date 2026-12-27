@@ -2,11 +2,12 @@
  * /api/agents and /api/agents/xmtp-token with the real service, an in-memory store, and the real
  * backend credential issuer (ES256). Sessions and rate limits are stubbed.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { exportJWK, generateKeyPair, decodeJwt } from 'jose';
 import { memoryAgentStore } from '@/lib/agents/store';
 import { subjectFor } from '@/lib/xmtp/backend-token';
+import { wireAccount } from '@/lib/wire/account';
 
 const h = vi.hoisted(() => ({ caller: null as string | null, store: null as any, limited: false }));
 vi.mock('@/lib/security/requireWallet', () => ({
@@ -129,5 +130,55 @@ describe('/api/agents/xmtp-token', () => {
     delete process.env.XMTP_BACKEND_JWT_PRIVATE_JWK;
     const { POST } = await import('@/app/api/agents/xmtp-token/route');
     expect((await POST(req('/api/agents/xmtp-token', { method: 'POST' }))).status).toBe(503);
+  });
+});
+
+describe('/api/agents/wire-token', () => {
+  const ask = async (headers: Record<string, string>) => {
+    const { POST } = await import('@/app/api/agents/wire-token/route');
+    return POST(req('/api/agents/wire-token', { method: 'POST', headers }));
+  };
+  beforeEach(async () => {
+    const { privateKey } = await generateKeyPair('ES256', { extractable: true });
+    vi.stubEnv('WIRE_JWT_PRIVATE_JWK', JSON.stringify({ ...(await exportJWK(privateKey)), kid: 'wire-test' }));
+    vi.stubEnv('NEXT_PUBLIC_WIRE', 'on');
+    vi.stubEnv('NEXT_PUBLIC_WIRE_URL', 'wss://wire.example/');
+  });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('lets a linked agent in as itself, for ten minutes, and says where', async () => {
+    const { body } = await link();
+    h.caller = null; // no session: the agent key is the only credential
+    const res = await ask({ authorization: `Bearer ${body.agentKey}` });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const said = await res.json();
+    expect(said.url).toBe('wss://wire.example/');
+    const claims = decodeJwt(said.token);
+    expect(claims.acc).toBe(wireAccount(AGENT));
+    expect(claims.acc).not.toBe(wireAccount(OWNER));
+    expect(Number(claims.exp) - Number(claims.iat)).toBe(600);
+  });
+
+  it('refuses no key, a cookie instead of a key, and a revoked one', async () => {
+    const { body } = await link();
+    expect((await ask({})).status).toBe(401);
+    expect((await ask({ cookie: 'hl_session=abc' })).status).toBe(401);
+    const { DELETE } = await import('@/app/api/agents/[id]/route');
+    await DELETE(req(`/api/agents/${body.agent.id}`, { method: 'DELETE' }), { params: Promise.resolve({ id: body.agent.id }) });
+    expect((await ask({ authorization: `Bearer ${body.agentKey}` })).status).toBe(403);
+  });
+
+  it('says that the chat is on the other network, only to who has a key, and does not mix that up with a mistake of ours', async () => {
+    const { body } = await link();
+    const auth = { authorization: `Bearer ${body.agentKey}` };
+    vi.stubEnv('NEXT_PUBLIC_WIRE', '');
+    const other = await ask(auth);
+    expect([other.status, (await other.json()).error]).toEqual([404, 'OTHER_NETWORK']);
+    expect((await ask({})).status).toBe(401);
+    vi.stubEnv('NEXT_PUBLIC_WIRE', 'on');
+    vi.stubEnv('WIRE_JWT_PRIVATE_JWK', '');
+    const wrong = await ask(auth);
+    expect([wrong.status, (await wrong.json()).error]).toEqual([503, 'NOT_CONFIGURED']);
   });
 });

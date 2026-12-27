@@ -52,6 +52,7 @@ import { AGENT_CHAT_PATH, agentChatCsp } from '@/lib/assistant/config';
 // ── Public routes: accessible to EVERYONE (no auth required) ──────────────────
 const PUBLIC_PATHS = new Set([
   '/api/agents/xmtp-token', // A linked agent's XMTP credential: authenticated by its agent key, never by a cookie (docs/design/AGENT_BRIDGE.md §2)
+  '/api/agents/wire-token', // The same for our own message network: its agent key only (lib/wire/token.ts)
   '/api/agents/pair/start', // An agent asks to be linked: signed by its own key, creates only a 10-minute request (lib/agents/pairing.ts)
   '/api/agents/pair/poll', // That computer reads the answer with its one-time secret, once
   '/',
@@ -176,7 +177,7 @@ export function isPublicPath(pathname: string): boolean {
 }
 
 /** The only paths that skip the cookie CSRF check without being webhooks (none reads a cookie): exact match, no subpaths. */
-const COOKIELESS_AGENT_PATHS = new Set(['/api/agents/xmtp-token', '/api/agents/pair/start', '/api/agents/pair/poll']);
+const COOKIELESS_AGENT_PATHS = new Set(['/api/agents/xmtp-token', '/api/agents/wire-token', '/api/agents/pair/start', '/api/agents/pair/poll']);
 export function isCookielessAgentPath(pathname: string): boolean {
   return COOKIELESS_AGENT_PATHS.has(pathname);
 }
@@ -590,7 +591,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     // upload form posts from the same origin.
     // The agent credential route is exempt too: it reads no cookie at all, only the agent key in the
     // Authorization header, so a cross-site page has nothing of the visitor's to ride on
-    // (app/api/agents/xmtp-token/route.ts, docs/design/AGENT_BRIDGE.md §2).
+    // (app/api/agents/xmtp-token and wire-token, docs/design/AGENT_BRIDGE.md §2).
     if (!pathname.startsWith('/api/webhooks/') && !isCookielessAgentPath(pathname)) {
       const csrfRes = checkCsrf(req);
       if (csrfRes) return csrfRes;

@@ -7807,5 +7807,14 @@
  "You are in this call": "Вы в этом звонке",
  "Group calls go through the relay, and none is available right now. Nothing was sent. Try again later.": "Групповые звонки идут через relay, а сейчас ни один не доступен. Ничего не отправлено. Попробуйте позже.",
  "You continued this call on another of your devices.": "Вы продолжили этот звонок на другом своём устройстве.",
- "You are no longer in this group, so you left its call.": "Вы больше не в этой группе, поэтому вышли из её звонка."
+ "You are no longer in this group, so you left its call.": "Вы больше не в этой группе, поэтому вышли из её звонка.",
+ "Notify me if I'm mentioned": "Сообщать, если меня упомянут",
+ "While it is muted, this community shows no number in your list. Its posts still arrive and you can read them inside it.": "Пока сообщество без звука, в вашем списке у него нет счётчика. Публикации продолжают приходить, и их можно читать внутри.",
+ "Saved on this device and synced, encrypted, to your other devices. Nothing about it goes to our server.": "Сохраняется на этом устройстве и синхронизируется в зашифрованном виде с другими вашими устройствами. На наш сервер ничего из этого не попадает.",
+ " · Muted": " · Без звука",
+ "1 mention of you": "1 упоминание вас",
+ "{count} mentions of you": "Упоминаний вас: {count}",
+ "Could not mute on this device.": "Не удалось отключить звук на этом устройстве.",
+ "Community muted": "Сообщество без звука",
+ "Community unmuted": "Звук сообщества включён"
 }

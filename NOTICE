@@ -69,6 +69,13 @@ and are not licensed under MIT or Apache-2.0 by us:
     public/aztec-execution-flow.jpg, public/aztec-kernel-circuit.jpg (Aztec)
   * public/wallets/ (MetaMask, Coinbase Wallet, Rainbow, Trust Wallet)
 
+Message engine. The program built from engine/ contains the Rust crates listed
+in engine/licenses.json, with their licences. Four of them, hpke-rs,
+hpke-rs-crypto, hpke-rs-rust-crypto and hpke-rs-libcrux, are under the Mozilla
+Public License 2.0 and are used unchanged: their source is at
+https://github.com/celabshq/libcrux. It also contains SQLite (public domain) and
+SQLite3 Multiple Ciphers (MIT), both through the crate sqlite-wasm-rs.
+
 Animations. The origin of the Lottie files in public/lottie/ is not recorded
 in this repository. Treat them as third-party material until their source and
 licence are recorded here.

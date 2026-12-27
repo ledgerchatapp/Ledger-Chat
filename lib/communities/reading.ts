@@ -100,12 +100,18 @@ export function readLastRead(key: string): number {
   try { const v = Number(store()?.getItem(READ_PREFIX + key)); return Number.isFinite(v) && v > 0 ? v : 0; } catch { return 0; }
 }
 
+/** Said on window when a channel's read mark moves, so the list of communities counts again (design 146). */
+export const COMMUNITY_READ_EVENT = 'hl:community-read';
+
 /** Only moves forward, so an older device or tab never marks newer posts unread again. */
 export function writeLastRead(key: string, at: number): void {
   if (!at) return;
   try {
     const s = store(); if (!s) return;
-    if (at > readLastRead(key)) s.setItem(READ_PREFIX + key, String(Math.floor(at)));
+    if (at > readLastRead(key)) {
+      s.setItem(READ_PREFIX + key, String(Math.floor(at)));
+      if (typeof window !== 'undefined' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent(COMMUNITY_READ_EVENT, { detail: { key } }));
+    }
   } catch { /* storage blocked or full */ }
 }
 

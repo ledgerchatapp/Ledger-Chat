@@ -7807,5 +7807,14 @@
  "You are in this call": "Estás en esta llamada",
  "Group calls go through the relay, and none is available right now. Nothing was sent. Try again later.": "Las llamadas de grupo van por el relay, y ahora no hay ninguno disponible. No se envió nada. Vuelve a intentarlo más tarde.",
  "You continued this call on another of your devices.": "Seguiste esta llamada en otro de tus dispositivos.",
- "You are no longer in this group, so you left its call.": "Ya no estás en este grupo, así que saliste de su llamada."
+ "You are no longer in this group, so you left its call.": "Ya no estás en este grupo, así que saliste de su llamada.",
+ "Notify me if I'm mentioned": "Avisarme si me mencionan",
+ "While it is muted, this community shows no number in your list. Its posts still arrive and you can read them inside it.": "Mientras esté silenciada, esta comunidad no muestra ningún número en tu lista. Sus publicaciones siguen llegando y puedes leerlas dentro.",
+ "Saved on this device and synced, encrypted, to your other devices. Nothing about it goes to our server.": "Se guarda en este dispositivo y se sincroniza, cifrado, con tus otros dispositivos. Nada de esto llega a nuestro servidor.",
+ " · Muted": " · Silenciada",
+ "1 mention of you": "1 mención tuya",
+ "{count} mentions of you": "{count} menciones tuyas",
+ "Could not mute on this device.": "No se pudo silenciar en este dispositivo.",
+ "Community muted": "Comunidad silenciada",
+ "Community unmuted": "La comunidad ya no está silenciada"
 }

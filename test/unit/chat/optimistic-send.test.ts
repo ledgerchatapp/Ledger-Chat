@@ -13,6 +13,7 @@ import {
   adoptOptimistic,
   renderKey,
   strongerStatus,
+  withMarksOf,
 } from '@/lib/chat/optimistic-send';
 
 const base = { senderInboxId: 'me', content: 'hi', conversationId: 'dm-0xabc' };
@@ -140,6 +141,14 @@ describe('one bubble from send to read (no remount, no re-sort, status only forw
     const opt = { id: 'optimistic-1', clientKey: 'optimistic-1', sentAtNs: 5, status: 'delivered' };
     expect(adoptOptimistic(opt, { id: 'r', sentAtNs: 9, status: 'sent' }).status).toBe('delivered');
     expect(adoptOptimistic({ ...opt, status: 'sending' }, { id: 'r', sentAtNs: 9, status: undefined as any }).status).toBe('sent');
+  });
+
+  it('gives the ticks of the history to what was already on the screen', () => {
+    const shown = [{ id: 'a', status: 'sent' }, { id: 'b', status: 'read' }, { id: 'c' }];
+    const out = withMarksOf(shown, [{ id: 'a', status: 'read' }, { id: 'b', status: 'delivered' }, { id: 'c', status: 'sent' }, { id: 'd', status: 'read' }]);
+    expect(out.map((m) => m.status)).toEqual(['read', 'read', undefined]);
+    expect(out[1]).toBe(shown[1]);
+    expect(withMarksOf(out, [{ id: 'a', status: 'delivered' }])).toBe(out);
   });
 });
 
