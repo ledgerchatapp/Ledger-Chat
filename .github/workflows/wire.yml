@@ -16,7 +16,10 @@ on:
       - 'lib/xmtp/**'
       - 'test/wire/**'
       - 'scripts/wire/**'
-      - 'public/wire/**'
+      - 'scripts/xmtp/lab/**'
+      - 'test/fixtures/wire/**'
+      - 'Dockerfile'
+      - '.dockerignore'
       - '.github/workflows/wire.yml'
 
 permissions:
@@ -125,14 +128,20 @@ jobs:
           name: wire-wasm
           path: engine/browser/pkg
           retention-days: 7
-      # The one that the app serves, without the laboratory. If its source changed, it has to change too.
-      - run: node ../scripts/wire/engine.mjs build "$RUNNER_TEMP/engine"
+      # The one that the app serves, without the laboratory: the stage of its own image that builds it. The other jobs try this one.
+      - run: |
+          docker build --target wire-engine --build-arg NEXT_PUBLIC_WIRE=on --output "type=local,dest=$RUNNER_TEMP/engine" .
+          version=$(node scripts/wire/engine.mjs --version "$RUNNER_TEMP/engine")
+          echo "The engine of this source is $version: $(du -b "$RUNNER_TEMP/engine/wire_wasm_bg.wasm" | cut -f1) bytes, $(gzip -9c "$RUNNER_TEMP/engine/wire_wasm_bg.wasm" | wc -c) on the way" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Without the switch there is none, and nothing of Rust is built.
+          docker build --target wire-engine --output "type=local,dest=$RUNNER_TEMP/none" .
+          test -z "$(ls -A "$RUNNER_TEMP/none")"
+        working-directory: .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wire-engine
           path: ${{ runner.temp }}/engine
           retention-days: 30
-      - run: node ../scripts/wire/engine.mjs check "$RUNNER_TEMP/engine"
 
   # lib/wire and the functions of the chat, with the real engine and the real service as programs.
   chat:
@@ -155,6 +164,35 @@ jobs:
         working-directory: .
         env:
           WIRE_BIN: ${{ github.workspace }}/engine/target/release
+
+  # Our reader of the files that the old SDK left, against the old SDK itself, in Chrome and in Safari's engine.
+  history:
+    name: The old history in ${{ matrix.browser }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, image: ubuntu-24.04, large: 10000 }
+          - { browser: webkit, image: macos-15, large: 2000 }
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
+        working-directory: .
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: .
+      - run: node scripts/wire/old-history.mjs ${{ matrix.large }} 12 | tee -a "$GITHUB_STEP_SUMMARY"
+        working-directory: .
+        env:
+          BROWSER: ${{ matrix.browser }}
+          PLAYWRIGHT_CORE: playwright
 
   browser:
     name: In ${{ matrix.browser }}
@@ -200,3 +238,67 @@ jobs:
         env:
           ENGINE: ${{ runner.temp }}/engine
           WIRE_BIN: ${{ github.workspace }}/engine/target/release
+
+  # The app itself, built with the switch on: its screens, its session and its token, our message server and its database, and
+  # two people with a wallet in two browsers.
+  app:
+    name: Two people in the app
+    needs: wasm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/app
+      WIRE_DATABASE_URL: host=127.0.0.1 user=postgres password=postgres dbname=wire sslmode=disable
+      JWT_SECRET: test_secret_key_minimum_32_characters_long_for_ci
+      ENCLAVE_PIN_PEPPER: test_pepper_secret_minimum_32_chars
+      ENCLAVE_PIN_SECRET: test_pin_secret_minimum_32_chars
+      NEXT_PUBLIC_APP_URL: http://localhost:3100
+      NEXT_PUBLIC_WIRE: 'on'
+      NEXT_PUBLIC_WIRE_URL: wss://localhost:3443/wire
+      WIRE_BIN: ${{ github.workspace }}/engine/target/release
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx prisma db push --skip-generate && psql "$DATABASE_URL" -c 'CREATE DATABASE wire'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wire-engine
+          path: ${{ runner.temp }}/engine
+      - run: node scripts/wire/engine.mjs "$RUNNER_TEMP/engine"
+      - run: npm run build
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-server --features server
+        working-directory: engine
+      - run: npm install --no-save --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps chromium
+      - run: |
+          node scripts/wire/new-key.mjs "$RUNNER_TEMP/keys"
+          WIRE_JWT_PRIVATE_JWK="$(cat "$RUNNER_TEMP/keys/private.jwk.json")" npx next start -p 3100 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3100/ >/dev/null && break; sleep 2; done
+          KEYS="$RUNNER_TEMP/keys" npx tsx scripts/wire/two-people.mjs http://localhost:3100 two-people | tee -a "$GITHUB_STEP_SUMMARY" || { grep -v GetBlock next.log | tail -40; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: two-people
+          path: |
+            two-people
+            next.log
+          retention-days: 7

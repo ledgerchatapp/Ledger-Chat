@@ -8,6 +8,13 @@ let signed = 0;
 const heard: string[] = [];
 const dmWith = async (address: string): Promise<ChatDm> => client.conversations.newDmWithIdentifier({ identifier: address, identifierKind: 'Ethereum' });
 
+const ask = (worker: string, m: object) => new Promise<string>((resolve, reject) => {
+  const w = new Worker(worker);
+  w.onmessage = (e) => { w.terminate(); resolve(e.data); };
+  w.onerror = (e) => { w.terminate(); reject(new Error(e.message)); };
+  w.postMessage(m);
+});
+
 const api = {
   async open(key: `0x${string}`, generation = 0) {
     const wallet = privateKeyToAccount(key);
@@ -37,6 +44,18 @@ const api = {
     return (await dm?.messages() ?? []).map((m) => String(m.content));
   },
   heard: async () => heard,
+  /** Until this device is in all its conversations. What is said before that is not for it: it did not have its keys. */
+  settled: async () => { await client.conversations.sync(); },
+  /** The files of the old SDK in this browser, as it keeps them, and one digest of them all. */
+  leaveOld: (name: string) => ask('/old-files.js', { put: name }),
+  oldDigest: () => ask('/old-files.js', {}),
+  /** What there is of the old network, once it stops growing. */
+  async old() {
+    const all = await client.conversations.list({ consentStates: [0, 1, 2] });
+    const messages = (await Promise.all(all.map((c) => c.messages()))).flat();
+    return { conversations: all.length, messages: messages.length, names: messages.map((m) => m.id).sort() };
+  },
+  inside: async (peer: string) => !!(await (await client.conversations.getDmByIdentifier({ identifier: peer, identifierKind: 'Ethereum' }))?.members())?.some((m) => m.installationIds.includes(client.installationId)),
   close: async () => { client.close(); },
   /** Every private file of the page, looking for what was written. */
   async files(phrase: string) {

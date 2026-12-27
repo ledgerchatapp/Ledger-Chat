@@ -87,7 +87,7 @@ import { every } from '@/lib/perf/clock';
 import { idleStorage } from '@/lib/perf/idle-storage';
 import { contentText } from '@/lib/chat/normalizeContent';
 import { isControlContent, isControlMessage, isHlPayload, isSealedPqEnvelope } from '@/lib/xmtp/message-kind';
-import { isGroupActiveFor, readGroupRoster } from '@/lib/xmtp/groups';
+import { groupWaitsForOwner, isGroupActiveFor, readGroupRoster } from '@/lib/xmtp/groups';
 import { groupManageFor } from '@/lib/chat/group-manage-client';
 import { groupMembersLine, type GroupRoster, type GroupSummary } from '@/lib/chat/group-roster';
 import { createChatMessageRecord } from '@/lib/chat/messageRecord';
@@ -1479,6 +1479,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const [mutedPeers, setMutedPeers] = useState<Set<string>>(new Set());
   // Design 112: the open group no longer counts this device as a member (removed by an admin).
   const [removedFromGroup, setRemovedFromGroup] = useState<string | null>(null);
+  /** A group of the old network that goes on when the person who runs it opens the app (lib/wire). */
+  const [groupThatWaits, setGroupThatWaits] = useState<string | null>(null);
   // Design 186: the person whose request you just accepted, for one card in their chat.
   const [justAccepted, setJustAccepted] = useState<string | null>(null);
   // Microphone or camera refused by the browser (designs 085 and 174).
@@ -1691,15 +1693,22 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // "no" changes the screen; an unknown answer leaves the composer as it is.
   useEffect(() => {
     setRemovedFromGroup(null);
+    setGroupThatWaits(null);
     const id = activePeer && isXmtpConversationId(activePeer) ? activePeer.toLowerCase() : null;
     if (!id || !client) return;
     let alive = true;
     // Designs 106 and 107: then who is in it, from the member list the sync just brought.
-    void isGroupActiveFor(client as any, activePeer as string).then((active) => {
-      if (alive && active === false) setRemovedFromGroup(id);
-      return readGroupRoster(client as any, id);
-    }).then((roster) => { if (alive && roster) setGroupRoster({ id, roster }); }).catch(() => {});
-    return () => { alive = false; };
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const look = async (): Promise<void> => {
+      const active = await isGroupActiveFor(client as any, activePeer as string);
+      const waits = active === false && (await groupWaitsForOwner(client as any, id));
+      if (!alive) return;
+      setGroupThatWaits(waits ? id : null);
+      if (active === false && !waits) setRemovedFromGroup(id);
+      if (waits) again = setTimeout(() => { void look().catch(() => {}); }, 20_000);
+    };
+    void look().then(() => readGroupRoster(client as any, id)).then((roster) => { if (alive && roster) setGroupRoster({ id, roster }); }).catch(() => {});
+    return () => { alive = false; clearTimeout(again); };
   }, [activePeer, client]);
   const lastTypingTimeRef = useRef<number>(0);
   const [isLocked, setIsLocked] = useState(false); // Inactivity lock
@@ -11715,7 +11724,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     </div>
                   </div>
                 ) : null}
-                <form onSubmit={handleSend} className="flex flex-col w-full relative" style={removedFromGroup && activePeer && removedFromGroup === activePeer.toLowerCase() ? { display: 'none' } : undefined}>
+                {groupThatWaits && activePeer && groupThatWaits === activePeer.toLowerCase() ? (
+                  <div className="px-1 pb-1" data-testid="group-waits-for-owner">
+                    <div className="ld-note"><span style={{ flex: 'none', marginTop: 2 }}><Users size={16} aria-hidden="true" /></span><span>{tr("We changed our message network. This group goes on when the person who runs it opens Ledger Chat. The earlier messages stay here.")}</span></div>
+                  </div>
+                ) : null}
+                <form onSubmit={handleSend} className="flex flex-col w-full relative" style={activePeer && [removedFromGroup, groupThatWaits].includes(activePeer.toLowerCase()) ? { display: 'none' } : undefined}>
                   {/* ── App Drawer (WhatsApp-style icon grid) ── */}
                   <AnimatePresence>
                   {showAppDrawer && (
