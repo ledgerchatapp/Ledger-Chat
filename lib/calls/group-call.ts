@@ -77,6 +77,18 @@ export function encodeGroupCallSignal(sig: GroupCallSignal): string {
   return GROUP_CALL_SIGNAL + JSON.stringify(body);
 }
 
+/**
+ * The connection description as it goes to the group: relay candidates only, and without the address
+ * each one was asked from (raddr), which a browser may write there. Everybody in the group can read
+ * an offer, so what it says about this device's address is decided here, not left to the browser.
+ */
+export function relayOnlySdp(sdp: string): string {
+  return sdp.split(/\r?\n/)
+    .filter((l) => !l.startsWith('a=candidate:') || /\styp relay(\s|$)/i.test(l))
+    .map((l) => (l.startsWith('a=candidate:') ? l.replace(/\sraddr (\S+) rport \d+/i, (_m, a: string) => ` raddr ${a.includes(':') ? '::' : '0.0.0.0'} rport 0`) : l))
+    .join('\r\n');
+}
+
 /** Whether a signal fits in one group post. A connection offer that does not is not sent. */
 export const fitsInPost = (sig: GroupCallSignal) => encodeGroupCallSignal(sig).length <= GROUP_CALL_SIGNAL_MAX;
 
