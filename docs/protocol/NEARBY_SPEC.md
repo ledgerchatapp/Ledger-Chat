@@ -65,6 +65,23 @@ Four frames, each with one way to write it:
 The number of a note is the start of the SHA-256 of the note and its last minute. The stamp is 16 zero bits of SHA-256 over the note, its last minute
 and a counter: about 65,000 hashes for whoever writes, one for whoever checks. It makes flooding cost something. It does not make it impossible.
 
+### How far
+
+What the radio does about distance is in `near/Reach.java`. Bluetooth LE has three ways of sending, and two phones only use what both have:
+
+| Way | When | What it gives |
+|---|---|---|
+| 2M | very near, from -58 dBm | half the time on the air |
+| 1M | in between | what every phone has |
+| Coded, S8 | from -86 dBm down | every bit said eight times: much slower, understood from further away |
+
+A phone with the third one is also announced in it, at another address, and looks for others in both. So the same phone can be found twice, and the number of
+`HELLO` leaves one link, as with any other pair. The phone that opened a link measures the signal every two seconds and asks for the change before the signal is
+lost. It believes at once that a phone goes away and slowly that it comes back. What the other phone refuses is asked once.
+
+When a link is lost, the phone looks for others as hard as it can for 45 seconds and calls again after one. A link that is cut loses no message: a note
+stays on the shelf until its last minute, and goes on by the next link. Nobody can promise that the signal is never cut: bodies, walls and other radios cut it.
+
 ## 5. The mesh
 
 Each phone says what it has, asks for what it lacks and gives what it is asked for. It takes a note once. There is no count of steps, on purpose: a
