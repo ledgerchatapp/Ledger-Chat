@@ -51,7 +51,7 @@ import { ChatFilesSheet } from '@/components/chat/ChatFilesSheet';
 import { PdfViewerSheet } from '@/components/chat/PdfViewerSheet';
 import { fixturePdf } from './pdfFixture';
 
-export const HARNESS_SHEETS = ['ask-agent', 'burn', 'safety', 'saved', 'schedule', 'search', 'notes', 'contact', 'files', 'links', 'report', 'report-account', 'revoke', 'forward', 'photo-edit', 'pdf', 'camera', 'call-incoming', 'call-outgoing', 'call-live', 'call-poor', 'call-waiting', 'backup', 'restore', 'aztec-node', 'relay', 'muted', 'notify-exceptions', 'export-chat', 'article', 'article-editor', 'story', 'story-mute', 'story-archive', 'story-replies', 'thread', 'meeting', 'call-ended', 'call-failed', 'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open'] as const;
+export const HARNESS_SHEETS = ['ask-agent', 'burn', 'safety', 'saved', 'schedule', 'search', 'notes', 'contact', 'files', 'links', 'report', 'report-account', 'revoke', 'forward', 'photo-edit', 'pdf', 'camera', 'call-incoming', 'call-outgoing', 'call-live', 'call-poor', 'call-waiting', 'backup', 'restore', 'aztec-node', 'relay', 'muted', 'notify-exceptions', 'export-chat', 'article', 'article-editor', 'story', 'story-mute', 'story-archive', 'story-replies', 'thread', 'meeting', 'call-ended', 'call-failed', 'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open', 'call-relay-slow'] as const;
 export type HarnessSheet = (typeof HARNESS_SHEETS)[number];
 
 export function isHarnessSheet(v: string | null): v is HarnessSheet {
@@ -234,6 +234,9 @@ export function ChatSheetsHarness({ sheet }: { sheet: HarnessSheet }) {
     }
     case 'call-poor':
       return <div className="fixed inset-0 z-50 bg-white"><AudioCallStage peerName={FIXTURE_PEER.displayLabel} peerAddress={FIXTURE_PEER.peerAddress} connected startedAt={Date.now() - 83_000} poorConnection /></div>;
+    // Wave 98 (181): the same weak call, through the relay.
+    case 'call-relay-slow':
+      return <div className="fixed inset-0 z-50 bg-white"><AudioCallStage peerName={FIXTURE_PEER.displayLabel} peerAddress={FIXTURE_PEER.peerAddress} connected startedAt={Date.now() - 83_000} poorConnection relayed /></div>;
     // Settings › Data and backup sheets (designs 031, 032, 218), in the same sheet material as Settings.
     case 'backup':
       return <SettingsSheetFrame><HistoryBackupSheet account={HARNESS_ME} onClose={noop} /></SettingsSheetFrame>;

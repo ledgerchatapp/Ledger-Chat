@@ -1,7 +1,7 @@
 # Ficha 146: silenciar una comunidad
 
 ```
-Estado: Propuesta
+Estado: Aprobada por delegación del operador (27-12-2026), forma (a) (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 146
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

@@ -7719,5 +7719,16 @@
  "Ledger Chat on your phone": "Ledger Chat на вашем телефоне",
  "Open to everyone soon.": "Скоро откроется для всех.",
  "After Google Play.": "После Google Play.",
- "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Приложение для Android — это чат: сообщения, звонки и сообщества. Приватные платежи остаются в веб-версии."
+ "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Приложение для Android — это чат: сообщения, звонки и сообщества. Приватные платежи остаются в веб-версии.",
+ "What others see": "Что видят другие",
+ "The text of your messages, your files and what is said in calls. The exception is a message that goes through our server when XMTP is unavailable: the chat marks it.": "Текст ваших сообщений, ваши файлы и то, что говорится в звонках. Исключение — сообщение, которое идёт через наш сервер, когда XMTP недоступен: чат его помечает.",
+ "Your username, when you are online and your IP address, to limit abuse.": "Ваше имя пользователя, когда вы в сети, и ваш IP-адрес — чтобы ограничивать злоупотребления.",
+ "Retention periods are not published yet.": "Сроки хранения пока не опубликованы.",
+ "See the full list": "Посмотреть полный список",
+ "Cookie policy": "Политика использования cookie",
+ "Read-only": "Только чтение",
+ "The call goes through the relay and the connection is slow: the sound may cut out.": "Звонок идёт через ретранслятор, и соединение медленное: звук может прерываться.",
+ "Slow relay": "Медленный ретранслятор",
+ "Review my devices": "Проверить мои устройства",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Потеряли другое устройство? Привязанный компьютер отвязывается в Настройки › Привязанные устройства. Телефон со своим ключом доступа отсюда отключить нельзя."
 }

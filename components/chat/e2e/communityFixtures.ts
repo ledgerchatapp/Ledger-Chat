@@ -6,7 +6,7 @@
 import { HARNESS_ME } from './chatFixtures';
 import { encodePoll } from '@/lib/communities/media-index';
 
-export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules'] as const;
+export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy'] as const;
 export type HarnessCommunityView = (typeof HARNESS_COMMUNITY_VIEWS)[number];
 
 export function harnessCommunityView(raw: string | null): HarnessCommunityView {
@@ -117,6 +117,21 @@ export const rulesFixtureFetch: typeof fetch = async (input, init) => {
     return new Response(JSON.stringify({ posts: [RULES_POST] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
   return openFixtureFetch(input, init);
+};
+
+/**
+ * Design 138 (wave 98): a community made before 24 November 2026, read-only (lib/communities/legacy.ts),
+ * that you own and have not re-created yet, so «Re-create it end-to-end encrypted» shows.
+ */
+const LEGACY_FIXTURE = { ...OPEN_FIXTURE, id: 'harness-legacy', openPosts: false, postsReadOnly: true, successorId: null };
+export const LEGACY_FIXTURE_ID = LEGACY_FIXTURE.id;
+export const legacyFixtureFetch: typeof fetch = async (input) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  let body: unknown = {};
+  if (/\/posts(\?|$)/.test(url)) body = { readOnly: true, more: false, posts: openPosts.filter((p) => !/^__(REACT|VOTE)/.test(String(p.content))).reverse() };
+  else if (url.endsWith(`/communities/${LEGACY_FIXTURE.id}`)) body = { community: LEGACY_FIXTURE };
+  else if (url.endsWith('/members')) body = { members: FIXTURE_MEMBERS, requests: [] };
+  return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
 
 /**

@@ -7719,5 +7719,16 @@
  "Ledger Chat on your phone": "手机上的 Ledger Chat",
  "Open to everyone soon.": "即将向所有人开放。",
  "After Google Play.": "在 Google Play 之后。",
- "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Android 应用就是聊天：消息、通话和社区。私密支付仍在网页版。"
+ "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Android 应用就是聊天：消息、通话和社区。私密支付仍在网页版。",
+ "What others see": "其他人能看到的",
+ "The text of your messages, your files and what is said in calls. The exception is a message that goes through our server when XMTP is unavailable: the chat marks it.": "你的消息文字、你的文件以及通话中所说的内容。例外：XMTP 不可用时经由我们服务器发送的消息，聊天中会标出。",
+ "Your username, when you are online and your IP address, to limit abuse.": "你的用户名、你何时在线以及你的 IP 地址，用于限制滥用。",
+ "Retention periods are not published yet.": "保留期限尚未公布。",
+ "See the full list": "查看完整列表",
+ "Cookie policy": "Cookie 政策",
+ "Read-only": "只读",
+ "The call goes through the relay and the connection is slow: the sound may cut out.": "通话经由中继，连接较慢：声音可能会中断。",
+ "Slow relay": "中继较慢",
+ "Review my devices": "查看我的设备",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "丢失了另一台设备？已关联的电脑可在“设置 › 已关联的设备”中取消关联。拥有自己通行密钥的手机无法从这里退出登录。"
 }

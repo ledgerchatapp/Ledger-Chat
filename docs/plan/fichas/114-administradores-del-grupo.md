@@ -1,7 +1,7 @@
 # Ficha 114: administradores del grupo
 
 ```
-Estado: Propuesta
+Estado: Retirada por decisión delegada del operador (27-12-2026, docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 114 (va con 108 y 109)
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

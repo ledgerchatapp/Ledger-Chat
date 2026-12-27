@@ -1,7 +1,7 @@
 # Ficha 108: añadir personas a un grupo que ya existe
 
 ```
-Estado: Propuesta
+Estado: Aprobada por delegación del operador (27-12-2026), con la política de hoy (Default) y sin tope propio (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 108
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

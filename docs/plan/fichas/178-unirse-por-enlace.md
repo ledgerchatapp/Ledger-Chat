@@ -1,7 +1,7 @@
 # Ficha 178: unirse a una llamada por enlace
 
 ```
-Estado: Propuesta. Necesita decisión del operador (datos nuevos en el servidor, el plazo de caducidad del enlace y qué ve quien lo abre)
+Estado: Retirada por decisión delegada del operador (27-12-2026, docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta. Necesita decisión del operador (datos nuevos en el servidor, el plazo de caducidad del enlace y qué ve quien lo abre)
 Pantallas: 178
 Clase PROTOCOLO: (d) propuesta nuestra
 ```
