@@ -47,6 +47,7 @@ const PUBLIC: Record<string, string> = {
   'GET /api/portal/artifact': 'a public contract file',
   'GET /api/protocol/metrics': 'public chain figures',
   'GET /api/security/integrity': 'public hashes',
+  'POST /api/security/csp-report': 'takes what a browser blocked; writes one line to the log, no person',
   'GET /api/stats/live': 'public counts',
   'POST /api/stats/visit': 'counts a visit, no person',
   'GET /api/status/alpha': 'public status',
