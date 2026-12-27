@@ -60,3 +60,13 @@ Ninguno.
 - **Decisión 3 (el operador):** `[OBJETIVO DE RESPUESTA]` y si se enseña la media.
 - Riesgo: una administración podría usar el historial para señalar a alguien; por eso nunca sale quién denunció ni la evidencia adjunta.
 - No se hace: silenciar miembros, borrar publicaciones ajenas, apelaciones (son de Soporte) ni denuncias de comunidades enteras (son del operador).
+
+## 10. Integración (ola 107, 27-dic-2026)
+
+Integrada con la forma recomendada que aprobó la delegación del operador (`docs/plan/DECISIONES_2026-12-27.md`), junto con 123 y en la misma hoja: la pestaña «Resueltas» de `components/communities/CommunityReports.tsx`, sobre `GET /api/chat/communities/[id]/reports?status=resolved`.
+
+- Solo lo que resolvió la moderación de **esa** comunidad (`communityResolvedAt`, ver la ficha 123 §10), nunca lo que resolvió el operador.
+- Qué se hizo sale de una tabla cerrada (`RESOLUTION_LABEL`): «Se mantuvo: no incumplía las normas», «Publicación borrada», «Se quitó de la comunidad». Sin quién lo resolvió (decisión 2) y sin quién denunció; el registro del operador (`logAction`) sí guarda qué persona de la moderación actuó.
+- El operador ve en su panel, junto a cada denuncia, lo que hizo la comunidad.
+- Fuera: «Silenciado 24 h» y «Mensaje borrado y cuenta expulsada» como una sola acción (son dos), «por Hugo» y el tiempo medio de respuesta (`[OBJETIVO DE RESPUESTA]` es del operador).
+- Aceptación en Alpha con tres cuentas propias: **no verificado**.
