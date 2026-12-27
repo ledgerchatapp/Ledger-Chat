@@ -6,7 +6,7 @@
 import { HARNESS_ME } from './chatFixtures';
 import { encodePoll } from '@/lib/communities/media-index';
 
-export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy', 'archived', 'archived-manage', 'reports', 'reports-resolved', 'reports-encrypted', 'mute', 'mute-list'] as const;
+export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy', 'archived', 'archived-manage', 'reports', 'reports-resolved', 'reports-encrypted', 'transfer', 'mute', 'mute-list'] as const;
 export type HarnessCommunityView = (typeof HARNESS_COMMUNITY_VIEWS)[number];
 
 export function harnessCommunityView(raw: string | null): HarnessCommunityView {

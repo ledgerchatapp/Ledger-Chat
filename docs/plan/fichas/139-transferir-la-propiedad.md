@@ -68,3 +68,15 @@ Ninguno.
 - **Decisión 3 (el operador, moderación):** ¿se guarda un registro de transferencias, y se exige que la nueva persona dueña de una comunidad pública esté verificada o pase la misma revisión que quien crea una (`creationLimit`, `decideFor`)? Sin eso, una comunidad revisada podría pasar a una cuenta nueva.
 - Riesgo: una transferencia a medias en XMTP (servidor cambiado, super admin no) dejaría a la nueva persona sin poder sincronizar admins; por eso los grupos se preparan antes y el servidor cambia al final.
 - No se hace: transferir sin conexión, transferir una comunidad antigua de solo lectura, quitar al antiguo dueño de super admin de XMTP (lo hará la nueva persona si quiere, cuando exista 114 para comunidades), ni recuperar la propiedad de un dueño que ya no entra (eso es soporte, con decisión aparte).
+
+## 10. Integrada (ola 108, 27-dic-2026)
+
+Con la forma aprobada por delegación (`docs/plan/DECISIONES_2026-12-27.md`): decisión 1, solo a un admin, sin aceptación previa de la otra persona; decisión 2, escribir el nombre de la comunidad (sin llave de acceso ni `passkey.ts`); decisión 3, el registro va a la tabla que ya existe `ModerationAction` (acción `community_owner_transfer`, que lee el operador en `/api/operator/actions`), sin tabla nueva, y en una comunidad pública la nueva persona dueña necesita cuenta verificada (`User.isZkVerified`).
+
+- **Código:** `lib/communities/ownership.ts` (reglas, candidatos y preparación de los canales cifrados), `app/api/chat/communities/[id]/owner/route.ts` (`POST`), `components/communities/CommunityTransfer.tsx` y la fila en `components/communities/CommunityManage.tsx` (`withTransferRow`).
+- **Además de la ficha:** la nueva persona dueña no puede estar suspendida (falla cerrado si no se puede comprobar), como al añadir miembros.
+- **Datos:** sin migración ni columnas nuevas. En una transacción: compare-and-set de `Community.ownerAddress`, la fila del antiguo dueño pasa a `ADMIN` (se crea si no había) y la línea de `ModerationAction`.
+- **Privacidad:** nuestro servidor no aprende nada nuevo: ya conocía a los admins; la línea del registro dice quién, a quién y cuándo, y solo la lee el operador. La pantalla 220 no cambia.
+- **No se hizo:** la línea de sistema en el canal principal («<nombre> te ha pasado la propiedad»): en las cifradas el texto no pasa por el servidor y en las antiguas no se escribe; queda como propuesta. Tampoco se cuenta la transferencia en los límites de creación (`creationLimit`): la verificación de la persona nueva en las públicas cubre el riesgo que apuntaba la decisión 3.
+- **Tests:** `test/unit/communities/transfer-board-139.test.ts` (24): reglas, candidatos, nombre, preparación de canales con grupos falsos (se añade una vez por grupo propio; para en el primero que falla), la ruta (401, 429, IDOR, solo a admin, verificada en pública, congelada, antigua, suspendida, transferencia, idempotencia, dos a la vez dejan un dueño, fallo inyectado sin cambios), cabeceras de dirección ignoradas y la pantalla.
+- **Falta:** captura revisada y la aceptación en Alpha con dos cuentas propias (§7).
