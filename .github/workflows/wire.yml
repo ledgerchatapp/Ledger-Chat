@@ -200,6 +200,11 @@ jobs:
       - if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-app --features host && cargo build --release --locked -p wire-sim --features door --bin wire-door
         working-directory: engine
+      # The agent runs on 22.12 and later; the tests of the app need a newer one.
+      - if: ${{ !cancelled() && runner.os == 'Linux' }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
       - if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: npm ci --ignore-scripts --no-audit --no-fund && AGENT_ENGINE=wire-engine WIRE_BIN="$PWD/engine/target/release" npx vitest run test/wire/agent.test.ts --retry=0
       - if: ${{ !cancelled() && runner.os == 'Linux' }}
