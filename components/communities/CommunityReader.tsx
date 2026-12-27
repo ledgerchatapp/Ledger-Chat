@@ -41,7 +41,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ModerationBanner } from './ModerationBanner';
 import { isControlContent, isControlMessage as isXmtpControlMessage } from '@/lib/xmtp/message-kind';
 import { toast } from 'sonner';
-import { Archive, ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Forward, Images, Lock, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
+import { Archive, ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Flag, Forward, Images, Lock, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
+import { ReportMessageSheet } from '@/components/chat/ReportMessageSheet';
+import { postReportKey } from '@/lib/moderation/community-queue';
 import { QUICK_REACTIONS, encodeReaction, encodeReply, encodeUnreact, plainSnippet, searchPosts, tallyReactions, unwrap } from '@/lib/communities/interactions';
 import { recordTiming } from '@/lib/perf/client-timings';
 import { CommunityMediaSheet } from '@/components/communities/CommunityMediaSheet';
@@ -338,6 +340,8 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   // Phase 2: replies, reactions, search and voice notes (all MLS application messages).
   const [replyTo, setReplyTo] = useState<{ id: string; snippet: string } | null>(null);
   const [reactFor, setReactFor] = useState<string | null>(null);
+  // Designs 123 and 141 (wave 107): a post someone else wrote can be reported; the community's moderation sees it too.
+  const [reporting, setReporting] = useState<{ id: string; author: string; text: string } | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [rec, setRec] = useState<{ started: number; recorder: MediaRecorder; chunks: Blob[]; stream: MediaStream } | null>(null);
@@ -1576,6 +1580,26 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     else void copy(k, 'Wallet address copied');
   };
 
+  /** POST /api/moderation/report with post:<community>:<id>. The text only in an encrypted community, and only when chosen. */
+  const reportPost = async (r: { id: string; author: string; text: string }, reason: string, includeText: boolean) => {
+    try {
+      const res = await fetch('/api/moderation/report', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'message', messageHash: postReportKey(communityId, r.id), communityId, reason, timestamp: Date.now(),
+          ...(/^0x[0-9a-f]{40}$/.test(r.author) ? { reportedAddress: r.author } : {}),
+          ...(mlsOn && includeText && r.text ? { evidence: r.text } : {}),
+        }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      toast.success(tr('Report sent. Thank you.'));
+    } catch {
+      toast.error(tr('The report did not go through. Try again in a moment.'));
+    }
+  };
+
   const menuItems = (p: Shown): MenuItem[] => {
     const addr = (p.authorAddress || '').toLowerCase();
     const mine = addr === me;
@@ -1591,6 +1615,9 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     if (onForward && !p.state) items.push({ label: tr("Forward to a chat"), icon: <Forward size={16} strokeWidth={1.9} />, onSelect: () => onForward(unwrap(postText(p)).body) });
     if (mayPin && !p.state && !p.id.startsWith('local-')) items.push({ label: tr("Pin"), icon: <Pin size={16} strokeWidth={1.9} />, onSelect: () => pin(p.id) });
     if (openOn && !p.state && (mine || isPrivileged(myRank))) items.push({ label: tr("Delete for everyone"), icon: <Trash2 size={16} strokeWidth={1.9} />, onSelect: () => void removeOpenPost(p.id) });
+    if (live && !mine && !p.state && !p.id.startsWith('local-') && postReportKey(communityId, p.id)) {
+      items.push({ label: tr("Report"), icon: <Flag size={16} strokeWidth={1.9} />, onSelect: () => setReporting({ id: p.id, author: addr, text: postText(p) }) });
+    }
     return items;
   };
 
@@ -1867,6 +1894,18 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           })}
         </ol>
         {menu && <ContextMenu at={menu.at} items={menuItems(menu.post)} label={tr("Post actions")} onClose={() => setMenu(null)} />}
+        <ReportMessageSheet
+          open={!!reporting}
+          target="post"
+          encrypted={mlsOn}
+          preview={reporting ? plainSnippet(reporting.text) : ''}
+          onClose={() => setReporting(null)}
+          onReport={(reason, _block, includeText) => {
+            const r = reporting;
+            setReporting(null);
+            if (r) void reportPost(r, reason, includeText);
+          }}
+        />
         <div ref={listEnd} />
       </div>
       {/* Mentions of you not read yet: one tap each, oldest first. */}

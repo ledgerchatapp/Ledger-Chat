@@ -406,6 +406,10 @@ const COMMUNITY_VIEWS = [
   // Design 146: mute a community, and the list's rows with a number, a mention while muted, «Muted».
   ['harness-community-mute', '/chat?e2e=communities&view=mute'],
   ['harness-community-mute-list', '/chat?e2e=communities&view=mute-list'],
+  // Designs 123 and 141 (wave 107): Manage › Reports, open and resolved, and in an encrypted community.
+  ['harness-community-reports', '/chat?e2e=communities&view=reports'],
+  ['harness-community-reports-resolved', '/chat?e2e=communities&view=reports-resolved'],
+  ['harness-community-reports-encrypted', '/chat?e2e=communities&view=reports-encrypted'],
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {

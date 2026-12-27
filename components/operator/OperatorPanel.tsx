@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { LdNote, LdStatus, LdWarn } from '@/components/ledger-ds';
 import { useT } from '@/lib/i18n/client';
 import { CATEGORY_LABELS, STATUS_LABELS, TICKET_STATUSES, type TicketCategory, type TicketStatus } from '@/lib/support/categories';
+import { RESOLUTION_LABEL as COMMUNITY_RESOLUTION_LABEL } from '@/lib/moderation/community-queue';
 import { Addr, AskSheet, Chips, Frame, ago, cx, when, type Ask } from './kit';
 
 type Tab = 'reports' | 'communities' | 'suspensions' | 'tickets' | 'log';
@@ -99,6 +100,8 @@ export function OperatorPanel() {
 
 type Open = (a: Ask) => void;
 
+/** What a community's own moderation did about a report (designs 123 and 141). */
+const COMMUNITY_RESOLUTION_WORDS: Record<string, string> = COMMUNITY_RESOLUTION_LABEL;
 const REASON_LABEL: Record<string, string> = {
   spam: 'Spam or scam', harassment: 'Harassment or threats', sexual: 'Unwanted sexual content',
   child_safety: 'A child is at risk or is sexualised', other: 'Something else', not_given: 'No reason given',
@@ -143,6 +146,9 @@ function Reports({ open }: { open: Open }) {
             {g.communityId && <Addr label={t('Community')} value={g.communityId} />}
             {!g.reportedAddress && !g.communityId && <Addr value={g.key} />}
           </div>
+          {g.communityResolution && (
+            <p className="mt-1 text-[14.5px]" data-testid="operator-community-resolution">{t('The community’s moderation: {what}', { what: t(COMMUNITY_RESOLUTION_WORDS[String(g.communityResolution)] ?? String(g.communityResolution)) })}</p>
+          )}
           {g.evidence?.length > 0 && (
             <details className="mt-1">
               <summary className="flex min-h-[40px] cursor-pointer items-center text-[14.5px] font-semibold">{t('Text the reporters chose to attach ({count})', { count: g.evidence.length })}</summary>

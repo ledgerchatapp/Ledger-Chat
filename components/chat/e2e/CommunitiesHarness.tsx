@@ -18,6 +18,8 @@
  *   /chat?e2e=communities&view=invites           Invitations: community links received in chats (142)
  *   /chat?e2e=communities&view=mute              Mute a community: for how long, mentions (146)
  *   /chat?e2e=communities&view=mute-list         rows of the list: a number, a muted one with a mention, a muted one (146)
+ *   /chat?e2e=communities&view=reports           Manage › Reports of the open community, «Open» (123)
+ *   /chat?e2e=communities&view=reports-resolved  the same, «Resolved» (141); view=reports-encrypted: an encrypted community
  * scripts/ui/screenshots.mjs captures each at 390×844, 412×915 and 1440×900, light and dark.
  */
 import React, { useMemo } from 'react';
@@ -28,10 +30,11 @@ import { JoinRequestSentSheet } from '@/components/communities/JoinRequestSentSh
 import { MemberSheet } from '@/components/communities/MemberSheet';
 import { ReceivedInvitesSheet } from '@/components/communities/ReceivedInvitesSheet';
 import { CommunityMuteSheet } from '@/components/communities/CommunityMuteSheet';
+import { CommunityReports } from '@/components/communities/CommunityReports';
 import { CommunityRow } from '@/components/chat/LedgerCommunitiesTab';
 import { setPeerProfile } from '@/lib/chat/peerProfiles';
 import { HARNESS_ME } from './chatFixtures';
-import { FIXTURE_COMMUNITY, FIXTURE_COMMUNITY_NAME, FIXTURE_MEMBER_ADDRESS, FIXTURE_MEMBERS, FIXTURE_MUTE_ROWS, FIXTURE_RECEIVED_INVITES, archivedFixtureFetch, ARCHIVED_CHANNEL_ID, fixtureFetch, harnessCommunityView, legacyFixtureFetch, LEGACY_FIXTURE_ID, openFixtureFetch, OPEN_FIXTURE_ID, rulesFixtureFetch } from './communityFixtures';
+import { FIXTURE_COMMUNITY, FIXTURE_COMMUNITY_NAME, FIXTURE_MEMBER_ADDRESS, FIXTURE_MEMBERS, FIXTURE_MUTE_ROWS, FIXTURE_RECEIVED_INVITES, archivedFixtureFetch, ARCHIVED_CHANNEL_ID, fixtureFetch, harnessCommunityView, legacyFixtureFetch, LEGACY_FIXTURE_ID, openFixtureFetch, OPEN_FIXTURE_ID, reportsFixtureFetch, rulesFixtureFetch } from './communityFixtures';
 
 const noop = () => undefined;
 
@@ -81,6 +84,24 @@ export default function CommunitiesHarness() {
         // Design 135: Manage › Rules of the open community, read by its owner (the editor shows too).
         <div className="mx-auto w-full max-w-[720px] flex-1 min-h-0 flex flex-col">
           <CommunityManage communityId={OPEN_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onGone={noop} fetchImpl={rulesFixtureFetch} initialView="rules" onOpenChannel={noop} />
+        </div>
+      )}
+      {view === 'reports' && (
+        // Designs 123 and 141: Manage › Reports of the open community, read by its owner.
+        <div className="mx-auto w-full max-w-[720px] flex-1 min-h-0 flex flex-col">
+          <CommunityManage communityId={OPEN_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onGone={noop} fetchImpl={reportsFixtureFetch(false)} initialView="reports" onOpenChannel={noop} />
+        </div>
+      )}
+      {(view === 'reports-resolved' || view === 'reports-encrypted') && (
+        <div className="mx-auto w-full max-w-[720px] flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4">
+          <CommunityReports
+            base={`/api/chat/communities/${view === 'reports-encrypted' ? FIXTURE_COMMUNITY.id : OPEN_FIXTURE_ID}`}
+            f={reportsFixtureFetch(view === 'reports-encrypted')}
+            headers={{}}
+            mls={view === 'reports-encrypted'}
+            onChanged={async () => undefined}
+            initialTab={view === 'reports-resolved' ? 'resolved' : 'open'}
+          />
         </div>
       )}
       {view === 'member' && (

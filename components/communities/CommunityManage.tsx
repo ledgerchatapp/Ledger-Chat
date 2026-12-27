@@ -19,6 +19,7 @@
  *   Channels            PATCH /api/chat/communities CREATE_CHANNEL / DELETE_CHANNEL
  *   Permissions, Moderation and slow mode          PATCH /api/chat/communities UPDATE_PERMISSIONS
  *   Analytics (admins)  GET /api/chat/communities/:id/analytics
+ *   Reports (owner, admins, moderators)  GET, POST /api/chat/communities/:id/reports (designs 123 and 141, wave 107)
  *   Leave               DELETE /api/chat/communities/:id/members (yourself)
  *   Delete              DELETE /api/chat/communities/:id (owner only)
  * Rows for admins are hidden from everyone else. There is no switch for
@@ -55,6 +56,7 @@ import { LdIcon, LdNote, LdSection, LdSegmented } from '@/components/ledger-ds';
 import { ModerationBanner } from './ModerationBanner';
 import { CommunityRulesView } from './CommunityRules';
 import { ReportMessageSheet } from '@/components/chat/ReportMessageSheet';
+import { CommunityReports } from './CommunityReports';
 import { ROLE_ABILITIES, ROLE_LABEL, roleMay, staffCount, type CommunityRole } from '@/lib/communities/roles';
 
 const CommunityAnalytics = React.lazy(() => import('@/components/chat/CommunityAnalytics'));
@@ -66,7 +68,7 @@ const DANGER = '#a82e25'; // 8.0:1
 
 export type ManageView =
   | 'rows' | 'pinned' | 'rules' | 'members' | 'invite' | 'profile' | 'channels' | 'permissions'
-  | 'moderation' | 'privacy' | 'analytics' | 'report' | 'leave' | 'delete';
+  | 'moderation' | 'privacy' | 'analytics' | 'report' | 'leave' | 'delete' | 'reports';
 
 export interface ManageRow {
   view: Exclude<ManageView, 'rows'>;
@@ -98,6 +100,19 @@ export function manageRows(role: { isOwner: boolean; isAdmin: boolean }): Manage
   if (!role.isOwner) rows.push({ view: 'leave', label: 'Leave this community', danger: true });
   if (role.isOwner) rows.push({ view: 'delete', label: 'Delete this community', danger: true });
   return rows;
+}
+
+/**
+ * Designs 123 and 141 (wave 107): «Reports», for the owner, admins and moderators, among the administration
+ * rows, before «Moderation and slow mode». A moderator has no other administration row, so it stands alone
+ * under that heading, before leaving. Everyone else's rows are unchanged.
+ */
+export function withReportsRow(rows: ManageRow[], isStaff: boolean): ManageRow[] {
+  if (!isStaff) return rows;
+  const at = rows.findIndex((r) => r.view === 'moderation');
+  const danger = rows.findIndex((r) => r.danger);
+  const cut = at >= 0 ? at : danger >= 0 ? danger : rows.length;
+  return [...rows.slice(0, cut), { view: 'reports', label: 'Reports', admin: true }, ...rows.slice(cut)];
 }
 
 /**
@@ -217,7 +232,9 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
   const isOwner = rank === 'OWNER';
   const isAdmin = rank === 'OWNER' || rank === 'ADMIN';
   const role = { isOwner, isAdmin, isMember: !!rank };
-  const rows = manageRows(role);
+  // Designs 123 and 141 (wave 107): the owner, admins and moderators also read the reports of the community.
+  const isStaff = rank === 'OWNER' || rank === 'ADMIN' || rank === 'MODERATOR';
+  const rows = withReportsRow(manageRows(role), isStaff);
   const name = community?.name || t('Community');
   const mls = isMlsCommunity(community);
   const perms = effectivePermissions(community?.permissions);
@@ -376,6 +393,10 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
 
           {community && view === 'members' && (
             <Members base={base} f={f} headers={headers} me={me} nameFor={nameFor} rank={rank} owner={String(community.ownerAddress || '').toLowerCase()} mls={mls} perms={perms} onChanged={async () => { await fetchCommunity(); await syncEncrypted(); }} />
+          )}
+
+          {community && view === 'reports' && isStaff && (
+            <CommunityReports base={base} f={f} headers={headers} mls={mls} nameFor={nameFor} onChanged={async () => { await fetchCommunity(); await syncEncrypted(); }} />
           )}
 
           {community && view === 'invite' && (

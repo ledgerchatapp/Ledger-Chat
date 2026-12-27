@@ -6,7 +6,7 @@
 import { HARNESS_ME } from './chatFixtures';
 import { encodePoll } from '@/lib/communities/media-index';
 
-export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy', 'archived', 'archived-manage', 'mute', 'mute-list'] as const;
+export const HARNESS_COMMUNITY_VIEWS = ['create', 'create-channels', 'channels', 'request-sent', 'manage', 'members', 'member', 'reader', 'open', 'open-privacy', 'invites', 'rules', 'legacy', 'archived', 'archived-manage', 'reports', 'reports-resolved', 'reports-encrypted', 'mute', 'mute-list'] as const;
 export type HarnessCommunityView = (typeof HARNESS_COMMUNITY_VIEWS)[number];
 
 export function harnessCommunityView(raw: string | null): HarnessCommunityView {
@@ -179,3 +179,38 @@ export const FIXTURE_MUTE_ROWS = [
     badge: { count: 0, mentionsOnly: false },
   },
 ] as const;
+
+/**
+ * Designs 123 and 141 (wave 107): the reports of the open community, as GET …/reports answers them for its owner.
+ * Two open (a post reported by 4 people, a member by 1, so no number) and three resolved. Invented names,
+ * no real person; who reported is never in the answer, so it is not here either.
+ */
+const REPORTED_POST_AUTHOR = fixtureAddress(0xc1);
+const REPORTED_MEMBER = fixtureAddress(0xc2);
+export const FIXTURE_REPORTS_OPEN = [
+  { key: `post:${OPEN_FIXTURE.id}:post-spam`, kind: 'post', postId: 'post-spam', reportedAddress: REPORTED_POST_AUTHOR, name: 'Promo Global', reason: 'spam', people: 4, last: hoursAgo(0.4), attached: null, resolution: null, resolvedAt: null, post: { content: 'Gana un 30 % diario con nuestro bot de inversión. Escríbeme por privado.' }, stillMember: true, canRemove: true },
+  { key: `member:${OPEN_FIXTURE.id}:${REPORTED_MEMBER}`, kind: 'member', postId: null, reportedAddress: REPORTED_MEMBER, name: 'Dani Vega', reason: 'harassment', people: null, last: hoursAgo(26), attached: null, resolution: null, resolvedAt: null, stillMember: true, canRemove: true },
+];
+export const FIXTURE_REPORTS_RESOLVED = [
+  { key: `post:${OPEN_FIXTURE.id}:post-old`, kind: 'post', postId: 'post-old', reportedAddress: REPORTED_POST_AUTHOR, name: 'Promo Global', reason: 'spam', people: 3, last: hoursAgo(5), attached: null, resolution: 'deleted', resolvedAt: hoursAgo(3), post: null, stillMember: true, canRemove: true },
+  { key: `member:${OPEN_FIXTURE.id}:${fixtureAddress(0xc3)}`, kind: 'member', postId: null, reportedAddress: fixtureAddress(0xc3), name: 'Rubén Sanz', reason: 'harassment', people: null, last: hoursAgo(30), attached: null, resolution: 'removed', resolvedAt: hoursAgo(28), stillMember: false, canRemove: false },
+  { key: `member:${OPEN_FIXTURE.id}:${fixtureAddress(0xc4)}`, kind: 'member', postId: null, reportedAddress: fixtureAddress(0xc4), name: 'Jorge Pastor', reason: 'spam', people: 2, last: '2026-12-10T09:00:00.000Z', attached: null, resolution: 'kept', resolvedAt: '2026-12-10T11:30:00.000Z', stillMember: true, canRemove: true },
+];
+/** The same in an encrypted community: the server has no post, only the text a reporter chose to attach, or none. */
+export const FIXTURE_REPORTS_ENCRYPTED = [
+  { ...FIXTURE_REPORTS_OPEN[0], key: `post:${FIXTURE_COMMUNITY.id}:post-spam`, post: undefined, canRemove: false, attached: 'Gana un 30 % diario con nuestro bot de inversión. Escríbeme por privado.' },
+  { ...FIXTURE_REPORTS_OPEN[0], key: `post:${FIXTURE_COMMUNITY.id}:post-2`, postId: 'post-2', reason: 'harassment', people: null, post: undefined, canRemove: false, attached: null, name: 'Dani Vega', reportedAddress: REPORTED_MEMBER },
+];
+const reportsAnswer = (url: string, encrypted: boolean) => {
+  const resolved = /[?&]status=resolved/.test(url);
+  return { items: resolved ? (encrypted ? [] : FIXTURE_REPORTS_RESOLVED) : encrypted ? FIXTURE_REPORTS_ENCRYPTED : FIXTURE_REPORTS_OPEN, more: false, open: !encrypted, encrypted, locked: false };
+};
+/** GET …/reports from the fixtures; POST answers that it was kept, and changes nothing. */
+export const reportsFixtureFetch = (encrypted: boolean): typeof fetch => async (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (/\/reports(\?|$)/.test(url)) {
+    const body = (init?.method ?? 'GET').toUpperCase() === 'POST' ? { ok: true, resolution: 'kept', resolved: 0, removed: null } : reportsAnswer(url, encrypted);
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  return openFixtureFetch(input, init);
+};

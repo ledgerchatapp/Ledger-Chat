@@ -1684,11 +1684,18 @@ model ModerationReport {
   resolvedAt      DateTime?
   resolvedBy      String?
   resolution      String? // dismissed, actioned
+  /// Designs 123 and 141 (27 Dec 2026, wave 107): a community's owner, admins and moderators read and resolve the
+  /// reports about its members and posts. Only reports filed by a member after this change (false for every older one).
+  communityVisible    Boolean   @default(false)
+  /// When the community's moderation closed it. The operator's copy (status) is not touched.
+  communityResolvedAt DateTime?
+  communityResolution String? // kept, deleted, removed
 
   @@index([status])
   @@index([messageHash])
   @@index([reportedAddress])
   @@index([communityId])
+  @@index([communityId, communityVisible])
 }
 
 /// A person suspended by the operator (16 Dec 2026). Matched by wallet and by the person's personhood keys
