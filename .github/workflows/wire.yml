@@ -1,5 +1,5 @@
-# Our own message engine (engine/, docs/protocol/WIRE_SPEC.md). Nothing of this is in the app yet.
-# Rules, attacks and simulations; the same simulations over a real PostgreSQL; and the engine in three browsers.
+# Our own message engine (engine/, lib/wire, docs/protocol/WIRE_SPEC.md). In the app it is behind a switch that is off.
+# Rules, attacks and simulations; the same simulations over a real PostgreSQL; and the engine and the app's code in three browsers.
 # Invented people, no secrets, no server that anybody uses.
 
 name: Message engine
