@@ -8,9 +8,10 @@ export const nearHere = (): boolean => { try { return localStorage.getItem(HERE)
 export const isNearMessage = (c: unknown): boolean => typeof c === 'string' && /^\s*\{"type":"hl\.near_/.test(c);
 /**
  * What a person typed, without what the chat adds before it: disappearing, thread and quote, in that order (executeSend).
+ * Each ends at its first `__::`, where the chat cuts it too (MessageBubble): what follows is read as the chat would read it.
  * '' when it is anything else: a call, a payment, a card, a reaction. Only words go by Bluetooth, and only words are read from it.
  */
 export function wordsOf(text: string): string {
-  const t = text.replace(/^__BURN_\d{1,9}__::/, '').replace(/^__THREAD__[\w:-]{1,140}__::/, '').replace(/^__REPLY__[\w:-]{1,140}__SNIPPET__[^]{0,200}?__::/, '');
+  const t = text.replace(/^__BURN_\d{1,9}__::/, '').replace(/^__THREAD__[\w-]{1,140}__::/, '').replace(/^__REPLY__[\w-]{1,140}__SNIPPET__[^]{0,200}?__::/, '');
   return /^\s*(?:__|\{\s*"|\[\s*[{"[])/.test(t) ? '' : t.trim() ? t : '';
 }
