@@ -6,7 +6,9 @@ Generada con `node scripts/audit/surface.mjs` el 23-dic-2026: 258 métodos en 18
 - **Límite propio: no.** La ruta no tiene un límite suyo. Sí tiene el general de `middleware.ts`: 600 peticiones por minuto y cuenta.
 - **Identidad: ninguna.** Muchas son públicas a propósito. `test/unit/security/route-perimeter.test.ts` demuestra que ninguna da datos ni escribe sin sesión, salvo las de su lista.
 
-`test/unit/security/surface.test.ts` falla si aparece una pista nueva. Las 91 de hoy están en `surface-leads.json`.
+`test/unit/security/surface.test.ts` falla si aparece una pista nueva. Las revisadas están en `surface-leads.json` (79 el 27-dic-2026).
+
+**27-dic-2026, `/api/chat/communities`.** El script mira el límite en el fichero entero, no en cada método. Desde la ola 101 (144) la ruta tiene uno, pero solo para archivar y desarchivar un canal (20 por minuto), así que sus tres pistas «sin límite propio» salen de la lista. POST limita aparte las comunidades creadas al día (`creationLimit`). **DELETE y las demás acciones de PATCH siguen sin límite propio**: solo tienen el general de `middleware.ts`.
 
 ## Pistas revisadas en la sesión 1
 

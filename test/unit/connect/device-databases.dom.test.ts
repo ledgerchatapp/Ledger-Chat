@@ -34,6 +34,7 @@ const OPENERS: Record<string, { name: string; says: string }> = {
   'lib/personhood/identity-local.ts': { name: `hl_identity_v1_${who}`, says: '`hl_identity_v1_${wallet.toLowerCase()}`' },
   'lib/storage/usage.ts': { name: 'keyval-store', says: "indexedDB.open('keyval-store')" },
   'lib/wallet-persistence.ts': { name: 'LedgerQuantumPersistence', says: "indexedDB.open('LedgerQuantumPersistence', 1)" },
+  'lib/wire/key.ts': { name: 'wire-keys', says: "DB = 'wire-keys'" },
   'lib/xmtp/client.ts': { name: 'hl_xmtp_inbox_cache_v1', says: "INBOX_IDB_NAME = 'hl_xmtp_inbox_cache_v1'" },
 };
 

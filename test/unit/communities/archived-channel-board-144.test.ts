@@ -205,7 +205,7 @@ describe('144: the screens', () => {
     expect(src).toContain('onVote={live && !readOnly && !archived && myRank !== null ? sendControl : undefined}');
     expect(src).toContain('if (archived) return;');
     expect(src).toContain('{ch.archivedAt && <span className="font-medium"> · {tr("Archived")}</span>}');
-    expect(code('components/communities/CommunityColumns.tsx')).toContain("{ch.archivedAt ? <span className=\"ld-meta shrink-0 ml-auto\">{t('Archived')}</span> : null}");
+    expect(code('components/communities/CommunityColumns.tsx')).toContain("{ch.archivedAt ? <span className=\"ld-meta shrink-0 !ml-auto\">{t('Archived')}</span> : null}");
   });
 
   it('Manage › Channels: Archive with ConfirmDialog, Unarchive, never on the main channel', () => {
