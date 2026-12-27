@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nearby messages (scripts/android/java/near). Written by hand; the rest of res/ is generated. -->
+<resources>
+    <string name="near_channel_on">Nearby is on</string>
+    <string name="near_channel_notes">Nearby messages</string>
+    <string name="near_on">Nearby is on</string>
+    <string name="near_nobody">Looking for phones with Ledger Chat</string>
+    <string name="near_turn_off">Turn off</string>
+    <string name="near_no_bluetooth">Bluetooth is off</string>
+    <string name="near_no_permission">It needs the Bluetooth permission</string>
+    <string name="near_new">A message arrived nearby</string>
+    <string name="near_new_text">Open Ledger Chat to read it.</string>
+    <string name="near_title">Nearby messages</string>
+    <string name="near_text">Send and receive messages by Bluetooth, without Wi-Fi or mobile data.\n\n• Your phone also carries sealed messages of other people. It cannot open them, and they cannot open yours.\n• Whoever is close can tell that this phone uses Ledger Chat, and not whose it is.\n• It uses some battery. A notification says so while it is on, and turns it off.</string>
+    <string name="near_yes">Turn on</string>
+    <string name="near_no">Not now</string>
+    <string name="near_settings">Settings</string>
+    <string name="near_cannot">This phone has no Bluetooth Low Energy.</string>
+    <string name="near_denied">Without this permission your phone cannot find the others. You can give it in the settings of the app.</string>
+    <string name="near_location">On this version of Android, location has to be on to search with Bluetooth. Ledger Chat does not read where you are.</string>
+    <plurals name="near_phones">
+        <item quantity="one">1 phone near you</item>
+        <item quantity="other">%d phones near you</item>
+    </plurals>
+</resources>

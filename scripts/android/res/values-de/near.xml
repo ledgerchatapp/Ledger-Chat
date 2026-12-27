@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nearby messages (scripts/android/java/near). Written by hand; the rest of res/ is generated. -->
+<resources>
+    <string name="near_channel_on">In der Nähe ist an</string>
+    <string name="near_channel_notes">Nachrichten in der Nähe</string>
+    <string name="near_on">In der Nähe ist an</string>
+    <string name="near_nobody">Sucht Handys mit Ledger Chat</string>
+    <string name="near_turn_off">Ausschalten</string>
+    <string name="near_no_bluetooth">Bluetooth ist aus</string>
+    <string name="near_no_permission">Es braucht die Bluetooth-Berechtigung</string>
+    <string name="near_new">Eine Nachricht aus der Nähe ist da</string>
+    <string name="near_new_text">Öffne Ledger Chat, um sie zu lesen.</string>
+    <string name="near_title">Nachrichten in der Nähe</string>
+    <string name="near_text">Sende und empfange Nachrichten über Bluetooth, ohne WLAN und mobile Daten.\n\n• Dein Handy trägt auch versiegelte Nachrichten anderer. Es kann sie nicht öffnen, und die anderen können deine nicht öffnen.\n• Wer in der Nähe ist, kann erkennen, dass dieses Handy Ledger Chat nutzt, aber nicht, wem es gehört.\n• Es braucht etwas Akku. Solange es an ist, zeigt das eine Benachrichtigung, mit der du es ausschalten kannst.</string>
+    <string name="near_yes">Einschalten</string>
+    <string name="near_no">Jetzt nicht</string>
+    <string name="near_settings">Einstellungen</string>
+    <string name="near_cannot">Dieses Handy hat kein Bluetooth Low Energy.</string>
+    <string name="near_denied">Ohne diese Berechtigung kann dein Handy die anderen nicht finden. Du kannst sie in den Einstellungen der App erteilen.</string>
+    <string name="near_location">In dieser Android-Version muss der Standort an sein, um mit Bluetooth zu suchen. Ledger Chat liest nicht, wo du bist.</string>
+    <plurals name="near_phones">
+        <item quantity="one">1 Handy in deiner Nähe</item>
+        <item quantity="other">%d Handys in deiner Nähe</item>
+    </plurals>
+</resources>

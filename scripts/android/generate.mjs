@@ -19,6 +19,7 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const ANDROID = path.join(ROOT, 'android');
 const OWN = path.join(ROOT, 'scripts/android/java');
+const RES = path.join(ROOT, 'scripts/android/res');
 const APP = ['app/src/main', 'app/src/main/java/org/ledgerchat/app'];
 const config = JSON.parse(readFileSync(path.join(ANDROID, 'twa-manifest.json'), 'utf8'));
 
@@ -72,6 +73,36 @@ try {
 
   const main = path.join(out, APP[0]);
   swap(path.join(main, 'AndroidManifest.xml'), [
+    // Nearby messages (docs/protocol/NEARBY_SPEC.md). Until Android 11, searching with Bluetooth is a location permission.
+    ['<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>', `<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+        <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+        <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+        <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
+        <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s"/>
+        <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
+        <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+        <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
+        <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
+        <uses-feature android:name="android.hardware.location" android:required="false"/>
+        <uses-feature android:name="android.hardware.location.gps" android:required="false"/>`],
+    ['<manifest xmlns:android="http://schemas.android.com/apk/res/android"', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"'],
+    ['    </application>', `        <service android:name=".near.NearService" android:exported="false" android:foregroundServiceType="connectedDevice" />
+
+        <!-- Opened by the page. It only asks: the person says yes there, and then to Android. -->
+        <activity android:name=".near.NearActivity" android:exported="true" android:excludeFromRecents="true" android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="org.ledgerchat.app.NEARBY" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Chrome holds on to it while the page and the app have a channel. It answers to nobody. -->
+        <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" />
+    </application>`],
     // Nothing of the app goes to a cloud copy or to another phone.
     ['android:allowBackup="true"', 'android:allowBackup="false"'],
     ['<data android:scheme="https"\n                    android:host="@string/hostName"\n                \n                />',
@@ -85,6 +116,31 @@ try {
   swap(path.join(out, APP[1], 'LauncherActivity.java'), [[
     '        // Get the original launch Url.\n        Uri uri = super.getLaunchingUrl();\n\n        \n\n        return uri;',
     '        // This activity is open to other apps, so the address they pass is checked before it is opened.\n        Uri uri = super.getLaunchingUrl();\n        return Uri.parse(LaunchUrls.safe(uri == null ? null : uri.toString(), getString(R.string.launchUrl)));',
+  ], [
+    '    @Override\n    protected Uri getLaunchingUrl() {',
+    `    /** With Nearby on, the page and the app have a channel (near/Page.java). With it off, all is as the library does it. */
+    @Override
+    protected TwaLauncher createTwaLauncher() {
+        LauncherActivityMetadata m = getMetadata();
+        if (m == null || !NearService.on(this)) return super.createTwaLauncher();
+        NearService.start(this);
+        Page.IT.of(this);
+        return new NearLauncher(this, m.launchingBrowser, SessionStore.makeSessionId(getTaskId()), new SharedPreferencesTokenStore(this), m.launchingBrowserToken);
+    }
+
+    @Override
+    protected Uri getLaunchingUrl() {`,
+  ], [
+    'import android.os.Bundle;\n',
+    `import android.os.Bundle;
+import com.google.androidbrowserhelper.trusted.LauncherActivityMetadata;
+import com.google.androidbrowserhelper.trusted.SessionStore;
+import com.google.androidbrowserhelper.trusted.SharedPreferencesTokenStore;
+import com.google.androidbrowserhelper.trusted.TwaLauncher;
+import org.ledgerchat.app.near.NearLauncher;
+import org.ledgerchat.app.near.NearService;
+import org.ledgerchat.app.near.Page;
+`,
   ]]);
   // Opening shows the colour of the page and then the sign-in, with no picture in between. The picture stays declared, and empty:
   // without it the library draws nothing at all while the browser starts, and the phone's home screen shows through.
@@ -94,6 +150,8 @@ try {
   for (const f of splashes) writeFileSync(f, EMPTY_PNG);
   cpSync(path.join(OWN, 'LaunchUrls.java'), path.join(out, APP[1], 'LaunchUrls.java'));
   cpSync(path.join(OWN, 'LaunchUrlsTest.java'), path.join(out, 'app/src/test/java/org/ledgerchat/app/LaunchUrlsTest.java'));
+  for (const f of readdirSync(path.join(OWN, 'near'))) cpSync(path.join(OWN, 'near', f), path.join(out, f.endsWith('Test.java') ? 'app/src/test/java/org/ledgerchat/app/near' : `${APP[1]}/near`, f));
+  for (const d of readdirSync(RES)) cpSync(path.join(RES, d, 'near.xml'), path.join(res, d, 'near.xml'));
 
   rmSync(path.join(ANDROID, 'app'), { recursive: true, force: true });
   // Not the Gradle wrapper: the template ships an old one that matches no published checksum. Ours is Gradle's own

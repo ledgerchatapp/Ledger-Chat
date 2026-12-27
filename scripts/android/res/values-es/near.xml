@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nearby messages (scripts/android/java/near). Written by hand; the rest of res/ is generated. -->
+<resources>
+    <string name="near_channel_on">Cerca está encendido</string>
+    <string name="near_channel_notes">Mensajes de Cerca</string>
+    <string name="near_on">Cerca está encendido</string>
+    <string name="near_nobody">Buscando móviles con Ledger Chat</string>
+    <string name="near_turn_off">Apagar</string>
+    <string name="near_no_bluetooth">El Bluetooth está apagado</string>
+    <string name="near_no_permission">Necesita el permiso de Bluetooth</string>
+    <string name="near_new">Ha llegado un mensaje de Cerca</string>
+    <string name="near_new_text">Abre Ledger Chat para leerlo.</string>
+    <string name="near_title">Mensajes de Cerca</string>
+    <string name="near_text">Envía y recibe mensajes por Bluetooth, sin wifi ni datos.\n\n• Tu móvil también lleva mensajes cerrados de otras personas. No puede abrirlos, y los demás no pueden abrir los tuyos.\n• Quien esté cerca puede saber que este móvil usa Ledger Chat, pero no de quién es.\n• Gasta algo de batería. Una notificación lo indica mientras está encendido y permite apagarlo.</string>
+    <string name="near_yes">Encender</string>
+    <string name="near_no">Ahora no</string>
+    <string name="near_settings">Ajustes</string>
+    <string name="near_cannot">Este móvil no tiene Bluetooth de bajo consumo.</string>
+    <string name="near_denied">Sin este permiso, tu móvil no puede encontrar a los demás. Puedes darlo en los ajustes de la app.</string>
+    <string name="near_location">En esta versión de Android, la ubicación tiene que estar encendida para buscar por Bluetooth. Ledger Chat no lee dónde estás.</string>
+    <plurals name="near_phones">
+        <item quantity="one">1 móvil cerca de ti</item>
+        <item quantity="many">%d móviles cerca de ti</item>
+        <item quantity="other">%d móviles cerca de ti</item>
+    </plurals>
+</resources>
