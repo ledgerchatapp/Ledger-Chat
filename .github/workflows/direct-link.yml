@@ -1,0 +1,83 @@
+# The direct link (app/direct, docs/protocol/DIRECT_SPEC.md): two people, with the buttons they would press and cameras that see
+# each other's screen. In the engine of Safari on a Mac, alone and with Chromium, and on the real site opened with no network.
+
+name: Direct link
+
+on:
+  pull_request:
+    paths:
+      - 'app/direct/**'
+      - 'components/direct/**'
+      - 'lib/direct/**'
+      - 'public/sw.js'
+      - 'scripts/ui/direct-*.mjs'
+      - '.github/workflows/direct-link.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: direct-link-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engines:
+    name: The engine of Safari, and with Chromium
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+      - run: npm install --no-save --ignore-scripts --legacy-peer-deps --no-audit --no-fund playwright@1.57.0 && npx playwright install webkit chromium
+      - name: Two people
+        run: |
+          node scripts/ui/direct-page.mjs 3200 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3200/direct >/dev/null && break; sleep 1; done
+          node scripts/ui/direct-link.mjs http://localhost:3200 direct-shots webkit-webkit,webkit-chromium,chromium-chromium
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: direct-link-engines
+          path: direct-shots
+          retention-days: 7
+
+  offline:
+    name: The real site, with no network
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NEXT_PUBLIC_ZK_MODE: testnet
+      JWT_SECRET: test_secret_key_minimum_32_characters_long_for_ci
+      ENCLAVE_PIN_PEPPER: test_pepper_secret_minimum_32_chars
+      ENCLAVE_PIN_SECRET: test_pin_secret_minimum_32_chars
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build
+      - run: npm install --no-save --legacy-peer-deps --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps chromium
+      - name: Two people, with no network
+        run: |
+          npx next start -p 3100 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3100/direct >/dev/null && break; sleep 2; done
+          OFFLINE=1 node scripts/ui/direct-link.mjs http://localhost:3100 direct-shots chromium-chromium
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: direct-link-offline
+          path: |
+            direct-shots
+            next.log
+          retention-days: 7

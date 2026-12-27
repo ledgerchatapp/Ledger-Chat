@@ -9,7 +9,7 @@
  * stays out until somebody puts it here.
  */
 const PAGES = [
-  '/chat', '/nearby', '/communities', '/join', '/u', '/connect', '/settings', '/support', '/share-target', '/open-elsewhere',
+  '/chat', '/nearby', '/direct', '/communities', '/join', '/u', '/connect', '/settings', '/support', '/share-target', '/open-elsewhere',
   '/agent', '/child-safety', '/account/delete', '/privacy', '/terms',
   '/docs/privacy', '/docs/terms', '/docs/cookies', '/docs/community-guidelines', '/docs/content-policy', '/docs/legal-notice', '/docs/contact',
 ] as const;
