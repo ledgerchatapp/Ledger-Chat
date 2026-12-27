@@ -19,6 +19,7 @@ class Program {
   private readonly waiting: ((line: any) => void)[] = [];
   constructor(name: string) {
     this.p = spawn(path.join(BIN, name), { stdio: ['pipe', 'pipe', 'inherit'] });
+    this.p.stdin!.on('error', () => {}); // ended by a test while somebody was asking
     createInterface({ input: this.p.stdout! }).on('line', (l) => this.waiting.shift()?.(JSON.parse(l)));
   }
   /** It answers each line with a line, in order. */

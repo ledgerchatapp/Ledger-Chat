@@ -19,6 +19,8 @@ import { fromHex, toHex, type WireChat, type WireLink, type WireMe, type WireMes
 const TEXT = { authorityId: 'xmtp.org', typeId: 'text', versionMajor: 1, versionMinor: 0 };
 const MS = 1_000_000n;
 const WAIT_MS = 15_000;
+/** A connection that is just opening, or that broke a moment ago, is given this long. */
+const CONNECT_MS = 4_000;
 /** Somebody who was not here may come. Somebody who is here stays. */
 const NOBODY_FOR_MS = 60_000;
 
@@ -169,7 +171,13 @@ class Client implements ChatClient {
       const [me, last] = [await this.link.call('me', {}), await this.link.call('messages', { group, newestFirst: true, limit: 50 })];
       const waits = last.some((m) => m.state === 'waiting' && m.device === this.installationId);
       if (!waits) return changed.stop();
-      if (!me.on) { changed.stop(); throw new WireOfflineError(); }
+      if (!me.on) {
+        changed.stop();
+        const on = this.until((n) => n.kind === 'on', CONNECT_MS);
+        if ((await this.link.call('me', {})).on) { on.stop(); continue; }
+        if (await on.done) continue;
+        throw new WireOfflineError();
+      }
       // Connected, with nothing left to say, and still here: there is nobody on the other side yet, or they are being let in.
       if (!(await changed.done) || Date.now() >= end) throw new WireOfflineError('the message has not left yet');
     }

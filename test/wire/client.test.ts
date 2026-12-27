@@ -7,7 +7,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { verifyMessage } from 'viem';
 import type { ChatClient, ChatDm, ChatGroup, ChatMessage } from '@/lib/xmtp/contract';
 import { wireClient } from '@/lib/wire/client';
-import { Runner } from '@/lib/wire/runner';
+import { comeIn, Runner } from '@/lib/wire/runner';
 import { wireAccount } from '@/lib/wire/account';
 import { built, NativeCore, Server } from './native';
 
@@ -25,7 +25,7 @@ async function phone(key = generatePrivateKey()): Promise<Phone> {
   const core = await NativeCore.open(wallet.address);
   const runner = new Runner({ core, connect: server.connect, token: async () => 'token', sign });
   runner.start();
-  await runner.ready();
+  await comeIn(runner);
   const client = await wireClient({ link: runner, sign });
   ends.push(() => { client.close(); core.end(); });
   return { client, address: wallet.address, runner, signed, core };
@@ -119,7 +119,7 @@ describe.skipIf(!built)('our own network, through the contract of the chat', () 
     await soon(async () => (await ana.client.conversations.getMessageById(waits!.id))?.deliveryStatus, (s) => s === 'published');
     const his = async () => texts(await ben.client.conversations.getDmByInboxId(ana.client.inboxId!));
     expect(await soon(his, (t) => t.length === 2)).toEqual(['before', 'without network']);
-  });
+  }, 20_000);
 
   it('a new device of the same person is in the chats with nobody else there, and shares what was blocked', async () => {
     const key = generatePrivateKey();
@@ -210,11 +210,11 @@ describe.skipIf(!built)('our own network, through the contract of the chat', () 
     const sign = async (t: string) => { if (!yes) throw new Error('User rejected'); return wallet.signMessage({ message: t }); };
     const runner = new Runner({ core, connect: server.connect, token: async () => 't', sign });
     ends.push(() => { runner.close(); core.end(); });
-    const first = runner.ready();
+    const first = comeIn(runner);
     runner.start();
     await expect(first).rejects.toThrow('User rejected');
     yes = true;
-    await runner.ready();
+    await comeIn(runner);
     expect((await runner.call('me', {})).in).toBe(true);
   });
 });

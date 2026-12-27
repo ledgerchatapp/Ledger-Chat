@@ -25,6 +25,8 @@ export type WireNote =
   | { kind: 'idle' }
   /** The server did not accept the token or the device. */
   | { kind: 'refused' }
+  /** Said by lib/wire itself: the person did not sign. */
+  | { kind: 'declined'; why: string }
   /** Said by lib/wire itself: there is no connection now. */
   | { kind: 'off' };
 

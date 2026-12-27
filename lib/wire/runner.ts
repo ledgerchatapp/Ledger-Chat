@@ -147,29 +147,11 @@ export class Runner implements WireLink {
       await this.alone(async () => { await this.o.core.signed(signature, at); await this.flush(); });
     } catch (e) {
       this.o.report?.('signature', e);
-      this.refused?.(e);
+      this.tell({ kind: 'declined', why: String((e as Error)?.message ?? e) });
     } finally {
       this.signing = false;
     }
   }
-  private refused: ((e: unknown) => void) | undefined;
-
-  /** Resolves when the device is in its account. Fails if the person does not sign. */
-  async ready(): Promise<void> {
-    const me = await this.call('me', {});
-    if (me.in) return;
-    const done = new Promise<void>((resolve, reject) => {
-      const off = this.onNote((n) => {
-        if (n.kind === 'in') { off(); resolve(); }
-        if (n.kind === 'full') { off(); reject(Object.assign(new Error('WIRE_LIMIT_REACHED'), { devices: n.devices })); }
-      });
-      this.refused = (e) => { off(); reject(e); };
-    });
-    done.catch(() => {}); // it can fail before anybody waits for it
-    await this.call('signIn', {});
-    return done;
-  }
-
   call<N extends WireCallName>(name: N, args: WireCalls[N][0]): Promise<WireCalls[N][1]> {
     if (this.stopped) return Promise.reject(new Error('closed'));
     return this.alone(async () => {
@@ -189,5 +171,28 @@ export class Runner implements WireLink {
     this.socket = null;
     if (s) { s.onclose = s.onerror = s.onmessage = s.onopen = null; try { s.close(); } catch { /* it was closed */ } }
     this.listeners.clear();
+  }
+}
+
+/**
+ * Resolves when the device is in its account, wherever its engine runs. The person signs once, the first time. Fails if they
+ * do not sign, and if the account has ten devices already (WIRE_LIMIT_REACHED).
+ */
+export async function comeIn(link: WireLink): Promise<void> {
+  let off = () => {};
+  const done = new Promise<void>((resolve, reject) => {
+    off = link.onNote((n) => {
+      if (n.kind === 'in') resolve();
+      if (n.kind === 'full') reject(Object.assign(new Error('WIRE_LIMIT_REACHED'), { devices: n.devices }));
+      if (n.kind === 'declined') reject(Object.assign(new Error(n.why), { declined: true }));
+    });
+  });
+  done.catch(() => {}); // it can fail before anybody waits for it
+  try {
+    if ((await link.call('me', {})).in) return;
+    await link.call('signIn', {});
+    await done;
+  } finally {
+    off();
   }
 }
