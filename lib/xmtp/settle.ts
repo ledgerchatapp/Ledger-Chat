@@ -89,6 +89,9 @@ async function settleNow(client: { inboxId?: string; conversations?: unknown } |
   const convs = client?.conversations as Conversations | undefined;
   const { state, m } = await stateOf(convs, id);
   if (state === 'published') return id;
+  // Our own engine never gives a message up and has one conversation for each pair: it sends it by itself, once. A copy here
+  // would be a second message.
+  if ((client as { ownEngine?: boolean } | undefined)?.ownEngine) throw new NotPublishedError(id);
   if (state === 'unknown') { if (failed) throw failed; return id; }
   const peer = typeof dm?.peerInboxId === 'function' ? await dm.peerInboxId() : null;
   const now = (peer && (await convs?.getDmByInboxId?.(peer))) || dm;

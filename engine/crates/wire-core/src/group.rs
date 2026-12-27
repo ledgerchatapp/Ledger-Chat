@@ -3,6 +3,8 @@
 
 use crate::content::{Content, KIND_LEAVE};
 use crate::db::{self, Provider, State};
+use crate::engine::News;
+use crate::extra::{self, KIND_HIDDEN, KIND_PROFILE, KIND_SETTINGS};
 use crate::{mls, Error, Res};
 use ed25519_dalek::{Signer as _, SigningKey};
 use openmls::prelude::{tls_codec::DeserializeBytes, tls_codec::Serialize, *};
@@ -84,6 +86,8 @@ pub(crate) struct Tools {
     /// Devices whose statement was already checked: a signature does not go bad.
     pub known: BTreeMap<(DeviceId, [u8; 65]), Member>,
     pub random: Random,
+    /// What the app has to look at again.
+    pub news: Vec<News>,
 }
 
 fn mls_id(id: GroupId) -> openmls::prelude::GroupId {
@@ -137,6 +141,16 @@ impl Tools {
             )),
         }
     }
+    /// Everybody in the group, with the statement that says whose each device is.
+    pub fn papers(&mut self, db: &Connection, id: GroupId) -> Res<Vec<SignedStatement>> {
+        let p = Provider::new(&self.crypto, db);
+        let g = Self::load(&mut self.live, &p, id)?;
+        let read = |m: openmls::prelude::Member| {
+            let c = BasicCredential::try_from(m.credential).map_err(mls)?;
+            SignedStatement::from_bytes(c.identity()).map_err(|_| Error::No("a member without papers"))
+        };
+        g.members().map(read).collect()
+    }
     pub fn members(&mut self, db: &Connection, id: GroupId) -> Res<Vec<Member>> {
         let p = Provider::new(&self.crypto, db);
         let g = Self::load(&mut self.live, &p, id)?;
@@ -152,6 +166,7 @@ impl Tools {
         Ok((g.epoch().as_u64(), g.epoch_authenticator().as_slice().to_vec()))
     }
     pub fn forget(&mut self, db: &Connection, id: GroupId) -> Res<()> {
+        self.news.push(News::Group(id));
         let p = Provider::new(&self.crypto, db);
         if let Ok(g) = Self::load(&mut self.live, &p, id) {
             g.delete(p.storage()).map_err(Error::Db)?;
@@ -191,7 +206,9 @@ impl Tools {
         let group_info = Blob(bytes(&g.export_group_info(p.crypto(), &self.me, false).map_err(mls)?)?);
         let tree = Blob(bytes(&g.export_ratchet_tree())?);
         self.live.insert(id, g);
+        self.news.push(News::Group(id));
         db::put_group(db, id, State::Opening, 0)?;
+        db.execute("UPDATE grp SET policy = ?1 WHERE id = ?2", params![policy.to_bytes(), id.0])?;
         let request = Request::CreateGroup(CreateGroup { group: id, group_info, tree, nonce: policy.nonce });
         db::put_pending(db, id, [0; 16], &request, None).map(|()| id)
     }
@@ -426,7 +443,8 @@ impl Tools {
         }
         db::took(db, id, e.seq, e.id, e.accepted_at)?;
         if e.is_commit {
-            self.take_commit(db, id, e)?;
+            self.news.push(News::Group(id));
+            self.take_commit(db, id, e, now)?;
             db.execute(
                 "UPDATE grp SET changed = ?1 WHERE id = ?2 AND state = 2 AND cursor = ?1",
                 params![e.seq, id.0],
@@ -437,7 +455,7 @@ impl Tools {
         }
     }
 
-    fn take_commit(&mut self, db: &Connection, id: GroupId, e: &Entry) -> Res<()> {
+    fn take_commit(&mut self, db: &Connection, id: GroupId, e: &Entry, now: u64) -> Res<()> {
         let mine = db::pending(db, id)?;
         let p = Provider::new(&self.crypto, db);
         let g = Self::load(&mut self.live, &p, id)?;
@@ -453,6 +471,9 @@ impl Tools {
                 Self::farewell(db, id, l)?;
             }
             db::drop_pending(db, id)?;
+            if matches!(what, Some(Intent::Add(_))) {
+                extra::owe(db, id, now)?; // whoever lets somebody in tells them
+            }
             return self.settle(db, id, !matches!(what, Some(Intent::Renew)));
         }
         let read = MlsMessageIn::tls_deserialize_exact_bytes(&e.bytes.0)
@@ -501,8 +522,8 @@ impl Tools {
         if evidence.id != e.id {
             return self.halt(db, id, e.seq, "a commit with another name inside");
         }
-        let only_keys = match change {
-            Ok(c) => c.is_only_keys(),
+        let (only_keys, by_itself) = match change {
+            Ok(c) => (c.is_only_keys(), !c.added.is_empty() && matches!(sender, Sender::NewMemberCommit)),
             Err(why) => {
                 return self.halt(db, id, e.seq, &format!("a change that the rules of the group do not allow: {why}"))
             }
@@ -516,6 +537,11 @@ impl Tools {
         if out {
             self.forget(db, id)?;
             return db::put_group(db, id, State::Out, e.seq);
+        }
+        if by_itself {
+            // Nobody let it in, so nobody in particular tells it. Not all of them at once.
+            let wait = u64::from(u16::from_be_bytes(self.random())) % 20_000;
+            extra::owe(db, id, now + 500 + wait)?;
         }
         for l in &evidence.leaves.0 {
             Self::farewell(db, id, l)?;
@@ -534,6 +560,7 @@ impl Tools {
     /// `people_changed`: what was closed before and has not come in the log never will. The server refuses it from this
     /// commit on, and everything it took earlier is behind this point of the log.
     pub fn settle(&mut self, db: &Connection, id: GroupId, people_changed: bool) -> Res<()> {
+        self.news.push(News::Group(id));
         let policy = self.policy(db, id)?;
         let (epoch, _) = self.fingerprint(db, id)?;
         db::unseal(db, id, if people_changed { epoch } else { epoch.saturating_sub(PAST_EPOCHS as u64) })?;
@@ -724,6 +751,7 @@ impl Tools {
         let own = "UPDATE message SET seq = ?1, accepted_at = ?2 WHERE grp = ?3 AND id = ?4 AND device = ?5";
         if e.yours && db.execute(own, params![e.seq, e.accepted_at, id.0, e.id, self.me.member.device.0])? == 1 {
             db.execute("DELETE FROM outbox WHERE id = ?1", [&e.id])?;
+            self.news.push(News::Message(id, e.id));
             return Ok(());
         }
         let p = Provider::new(&self.crypto, db);
@@ -774,6 +802,21 @@ impl Tools {
             }
             return Ok(());
         }
+        match c.kind {
+            KIND_PROFILE if extra::take_profile(db, id, &policy, &c.body.0, e.accepted_at)? => {
+                self.news.push(News::Group(id));
+            }
+            KIND_SETTINGS
+                if policy.kind == Kind::OwnDevices && extra::take_settings(db, id, &c.body.0, e.accepted_at)? =>
+            {
+                self.news.push(News::Settings);
+            }
+            _ => {}
+        }
+        if c.kind >= KIND_HIDDEN {
+            return Ok(()); // for the engine, or from one that knows more than this one
+        }
+        self.news.push(News::Message(id, c.id));
         let q = "INSERT INTO message(grp, id, device, account, counter, sent_at, accepted_at, seq, kind, body)
                  VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT DO UPDATE SET seq = ?8, accepted_at = ?7 WHERE seq IS NULL";
@@ -825,6 +868,7 @@ impl Tools {
         db::put_group(db, id, State::Wanted, 0)
     }
     fn halt(&mut self, db: &Connection, id: GroupId, seq: u64, why: &str) -> Res<()> {
+        self.news.push(News::Group(id));
         db::trouble(db, id, seq, why)?;
         db::put_group(db, id, State::Halted, seq)
     }

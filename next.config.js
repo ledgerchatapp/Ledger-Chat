@@ -537,6 +537,9 @@ const nextConfig = {
         NEXT_PUBLIC_XMTP_SELF_HOSTED: process.env.NEXT_PUBLIC_XMTP_SELF_HOSTED === 'true' ? 'true' : 'false',
         NEXT_PUBLIC_XMTP_BACKEND_URL: process.env.NEXT_PUBLIC_XMTP_BACKEND_URL || '',
         NEXT_PUBLIC_XMTP_BACKEND_ID: process.env.NEXT_PUBLIC_XMTP_BACKEND_ID || '',
+        // Our own message engine (lib/wire/config.ts). Off unless both are set, for the whole build at once.
+        NEXT_PUBLIC_WIRE: process.env.NEXT_PUBLIC_WIRE === 'on' ? 'on' : '',
+        NEXT_PUBLIC_WIRE_URL: process.env.NEXT_PUBLIC_WIRE_URL || '',
 
         // When this build was made (see the top of this file). The server's AZTEC_MIN_CLIENT_BUILD
         // compares open tabs against it before any new value moves.
@@ -666,6 +669,14 @@ const nextConfig = {
                 ],
             },
             // Fonts & hashed Next.js static bundles (includes @aztec/bb.js and @xmtp/wasm-bindings assets)
+            // Our message engine: its folder is the hash of what is inside (scripts/wire/engine.mjs)
+            {
+                source: '/wire/(.*)',
+                headers: [
+                    { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+                    { key: 'CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
+                ],
+            },
             {
                 source: '/fonts/(.*)',
                 headers: [

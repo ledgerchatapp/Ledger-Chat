@@ -66,6 +66,8 @@ struct Truth {
     /// Who was let into each channel.
     invited: BTreeMap<GroupId, BTreeSet<AccountId>>,
     banned: BTreeMap<GroupId, BTreeSet<AccountId>>,
+    /// The devices where it was said, for each of them.
+    banned_on: BTreeMap<(GroupId, AccountId), BTreeSet<DeviceId>>,
     left: BTreeMap<GroupId, BTreeSet<AccountId>>,
     /// Who was in each group when the server was put back from a copy, and the devices of its owner that knew.
     had: BTreeMap<GroupId, (BTreeSet<AccountId>, BTreeSet<DeviceId>)>,
@@ -144,13 +146,17 @@ impl Store {
     }
     fn put_back(&mut self, copy: &MemDb) {
         match self {
-            Self::Mem(db) => **db = copy.clone(),
+            Self::Mem(db) => {
+                **db = copy.clone();
+                db.after_restore();
+            }
             #[cfg(feature = "postgres")]
             Self::Pg(c) => {
                 for t in TABLES {
                     let q = format!("DELETE FROM {t}; INSERT INTO {t} OVERRIDING SYSTEM VALUE SELECT * FROM copy_{t}");
                     c.batch_execute(&q).unwrap();
                 }
+                c.batch_execute(include_str!("../../../../infra/wire/after-restore.sql")).unwrap();
             }
         }
     }
@@ -484,6 +490,7 @@ impl World {
                 if who != me && self.owns(d, g) {
                     if let Some(()) = self.with(d, 0, |e| e.put_out(g, who)) {
                         self.truth.banned.entry(g).or_default().insert(who);
+                        self.truth.banned_on.entry((g, who)).or_default().insert(self.devices[d].id);
                     }
                 }
             }
@@ -619,6 +626,16 @@ impl World {
         Err("they never finish talking".into())
     }
 
+    /// Whether anybody who is in the group has it written that this person is out.
+    fn known_as_banned(&self, g: GroupId, who: AccountId) -> bool {
+        self.devices.iter().filter(|d| !d.revoked).any(|d| {
+            let chats = d.engine.as_ref().map(|e| e.chats().unwrap()).unwrap_or_default();
+            chats.iter().any(|c| {
+                c.group == g && c.state == State::Active && c.policy.as_ref().is_some_and(|p| p.banned.0.contains(&who))
+            })
+        })
+    }
+
     /// The laws of docs/protocol/WIRE_SPEC.md §9.
     pub fn check(&mut self) -> Result<(), Broken> {
         for g in self.groups.clone() {
@@ -677,7 +694,13 @@ impl World {
                 self.devices[d].engine = Some(e);
                 r.map_err(|e| format!("{e} (device {d}, group {g:?}, revoked {})", self.devices[d].revoked))?;
                 if s.until.is_none() {
-                    let banned = self.truth.banned.get(&g).is_some_and(|b| b.contains(&s.account));
+                    // What was said on a device that was put out of its account before it could send it, was said to nobody.
+                    // If it did reach the group, whoever is in it knows.
+                    let said = self.truth.banned_on.get(&(g, s.account));
+                    let banned = said.is_some_and(|on| {
+                        self.devices.iter().any(|d| !d.revoked && on.contains(&d.id))
+                            || self.known_as_banned(g, s.account)
+                    });
                     let channel = self.truth.invited.get(&g).is_some_and(|i| !i.contains(&s.account));
                     if banned || channel {
                         return Err(format!("L11: somebody is in {g:?} who should not be"));
@@ -708,18 +731,16 @@ impl World {
             return Ok(()); // it was let in and taken out before it heard of it
         }
         let chat = chat.ok_or("a group that its device does not know")?;
+        if self.counts.restored > 0 && e.is_signed_out() {
+            return Ok(()); // it remembers a past that is no more, and nobody tells it anything again
+        }
         if chat.state == State::Halted {
             return Err(format!("it stopped: {:?}", e.troubles().unwrap()));
         }
         // If a change of the group was lost with the server, whoever had read it comes in again, and what others wrote
         // meanwhile with the older keys is closed to them. They are told.
-        // The same if the copy had key packages that were already used, and somebody added it with one of them.
-        let restored = self.counts.restored > 0;
-        let told = e.troubles().unwrap().iter().any(|t| {
-            let why =
-                ["the server went back", "a welcome that could not be opened"].iter().any(|w| t.what.starts_with(w));
-            restored && t.group == g && why
-        });
+
+        let told = e.troubles().unwrap().iter().any(|t| t.group == g && t.what.starts_with("the server went back"));
         let readable = if told { from.max(chat.since) } else { from };
         let mine = e.messages(g, None, 1_000_000).unwrap();
         let seen: Vec<u64> = mine.iter().filter_map(|m| m.seq).collect();
@@ -748,9 +769,6 @@ impl World {
             self.counts.delivered += 1;
         }
         for m in &mine {
-            if restored && e.is_signed_out() {
-                break; // nobody tells it any more what became of what it said
-            }
             match m.seq {
                 Some(s) if !log.iter().any(|(_, x)| x.seq == s && x.id == m.id) => {
                     return Err("L8: shown as sent, and the server does not have it".into())
@@ -835,6 +853,8 @@ impl World {
                 w == "this device was not let in"
                     || w == "a change that could not be made"
                     || w == "a group that is not there"
+                    // A commit whose answer got lost is sent again to the server that forgot it, with the same welcome, and
+                    // whoever it was for had already used it.
                     || self.counts.restored > 0
                         && (w == "the server went back to an older copy of itself"
                             || w == "a welcome that could not be opened")
