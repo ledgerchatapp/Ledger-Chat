@@ -11,6 +11,9 @@
  * never listed (they are called from outside this repository).
  */
 export const RETIRED_API_ROUTES: readonly string[] = [
+  // 27 Dec 2026: the live feed of an earlier product. Its only screen waited for a mark in sessionStorage that nothing sets, so no page
+  // opened it. What a person needs live comes through /api/chat/events, each one their own.
+  '/api/ledger-stream',
   // iPhone app, 15 Dec 2026 (owner decision D-G, docs/audit/IOS/DECISIONES.md): the Google provider of
   // lib/auth.ts, which no screen used. A dormant sign-in breaks App Store 2.5.19, and offering it would
   // bring 4.8. NextAuth's own routes for Google, answered 410 before NextAuth sees them.
