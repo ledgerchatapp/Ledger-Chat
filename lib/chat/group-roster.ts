@@ -6,6 +6,8 @@
  * Pure: no SDK import, so the screens and the tests share the same rules.
  */
 
+import type { GroupManage } from '@/lib/chat/group-manage';
+
 export interface GroupRoster {
   /** Everyone in the group, you included. */
   count: number;
@@ -21,6 +23,11 @@ export interface GroupSummary {
   roster: GroupRoster | null;
   /** groupMembersLine for this roster: "Ana G., Jonas K. and you". */
   membersLine: string;
+  /**
+   * Designs 108 and 109 (lib/chat/group-manage.ts): add people and read the permissions. Absent when
+   * there is no XMTP client; the group's info then shows only who is in it, as before.
+   */
+  manage?: GroupManage;
 }
 
 const ADDR = /^0x[0-9a-f]{40}$/;
