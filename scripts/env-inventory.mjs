@@ -63,6 +63,7 @@ const PURPOSE = {
   NEXT_PUBLIC_XMTP_SELF_HOSTED: 'XMTP network of this build: "true" uses our own backend (docs/xmtp/SELF_HOSTED_MIGRATION.md); empty stays on the XMTP Labs network. The two networks do not interoperate.',
   NEXT_PUBLIC_XMTP_BACKEND_URL: 'Origin of our own XMTP backend (https). Read only with NEXT_PUBLIC_XMTP_SELF_HOSTED=true.',
   NEXT_PUBLIC_XMTP_BACKEND_ID: 'The name our XMTP backend gives itself ([server] identifier). Empty: org.ledgerchat.xmtp, production. A build for the test backend sets org.ledgerchat.xmtp.staging.',
+  WIRE_JWT_PRIVATE_JWK: 'Secret. ES256 private JWK with a kid, made only for this (scripts/wire/new-key.mjs). Signs the ten minutes of permission to reach our own message server (lib/wire/token.ts). Empty: /api/wire/token answers 503.',
   XMTP_BACKEND_JWT_PRIVATE_JWK: 'Secret. ES256 private JWK with a kid, signing 10-minute credentials for our XMTP backend (lib/xmtp/backend-token.ts). Empty: /api/xmtp/token answers 503.',
   NAMES_LOG_KEY: 'Secret, 32 bytes in hex (scripts/transparency/new-key.mjs). Signs the log of names (docs/security/NAME_TRANSPARENCY.md). Empty: names are answered without a proof, as before.',
   NEXT_PUBLIC_NAMES_LOG_KEY: 'Public half of NAMES_LOG_KEY, part of the app. With it, a username without a valid proof opens nothing: set it only after the server has its half. Empty: not checked.',

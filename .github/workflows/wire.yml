@@ -8,11 +8,10 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 2 * * *'
-  push:
-    branches: ['claude/wire-*']
   pull_request:
     paths:
       - 'engine/**'
+      - 'infra/wire/**'
       - '.github/workflows/wire.yml'
 
 permissions:
@@ -23,7 +22,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  RUST: '1.100.1'
+  # The one of engine/rust-toolchain.toml, which wins over this anyway.
+  RUST: '1.97.1'
   WASM_BINDGEN: '0.2.131'
   CARGO_TERM_COLOR: never
 
@@ -47,7 +47,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      WIRE_DATABASE_URL: host=127.0.0.1 user=postgres password=wire dbname=wire
+      WIRE_DATABASE_URL: host=127.0.0.1 user=postgres password=wire dbname=wire sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -67,6 +67,29 @@ jobs:
           ./target/release/wire-sim ${{ github.run_number }}0000 200 700 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Two servers, and one of them dies
         run: ./kill-a-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      # On what the step before left in the database.
+      # With the tools of the version of the database: those of another refuse it.
+      - name: A copy, put back and compared
+        run: |
+          psql "$WIRE_DATABASE_URL" -qc 'CREATE DATABASE wire_copy'
+          docker run --rm --network host -v "$PWD/../infra/wire:/w:ro" -e FROM="$WIRE_DATABASE_URL" \
+            -e INTO='host=127.0.0.1 user=postgres password=wire dbname=wire_copy' postgres:17 bash /w/restore-drill.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The same file that the operator uses.
+  image:
+    name: The image of the server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: docker build -f ../infra/wire/Dockerfile -t wire-server .
+      # Without a database, or without keys, it does not open: it stops and says why.
+      - run: |
+          set +e
+          said=$(docker run --rm -e WIRE_TOKEN_KEYS='{"keys":[]}' -e WIRE_DATABASE_URL='postgres://a@b/c?sslmode=disable' wire-server 2>&1); code=$?
+          echo "$code $said"; [ "$code" -ne 0 ] && docker image ls wire-server
 
   # Takes the protections away one at a time. If the simulator does not notice, it is not looking.
   mutants:
