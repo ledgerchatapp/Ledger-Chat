@@ -38,7 +38,7 @@ Una llamada con miles de personas dentro es un directo. Es otro producto y no es
 
 ## 2. Dónde estamos y adónde hay que llegar
 
-Etiquetas: **[medido]** en el laboratorio, con el comando al lado · **[leído]** en el código · **[fuente]** en la Parte 9 · **[propuesta]** nuestra, sin probar.
+Etiquetas: **[medido]** en el laboratorio, con el comando al lado · **[leído]** en el código · **[fuente]** en la Parte 9. Lo que no lleva etiqueta en las Partes 4 y 6 es propuesta nuestra, sin probar.
 
 | Medida | Hoy | Objetivo | Cómo se mide |
 |---|---|---|---|
