@@ -41,7 +41,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ModerationBanner } from './ModerationBanner';
 import { isControlContent, isControlMessage as isXmtpControlMessage } from '@/lib/xmtp/message-kind';
 import { toast } from 'sonner';
-import { ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Forward, Images, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
+import { ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Forward, Images, Lock, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
 import { QUICK_REACTIONS, encodeReaction, encodeReply, encodeUnreact, plainSnippet, searchPosts, tallyReactions, unwrap } from '@/lib/communities/interactions';
 import { recordTiming } from '@/lib/perf/client-timings';
 import { CommunityMediaSheet } from '@/components/communities/CommunityMediaSheet';
@@ -1894,29 +1894,38 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           aria-label={tr(READ_ONLY_TITLE)}
           data-testid="legacy-read-only"
         >
+          {/* Design 138 (27 Dec 2026, decided 16-12-2026: nothing is deleted, so no deletion date): the state
+              as an icon and a word, then why, then the one action this person has. Not from the board:
+              «Export the posts» (the code has no export of a community) and «same members invited»
+              (re-creating adds nobody: each member chooses to join). */}
           <div className="max-w-[720px] mx-auto">
-            <h2 className="text-[19px] font-semibold leading-snug" style={{ color: INK }}>{tr(READ_ONLY_TITLE)}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h2 className="text-[19px] font-semibold leading-snug" style={{ color: INK }}>{tr(READ_ONLY_TITLE)}</h2>
+              <span className="ld-status ld-status--muted" data-testid="legacy-read-only-status">
+                <Lock size={16} aria-hidden="true" />{tr("Read-only")}
+              </span>
+            </div>
             <p className="text-[18px] leading-snug mt-1" style={{ color: INK }}>{tr(READ_ONLY_SENTENCE)}</p>
             {successorId ? (
               <>
                 <p className="text-[18px] leading-snug mt-3" style={{ color: INK }}>{tr("It continues as a new community where posts are end-to-end encrypted and our server does not store them. Joining is your choice.")}</p>
-                <button type="button" onClick={follow} disabled={moving === 'working'} className={`${btn} mt-3 px-6 bg-[#141900] lg-ink text-white hover:bg-[#292e17] disabled:bg-[#e8e8e6] disabled:text-[#4b4f3b]`}>
+                <button type="button" onClick={follow} disabled={moving === 'working'} className="ld-btn ld-btn--primary mt-3">
                   {moving === 'working' ? tr("Joining…") : tr("Join the encrypted community")}
                 </button>
               </>
             ) : isAdmin ? (
               moving === 'idle' ? (
-                <button type="button" onClick={() => { setMoveError(''); setMoving('confirm'); }} className={`${btn} mt-3 px-6 bg-[#141900] lg-ink text-white hover:bg-[#292e17]`}>
+                <button type="button" onClick={() => { setMoveError(''); setMoving('confirm'); }} className="ld-btn ld-btn--secondary mt-3" style={{ minHeight: 44 }}>
                   {tr("Re-create it end-to-end encrypted")}
                 </button>
               ) : (
                 <div className="mt-3" data-testid="legacy-recreate-confirm">
                   <p className="text-[18px] leading-snug" style={{ color: INK }}>{tr("A new community starts with the same name, and its posts are end-to-end encrypted. Members are not added for them: each one sees a button here to join. Old posts are not copied.")}</p>
                   <div className="flex flex-wrap gap-2 mt-3">
-                    <button type="button" onClick={recreate} disabled={moving === 'working'} className={`${btn} px-6 bg-[#141900] lg-ink text-white hover:bg-[#292e17] disabled:bg-[#e8e8e6] disabled:text-[#4b4f3b]`}>
+                    <button type="button" onClick={recreate} disabled={moving === 'working'} className="ld-btn ld-btn--primary">
                       {moving === 'working' ? tr("Creating…") : tr("Create the encrypted community")}
                     </button>
-                    <button type="button" onClick={() => setMoving('idle')} disabled={moving === 'working'} className={`${btn} lg-pill rounded-full`} style={{ color: INK }}>{tr("Cancel")}</button>
+                    <button type="button" onClick={() => setMoving('idle')} disabled={moving === 'working'} className="ld-btn ld-btn--secondary" style={{ minHeight: 44 }}>{tr("Cancel")}</button>
                   </div>
                 </div>
               )
