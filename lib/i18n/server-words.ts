@@ -99,6 +99,15 @@ export const SAID: Record<string, string> = {
   'Signature challenge expired.': 'It took too long, or the clock of this device is wrong. Try again.',
   'Nonce expired or already used.': 'It took too long. Try again.',
   'No nonce in session. Request a new nonce.': 'It took too long. Try again.',
+  // A community's reports (designs 123 and 141, app/api/chat/communities/[id]/reports)
+  'Only the owner, admins and moderators see the reports of this community.': 'Only the owner, admins and moderators see the reports of this community.',
+  'Ledger Chat reviews this report.': 'Ledger Chat reviews this report. The community cannot resolve it.',
+  'Only a post of an open community can be deleted here. In an encrypted community our server cannot read or delete posts.': 'Only a post of an open community can be deleted here. In an encrypted community our server cannot read or delete posts.',
+  'They are no longer a member of this community. Choose Keep to close the report.': 'They are no longer a member of this community. Choose Keep to close the report.',
+  'It is not known who wrote this post.': 'It is not known who wrote this post.',
+  'In an encrypted community, read the post in its channel and remove its author from Members.': 'In an encrypted community, read the post in its channel and remove its author from Members.',
+  'The reports could not be loaded. Try again.': 'The reports could not be loaded. Try again.',
+  'Nothing was changed. Try again.': 'Nothing was changed. Try again.',
 };
 
 /** The ones with a number inside. */

@@ -171,6 +171,8 @@ export type ReportRow = {
   evidence?: string | null;
   status: string;
   timestamp: Date | string;
+  /** Designs 123 and 141: what the community's own moderation did (kept, deleted, removed), if it did. */
+  communityResolution?: string | null;
 };
 
 export type ReportGroup = {
@@ -185,6 +187,8 @@ export type ReportGroup = {
   childSafety: boolean;
   first: string;
   last: string;
+  /** What the community's moderation did about it, or null. The operator's own status is separate. */
+  communityResolution: string | null;
 };
 
 const STATUS_RANK: Record<string, number> = { ESCALATED: 3, PENDING: 2, RESOLVED: 1 };
@@ -196,7 +200,7 @@ export function groupReports(rows: ReportRow[]): ReportGroup[] {
     const t = new Date(r.timestamp).toISOString();
     let g = by.get(r.messageHash);
     if (!g) {
-      g = { key: r.messageHash, kind: r.kind || 'message', reporters: 0, reasons: {}, reportedAddress: null, communityId: null, evidence: [], status: r.status, childSafety: false, first: t, last: t, _who: new Set() };
+      g = { key: r.messageHash, kind: r.kind || 'message', reporters: 0, reasons: {}, reportedAddress: null, communityId: null, evidence: [], status: r.status, childSafety: false, first: t, last: t, communityResolution: null, _who: new Set() };
       by.set(r.messageHash, g);
     }
     g._who.add(r.reporterAddress.toLowerCase());
@@ -206,6 +210,7 @@ export function groupReports(rows: ReportRow[]): ReportGroup[] {
     g.reportedAddress = g.reportedAddress ?? r.reportedAddress ?? null;
     g.communityId = g.communityId ?? r.communityId ?? null;
     if (r.evidence && g.evidence.length < 5) g.evidence.push(r.evidence);
+    g.communityResolution = g.communityResolution ?? r.communityResolution ?? null;
     if ((STATUS_RANK[r.status] ?? 0) > (STATUS_RANK[g.status] ?? 0)) g.status = r.status;
     if (t < g.first) g.first = t;
     if (t > g.last) g.last = t;

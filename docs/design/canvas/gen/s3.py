@@ -72,9 +72,11 @@ M(139, ('Transferir la propiedad', 'Builders Madrid'), TXT('La nueva propietaria
   N('key', 'Te pediremos tu llave de acceso. No se puede deshacer sin que Hugo te la devuelva.'), bar_html=bar('Transferir a Hugo'))
 CHAT(140, 'Eventos', 'Builders Madrid', [bin_('¿Qué día os viene mejor para enero?', '10:02', 'Lucía'),
      '<div class="card pad" style="align-self: flex-start; width: 290px; box-sizing: border-box">' + '<p class="t1s">¿Qué día os viene mejor?</p><p class="t3">Votación anónima · 48 votos · cierra el 20 dic</p>' + ''.join(f'<button type="button" style="margin-top: 8px; width: 100%; position: relative; height: 40px; border-radius: 10px; border: 1px solid #e4e7ec; background: #ffffff; font: inherit; font-size: 14px; cursor: pointer; overflow: hidden; text-align: left; padding: 0 12px"><span style="position: absolute; inset: 0; width: {p}%; background: #f2f4f7"></span><span style="position: relative; display: flex; justify-content: space-between"><span>{o}</span><span style="font-weight: 600">{p} %</span></span></button>' for o, p in [('Jueves 15', 52), ('Martes 20', 31), ('Sábado 24', 17)]) + '</div>'], ini='BM')
-M(141, ('Moderación', 'Builders Madrid'), seg(['Abiertas · 2', 'Resueltas · 38'], 1),
-  C(R(av('PG'), 'Promo Global · spam', 'Mensaje borrado y cuenta expulsada · por Hugo, 3 h', right='', href=None), R(av('UX'), '@nuevo_8841 · insultos', 'Silenciado 24 h · por Lena, ayer', right='', href=None), R(av('JP'), '@jpastor · spam', 'Se mantuvo: no incumplía las normas · 10 dic', right='', href=None)),
-  N('clock', 'Tiempo medio de respuesta este mes: 3 h. Objetivo: menos de 24 h.'))
+# 141 (ola 107): sin quién lo resolvió («La administración», decisión 2 de la ficha), sin «Silenciado 24 h» (no existe)
+# y sin tiempo medio de respuesta ([OBJETIVO DE RESPUESTA] es del operador).
+M(141, ('Moderación', 'Builders Madrid'), seg(['Abiertas · 2', 'Resueltas · 3'], 1),
+  C(R(av('PG'), 'Promo Global · Denunciado por spam · 3 personas', 'Publicación borrada · hace 3 h', right='', href=None), R(av('RS'), 'Rubén Sanz · Denunciado por acoso o amenazas', 'Se quitó de la comunidad · ayer', right='', href=None), R(av('JP'), 'Jorge Pastor · Denunciado por spam · 2 personas', 'Se mantuvo: no incumplía las normas · 10 dic', right='', href=None)),
+  N('flag', 'Resueltas por la moderación de esta comunidad. No se muestra quién resolvió cada denuncia ni quién denunció.'))
 # 142 (ola 81): la lista sale de los enlaces /join/<código> que te mandan en tus chats, en este dispositivo
 # (lib/communities/received-invites.ts). El enlace solo lleva el código: el nombre y los miembros se ven al tocar Ver.
 M(142, ('Invitaciones', 'A comunidades'), C(R(av('CF'), 'Clara Fuentes', 'Te invita · código LVK7Q2', right='<button type="button" class="bs bc">Ver</button>', href=None), R(av('ML'), 'Marta López', 'Te invita · código DPX9M4', right='<button type="button" class="bs bc">Ver</button>', href=None)),

@@ -8,6 +8,7 @@ import { cleanEvidence, isCommunityId, REPORT_REASON_VALUES } from '@/lib/modera
 import { storyQuoteKind } from '@/lib/chat/story-reply';
 import { createTicket, notifyOperator } from '@/lib/support/store';
 import { readJson } from '@/lib/security/readJson';
+import { parseCommunityReportKey } from '@/lib/moderation/community-queue';
 
 /**
  * POST /api/moderation/report
@@ -31,6 +32,11 @@ import { readJson } from '@/lib/security/readJson';
  *   duty can ask for more and the reporter can follow it in Support.
  * - Stories (25 Dec 2026): story:<id>. Our server holds a story for 24 hours and can read it, so its author and the words of a
  *   text story come from that record and not from the reporter, and stay with the report after the story is gone.
+ * - Designs 123 and 141 (27 Dec 2026, wave 107): a post of a community can be reported (post:<community>:<post id>).
+ *   A report about a member or a post filed by a member of that community is also for the community's own
+ *   moderation (`communityVisible`, app/api/chat/communities/[id]/reports), which never learns who reported.
+ *   Anyone else's report still reaches the operator, and only the operator. In an open community the post's
+ *   author comes from our own record, not from the reporter.
  */
 const ESCALATE_AT = 3;
 const HASH_RE = /^[A-Za-z0-9:_\-./+=]{8,200}$/;
@@ -80,12 +86,32 @@ export async function POST(req: NextRequest) {
     if (story && story.authorAddress.toLowerCase() === reporterAddress.toLowerCase()) {
       return NextResponse.json({ error: 'This story is yours' }, { status: 400 });
     }
+    // A member or a post of a community: the community is the one in the key; another one in the body is refused.
+    const inCommunity = kind === 'message' ? parseCommunityReportKey(messageHash) : null;
+    if (inCommunity && communityId && communityId !== inCommunity.communityId) {
+      return NextResponse.json({ error: 'The community does not match' }, { status: 400 });
+    }
     const storedKind = memberMatch ? 'member' : storyMatch ? 'story' : kind;
-    const storedCommunity = communityId ?? memberMatch?.[1] ?? null;
+    const storedCommunity = inCommunity?.communityId ?? communityId ?? memberMatch?.[1] ?? null;
+    // A lookup that fails (or a table this build does not have yet) only means: not for the community's queue.
+    const look = <T,>(q: () => Promise<T>): Promise<T | null> => Promise.resolve().then(q).catch(() => null);
+    const db = prisma as any;
+    const place: { ownerAddress?: string | null; openPosts?: boolean | null; communityMls?: boolean | null } | null = inCommunity
+      ? await look(() => db.community.findUnique({ where: { id: inCommunity.communityId }, select: { ownerAddress: true, openPosts: true, communityMls: true } }))
+      : null;
+    const reporterLc = reporterAddress.toLowerCase();
+    const reporterIsMember = !!place && !!inCommunity && (String(place.ownerAddress || '').toLowerCase() === reporterLc
+      || !!(await look(() => db.communityMember.findUnique({ where: { communityId_walletAddress: { communityId: inCommunity.communityId, walletAddress: reporterLc } }, select: { role: true } }))));
+    // Open community: who wrote the post is our own record, not what the reporter says.
+    const openAuthor: string | null = inCommunity?.kind === 'post' && place?.openPosts === true && place?.communityMls !== true
+      ? ((await look(() => db.communityPost.findFirst({ where: { id: inCommunity.postId, communityId: inCommunity.communityId }, select: { authorAddress: true } }))) as { authorAddress?: string } | null)?.authorAddress ?? null
+      : null;
     // A message: the text the reporter chose to attach. An account: the details they wrote (design 195).
     const evidence = storyMatch ? (story && storyQuoteKind(story.mediaType) === 'text' ? cleanEvidence(story.contentUrl) : null)
       : kind === 'message' || kind === 'account' ? cleanEvidence(body?.evidence) : null;
-    const reported = storyMatch ? story?.authorAddress.toLowerCase() ?? null : reportedValid ? String(reportedAddress).toLowerCase() : null;
+    const reported = storyMatch ? story?.authorAddress.toLowerCase() ?? null
+      : openAuthor ? String(openAuthor).toLowerCase()
+      : reportedValid ? String(reportedAddress).toLowerCase() : null;
     const safeReported = reported ?? 'unknown';
     const childSafety = safeReason === 'child_safety';
 
@@ -102,6 +128,8 @@ export async function POST(req: NextRequest) {
         reportedAddress: reported,
         communityId: storedCommunity,
         evidence,
+        // Designs 123 and 141: for the community's own moderation too. Never a child-safety report.
+        communityVisible: !!inCommunity && reporterIsMember && !childSafety,
       };
       // Until migration 20261216120000 is applied the detail columns do not exist: the report is still kept.
       await (prisma.moderationReport as any).create({ data: { ...data, ...detail } })

@@ -18,6 +18,11 @@
  *
  * 25 Dec 2026: a member of a community (the reasons and details of an account; blocking stays in the private chat)
  * and a story (components/chat/status/StoryReport.tsx) can be reported too, each with what is sent said in the note.
+ *
+ * 27 Dec 2026, designs 123 and 141 (wave 107): a post of a community can be reported (target "post"). Its report,
+ * and a member's, also reach the owner, admins and moderators of that community, never with who reported it
+ * (app/api/chat/communities/[id]/reports): the note says so. In an encrypted community the person may attach the
+ * post's text (off by default); in an open one our server already keeps the post, so there is nothing to attach.
  */
 import React, { useEffect, useState } from 'react';
 import { Sheet, PrimaryButton, SecondaryButton } from './ui/kit';
@@ -34,10 +39,12 @@ export const REPORT_REASONS = [
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]['value'] | AccountReportReason;
 
-export function ReportMessageSheet({ open, preview, onReport, onClose, target = 'message' }: {
+export function ReportMessageSheet({ open, preview, onReport, onClose, target = 'message', encrypted = false }: {
   open: boolean;
   /** What is reported: one message, the whole account (from Contact info) or a community. */
-  target?: 'message' | 'account' | 'community' | 'member' | 'story';
+  target?: 'message' | 'account' | 'community' | 'member' | 'story' | 'post';
+  /** A post: the community is end-to-end encrypted, so our server does not have its text. */
+  encrypted?: boolean;
   /** The reported message as the person sees it. */
   preview: string;
   /** includeText: for a message, the person chose to attach the text they see. details: for an account, what they wrote ('' if nothing). */
@@ -51,13 +58,17 @@ export function ReportMessageSheet({ open, preview, onReport, onClose, target = 
   useEffect(() => { if (open) { setReason('spam'); setIncludeText(false); setDetails(''); } }, [open]);
   const account = target === 'account' || target === 'member';
   const sendDetails = account ? details.trim() : '';
+  const post = target === 'post';
+  const mayAttach = post && encrypted;
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title={target === 'account' ? t("Report an account") : target === 'member' ? t("Report a member") : target === 'story' ? t("Report a story") : t("Report")}
-      subtitle={account ? t("Tell us what is wrong with this account") : target === 'story' ? t("Tell us what is wrong with this story") : target === 'community' ? t("Tell us what is wrong with this community") : t("Tell us what is wrong with this message")}
-      footer={target === 'community' || target === 'member' || target === 'story'
+      title={target === 'account' ? t("Report an account") : target === 'member' ? t("Report a member") : target === 'story' ? t("Report a story") : post ? t("Report a post") : t("Report")}
+      subtitle={account ? t("Tell us what is wrong with this account") : target === 'story' ? t("Tell us what is wrong with this story") : target === 'community' ? t("Tell us what is wrong with this community") : post ? t("Tell us what is wrong with this post") : t("Tell us what is wrong with this message")}
+      footer={post
+        ? <PrimaryButton onClick={() => onReport(reason, false, mayAttach && includeText, '')} className="w-full">{t("Report post")}</PrimaryButton>
+        : target === 'community' || target === 'member' || target === 'story'
         ? <PrimaryButton onClick={() => onReport(reason, false, false, sendDetails)} className="w-full">{target === 'community' ? t("Report community") : target === 'member' ? t("Report a member") : t("Report a story")}</PrimaryButton>
         : (
         <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -68,7 +79,7 @@ export function ReportMessageSheet({ open, preview, onReport, onClose, target = 
     >
       <div className="px-5 pb-4 flex flex-col gap-3" data-testid="report-sheet">
         <div className="ld-card px-4 py-3">
-          <p className="ld-small">{account ? t("Reported account") : target === 'story' ? t("Reported story") : target === 'community' ? t("Reported community") : t("Reported message")}</p>
+          <p className="ld-small">{account ? t("Reported account") : target === 'story' ? t("Reported story") : target === 'community' ? t("Reported community") : post ? t("Reported post") : t("Reported message")}</p>
           <p className="ld-body !mt-0.5 line-clamp-3 break-words">{preview}</p>
         </div>
         <LdRadioGroup<ReportReason>
@@ -100,10 +111,24 @@ export function ReportMessageSheet({ open, preview, onReport, onClose, target = 
             onChange={setIncludeText}
           />
         )}
+        {post && encrypted && (
+          <LdToggleRow
+            title={t("Include the post text")}
+            subtitle={t("So moderation can read it. Only this post, as you see it.")}
+            checked={includeText}
+            onChange={setIncludeText}
+          />
+        )}
         <LdNote>{target === 'member'
           ? <>{sendDetails
               ? t("We send moderation this account's address, the community, the reason and the details you wrote. No posts are sent.")
-              : t("We send moderation this account's address, the community and the reason. No posts are sent.")}{' '}{t("The account is not told who reported it.")}</>
+              : t("We send moderation this account's address, the community and the reason. No posts are sent.")}{' '}{t("The account is not told who reported it.")}{' '}{t("The owner, admins and moderators of the community see the reason, never who reported it or the details.")}</>
+          : post
+          ? <>{!encrypted
+              ? t("We send moderation which post it is and the reason. Our server already keeps the posts of this open community.")
+              : includeText
+              ? t("We send moderation which post it is, its text and the reason. The rest of the community stays end to end encrypted.")
+              : t("We send moderation which post it is and the reason, not its text. The community stays end to end encrypted.")}{' '}{t("The owner, admins and moderators of the community see the report, never who sent it. Ledger Chat moderation sees it too.")}</>
           : target === 'story'
           ? <>{t("We send moderation which story it is and the reason. Stories are kept on our server for 24 hours; the words of a text story stay with the report.")}{' '}{t("The account is not told who reported it.")}</>
           : account

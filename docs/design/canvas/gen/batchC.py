@@ -55,20 +55,24 @@ screen('ComunidadSolicitudes.dc.html', 'Solicitudes de entrada', header('Solicit
     {note('users', 'Al aceptar, la persona entra en la comunidad y recibe las publicaciones anteriores cifradas para ella.')}''',
        '<div class="bar" style="display: flex; gap: 8px"><button type="button" class="bs" style="flex: 1; height: 48px">Rechazar las 5</button><button type="button" class="bp" style="flex: 1">Aceptar verificadas</button></div>')
 
-# 35 Moderación
-def report(ini, who, why, quote, when):
+# 35 Moderación (123). Ola 107: lo que hace el código (components/communities/CommunityReports.tsx). Sin «Silenciar 24 h»
+# (no existe silenciar a un miembro); «Borrar la publicación» solo en una comunidad abierta; sin número por debajo
+# de 2 personas; una denuncia de un miembro no lleva texto.
+def report(ini, who, what, why, quote, when, buttons):
+    q = f'<p class="t2" style="margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: #f7f8fa; color: #15171c">{quote}</p>' if quote else ''
+    b = ''.join(f'<button type="button" class="bs bc{" bd" if x != "Mantener" else ""}">{x}</button>' for x in buttons)
     return f'''<div class="card pad">
-      <div style="display: flex; align-items: center; gap: 10px">{av(ini, 32)}<p class="t1s mx ell">{who}</p><span class="t3">{when}</span></div>
-      <p class="t3" style="margin-top: 8px">Denunciado por {why}</p>
-      <p class="t2" style="margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: #f7f8fa; color: #15171c">{quote}</p>
-      <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="bs bc">Mantener</button><button type="button" class="bs bc bd">Borrar</button><button type="button" class="bs bc">Silenciar 24 h</button></div>
+      <div style="display: flex; align-items: center; gap: 10px">{av(ini, 32)}<div class="mx" style="min-width: 0"><p class="t1s ell">{who}</p><p class="t3">{what} · {when}</p></div></div>
+      <p class="t3" style="margin-top: 8px">{why}</p>
+      {q}
+      <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">{b}</div>
     </div>'''
 
 screen('ComunidadModeracion.dc.html', 'Moderación', header('Moderación', 'Builders Madrid'), f'''
-    {seg(['Abiertas · 2', 'Resueltas'])}
-    {report('PG', 'Promo Global', 'spam · 4 personas', 'Gana un 30 % diario con nuestro bot de inversión. Escríbeme por privado.', '20:02')}
-    {report('UX', '@nuevo_8841', 'insultos · 1 persona', '[Mensaje denunciado, visible solo para moderación]', 'Ayer')}
-    {note('flag', 'Solo la moderación ve el mensaje denunciado. Quien denuncia no se muestra a la persona denunciada.')}''')
+    {seg(['Abiertas · 2', 'Resueltas · 3'])}
+    {report('PG', 'Promo Global', 'Una publicación', 'Denunciado por spam · 4 personas', 'Gana un 30 % diario con nuestro bot de inversión. Escríbeme por privado.', '20:02', ['Mantener', 'Borrar la publicación', 'Quitar de la comunidad'])}
+    {report('DV', 'Dani Vega', 'Un miembro', 'Denunciado por acoso o amenazas', None, 'Ayer', ['Mantener', 'Quitar de la comunidad'])}
+    {note('flag', 'Nadie en la comunidad ve quién denunció. La moderación de Ledger Chat también ve cada denuncia.')}''')
 
 # 36 Mensajes dentro de un canal
 B_IN = 'align-self: flex-start; max-width: 82%; background: #ffffff; border: 1px solid #e4e7ec; border-radius: 16px 16px 16px 6px; padding: 10px 14px; font-size: 15px; line-height: 22px'
