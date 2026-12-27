@@ -1,0 +1,128 @@
+# Our own message engine (engine/, docs/protocol/WIRE_SPEC.md). Nothing of this is in the app yet.
+# Rules, attacks and simulations; the same simulations over a real PostgreSQL; and the engine in three browsers.
+# Invented people, no secrets, no server that anybody uses.
+
+name: Message engine
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+  push:
+    branches: ['claude/wire-*']
+  pull_request:
+    paths:
+      - 'engine/**'
+      - '.github/workflows/wire.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wire-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST: '1.100.1'
+  WASM_BINDGEN: '0.2.131'
+  CARGO_TERM_COLOR: never
+
+defaults:
+  run:
+    shell: bash
+    working-directory: engine
+
+jobs:
+  rules:
+    name: Rules, attacks and simulations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: wire
+          POSTGRES_DB: wire
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      WIRE_DATABASE_URL: host=127.0.0.1 user=postgres password=wire dbname=wire
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST" --profile minimal -c clippy,rustfmt && rustup default "$RUST"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --release --locked --workspace --all-features --all-targets -- -D warnings
+      - run: cargo test --release --locked --workspace --all-features
+      # The first seed changes with each run and is written in the summary: with it, the same run is made again.
+      - name: Bad luck, in memory
+        run: |
+          cargo build --release --locked -p wire-sim --bin wire-sim
+          ./target/release/wire-sim ${{ github.run_number }}0000 ${{ github.event_name == 'schedule' && '9000' || '2000' }} 900 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Bad luck, over PostgreSQL
+        run: |
+          cargo build --release --locked -p wire-sim --bin wire-sim --features postgres
+          ./target/release/wire-sim ${{ github.run_number }}0000 200 700 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Two servers, and one of them dies
+        run: ./kill-a-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Takes the protections away one at a time. If the simulator does not notice, it is not looking.
+  mutants:
+    name: The simulator sees
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: python3 mutants.py 400 900 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  wasm:
+    name: Build for browsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST" --profile minimal -t wasm32-unknown-unknown && rustup default "$RUST"
+      - run: cargo install wasm-bindgen-cli --version "$WASM_BINDGEN" --locked
+      - run: ./browser/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wire-wasm
+          path: engine/browser/pkg
+          retention-days: 7
+
+  browser:
+    name: In ${{ matrix.browser }}
+    needs: wasm
+    # WebKit on Linux has no private files for a page; on a Mac it has them, as Safari.
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, image: ubuntu-24.04 }
+          - { browser: firefox, image: ubuntu-24.04 }
+          - { browser: webkit, image: macos-15 }
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wire-wasm
+          path: engine/browser/pkg
+      - run: npm install --prefix browser --no-save --no-audit --no-fund --ignore-scripts playwright@1.57.0 && npx --prefix browser playwright install --with-deps ${{ matrix.browser }}
+      - run: node browser/run.mjs | tee -a "$GITHUB_STEP_SUMMARY"
