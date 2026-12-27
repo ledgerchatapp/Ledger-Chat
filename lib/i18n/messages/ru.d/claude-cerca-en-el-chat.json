@@ -34,12 +34,16 @@
  "This chat has a PIN. Open it in Ledger Chat to read it.": "У этого чата есть PIN-код. Откройте его в Ledger Chat, чтобы прочитать.",
  "Write to {name}. The message goes by Bluetooth.": "Напишите {name}. Сообщение уйдёт по Bluetooth.",
  "Waiting for {name} to turn on nearby messages. It needs internet once.": "Ждём, пока {name} включит сообщения рядом. Один раз нужен интернет.",
- "On this phone": "На этом телефоне",
  "Sent by Bluetooth. It also goes by the internet when you reconnect.": "Отправлено по Bluetooth. Когда вы снова будете в сети, уйдёт и через интернет.",
  "New message by Bluetooth from {name}": "Новое сообщение по Bluetooth от {name}",
  "Nearby is off. Turn it on and send it again.": "«Рядом» выключено. Включите и отправьте ещё раз.",
  "They have not turned on nearby messages yet.": "Контакт ещё не включил сообщения рядом.",
  "Only words go by Bluetooth. This starts like a card or a command.": "По Bluetooth идут только слова. Это начинается как карточка или команда.",
  "That is too long for Bluetooth. Send it in parts.": "Слишком длинно для Bluetooth. Отправьте по частям.",
- "Too many messages are waiting for them. Wait until some arrive.": "Слишком много сообщений ждут этого человека. Подождите, пока часть дойдёт."
+ "Too many messages are waiting for them. Wait until some arrive.": "Слишком много сообщений ждут этого человека. Подождите, пока часть дойдёт.",
+ "You are offline. Messages go by Bluetooth, and by the internet when you reconnect.": "Вы не в сети. Сообщения идут по Bluetooth, а когда вы снова будете в сети, и через интернет.",
+ "There is no internet. You can write to your nearby contacts.": "Нет интернета. Вы можете написать контактам рядом.",
+ "Who you can write to": "Кому можно написать",
+ "Not delivered yet": "Ещё не доставлено",
+ "No Bluetooth": "Нет Bluetooth"
 }

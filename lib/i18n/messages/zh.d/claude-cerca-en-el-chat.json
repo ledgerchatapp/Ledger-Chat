@@ -34,12 +34,16 @@
  "This chat has a PIN. Open it in Ledger Chat to read it.": "此聊天设有 PIN 码。请在 Ledger Chat 中打开阅读。",
  "Write to {name}. The message goes by Bluetooth.": "给 {name} 写消息。消息将通过蓝牙发送。",
  "Waiting for {name} to turn on nearby messages. It needs internet once.": "等待 {name} 开启附近消息。需要联网一次。",
- "On this phone": "在此手机上",
  "Sent by Bluetooth. It also goes by the internet when you reconnect.": "已通过蓝牙发送。重新联网后也会通过网络发送。",
  "New message by Bluetooth from {name}": "来自 {name} 的新蓝牙消息",
  "Nearby is off. Turn it on and send it again.": "“附近”已关闭。请开启后重新发送。",
  "They have not turned on nearby messages yet.": "对方尚未开启附近消息。",
  "Only words go by Bluetooth. This starts like a card or a command.": "蓝牙只能发送文字。这段内容的开头像卡片或命令。",
  "That is too long for Bluetooth. Send it in parts.": "对蓝牙来说太长了。请分段发送。",
- "Too many messages are waiting for them. Wait until some arrive.": "等待送达的消息过多。请等部分送达后再发。"
+ "Too many messages are waiting for them. Wait until some arrive.": "等待送达的消息过多。请等部分送达后再发。",
+ "You are offline. Messages go by Bluetooth, and by the internet when you reconnect.": "你已离线。消息会通过蓝牙发送，重新联网后也会通过网络发送。",
+ "There is no internet. You can write to your nearby contacts.": "没有网络。你可以给附近的联系人发消息。",
+ "Who you can write to": "可以联系的人",
+ "Not delivered yet": "尚未送达",
+ "No Bluetooth": "无蓝牙"
 }

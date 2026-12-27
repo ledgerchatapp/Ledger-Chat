@@ -1,7 +1,8 @@
 'use client';
 /**
  * /nearby: messages by Bluetooth, with no Wi-Fi and no data (docs/protocol/NEARBY_SPEC.md). It does not need the message
- * network, nor our server, nor the rest of the chat: what it shows is on this phone, so it opens in airplane mode.
+ * network, nor our server, nor the rest of the chat: what it shows is on this phone, so it opens in airplane mode. For that the
+ * service worker keeps this page and the files it names (public/sw.js, NEARBY): nothing here is downloaded when it is needed.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -12,9 +13,12 @@ import type { Translate } from '@/lib/i18n/runtime';
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
 import { insideApp } from '@/lib/edition/play';
-import { TURN_ON, type AppState } from '@/lib/nearby/bridge';
+import { TURN_ON, bridge, type AppState } from '@/lib/nearby/bridge';
 import type { Contact, NearMessage } from '@/lib/nearby/store';
 import { wordsOf } from '@/lib/nearby/mark';
+import { leaveParked, localOutbox, park } from '@/lib/chat/outbox';
+import { newOptimisticId } from '@/lib/chat/optimistic-send';
+import { near as nearNow, sendNear } from '@/lib/nearby/live';
 import { useNear } from './useNear';
 
 const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -22,11 +26,17 @@ export const nameOf = (c: Pick<Contact, 'name' | 'peer'>): string => c.name || s
 /** A chat with its own PIN is not opened from here: the PIN is asked in the chat. */
 const pinned = (peer: string): boolean => { try { return localStorage.getItem(`ledger_locked_${peer}`) === '1'; } catch { return true; } };
 
-export function stateText(s: AppState, tr: Translate): string {
-  if (!s.on) return tr('Nearby is off');
-  if (s.why === 'bluetooth') return tr('Bluetooth is off. Turn it on to send and receive.');
+/** What stops it, said whole. Null when nothing does. */
+export function whyNot(s: AppState, tr: Translate): string | null {
+  if (!s.on || s.why === 'ok' || s.why === 'starting' || s.why === 'busy') return null;
   if (s.why === 'permission') return tr('Ledger Chat needs the Bluetooth permission again.');
   if (s.why === 'none') return tr('This phone cannot use nearby messages.');
+  return tr('Bluetooth is off. Turn it on to send and receive.');
+}
+/** The line under the title. */
+export function stateText(s: AppState, tr: Translate): string {
+  if (!s.on) return tr('Nearby is off');
+  if (whyNot(s, tr)) return tr('No Bluetooth');
   if (s.why !== 'ok') return tr('Starting Bluetooth…');
   return s.near === 0 ? tr('Looking for phones with Ledger Chat') : s.near === 1 ? tr('1 phone near you') : tr('{count} phones near you', { count: s.near });
 }
@@ -52,7 +62,7 @@ export function NearbyView(p: NearbyViewProps) {
   return (
     <main className="ld-screen" data-testid="nearby" style={{ minHeight: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
       <LdHeader title={tr('Nearby')} subtitle={stateText(p.state, tr)} onBack={p.onBack} backLabel={tr('Back')} />
-      {p.state.on && p.state.why !== 'ok' && p.state.why !== 'starting' ? <LdWarn>{stateText(p.state, tr)}</LdWarn> : null}
+      <Stopped state={p.state} />
       <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 640, margin: '0 auto', boxSizing: 'border-box' }}>
         {!p.state.on ? (
           <LdCard padded>
@@ -63,7 +73,7 @@ export function NearbyView(p: NearbyViewProps) {
           </LdCard>
         ) : (
           <>
-            {ready.length ? <LdSection>{tr('Your contacts')}</LdSection> : null}
+            {ready.length ? <LdSection>{tr('Who you can write to')}</LdSection> : null}
             {ready.length ? (
               <LdCard>
                 {ready.map((c) => <LdRow key={c.peer} title={nameOf(c)} subtitle={c.sessions.length ? tr('Ready with no internet') : tr('Waiting for them to turn it on too')} onClick={() => p.onOpen(c.peer)} />)}
@@ -79,6 +89,17 @@ export function NearbyView(p: NearbyViewProps) {
       {/* A plain link: Android only opens the app's own question from a real tap. */}
       {!p.state.on && p.app ? <LdBar primary={<a className="ld-btn ld-btn--primary" href={TURN_ON} data-testid="nearby-turn-on">{tr('Turn on')}</a>} help={tr('Android will ask for the Bluetooth permission. If nothing opens, update the app.')} /> : null}
     </main>
+  );
+}
+
+/** Said once at the top. With the permission taken away, the same question as the first time gives it back. */
+function Stopped({ state }: { state: AppState }) {
+  const tr = useT(), why = whyNot(state, tr);
+  if (!why) return null;
+  return (
+    <div style={{ padding: '12px 16px 0', width: '100%', maxWidth: 640, margin: '0 auto', boxSizing: 'border-box' }}>
+      <LdWarn>{why}{state.why === 'permission' ? <>{' '}<a href={TURN_ON} style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>{tr('Turn on')}</a></> : null}</LdWarn>
+    </div>
   );
 }
 
@@ -103,6 +124,7 @@ function Thread(p: NearbyViewProps & { open: Contact }) {
   return (
     <main className="ld-screen" data-testid="nearby-thread" style={{ height: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
       <LdHeader title={nameOf(p.open)} subtitle={stateText(p.state, tr)} onBack={() => p.onOpen(null)} backLabel={tr('Back')} />
+      <Stopped state={p.state} />
       <div role="log" aria-label={tr('Messages')} style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8, width: '100%', maxWidth: 640, margin: '0 auto', boxSizing: 'border-box' }}>
         {p.locked ? <LdNote>{tr('This chat has a PIN. Open it in Ledger Chat to read it.')}</LdNote> : null}
         {!p.locked && p.thread.length === 0 ? <LdNote icon="clock">{can ? tr('Write to {name}. The message goes by Bluetooth.', { name: nameOf(p.open) }) : tr('Waiting for {name} to turn on nearby messages. It needs internet once.', { name: nameOf(p.open) })}</LdNote> : null}
@@ -111,7 +133,7 @@ function Thread(p: NearbyViewProps & { open: Contact }) {
             <p style={{ margin: 0, fontSize: 16, lineHeight: '22px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{wordsOf(m.text)}</p>
             <p style={{ margin: '3px 0 0', fontSize: 12, lineHeight: '16px', opacity: 0.8 }}>
               {new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              {m.mine ? ` · ${m.state === 'delivered' ? tr('Delivered') : m.notes?.length ? tr('On this phone') : tr('On its way')}` : ''}
+              {m.mine ? ` · ${m.state === 'delivered' ? tr('Delivered') : tr('Not delivered yet')}` : ''}
             </p>
           </div>
         ))}
@@ -153,13 +175,12 @@ export function NearbyScreen() {
   // Until the settings of the account say whether the app has a lock, nothing is shown: they are on the phone too.
   if (!near.ready || (near.account && !isLoaded)) return <main style={{ minHeight: '100%', background: 'var(--ld-canvas)' }} />;
   const send = async (text: string): Promise<string | null> => {
-    const l = await import('@/lib/nearby/live'), n = l.near();
+    const n = nearNow();
     if (!open || !n) return tr(FAILS.off);
-    const { newOptimisticId } = await import('@/lib/chat/optimistic-send');
-    const at = Date.now(), id = newOptimisticId(at), how = await l.sendNear(open.peer, text, at, id);
+    const at = Date.now(), id = newOptimisticId(at), how = await sendNear(open.peer, text, at, id);
     if (how !== 'sent') return tr(FAILS[how]);
     // And by the internet when there is one: for their other devices, and for the history of the chat (lib/chat/outbox.ts).
-    const { leaveParked, localOutbox, park } = await import('@/lib/chat/outbox'), box = localOutbox(n.account);
+    const box = localOutbox(n.account);
     park(box, { id, peer: open.peer, content: text, at });
     leaveParked(box, id);
     return null;
@@ -168,7 +189,7 @@ export function NearbyScreen() {
     <>
       <NearbyView app={app} state={near.state} contacts={near.contacts} open={open} thread={near.thread} locked={open ? pinned(open.peer) : false}
         onOpen={setPeer} onBack={() => router.push('/chat')} onSend={send}
-        onOff={() => void import('@/lib/nearby/bridge').then((b) => b.bridge.post({ op: 'off' }))} />
+        onOff={() => { bridge.post({ op: 'off' }); }} />
       <PasskeyLock on={passkeyLockOn((settings as { passkey_lock?: unknown })?.passkey_lock, passkeyLockAvailable(near.account))} ready={isLoaded} after={(settings as { app_lock_after?: unknown })?.app_lock_after} />
     </>
   );

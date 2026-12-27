@@ -34,12 +34,16 @@
  "This chat has a PIN. Open it in Ledger Chat to read it.": "Este chat tiene un PIN. Ábrelo en Ledger Chat para leerlo.",
  "Write to {name}. The message goes by Bluetooth.": "Escribe a {name}. El mensaje va por Bluetooth.",
  "Waiting for {name} to turn on nearby messages. It needs internet once.": "Falta que {name} encienda los mensajes de cerca. Hace falta internet una vez.",
- "On this phone": "En este teléfono",
  "Sent by Bluetooth. It also goes by the internet when you reconnect.": "Enviado por Bluetooth. También irá por internet cuando vuelvas a conectarte.",
  "New message by Bluetooth from {name}": "Mensaje nuevo por Bluetooth de {name}",
  "Nearby is off. Turn it on and send it again.": "Cerca está apagado. Enciéndelo y envíalo otra vez.",
  "They have not turned on nearby messages yet.": "Todavía no ha encendido los mensajes de cerca.",
  "Only words go by Bluetooth. This starts like a card or a command.": "Por Bluetooth solo van palabras. Esto empieza como una tarjeta o una orden.",
  "That is too long for Bluetooth. Send it in parts.": "Es demasiado largo para Bluetooth. Envíalo por partes.",
- "Too many messages are waiting for them. Wait until some arrive.": "Hay demasiados mensajes esperando a esta persona. Espera a que lleguen algunos."
+ "Too many messages are waiting for them. Wait until some arrive.": "Hay demasiados mensajes esperando a esta persona. Espera a que lleguen algunos.",
+ "You are offline. Messages go by Bluetooth, and by the internet when you reconnect.": "Sin internet. Los mensajes van por Bluetooth, y también por internet cuando vuelvas a conectarte.",
+ "There is no internet. You can write to your nearby contacts.": "No hay internet. Puedes escribir a tus contactos que están cerca.",
+ "Who you can write to": "A quién puedes escribir",
+ "Not delivered yet": "Aún sin entregar",
+ "No Bluetooth": "Sin Bluetooth"
 }

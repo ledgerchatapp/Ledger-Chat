@@ -66,3 +66,7 @@ Las que pone el servidor al entrar, y que la política de cookies **no** nombra.
 ## Fuentes de Google
 
 Leídas el 25-12-2026: [formulario de seguridad de los datos](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en). Se comparte lo que llega a un tercero que no trabaja por encargo nuestro; lo efímero también se rellena en el formulario; de una IP se declara el uso que se le da.
+
+## Mensajes de cerca (desde la versión 1.1.0)
+
+No añade ningún dato que recojamos: nada de esto pasa por nuestro servidor. Los mensajes van cifrados de extremo a extremo de un teléfono a otro. Los teléfonos de otras personas los llevan cerrados hasta 72 horas y no pueden abrirlos, saber de quién son ni para quién. La app no lee la posición, no guarda qué teléfonos ha visto y lo borra todo al apagarlo. Creemos que en «Datos compartidos» la respuesta no cambia, porque lo manda la persona y va cifrado de extremo a extremo; no verificado: hay que leer la norma de Google antes de contestar.

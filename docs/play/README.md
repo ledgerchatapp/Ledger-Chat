@@ -40,6 +40,15 @@ No hay un interruptor que meta la cartera en una app ya revisada. Con una cuenta
 
 Contestados con el código delante. Si el código cambia, cambian.
 
+### Mensajes de cerca (solo si se sube la versión 1.1.0 o posterior)
+
+La 1.1.0 pide permisos que la 1.0 no pedía. Mientras no se suba, nada de esto se contesta.
+
+- **Servicio en primer plano**, tipo `connectedDevice`. Para qué: «Send and receive the person's own end-to-end encrypted messages over Bluetooth Low Energy with nearby phones when there is no internet. The person turns it on, a notification is shown all the time it runs, and that notification has a button to stop it». Google pide un vídeo: encenderlo en la app, la notificación, un mensaje entre dos teléfonos en modo avión con Bluetooth, y apagarlo.
+- **Bluetooth** (`BLUETOOTH_SCAN`, `_ADVERTISE`, `_CONNECT`): el manifiesto declara `neverForLocation`. No se deduce dónde está nadie.
+- **Ubicación**: solo hasta Android 11 (`maxSdkVersion="30"`), porque allí Android la exige para buscar por Bluetooth. No se lee ninguna posición. Si la consola pregunta: no se recoge ni se comparte.
+- **Seguridad de los datos**: `SEGURIDAD_DE_LOS_DATOS.md`, «Mensajes de cerca».
+
 ### Acceso a la aplicación
 
 «Toda o parte de la funcionalidad está restringida». Usuario y contraseña: ninguno. Texto:

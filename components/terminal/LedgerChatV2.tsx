@@ -503,6 +503,7 @@ import { CallDock, CallMoreSheet, ScreenShareBar, SelfView, SelfViewOff, SignalO
 import { CALL_REACTION_GAP_MS, callReactionSignal, parseCallReaction } from '@/lib/calls/reactions';
 import { flushOutbox, leaveParked, localOutbox, park, unpark } from '@/lib/chat/outbox';
 import { useNearChat } from '@/components/nearby/useNear';
+import { NearbyWayIn } from '@/components/nearby/NearbyWayIn';
 import { callIdentity, type CallIdentity } from '@/lib/calls/seal/identity';
 import { OFFER_COMING_MS, useCallSeal } from '@/components/chat/call/useCallSeal';
 import { EndedCalls, newCallId, newerCallRings } from '@/lib/calls/call-ids';
@@ -10249,6 +10250,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   //  Loading / Padlock Auth Screen
   if (!client) {
     return (
+      <>
+      <NearbyWayIn />
       <TuringShieldGate>
       <PadlockLoader
         isInitializing={isInitializing}
@@ -10307,6 +10310,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       {/* Adding a device needs this account's passkey, not its messages: it also works while they open, or if they cannot. */}
       <DeviceKeyApprover wallet={address} />
       </TuringShieldGate>
+      </>
     );
   }
   // The community guidelines are accepted on the sign-in screen (components/connect/ConnectView.tsx,
@@ -11590,7 +11594,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {isOffline && (
                 <div className="flex items-center justify-center gap-2 px-4 h-9 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]" role="status">
                   <WifiOff size={15} strokeWidth={1.9} aria-hidden="true" />
-                  {tr("You are offline. Messages will be sent when you reconnect.")}
+                  {nearChat.reaches ? tr("You are offline. Messages go by Bluetooth, and by the internet when you reconnect.") : tr("You are offline. Messages will be sent when you reconnect.")}
                 </div>
               )}
               {/*  Audio recording indicator  */}

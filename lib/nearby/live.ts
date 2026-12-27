@@ -5,7 +5,12 @@
  * A message that goes nearby also goes by the internet when there is one, so that it reaches the person's other devices and
  * stays in the history. The two copies are one message on the other side: the one that comes second takes the place of the
  * first (`arrivedTwice`, `twinOf`), each copy for one message only.
+ *
+ * What works with no network is imported here and not when it is needed: a piece that was never downloaded cannot be then.
  */
+import { chatDB } from '@/lib/chat/indexeddb';
+import { isPeerBlocked } from '@/lib/chat/blockList';
+import { MOVED_EVENT } from '@/lib/xmtp/settle';
 import { bridge, startBridge } from './bridge';
 import { Near, live as keysOf, type Incoming, type Sent } from './near';
 import { HERE, isNearMessage, nearHere } from './mark';
@@ -35,7 +40,7 @@ export function startNear(account: string): Near {
     bridge,
     incoming: (m) => show(m),
     delivered: (peer, id) => tell(NEAR_DELIVERED, { peer, id }),
-    blocked: async (peer) => (await import('@/lib/chat/blockList')).isPeerBlocked(peer),
+    blocked: (peer) => isPeerBlocked(peer),
   });
   now = mine;
   mine.onChange(() => { if (mine.here && !nearHere()) keep(HERE, '1'); if (mine.here && mine.state.on) keep(WHO, mine.account); });
@@ -63,12 +68,11 @@ export function arrivedTwice(m: { id?: unknown; content?: unknown; senderInboxId
     // One copy answers for one message: whoever writes the same twice is read twice.
     if (await n.has(first.peer, false, id)) { alone.push(first); return; }
     await n.renumber(first.peer, false, first.id, id);
-    tell((await import('@/lib/xmtp/settle')).MOVED_EVENT, { from: first.id, to: id, by: String(m.senderInboxId) });
+    tell(MOVED_EVENT, { from: first.id, to: id, by: String(m.senderInboxId) });
   })().catch(() => undefined);
 }
 /** The copy by the internet that came first, when this phone had a network and the note took longer. */
 async function twinOf(n: Near, m: Incoming, words: string): Promise<string | null> {
-  const { chatDB } = await import('@/lib/chat/indexeddb');
   for (const x of await chatDB.getMessagesForConversation(`dm-${m.peer}`, 200)) {
     if (x?.content !== words || !(low(x.senderInboxId) === low(m.inbox) || x.fromPeer === true || low(x.senderAddress) === m.peer) || Number(x.sentAtNs) < m.at - CLOCKS_MS) continue;
     if (typeof x.id === 'string' && !x.id.startsWith('near-') && !(await n.has(m.peer, false, x.id))) return x.id;
@@ -90,7 +94,6 @@ async function show(m: Incoming): Promise<void> {
   if (twin) { await n.renumber(m.peer, false, m.id, twin); return; }
   alone.push(m);
   const row = { id: m.id, senderInboxId: m.inbox, senderAddress: m.peer, content: words, sentAtNs: m.at, conversationId: `dm-${m.peer}`, status: 'delivered', fromPeer: true, ...(seconds ? { burnAtNs: m.at + seconds * 1000 } : {}) };
-  const { chatDB } = await import('@/lib/chat/indexeddb');
   await chatDB.saveMessagesIfAbsent([row]);
   await chatDB.saveConversation({ peerAddress: m.peer, lastAt: m.at, lastMessage: words.startsWith('__') ? undefined : words.slice(0, 200) });
   tell(NEAR_IN, row);

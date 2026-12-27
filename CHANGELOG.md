@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Messages with no internet (28 December 2026)
+
+- In the Android app from version 1.1.0, off until the person turns it on: with no Wi-Fi and no data, a message goes by Bluetooth to a contact who
+  is close, or from phone to phone until it reaches them, for up to three days. It is written in the same chat, and in its own screen (`/nearby`), which
+  opens with no network.
+- The phones that carry a message cannot open it, and neither can we. Both people turn it on for each other once, with internet.
+- When there is internet again the message also goes the usual way. On the other side it is one message, not two.
+- How it works and what it does not protect from: `docs/protocol/NEARBY_SPEC.md`. No external review, and not tried on real phones yet
+  (`docs/audit/VERIFICATION_2026-12-28_CERCA.md`).
+
 ### Calls on a weak signal, and calls that never connected (27 December 2026)
 
 - At the edge of coverage the voice goes in fewer and longer packets: it takes less of the road and arrives sooner.

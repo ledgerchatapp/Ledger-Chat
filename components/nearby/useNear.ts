@@ -65,14 +65,27 @@ export function useNearContact(client: unknown, account: string, peer: string, n
 
 type Bubble = { id: string; senderInboxId?: string; content?: unknown; sentAtNs?: number };
 /**
- * Nearby messages in the chat. `send` writes one nearby and says whether it went; `became` tells the number its bubble has now.
+ * Nearby messages in the chat. `send` writes one nearby and says whether it went; `became` tells the number its bubble has now;
+ * `reaches`, whether the person of the open chat can be written to by Bluetooth now.
  * Outside the Android app it does nothing.
  */
 export function useNearChat(o: { account: string | null | undefined; client: unknown; open: string | null; offline: boolean; show: (m: Bubble) => void; delivered: (id: string) => void }) {
   const { account, client, open, offline } = o;
   const latest = useRef(o);
   latest.current = o;
-  useEffect(() => { if (account && insideApp()) void live().then((l) => l.startNear(account)).catch(() => {}); }, [account]);
+  const [reaches, setReaches] = useState(false);
+  useEffect(() => {
+    if (!account || !insideApp()) return;
+    let stop = () => {}, alive = true;
+    void live().then((l) => {
+      const n = l.startNear(account);
+      const look = () => { const to = latest.current.open; void (to ? n.can(to) : Promise.resolve('off')).then((r) => { if (alive) setReaches(r === 'sent'); }).catch(() => {}); };
+      if (alive) { stop = n.onChange(look); look(); }
+    }).catch(() => {});
+    return () => { alive = false; stop(); };
+  }, [account, open]);
+  // Its page has to open with no network: the service worker keeps it while there is one.
+  useEffect(() => { if (!offline && nearHere()) void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: 'NEARBY' })).catch(() => {}); }, [offline, reaches]);
   useEffect(() => {
     const came = (e: Event) => latest.current.show((e as CustomEvent<Bubble>).detail);
     const arrived = (e: Event) => latest.current.delivered((e as CustomEvent<{ id: string }>).detail.id);
@@ -89,5 +102,5 @@ export function useNearChat(o: { account: string | null | undefined; client: unk
   const became = useCallback((peer: string, from: string, to: string) => {
     if (nearHere()) void live().then((l) => l.sentTwice(peer, from, to)).catch(() => {});
   }, []);
-  return { send, became };
+  return { send, became, reaches };
 }
