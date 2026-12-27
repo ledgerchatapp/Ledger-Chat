@@ -1298,3 +1298,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Switches, on for everyone: NEXT_PUBLIC_CALL_PACKETS and NEXT_PUBLIC_CALL_REPATH. "0" and a new deploy take them away.
 - Open for the operator: our own signalling server in production (docs/runbooks/senal-propia.md), D-02, D-04, D-06, D-07, D-08, and an iPhone and an Android for F7.
 - Evidence: docs/audit/VERIFICATION_2026-12-26_LLAMADAS_VOZ_Y_RED.md. Not verified: a real phone, a real mobile network, any comparison with other apps.
+
+## 27 Dec 2026 — First batch of the two audits of 27 December (#911 to #927)
+- Plans in the repository: the engine (version 2, eight corrections), its audit and the audit of everything else, with scripts/audit/tablero.mjs, which decides when a session may close.
+- Closed: Next.js 15.5.31, a CSP with only our own scripts, the live feed of an earlier product, a signed log that could not write, the onion layer, the limits of G8, 369 unused packages.
+- Engine F0: OpenMLS with 0x0011 runs in Chromium, Firefox and WebKit; an encrypted history survives the browser being killed, in Chrome so far. The engine itself is in #925, from another session.
+- Open for the operator: the cryptographic provider, the texts that still speak of a server fallback (the legal one is theirs, OD-8), and three variables to delete in Railway once deployed: AUDIT_SECRET, ONION_RELAY_PRIVATE_KEY_JWK, NEXT_PUBLIC_SSE_GATEWAY_URL.
+- Seen and not fixed here: the landing on a phone went from under 4,000 ms to 4,002 to 4,006 ms of LCP in some runs since #919, just over the limit of its check.
+- Evidence: docs/audit/VERIFICATION_2026-12-27_PRIMERA_TANDA.md. Not verified: a real phone, two independent people, a payment, production by hand.
