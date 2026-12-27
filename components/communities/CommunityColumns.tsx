@@ -48,7 +48,7 @@ export function ChannelColumn({ channels, activeId, onPick }: {
           >
             <Hash size={18} strokeWidth={1.9} aria-hidden="true" style={{ color: on ? 'var(--ld-ink)' : 'var(--ld-text-3)' }} className="shrink-0" />
             <span className="ld-body truncate" style={{ fontWeight: on ? 600 : 500 }}>{ch.name}</span>
-            {ch.archivedAt ? <span className="ld-meta shrink-0 ml-auto">{t('Archived')}</span> : null}
+            {ch.archivedAt ? <span className="ld-meta shrink-0 !ml-auto">{t('Archived')}</span> : null}
           </button>
         );
       })}

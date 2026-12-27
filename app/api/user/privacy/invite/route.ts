@@ -3,6 +3,7 @@ import { requireWallet } from '@/lib/security/requireWallet';
 import { allows } from '@/lib/privacy/visibility';
 import { audiencesFor, ownersWithContact } from '@/lib/privacy/visibility-server';
 import { checkRateLimit, getClientIP } from '@/lib/security/rateLimiter';
+import { retryAfter } from '@/lib/security/retryAfter';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
   if (auth.errorResponse) return auth.errorResponse;
   for (const [key, limit] of [[`w:${auth.walletAddress.toLowerCase()}`, INVITE_CHECK_LIMIT], [`ip:${getClientIP(req)}`, INVITE_CHECK_NETWORK_LIMIT]] as const) {
     const rl = await checkRateLimit(key, limit);
-    if (!rl.allowed) return NextResponse.json({ error: 'Too many checks. Wait a moment.', code: 'RATE_LIMITED' }, { status: 429, headers: { 'Cache-Control': 'private, no-store' } });
+    if (!rl.allowed) return NextResponse.json({ error: 'Too many checks. Wait a moment.', code: 'RATE_LIMITED' }, { status: 429, headers: { 'Cache-Control': 'private, no-store', ...retryAfter(rl) } });
   }
   const target = (new URL(req.url).searchParams.get('address') || '').trim().toLowerCase();
   if (!ADDRESS.test(target)) return NextResponse.json({ error: 'A wallet address is required' }, { status: 400 });

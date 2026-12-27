@@ -20,7 +20,7 @@ import {
 import { canRecreate, legacyPostsClosed, serverStoredCreationAllowed } from '@/lib/communities/legacy';
 import { isOpenCommunity, OPEN_CODE, OPEN_STAYS_OPEN, openCreationAllowed } from '@/lib/communities/open';
 import { readJson } from '@/lib/security/readJson';
-import { retryIn } from '@/lib/security/retryAfter';
+import { retryAfter, retryIn } from '@/lib/security/retryAfter';
 
 export const dynamic = 'force-dynamic';
 
@@ -528,7 +528,7 @@ export async function PATCH(req: NextRequest) {
         // Design 144 (27 Dec 2026): only the owner and admins (checked above), never the main channel,
         // only a channel of this community (IDOR), at a bounded rate, and idempotent.
         const rl = await checkRateLimit(`${caller.toLowerCase()}|${getClientIP(req)}`, { max: 20, windowSec: 60, prefix: 'rl:channel-archive' });
-        if (!rl.allowed) return NextResponse.json({ error: 'Too many changes. Wait a moment.' }, { status: 429 });
+        if (!rl.allowed) return NextResponse.json({ error: 'Too many changes. Wait a moment.' }, { status: 429, headers: retryAfter(rl) });
         const { channelId } = body;
         if (!channelId || typeof channelId !== 'string') return NextResponse.json({ error: 'Invalid channelId' }, { status: 400 });
         const all = await (prisma as any).communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true, archivedAt: true } });
