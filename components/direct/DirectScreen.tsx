@@ -15,6 +15,8 @@ import { Shown, Sight } from './Sight';
 
 const EMPTY: View = { state: 'new', code: null, messages: [], call: { phase: 'none', video: false, muted: false, camera: false, front: true, theirCamera: false, since: 0, mine: null, voice: null, picture: null } };
 type Problem = 'camera' | 'microphone' | 'network' | 'browser' | null;
+/** To the console of the browser, for whoever looks into a phone that cannot: without a word of what is said. */
+const said = (what: string, e: unknown): string => { const m = `${(e as Error)?.name}: ${(e as Error)?.message}`; console.warn('[Direct]', what, m); return m; };
 const stop = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop());
 /** A phone looks with the back camera, like any scanner. A computer has only the one that looks at the person, and at the other computer in front. */
 const isPhone = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -62,11 +64,11 @@ export function DirectScreen() {
     try {
       // The camera first: with it on, the browser gives its place on the network and not a hidden name, that many networks do not find.
       let s: MediaStream;
-      try { s = await camera(behind); } catch { setProblem('camera'); return; }
+      try { s = await camera(behind); } catch (e) { said('camera', e); setProblem('camera'); return; }
       look(s); setBack(behind);
       link.current ??= new DirectLink();
       setMade(true);
-      try { await link.current.begin(); } catch { look(null); setProblem('network'); }
+      try { await link.current.begin(); } catch (e) { look(null); setProblem(said('begin', e).includes('no network') ? 'network' : 'browser'); }
     } finally { setBusy(false); }
   };
   const change = async () => {
@@ -74,11 +76,11 @@ export function DirectScreen() {
     look(null);
     try { look(await camera(!back)); setBack(!back); } catch { try { look(await camera(back)); } catch { setProblem('camera'); } }
   };
-  const media = (run: () => Promise<void> | undefined) => { setProblem(null); void Promise.resolve(run()).catch(() => setProblem('microphone')); };
+  const media = (run: () => Promise<void> | undefined) => { setProblem(null); void Promise.resolve(run()).catch((e) => { said('call', e); setProblem('microphone'); }); };
   const l = link.current;
   return (
     <DirectView view={view} eye={eye} back={back} problem={problem} busy={busy}
-      onBegin={() => void begin()} onChangeCamera={() => void change()} onRead={(t) => { void l?.saw(t).catch(() => undefined); }}
+      onBegin={() => void begin()} onChangeCamera={() => void change()} onRead={(t) => { void l?.saw(t).catch((e) => said('read', e)); }}
       onWrite={(t) => l?.write(t) ?? false}
       onBack={() => { l?.close(); look(null); router.push('/chat'); }}
       onRing={(v) => media(() => l?.ring(v))} onAccept={(v) => media(() => l?.accept(v))} onHangUp={() => l?.hangUp()}

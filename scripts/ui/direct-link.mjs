@@ -47,7 +47,7 @@ const results = [];
 let failed = 0;
 for (const [x, y] of pairs) {
   const name = `${x}-${y}`, t0 = Date.now(), step = (s) => { console.log(`  ${name} ${String(Date.now() - t0).padStart(6)} ms  ${s}`); };
-  const browsers = [], errors = [];
+  const browsers = [], errors = [], people = [];
   const person = async (engine, screen, who) => {
     const b = await pw[engine].launch({ ...(engine === 'chromium' && process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: engine === 'chromium' ? ['--autoplay-policy=no-user-gesture-required'] : [] });
     browsers.push(b);
@@ -55,7 +55,9 @@ for (const [x, y] of pairs) {
     if (engine === 'chromium') await ctx.grantPermissions(['camera', 'microphone']);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(`${who}: ${e.message.slice(0, 200)}`));
+    p.on('console', (m) => { if (m.text().includes('[Direct]')) errors.push(`${who}: ${m.text().slice(0, 300)}`); });
     await p.addInitScript(eyes);
+    people.push(p);
     await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 240000 });
     await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 });
     if (process.env.OFFLINE) {
@@ -116,7 +118,14 @@ for (const [x, y] of pairs) {
     await B.screenshot({ path: path.join(out, `${name}-7-left-B.png`) });
     if (errors.length) throw new Error(errors.join(' | '));
     results.push({ name, ok: true });
-  } catch (e) { failed++; results.push({ name, ok: false, why: String(e.message).slice(0, 500), errors }); }
+  } catch (e) {
+    // What each screen said, and how this browser describes itself.
+    for (const [i, p] of people.entries()) {
+      if (p.isClosed()) continue;
+      await p.screenshot({ path: path.join(out, `${name}-failed-${i}.png`) }).catch(() => undefined);
+      console.log(await p.evaluate(async () => { const s = document.querySelector('main')?.innerText.slice(0, 300); if (typeof RTCPeerConnection === 'undefined') return `${s}\nno WebRTC`; const c = new RTCPeerConnection({ iceServers: [] }); c.createDataChannel('x', { negotiated: true, id: 0 }); await c.setLocalDescription(await c.createOffer()); await new Promise((r) => setTimeout(r, 2500)); return `${s}\n${c.iceGatheringState}\n${c.localDescription.sdp}`; }).catch((x) => String(x)));
+    }
+    failed++; results.push({ name, ok: false, why: String(e.message).slice(0, 500), errors }); }
   for (const b of browsers) await b.close().catch(() => undefined);
 }
 console.log(JSON.stringify(results, null, 1));
