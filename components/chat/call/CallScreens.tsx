@@ -503,6 +503,7 @@ export function AudioCallStage({
   cameraOff = false,
   pictureHeld = false,
   noteLow = false,
+  relayed = false,
 }: {
   peerName: string;
   peerAddress?: string | null;
@@ -525,6 +526,8 @@ export function AudioCallStage({
   pictureHeld?: boolean;
   /** In a video call your own picture is in a top corner: the note goes above the dock, not under it. */
   noteLow?: boolean;
+  /** The selected route goes through the TURN relay (lib/calls/metrics.ts, `CallRoute.kind`). */
+  relayed?: boolean;
 }) {
   const tr = useT();
   const pulse = React.useRef<HTMLDivElement>(null);
@@ -533,12 +536,16 @@ export function AudioCallStage({
   // Design 176 (wave 42): a weak connection says so in words above the person, without figures
   // (no delay or loss numbers: designs 159 and 181 are blocked on that decision).
   const weak = connected && !!poorConnection && !reconnecting;
+  // Design 181 (27 Dec 2026, decided 16-12-2026): when that weak call goes through the relay, it says
+  // so, as an icon and a word, still without figures. Not from the board: the relay's name and place,
+  // the delays in ms and «Switch to another relay without hanging up» (the call keeps its relay).
+  const slowRelay = weak && relayed;
   return (
     <div className={s.stage}>
       {weak && (
         <p className={`ld-note ${s.weakNote} ${noteLow ? s.weakNoteLow : ''}`} data-testid="call-weak-note">
           <AlertTriangle size={16} strokeWidth={2.2} aria-hidden="true" className={s.weakNoteIcon} />
-          <span>{tr("Weak connection: the sound may cut out.")}</span>
+          <span>{slowRelay ? tr("The call goes through the relay and the connection is slow: the sound may cut out.") : tr("Weak connection: the sound may cut out.")}</span>
         </p>
       )}
       <Person
@@ -552,7 +559,7 @@ export function AudioCallStage({
           : reconnecting
             ? tr("Reconnecting")
             : poorConnection
-              ? tr("Low quality")
+              ? (slowRelay ? tr("Slow relay") : tr("Low quality"))
               : tr("Connected")}
         clock={connected ? (durationLabel ?? <CallClock startedAt={startedAt} />) : undefined}
         note={connected && (muted || cameraOff) ? <PeerMediaNote muted={muted} cameraOff={cameraOff} pictureHeld={pictureHeld} /> : undefined}
