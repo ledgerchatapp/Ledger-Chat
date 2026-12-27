@@ -112,7 +112,8 @@ describe('group screens on the board structure (106, 107)', () => {
 
   it('the conversation reads the roster once the group is open and hands it to the three pieces', () => {
     const v2 = code('components/terminal/LedgerChatV2.tsx');
-    expect(v2).toContain('return readGroupRoster(client as any, id);');
+    // Read after the membership check (since fe0044f, #948: look().then(() => readGroupRoster(…))).
+    expect(v2).toMatch(/\.then\(\(\) => readGroupRoster\(client as any, id\)\)\.then\(\(roster\) => \{ if \(alive && roster\) setGroupRoster\(\{ id, roster \}\)/);
     expect(v2).toContain('? activeGroup.membersLine');
     expect(v2.match(/group=\{activeGroup\}/g)?.length).toBe(2);
     expect(v2).toContain('group={!!activeGroup}');

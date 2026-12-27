@@ -78,6 +78,8 @@ import type { ChatClient as Client } from '@/lib/xmtp/contract';
 import { useSettingsStore } from '@/lib/store/useSettingsStore';
 import { useWalletStore } from '@/lib/store/wallet-store';
 import { toast } from 'sonner';
+import { GroupCallHost, GroupCallLine, type GroupCallHostHandle } from '@/components/chat/call/GroupCallHost';
+import { hearGroupCallPost } from '@/lib/calls/group-call-bus';
 import { chatTextPx, DEFAULT_TEXT_SIZE_LEVEL } from '@/lib/chat/textSize';
 import { loadBlockList, BLOCK_LIST_EVENT } from '@/lib/chat/blockList';
 import { applyPeerBlock, applySyncedBlocks, hydrateServerBlocks, callPreflight } from '@/lib/chat/blockActions';
@@ -1689,6 +1691,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const activeGroup = useMemo<GroupSummary | undefined>(() => (activePeer && isXmtpConversationId(activePeer)
     ? { roster: activeGroupRoster, membersLine: groupMembersLine(activeGroupRoster, (a) => getDisplayName(a), tr), manage: activeGroupManage }
     : undefined), [activePeer, activeGroupRoster, getDisplayName, tr, activeGroupManage]);
+  // Designs 163 and 172: the group call of this device (components/chat/call/GroupCallHost.tsx).
+  const groupCallRef = useRef<GroupCallHostHandle | null>(null);
   // Design 112: when a group opens, ask XMTP whether this device is still a member. Only a clear
   // "no" changes the screen; an unknown answer leaves the composer as it is.
   useEffect(() => {
@@ -1707,9 +1711,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (active === false && !waits) setRemovedFromGroup(id);
       if (waits) again = setTimeout(() => { void look().catch(() => {}); }, 20_000);
     };
-    void look().then(() => {
-      return readGroupRoster(client as any, id);
-    }).then((roster) => { if (alive && roster) setGroupRoster({ id, roster }); }).catch(() => {});
+    void look().then(() => readGroupRoster(client as any, id)).then((roster) => { if (alive && roster) setGroupRoster({ id, roster }); }).catch(() => {});
     return () => { alive = false; clearTimeout(again); };
   }, [activePeer, client]);
   const lastTypingTimeRef = useRef<number>(0);
@@ -7831,6 +7833,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 },
               });
               if (route.kind === 'skip') continue;
+              // Designs 163 and 172: a group call's signal goes to the call (lib/calls/group-call-bus.ts), never to the chat.
+              if (route.kind === 'group' && hearGroupCallPost(route.groupId, msg.senderInboxId, content, sentAtNs)) continue;
 
               let resolvedPeerAddr = '';
               let isGroupStreamMsg = false;
@@ -11080,8 +11084,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               onBack={() => setShowList(true)}
               onOpenContactInfo={openContactInfo}
               onVerify={() => setShowEncryptionInfo(true)}
-              onVoiceCall={() => handleStartCall('audio')}
-              onVideoCall={() => handleStartCall('video')}
+              onVoiceCall={() => (activeGroup ? groupCallRef.current?.start(activePeer!, 'audio') : handleStartCall('audio'))}
+              onVideoCall={() => (activeGroup ? groupCallRef.current?.start(activePeer!, 'video') : handleStartCall('video'))}
               onToggleMenu={() => { setShowAppDrawer(false); setShowHeaderMenu(v => !v); }}
               menu={showHeaderMenu && (
                 <HeaderMenu label={tr("More options")} onClose={() => setShowHeaderMenu(false)}>
@@ -11165,6 +11169,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 </HeaderMenu>
               )}
             />
+            {/* Designs 163 and 172: «Call in progress · Join» in a group, nobody's phone rings. */}
+            {activeGroup && activePeer && removedFromGroup !== activePeer.toLowerCase() && (
+              <GroupCallLine client={client} groupId={activePeer} busy={callState !== 'idle'} onJoin={() => groupCallRef.current?.start(activePeer, 'audio')} />
+            )}
 
             {/* In-chat search — powered by InChatSearch component */}
             {activePeer && (() => {
@@ -13771,6 +13779,15 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         onClose={() => setShowThemePicker(false)}
       />
 
+      <GroupCallHost
+        ref={groupCallRef}
+        client={client}
+        address={address || null}
+        groupNameOf={(id) => getDisplayName(id)}
+        nameOf={(a) => getDisplayName(a)}
+        isBusy={() => callStateRef.current !== 'idle'}
+        notify={(text) => toast(text)}
+      />
       </div>{/* end h-full flex-col layout wrapper */}
     </TuringShieldGate>
   );
