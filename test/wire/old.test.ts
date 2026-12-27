@@ -81,6 +81,9 @@ describe.skipIf(!built)('the history of the old network in ours', () => {
     expect((await c.list({ consentStates: [2] })).map((x) => x.id)).toEqual([blocked!.id]);
     expect([await dm!.isActive(), await both!.isActive(), await gone!.isActive()]).toEqual([true, false, false]);
     expect((both as ChatGroup).name).toBe('De Bea');
+    // What the chat says of each one: this waits for Bea, and from that one she was taken out.
+    const waits = (x: unknown) => (x as { waitsForOwner(): Promise<boolean> }).waitsForOwner();
+    expect([await waits(both), await waits(gone)]).toEqual([true, false]);
     // Who is on the other side is known before they come.
     expect((await dm!.members()).flatMap((m) => m.accountIdentifiers.map((i) => i.identifier)).sort()).toEqual([known.address, known.people.bea].sort());
     expect((await dm!.lastMessage())?.deliveryStatus).toBe('failed'); // what never left says so, and can be sent again

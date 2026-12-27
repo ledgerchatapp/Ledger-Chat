@@ -55,6 +55,8 @@ export interface WireChat {
   membersInvite: boolean;
   /** What it was called in the old network, if it comes from there. */
   was?: string[];
+  /** Only with "old": this person was still in it. */
+  inside?: boolean;
 }
 export interface WireMessage {
   id: string;

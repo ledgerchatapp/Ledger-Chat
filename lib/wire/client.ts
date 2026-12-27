@@ -387,6 +387,11 @@ class Group extends Conversation implements ChatGroup {
     await this.c.link.call('rules', { group: this.chat.id, admins: change(await this.listAdmins()) });
     await this.c.caughtUp();
   }
+  /** It comes from the old network, this person was in it, and whoever runs it has not opened the app since the change. */
+  async waitsForOwner(): Promise<boolean> {
+    const { state, inside } = await this.fresh();
+    return state === 'old' && inside === true;
+  }
   /** Who can do what, in the words of SDK 5.2 (0: anybody, 1: nobody, 2: an admin, 3: the owner), for the screen of the group. */
   async permissions() {
     const { membersInvite } = await this.fresh();
