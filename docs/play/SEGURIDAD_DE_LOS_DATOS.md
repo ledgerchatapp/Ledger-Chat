@@ -35,7 +35,7 @@ La fila C3-008: Google cuenta como ubicación aproximada la que se deduce de la 
 | Nombre verificado | Opcional | Sí | `PersonhoodBinding.displayName` |
 | Dirección de la cuenta, nombre de usuario | Obligatorio | Sí | `app/api/chat/username/route.ts:75` |
 | Contactos y solicitudes | Sí | Sí | `app/api/chat/contacts/request/[action]/route.ts:69` |
-| Mensajes que lee el servidor: comunidades públicas y camino de reserva | Sí | Sí | `app/api/chat/communities/[id]/posts/route.ts:173`, `lib/chat/onionQueue.ts:39` |
+| Mensajes que lee el servidor: comunidades públicas | Sí | Sí | `app/api/chat/communities/[id]/posts/route.ts:173` |
 | Historias, foto y vídeo | Sí | 24 horas | `app/api/chat/stories/route.ts:240` |
 | Búsqueda de GIF | Efímero | Sí | `app/api/gifs/route.ts:18` |
 | Fallos y diagnóstico | Sí | Sí | `app/api/chat/delivery-report/route.ts:39` |
