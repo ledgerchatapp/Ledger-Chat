@@ -124,12 +124,8 @@ try {
         LauncherActivityMetadata m = getMetadata();
         if (m == null || !NearService.on(this)) return super.createTwaLauncher();
         NearService.start(this);
-        return new TwaLauncher(this, m.launchingBrowser, SessionStore.makeSessionId(getTaskId()), new SharedPreferencesTokenStore(this), m.launchingBrowserToken, Page.IT.of(this));
-    }
-
-    @Override
-    protected CustomTabsCallback getCustomTabsCallback() {
-        return NearService.on(this) ? Page.IT.of(this).callback() : super.getCustomTabsCallback();
+        Page.IT.of(this);
+        return new NearLauncher(this, m.launchingBrowser, SessionStore.makeSessionId(getTaskId()), new SharedPreferencesTokenStore(this), m.launchingBrowserToken);
     }
 
     @Override
@@ -137,11 +133,11 @@ try {
   ], [
     'import android.os.Bundle;\n',
     `import android.os.Bundle;
-import androidx.browser.customtabs.CustomTabsCallback;
 import com.google.androidbrowserhelper.trusted.LauncherActivityMetadata;
 import com.google.androidbrowserhelper.trusted.SessionStore;
 import com.google.androidbrowserhelper.trusted.SharedPreferencesTokenStore;
 import com.google.androidbrowserhelper.trusted.TwaLauncher;
+import org.ledgerchat.app.near.NearLauncher;
 import org.ledgerchat.app.near.NearService;
 import org.ledgerchat.app.near.Page;
 `,

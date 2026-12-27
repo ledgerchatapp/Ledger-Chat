@@ -13,7 +13,7 @@ import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
 import com.google.androidbrowserhelper.trusted.QualityEnforcer;
-import com.google.androidbrowserhelper.trusted.TwaLauncher;
+import java.util.function.Consumer;
 import org.ledgerchat.app.R;
 
 /**
@@ -23,7 +23,7 @@ import org.ledgerchat.app.R;
  * The launcher closes as soon as the page is open, so the session is kept here for as long as the process lives. It is
  * used only while Nearby is on: with it off, the app opens exactly as it always did.
  */
-public final class Page implements TwaLauncher.SessionProvider {
+public final class Page {
     public static final Page IT = new Page();
     private static final int[] TRIES_MS = {0, 700, 2_000, 5_000, 10_000, 20_000, 40_000};
     private static final String FROM = "androidx.browser.customtabs.POST_MESSAGE_ORIGIN";
@@ -45,30 +45,24 @@ public final class Page implements TwaLauncher.SessionProvider {
         origin = "https://" + app.getString(R.string.hostName);
         return this;
     }
-    public CustomTabsCallback callback() { return says; }
-
-    @Override public void acquireSession(@NonNull String browser, int id, @NonNull Uri uri, @Nullable CustomTabsCallback ignored, @NonNull Callback back) {
+    /** A session with {@code browser}, or null when it gives none soon: the app always opens. Answers once. */
+    void session(String browser, int id, Consumer<CustomTabsSession> back) {
         main.post(() -> {
             leave();
             boolean[] told = {false};
-            Runnable failed = () -> { if (!told[0]) { told[0] = true; back.onSessionCreationFailed(); } };
+            Consumer<CustomTabsSession> tell = (s) -> { if (told[0]) return; told[0] = true; if (s == null) leave(); back.accept(s); };
             connection = new CustomTabsServiceConnection() {
                 @Override public void onCustomTabsServiceConnected(@NonNull ComponentName n, @NonNull CustomTabsClient client) {
                     if (connection != this) return;
                     client.warmup(0);
-                    CustomTabsSession s = client.newSession(says, id);
-                    session = s;
-                    if (s == null) { failed.run(); return; }
-                    if (told[0]) return;
-                    told[0] = true;
-                    back.onSessionCreated(s);
+                    session = client.newSession(says, id);
+                    tell.accept(session);
                 }
                 @Override public void onServiceDisconnected(ComponentName n) { if (connection == this) { session = null; open = false; } }
             };
             boolean bound = false;
             try { bound = CustomTabsClient.bindCustomTabsServicePreservePriority(app, browser, connection); } catch (RuntimeException e) { /* below */ }
-            if (!bound) { leave(); failed.run(); return; }
-            main.postDelayed(failed, 8_000); // the app always opens, with the channel or without it
+            if (!bound) tell.accept(null); else main.postDelayed(() -> tell.accept(null), 4_000);
         });
     }
     private void leave() {
