@@ -24,6 +24,8 @@ const PUBLIC_PAGES = [
     '/fees',
     // Google Play asks for both without signing in. The server let people in and this gate sent them to /connect (23 Dec 2026).
     '/child-safety', '/account/delete',
+    // They open with no network, when nobody can be asked who it is. This gate sent both to /connect (28 Dec 2026).
+    '/nearby', '/direct',
     // Not public: middleware.ts asks for a session. The page reads the account from that session itself.
     '/wallet',
     // The same: where the QR of `ledgerchat-agent link` leads (app/agent/page.tsx).
@@ -31,7 +33,7 @@ const PUBLIC_PAGES = [
 ];
 
 /** Exact path or one of its sub-paths: '/u' must not make '/unknown' public. */
-const isPublicPath = (pathname: string | null) =>
+export const isPublicPath = (pathname: string | null) =>
     PUBLIC_PAGES.some(path => path === pathname || (path !== '/' && !!pathname?.startsWith(path + '/')));
 
 interface GateContextType {

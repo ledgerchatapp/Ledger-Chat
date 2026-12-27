@@ -123,7 +123,18 @@ for (const [x, y] of pairs) {
     for (const [i, p] of people.entries()) {
       if (p.isClosed()) continue;
       await p.screenshot({ path: path.join(out, `${name}-failed-${i}.png`) }).catch(() => undefined);
-      console.log(await p.evaluate(async () => { const s = document.querySelector('main')?.innerText.slice(0, 300); if (typeof RTCPeerConnection === 'undefined') return `${s}\nno WebRTC`; const c = new RTCPeerConnection({ iceServers: [] }); c.createDataChannel('x', { negotiated: true, id: 0 }); await c.setLocalDescription(await c.createOffer()); await new Promise((r) => setTimeout(r, 2500)); return `${s}\n${c.iceGatheringState}\n${c.localDescription.sdp}`; }).catch((x) => String(x)));
+      console.log(`  screen ${i}: ${await p.evaluate(async () => {
+        const said = [location.pathname, document.querySelector('main')?.innerText.slice(0, 160).replaceAll('\n', ' / '), `asked for media ${window.__asked} times`];
+        const step = async (n, f) => { try { const r = await Promise.race([f(), new Promise((_r, no) => setTimeout(() => no(new Error('no answer in 4 s')), 4000))]); said.push(`${n}: ok ${r ?? ''}`); return r; } catch (e) { said.push(`${n}: ${e?.name} ${e?.message}`); } };
+        await step('camera', async () => (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().length);
+        let key, c;
+        await step('key', async () => { key = await RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' }); });
+        await step('connection', async () => { c = new RTCPeerConnection({ iceServers: [], bundlePolicy: 'max-bundle', ...(key ? { certificates: [key] } : {}) }); c.createDataChannel('x', { negotiated: true, id: 0 }); });
+        await step('offer', async () => { await c.setLocalDescription(await c.createOffer()); });
+        await new Promise((r) => setTimeout(r, 2500));
+        said.push(c?.iceGatheringState, ...(c?.localDescription?.sdp.match(/^a=(candidate|fingerprint|ice-ufrag|mid|setup).*$/gm) ?? ['no description']));
+        return said.join('\n    ');
+      }).catch((x) => String(x))}`);
     }
     failed++; results.push({ name, ok: false, why: String(e.message).slice(0, 500), errors }); }
   for (const b of browsers) await b.close().catch(() => undefined);
