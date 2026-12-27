@@ -12,6 +12,7 @@ import { useT } from '@/lib/i18n/client';
 import type { Translate } from '@/lib/i18n/runtime';
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
+import { pinLockEnabled } from '@/lib/auth/pin-lock';
 import { appHasNear } from '@/lib/edition/play';
 import { TURN_ON, bridge, type AppState } from '@/lib/nearby/bridge';
 import type { Contact, NearMessage } from '@/lib/nearby/store';
@@ -23,8 +24,10 @@ import { useNear } from './useNear';
 
 const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const nameOf = (c: Pick<Contact, 'name' | 'peer'>): string => c.name || shortAddress(c.peer);
-/** A chat with its own PIN is not opened from here: the PIN is asked in the chat. */
-const pinned = (peer: string): boolean => { try { return localStorage.getItem(`ledger_locked_${peer}`) === '1'; } catch { return true; } };
+/** A chat with its own PIN is not opened from here, nor any where the whole app has one that has not been given: the chat asks for them. */
+const pinned = (peer: string): boolean => {
+  try { return !!localStorage.getItem(`ledger_locked_${peer}`) || (pinLockEnabled() && sessionStorage.getItem('__enclave_clearance_v2__') !== 'granted'); } catch { return true; }
+};
 
 /** What stops it, said whole. Null when nothing does. */
 export function whyNot(s: AppState, tr: Translate): string | null {
@@ -60,7 +63,7 @@ export function NearbyView(p: NearbyViewProps) {
   if (p.open) return <Thread {...p} open={p.open} />;
   const ready = p.contacts.filter((c) => c.on);
   return (
-    <main className="ld-screen" data-testid="nearby" style={{ minHeight: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
+    <main id="main-content" className="ld-screen" data-testid="nearby" style={{ minHeight: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
       <LdHeader title={tr('Nearby')} subtitle={stateText(p.state, tr)} onBack={p.onBack} backLabel={tr('Back')} />
       <Stopped state={p.state} />
       <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 640, margin: '0 auto', boxSizing: 'border-box' }}>
@@ -122,7 +125,7 @@ function Thread(p: NearbyViewProps & { open: Contact }) {
     if (!e) setText('');
   };
   return (
-    <main className="ld-screen" data-testid="nearby-thread" style={{ height: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
+    <main id="main-content" className="ld-screen" data-testid="nearby-thread" style={{ height: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
       <LdHeader title={nameOf(p.open)} subtitle={stateText(p.state, tr)} onBack={() => p.onOpen(null)} backLabel={tr('Back')} />
       <Stopped state={p.state} />
       <div role="log" aria-label={tr('Messages')} style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8, width: '100%', maxWidth: 640, margin: '0 auto', boxSizing: 'border-box' }}>
@@ -173,7 +176,7 @@ export function NearbyScreen() {
   const [app, setApp] = useState(false);
   useEffect(() => { setApp(appHasNear()); }, []);
   // Until the settings of the account say whether the app has a lock, nothing is shown: they are on the phone too.
-  if (!near.ready || (near.account && !isLoaded)) return <main style={{ minHeight: '100%', background: 'var(--ld-canvas)' }} />;
+  if (!near.ready || (near.account && !isLoaded)) return <main id="main-content" style={{ minHeight: '100%', background: 'var(--ld-canvas)' }} />;
   const send = async (text: string): Promise<string | null> => {
     const n = nearNow();
     if (!open || !n) return tr(FAILS.off);
