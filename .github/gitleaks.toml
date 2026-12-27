@@ -1,6 +1,6 @@
 # Secret scan of the repository (.github/workflows/security.yml, job "Secrets and personal names").
 #
-# Every rule of gitleaks runs on every file. Only "generic-api-key" has exceptions: it takes any long value next to
+# Every rule of gitleaks runs on every file. Only "generic-api-key" has exceptions, and one token of a test, by name. It takes any long value next to
 # the word "key" or "token" for a secret, and this code is full of public ones. A new false alarm is silenced on its
 # own line, with a comment that says gitleaks:allow, and never by adding a folder here without saying why.
 [extend]
@@ -51,3 +51,13 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^libcrux-sha3$''']
 paths = ['''^engine/Cargo\.lock$''']
+
+[[rules]]
+id = "jwt"
+
+[[rules.allowlists]]
+description = "A token that the web app's own code signed, for the test of the message server's door, with a key that was thrown away. It is good for ten minutes of 15 January 2027, and only for the public key beside it"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^eyJhbGciOiJFUzI1NiIsImtpZCI6IndpcmUtMTgwMDAwMDAwMDAwMCJ9\.''']
+paths = ['''^engine/crates/wire-server/tests/fixtures/app-token\.json$''']
