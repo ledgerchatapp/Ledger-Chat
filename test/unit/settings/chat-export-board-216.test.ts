@@ -125,7 +125,7 @@ describe('the sheet is the board (216)', () => {
   });
   it('the chat\'s info opens it from Export chat, with plain text behind it', () => {
     expect(info).toContain("label={tr(\"Export chat\")} sublabel={tr(\"A file encrypted with a passphrase you choose\")} onTap={() => setModal('export')}");
-    expect(info).toContain('<Modal title={tr("Export a chat")} onClose={() => setModal(null)}>');
+    expect(info).toContain('<ContactInfoModal title={tr("Export a chat")} onClose={() => setModal(null)}>');
     expect(info).toContain('onPlainText={() => { setModal(null); exportChat(); }}');
   });
   it('the harness and the screenshots know the sheet', () => {
