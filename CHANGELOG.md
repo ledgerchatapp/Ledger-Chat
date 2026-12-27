@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Direct link: two devices with no internet, in the browser (28 December 2026)
+
+- `/direct`: messages, voice and video between two devices of the same Wi-Fi, also one with no internet. In Safari on an iPhone, in
+  Chrome on Android and on a computer. Each one reads the code on the other's screen, and no server takes part.
+- It opens with no network once it has been opened with one. Nothing is kept when it is closed.
+- Not tried on real phones yet. How it works and what it does not do: `docs/protocol/DIRECT_SPEC.md`.
+
 ### Group calls: shared screens, and pictures that fit (28 December 2026)
 
 - Share your screen in a group call from a computer, and from an iPhone or iPad with iOS 27. It is shown whole and large,

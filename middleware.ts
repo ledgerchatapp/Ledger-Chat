@@ -63,6 +63,7 @@ const PUBLIC_PATHS = new Set([
   '/connect',
   '/alpha',      // Joining the closed alpha: the page asks for sign-in itself; /api/alpha/* checks the session
   '/chat',       // LedgerChat handles its own auth internally (XMTP + MetaMask)
+  '/direct',     // Two devices of the same network (app/direct): it needs no account and no server, and opens with no network
   '/nearby',     // Messages by Bluetooth (app/nearby): what it shows is on the phone, and it has to open with no network, when nobody can be asked
   '/beta',       // The closed beta page: signed out it offers Connect wallet and the request form; its APIs check the session
   '/api/beta/cusdc/apply', // The request form on /beta: open to anyone, JSON only, rate limited (app/api/beta/cusdc/apply)

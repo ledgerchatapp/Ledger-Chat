@@ -116,6 +116,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     // Navigation Preload: the page request starts while this worker boots (Chrome, Safari 15.4+).
     Promise.resolve(self.registration.navigationPreload && self.registration.navigationPreload.enable()).catch(() => {})
+      // Whoever had the direct link kept (app/direct) has it in this build too, without having to open it again.
+      .then(() => caches.match(DIRECT)).then((had) => { if (had) void keepNearby(DIRECT); }).catch(() => {}) // not waited for: pages wait for this worker
       .then(() => caches.keys())
       .then((keys) => Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== STATIC_CACHE && k !== SHARE_CACHE && k !== I18N_CACHE).map((k) => caches.delete(k))))
       .then(() => trimStaticCache())
@@ -126,12 +128,12 @@ self.addEventListener('activate', (event) => {
 // Nearby messages (app/nearby, lib/nearby): the page of whoever has them on has to open with no network, also the first
 // time after a deploy, which drops the pages kept before. The chat asks for it when it opens with internet: the page and
 // the files it names, once for each build. The page itself needs nothing else (components/nearby/NearbyScreen.tsx).
-const NEARBY = '/nearby';
-async function keepNearby() {
+const NEARBY = '/nearby', DIRECT = '/direct';
+async function keepNearby(page) {
   try {
     const shell = await caches.open(SHELL_CACHE);
-    if (await shell.match(NEARBY)) return;
-    const res = await fetch(NEARBY, { cache: 'no-store', credentials: 'same-origin' });
+    if (await shell.match(page)) return;
+    const res = await fetch(page, { cache: 'no-store', credentials: 'same-origin' });
     if (!res.ok || res.redirected || !res.headers.get('content-type')?.includes('text/html')) return;
     const html = await res.clone().text();
     const files = new Set((html.match(/\/_next\/static\/[\w\-./%~@()[\]]+\.(?:js|css|woff2)|\/i18n\/[\w\-.]+\.js/g) || []));
@@ -143,13 +145,14 @@ async function keepNearby() {
       if (!got.ok) throw new Error(f);
       await kept.put(f, got);
     }));
-    await shell.put(NEARBY, res);
+    await shell.put(page, res);
   } catch { /* the next time the chat opens */ }
 }
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'NEARBY') {
-    if (event.waitUntil) event.waitUntil(keepNearby()); else void keepNearby();
+    const page = event.data.page === DIRECT ? DIRECT : NEARBY;
+    if (event.waitUntil) event.waitUntil(keepNearby(page)); else void keepNearby(page);
     return;
   }
   if (event.data && event.data.type === 'I18N') {

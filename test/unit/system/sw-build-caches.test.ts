@@ -102,13 +102,13 @@ describe('the page of nearby messages opens with no network (lib/nearby)', () =>
       async keys() { return [...kept.keys()]; }, async delete(n: string) { return kept.delete(n); },
     };
     let online = true;
-    const fetch = async (u: any) => { const p = at(u).pathname; asked.push(p); if (!online) throw new TypeError('offline'); return p === broken ? new Response('', { status: 404 }) : new Response(p === '/nearby' ? HTML : 'x', { headers: { 'content-type': p === '/nearby' ? 'text/html; charset=utf-8' : 'text/javascript' } }); };
+    const fetch = async (u: any) => { const p = at(u).pathname; asked.push(p); if (!online) throw new TypeError('offline'); return p === broken ? new Response('', { status: 404 }) : new Response(p === '/nearby' || p === '/direct' ? HTML : 'x', { headers: { 'content-type': p === '/nearby' || p === '/direct' ? 'text/html; charset=utf-8' : 'text/javascript' } }); };
     const self: any = { location: new URL('/sw.js?v=1734567890123', 'https://ledgerchat.org'), addEventListener: (t: string, fn: any) => { handlers[t] = fn; }, registration: {}, skipWaiting() {}, clients: { claim: async () => {} } };
     class Res extends Response { static redirect(u: string, s: number) { return Response.redirect(new URL(u, 'https://ledgerchat.org').href, s); } static error() { return Response.error(); } }
     vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), { self, caches, Response: Res, Headers, URL, Request, fetch, console, setTimeout });
     return {
       asked, kept, cut: () => { online = false; },
-      ask: async () => { const w: Promise<unknown>[] = []; handlers.message({ data: { type: 'NEARBY' }, waitUntil: (p: Promise<unknown>) => w.push(p) }); await Promise.all(w); },
+      ask: async (page?: string) => { const w: Promise<unknown>[] = []; handlers.message({ data: { type: 'NEARBY', page }, waitUntil: (p: Promise<unknown>) => w.push(p) }); await Promise.all(w); },
       go: async (path: string) => { let r: Promise<Response> | undefined; handlers.fetch({ request: { method: 'GET', mode: 'navigate', url: `https://ledgerchat.org${path}` }, preloadResponse: Promise.resolve(undefined), respondWith: (x: Promise<Response>) => { r = x; }, waitUntil() {} }); return r!; },
     };
   }
@@ -122,6 +122,16 @@ describe('the page of nearby messages opens with no network (lib/nearby)', () =>
     expect(await (await w.go('/nearby?source=twa')).text()).toBe(HTML);
     // The chat was never opened with this build: it goes to the page that does work, and not to the front one.
     expect((await w.go('/chat?source=twa')).headers.get('location')).toBe('https://ledgerchat.org/nearby');
+  });
+  it('the direct link too (app/direct), and no other page that is asked for', async () => {
+    const w = world();
+    await w.ask('/direct');
+    expect(w.asked).toContain('/direct');
+    expect(w.asked).not.toContain('/nearby');
+    await w.ask('/wallet');
+    expect(w.asked).not.toContain('/wallet');
+    w.cut();
+    expect(await (await w.go('/direct')).text()).toBe(HTML);
   });
   it('half of it is not kept', async () => {
     const w = world('/_next/static/chunks/77-b.js');

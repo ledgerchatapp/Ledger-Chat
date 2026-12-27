@@ -1,0 +1,123 @@
+// scripts/ui/direct-link.mjs: two people on /direct, with the buttons they would press. Each page's camera sees the other page's
+// screen (its code, at an angle, small and with noise), so the camera, the code, the link, the messages and the calls are the real ones.
+//   node scripts/ui/direct-link.mjs <baseUrl> <outDir> [webkit-webkit,webkit-chromium,chromium-chromium]
+//   OFFLINE=1: the page is opened once with a network, and everything else happens without it (it needs a production build).
+// WebKit has WebRTC in Playwright only on macOS. What this does not prove: a real iPhone, a real Wi-Fi and a real camera.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const base = process.argv[2] || 'http://localhost:3100', out = process.argv[3] || 'direct-shots';
+const pairs = (process.argv[4] || 'chromium-chromium').split(',').map((p) => p.split('-'));
+const pw = await import(process.env.PLAYWRIGHT || 'playwright');
+fs.mkdirSync(out, { recursive: true });
+const IPHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
+const PC = { viewport: { width: 1366, height: 768 } };
+
+/** In the page: a camera that sees `window.__sees`, and a microphone that hums. */
+function eyes() {
+  window.__asked = 0;
+  const media = navigator.mediaDevices ?? {};
+  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: media });
+  media.getUserMedia = async (c) => {
+    window.__asked++;
+    const s = new MediaStream();
+    if (c.video) {
+      const k = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }), g = k.getContext('2d');
+      let n = 0;
+      const draw = () => {
+        g.fillStyle = '#6d6a62'; g.fillRect(0, 0, 1280, 720);
+        g.fillStyle = `hsl(${(n += 9) % 360} 60% 50%)`; g.fillRect((n * 7) % 1200, 40, 80, 80);
+        const i = window.__sees;
+        if (i) { g.save(); g.translate(610, 380); g.rotate(0.14); g.filter = 'blur(0.6px)'; g.drawImage(i, -165, -165, 330, 330); g.restore(); }
+        const d = g.getImageData(400, 160, 440, 440);
+        for (let p = 0; p < d.data.length; p += 4) { const r = (Math.random() - 0.5) * 46; d.data[p] += r; d.data[p + 1] += r; d.data[p + 2] += r; }
+        g.putImageData(d, 400, 160);
+      };
+      draw();
+      const t = setInterval(draw, 66), v = k.captureStream(15).getVideoTracks()[0], stop = v.stop.bind(v);
+      v.stop = () => { clearInterval(t); stop(); };
+      s.addTrack(v);
+    }
+    if (c.audio) { const a = new AudioContext(), o = a.createOscillator(), d = a.createMediaStreamDestination(); o.connect(d); o.start(); void a.resume(); s.addTrack(d.stream.getAudioTracks()[0]); }
+    return s;
+  };
+}
+
+const results = [];
+let failed = 0;
+for (const [x, y] of pairs) {
+  const name = `${x}-${y}`, t0 = Date.now(), step = (s) => { console.log(`  ${name} ${String(Date.now() - t0).padStart(6)} ms  ${s}`); };
+  const browsers = [], errors = [];
+  const person = async (engine, screen, who) => {
+    const b = await pw[engine].launch({ ...(engine === 'chromium' && process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: engine === 'chromium' ? ['--autoplay-policy=no-user-gesture-required'] : [] });
+    browsers.push(b);
+    const ctx = await b.newContext({ ...screen, locale: 'es-ES' });
+    if (engine === 'chromium') await ctx.grantPermissions(['camera', 'microphone']);
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(`${who}: ${e.message.slice(0, 200)}`));
+    await p.addInitScript(eyes);
+    await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 240000 });
+    await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 });
+    if (process.env.OFFLINE) {
+      const kept = () => p.evaluate(async () => !!(await caches.match('/direct')) && !!navigator.serviceWorker.controller);
+      for (let n = 0; !(await kept()); n++) { if (n > 120) throw new Error('the page was not kept'); await p.waitForTimeout(500); }
+      await ctx.setOffline(true);
+      if (await p.evaluate(() => fetch('/api/health', { cache: 'no-store' }).then(() => true, () => false))) throw new Error('there is still a network');
+      await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 60000 });
+      await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 });
+    }
+    return p;
+  };
+  try {
+    const A = await person(x, IPHONE, 'A'), B = await person(y, y === 'webkit' ? IPHONE : PC, 'B');
+    const shot = async (s) => { await A.screenshot({ path: path.join(out, `${name}-${s}-A.png`) }); await B.screenshot({ path: path.join(out, `${name}-${s}-B.png`) }); };
+    await shot('1-start');
+    await Promise.all([A, B].map((p) => p.click('[data-testid="direct-begin"]')));
+    await Promise.all([A, B].map((p) => p.waitForSelector('[data-testid="direct-code"]', { timeout: 20000 })));
+    step(`codes shown, ${await A.getAttribute('[data-testid="direct-code"]', 'data-code').then((c) => c.length)} characters`);
+    await shot('2-codes');
+    /** Face to face: each camera sees what the other screen shows now. */
+    const mirror = async (from, to) => {
+      const svg = await from.evaluate(() => { const e = document.querySelector('[data-testid="direct-code"]'); if (!e) return null; const c = e.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', '660'); c.setAttribute('height', '660'); return c.outerHTML; });
+      await to.evaluate(async (s) => { if (!s) { window.__sees = null; return; } const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); await i.decode(); window.__sees = i; }, svg);
+    };
+    const talk = (p) => p.locator('[data-testid="direct-talk"]').isVisible();
+    const face = async (ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await talk(A) && await talk(B)) return; await mirror(A, B); await mirror(B, A); await A.waitForTimeout(150); } throw new Error('they never connected'); };
+    await face(30000);
+    step('connected');
+    const write = async (p, t) => { await p.fill('[data-testid="direct-text"]', t); await p.press('[data-testid="direct-text"]', 'Enter'); };
+    const sees = (p, t) => p.locator('[role="log"]').getByText(t, { exact: true }).waitFor({ timeout: 8000 });
+    await write(A, 'Hola desde el iPhone'); await sees(B, 'Hola desde el iPhone');
+    await write(B, 'Y desde el otro lado, sin internet'); await sees(A, 'Y desde el otro lado, sin internet');
+    await A.locator('[role="log"]').getByText(/Entregado|Delivered/).first().waitFor({ timeout: 8000 });
+    step('messages both ways, and delivered');
+    await shot('3-talk');
+    const button = (p, es, en) => p.getByRole('button', { name: new RegExp(`^(${es}|${en})$`) });
+    const phase = (p, f) => p.waitForSelector(`[data-testid="direct-call"][data-phase="${f}"]`, { timeout: 15000 });
+    const moving = (p) => p.evaluate(async () => { const v = document.querySelector('[data-testid="direct-theirs"]'), a = document.querySelector('audio'); const end = Date.now() + 12000; let first = -1; while (Date.now() < end) { if (v.videoWidth) { if (first < 0) first = v.currentTime; else if (v.currentTime > first + 0.8) return { w: v.videoWidth, h: v.videoHeight, voice: !a.paused && a.readyState > 1 }; } await new Promise((r) => setTimeout(r, 100)); } return null; });
+    for (const [from, to, who] of [[A, B, 'A'], [B, A, 'B']]) {
+      await button(from, 'Videollamada', 'Video call').click(); await phase(to, 'called');
+      if (who === 'A') await shot('4-ringing');
+      await button(to, 'Responder', 'Answer').click(); await phase(from, 'on'); await phase(to, 'on');
+      const [m, n] = await Promise.all([moving(A), moving(B)]);
+      if (!m?.voice || !n?.voice) throw new Error(`video call from ${who}: ${JSON.stringify([m, n])}`);
+      step(`video call from ${who}: ${JSON.stringify([m, n])}`);
+      if (who === 'A') await shot('5-video');
+      await button(to, 'Colgar', 'Hang up').click(); await from.waitForSelector('[data-testid="direct-talk"]', { timeout: 8000 });
+    }
+    await button(A, 'Llamada de voz', 'Voice call').click(); await phase(B, 'called'); await button(B, 'Responder', 'Answer').click(); await phase(A, 'on');
+    const voice = async (p) => p.evaluate(async () => { const a = document.querySelector('audio'), end = Date.now() + 8000; while (Date.now() < end) { if (!a.paused && a.currentTime > 0.5) return true; await new Promise((r) => setTimeout(r, 100)); } return false; });
+    if (!(await voice(A)) || !(await voice(B))) throw new Error('voice call: no voice');
+    step('voice call'); await shot('6-voice');
+    await button(A, 'Colgar', 'Hang up').click(); await B.waitForSelector('[data-testid="direct-talk"]', { timeout: 8000 });
+    await A.close({ runBeforeUnload: false });
+    await B.waitForSelector('[data-testid="direct-again"]', { timeout: 40000 });
+    step('the other person left, and it says so');
+    await B.screenshot({ path: path.join(out, `${name}-7-left-B.png`) });
+    if (errors.length) throw new Error(errors.join(' | '));
+    results.push({ name, ok: true });
+  } catch (e) { failed++; results.push({ name, ok: false, why: String(e.message).slice(0, 500), errors }); }
+  for (const b of browsers) await b.close().catch(() => undefined);
+}
+console.log(JSON.stringify(results, null, 1));
+process.exit(failed ? 1 : 0);
