@@ -111,6 +111,8 @@ const STATE_EVERY_MS = 15_000;
 /** How often each connection is asked how it goes. With many, half of them each time. */
 const ROAD_EVERY_MS = 1_000;
 const MANY_LINKS = 4;
+/** After the first way through the relay, how long others are waited for. */
+const MORE_WAYS_MS = 250;
 /** How long a new connection sends fewer lines (atFirst, lib/calls/group-send.ts). */
 const SETTLE_MS = 1_200;
 const RETRY_MS = 3_000;
@@ -577,15 +579,21 @@ export class GroupCallSession {
     }
   }
 
-  /** Waits for every relay candidate (or gatherMs), so one post carries the whole offer. */
+  /**
+   * Waits for the way through the relay, so that one post carries the whole offer: the first candidate of the relay and
+   * MORE_WAYS_MS for others. Not for all of them: one address of the relay that does not answer (a hotel or an office that
+   * lets only some through) held each side 4 s, and joining took 8.5 s instead of 0.8.
+   */
   private gathered(pc: RTCPeerConnection): Promise<void> {
     if (pc.iceGatheringState === 'complete') return Promise.resolve();
     return new Promise((resolve) => {
-      const ms = this.deps.gatherMs ?? 4_000;
-      const done = () => { pc.removeEventListener?.('icegatheringstatechange', check); resolve(); };
+      let one = false;
+      const done = () => { pc.removeEventListener?.('icegatheringstatechange', check); pc.removeEventListener?.('icecandidate', found); resolve(); };
       const check = () => { if (pc.iceGatheringState === 'complete') done(); };
+      const found = (ev: RTCPeerConnectionIceEvent) => { if (!one && / typ relay(\s|$)/i.test(ev.candidate?.candidate ?? '')) { one = true; this.later(done, MORE_WAYS_MS); } };
       pc.addEventListener?.('icegatheringstatechange', check);
-      this.later(done, ms);
+      pc.addEventListener?.('icecandidate', found);
+      this.later(done, this.deps.gatherMs ?? 4_000);
     });
   }
 

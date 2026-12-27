@@ -27,6 +27,18 @@ La imagen completa (960 × 540) llega a los 2 s de conectar. En una primera vers
 - Quien minimiza la llamada no recibe ninguna imagen, y las demás la siguen viendo; al mirar otra vez, vuelve.
 - Un micrófono que se va se abre de nuevo. Quien recupera la red vuelve a estar con todas.
 
+## Entrar
+
+Seis personas, solo voz, la última entra con las otras cinco ya dentro. Tiempo hasta estar conectada con todas:
+
+| | Antes | Ahora |
+|---|---|---|
+| Todas las direcciones del relay contestan | 0,8 s | 0,6 s |
+| Una no contesta (un hotel, una oficina) | **8,5 s** | **1,1 s** |
+| Una no contesta y cada mensaje del grupo tarda 600 ms | sin medir | 2,7 s |
+
+Cada lado esperaba 4 s a que contestaran todas. Basta con la primera, y 250 ms más por si llega otra (`gathered`, `lib/calls/group-call-session.ts`).
+
 ## Con la app de antes
 
 Dos personas con la versión nueva y una con la anterior: la anterior ve la pantalla en el sitio de la cámara (1280 × 720), las cámaras van en los dos sentidos y nadie toma una cámara por una pantalla.

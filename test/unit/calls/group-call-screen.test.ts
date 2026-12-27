@@ -251,6 +251,28 @@ describe('who sees what', () => {
   });
 });
 
+describe('joining', () => {
+  it('goes on with the first way through the relay; an address that never answers holds nobody', async () => {
+    const waits: Array<{ f: () => void; ms: number }> = []; const heard: Record<string, (e: unknown) => void> = {}; const posts: string[] = [];
+    const { s } = await call({
+      post: async (c) => { posts.push(c); }, later: (f, ms) => { waits.push({ f, ms }); return 0; },
+      makeConnection: () => { const pc = new Pc(); pc.iceGatheringState = 'gathering'; Object.assign(pc, { addEventListener: (t: string, f: (e: unknown) => void) => { heard[t] = f; }, removeEventListener: () => {} }); return pc as unknown as RTCPeerConnection; },
+    });
+    const offers = () => posts.filter((p) => parseGroupCallSignal(p, A)?.t === 'offer').length;
+    s.hear({ t: 'join', call: CALL, from: B, dev: DB }); await flush();
+    const before = waits.length;
+    heard.icecandidate({ candidate: { candidate: 'candidate:1 1 udp 1 192.0.2.1 9 typ host' } });
+    expect(waits.length).toBe(before); // not a way anybody in the group may use
+    heard.icecandidate({ candidate: { candidate: 'candidate:2 1 udp 1 203.0.113.9 9 typ relay raddr 0.0.0.0 rport 0' } });
+    heard.icecandidate({ candidate: { candidate: 'candidate:3 1 udp 1 203.0.113.9 10 typ relay raddr 0.0.0.0 rport 0' } });
+    expect(waits.length).toBe(before + 1);
+    expect(waits.at(-1)!.ms).toBeLessThanOrEqual(300);
+    expect(offers()).toBe(0);
+    waits.at(-1)!.f(); await flush();
+    expect(offers()).toBe(1);
+  });
+});
+
 describe('a headset that goes', () => {
   it('the next microphone takes its place, muted if it was muted', async () => {
     let got: (t: MediaStreamTrack) => void | Promise<void> = () => {}; let failed = () => {}; let wanted = () => false;
