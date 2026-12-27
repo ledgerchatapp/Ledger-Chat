@@ -1255,6 +1255,9 @@
 @keyframes slowIn { to { opacity: 1; } }
 @keyframes slowOut { to { opacity: 0; } }
 .startHint { margin: 2px 4px 0; text-align: center; font-size: 13px; line-height: 1.45; color: var(--hl-ink-3); text-wrap: pretty; }
+/* Design 004: the phone as the one way outside "Other ways in" (on a computer), then what we never ask for. */
+.phoneWay { margin-top: 16px; }
+.wayNote { margin-top: 14px; }
 
 .section { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
 .sectionLabel { margin: 0; font-size: 12px; font-weight: 560; letter-spacing: 0.1em; text-transform: uppercase; color: var(--hl-ink-2); }

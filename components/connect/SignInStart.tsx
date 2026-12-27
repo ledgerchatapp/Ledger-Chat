@@ -31,7 +31,8 @@ export function SignInStart({ accountHere, busy, secondTouch, early, onChoose, o
   return (
     <>
       <h1 className={s.title}>{t('Sign in to Ledger Chat')}</h1>
-      <p className={s.subtitle}>{t('With Face ID, your fingerprint or your screen lock. No phone number and no document.')}</p>
+      {/* Design 004 (form B, 27 Dec 2026): the board's line, with what opens the account (a passkey of this device). */}
+      <p className={s.subtitle}>{t('Your account opens on your devices, with Face ID, your fingerprint or your screen lock. Choose how to enter.')}</p>
       <div className={s.start} data-testid="chat-first">
         <button type="button" className={s.zkPrimary} onClick={() => onChoose?.(secondTouch ? 'create' : first.mode)} disabled={busy} {...waits(first.mode, 'signin', t('Open my account'))}>
           <Key />
