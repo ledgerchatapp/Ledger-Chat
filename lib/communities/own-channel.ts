@@ -10,6 +10,7 @@
  *
  * Until the owner is named, the device that made a channel for a community knows it did, and goes on.
  */
+import { noteCarried } from '@/lib/wire/carried';
 import { runGroupSerial } from '@/lib/xmtp/groups';
 
 const ADDR = /^0x[0-9a-f]{40}$/;
@@ -56,7 +57,9 @@ export const inboxesOf = (members: readonly any[], address: string): string[] =>
 /** Who owns each community whose list this device has read, for what happens later without that list (a history asked for). */
 const owners = new Map<string, string>();
 const key = (communityId: string, groupId: string) => `${communityId}|${groupId.toLowerCase()}`;
-export function noteOwner(c: { id?: unknown; ownerAddress?: string | null }, groupId: string): void {
+export function noteOwner(c: { id?: unknown; ownerAddress?: string | null; members?: readonly { walletAddress?: string | null; role?: string | null }[] | null }, groupId: string): void {
+  // If the channel comes from the old network, one of them goes on with it in ours, and its name there comes from theirs.
+  noteCarried(groupId, [c.ownerAddress, ...(c.members ?? []).filter((m) => m?.role === 'ADMIN').map((m) => m.walletAddress)]);
   if (typeof c.id === 'string' && c.id && c.ownerAddress) owners.set(key(c.id, groupId), c.ownerAddress);
 }
 export const ownerOf = (communityId: string, groupId: string): { id: string; ownerAddress: string | null } => ({ id: communityId, ownerAddress: owners.get(key(communityId, groupId)) ?? null });

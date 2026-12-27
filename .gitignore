@@ -231,3 +231,6 @@ android/local.properties
 
 # The list of a release: made after each build (scripts/repro/write-release.mjs)
 public/.well-known/ledgerchat-release.json
+
+# The message engine for browsers: built by the image of the app (scripts/wire/engine.mjs)
+/public/wire/

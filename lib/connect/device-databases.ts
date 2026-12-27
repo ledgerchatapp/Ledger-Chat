@@ -27,7 +27,7 @@ const PER_ACCOUNT = [
 ] as const;
 
 /** Kept on purpose when signing out; the reason is next to each check in hooks/useSystemSignOut.ts. */
-export const KEPT_DATABASES = ['hl_xmtp_inbox_cache_v1', 'LedgerQuantumPersistence'] as const;
+export const KEPT_DATABASES = ['hl_xmtp_inbox_cache_v1', 'LedgerQuantumPersistence', 'wire-keys'] as const;
 
 /** What to delete when the browser cannot say what it has. `accounts` are the ones this browser knows of (accountsHere). */
 export function databasesToWipe(accounts: readonly string[] = []): string[] {

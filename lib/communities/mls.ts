@@ -233,9 +233,9 @@ async function addPeople(client: any, groupId: string, group: any, list: readonl
  * person removed by another admin kept reading new posts until the owner opened the community.
  */
 export async function syncGroupMembers(client: any, groupId: string, c: CommunityLike, self: string): Promise<{ added: number; removed: number; reachable?: boolean; /** It is here, and it is not run by the owner of the community. */ apart?: boolean } & Partial<Welcomed>> {
+  noteOwner(c, groupId);
   const group = await resolveGroupForClient(client, groupId);
   if (!group) return { added: 0, removed: 0, reachable: false };
-  noteOwner(c, groupId);
 
   await runGroupSerial(groupId, async () => {
     if (typeof group.consentState === 'function' && typeof group.updateConsentState === 'function') {
@@ -299,9 +299,9 @@ export async function addMissingMembers(client: any, groupId: string, c: Communi
 }
 
 async function addMissingMembersDetailed(client: any, groupId: string, c: CommunityLike, self: string): Promise<{ added: number; reachable: boolean } & Welcomed> {
+  noteOwner(c, groupId);
   const group = await resolveGroupForClient(client, groupId);
   if (!group) return { added: 0, reachable: false, ...NONE };
-  noteOwner(c, groupId);
   const server = serverMembers(c);
   const plan = reconcileMembers(server, await groupMemberAddresses(client, groupId), self);
   if (!(await isOwnChannel(group, c))) return { added: 0, reachable: false, ...NONE };
@@ -480,7 +480,9 @@ export async function syncCommunitiesMlsMembership(
       const keepApart = async (c: any) => {
         for (const ch of c?.channels ?? []) {
           const gid = typeof ch?.xmtpGroupId === 'string' ? ch.xmtpGroupId.trim() : '';
-          if (!gid || groupIds.has(gid.toLowerCase())) continue;
+          if (!gid) continue;
+          noteOwner(c, gid);
+          if (groupIds.has(gid.toLowerCase())) continue;
           const here = await Promise.resolve(client.conversations?.getConversationById?.(gid)).catch(() => null);
           if (!here || isCommunityGroup(here) || (await isOwnChannel(here, c))) groupIds.add(gid.toLowerCase());
         }

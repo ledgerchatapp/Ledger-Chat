@@ -810,6 +810,12 @@ export async function isGroupActiveFor(client: Client, groupId: string): Promise
   }
 }
 
+/** With our own engine (lib/wire): a group of the old network that goes on when the person who runs it opens the app. False with any other. */
+export async function groupWaitsForOwner(client: Client, groupId: string): Promise<boolean> {
+  const group = await resolveGroupForClient(client, groupId).catch(() => null);
+  return typeof group?.waitsForOwner === 'function' ? group.waitsForOwner().catch(() => false) : false;
+}
+
 /**
  * Designs 106 and 107 (16 Dec 2026): who is in the group, from the member list this device
  * already holds (no sync here: the caller opens the group after isGroupActiveFor synced it).

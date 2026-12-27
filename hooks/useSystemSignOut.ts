@@ -185,7 +185,11 @@ export function useSystemSignOut() {
                                 // that auto-unlocks the vault on every page load. Users would need
                                 // to re-enter their password after EVERY disconnect — exactly the
                                 // problem we are solving.
-                                lower.includes('ledgerquantumpersistence')
+                                lower.includes('ledgerquantumpersistence') ||
+                                // The key of the message database of our own engine (lib/wire/key.ts). Like the files of XMTP,
+                                // the messages stay on the device, here encrypted. Without the key nobody could open them, and
+                                // each sign-in would use one more of the ten devices of the account.
+                                db.name === 'wire-keys'
                             ) {
                                 return;
                             }

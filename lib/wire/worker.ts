@@ -5,6 +5,8 @@
  */
 import { type WireCallName, type WireCalls, type WireCore, type WireNote } from './core';
 import { fromHex } from './core';
+import { bringOld } from './import/bring';
+import { openOldFiles } from './import/files';
 import { databaseKey } from './key';
 import { Runner, type Socket } from './runner';
 
@@ -95,8 +97,40 @@ async function open(o: OpenRequest): Promise<void> {
     }),
     report: (code, e) => say({ is: 'report', code, what: words(e) }),
   });
-  runner.onNote((note) => say({ is: 'note', note }));
-  runner.start();
+  const mine = runner;
+  mine.onNote((note) => { say({ is: 'note', note }); if (note.kind === 'in') void history(mine); });
+  mine.start();
+  if ((await mine.call('me', {})).in) void history(mine);
+}
+
+const report = (code: string, e?: unknown) => say({ is: 'report', code, what: words(e ?? '') });
+let bringing = false;
+/** What the old network left in this browser, a little at a time. The chat does not wait for it. */
+async function history(r: Runner): Promise<void> {
+  if (bringing) return;
+  bringing = true;
+  const tell = (state: 'coming' | 'here' | 'later', messages = 0) => say({ is: 'note', note: { kind: 'old', state, messages } });
+  let last = 0;
+  try {
+    const { account } = await r.call('me', {});
+    const brought = await bringOld({
+      me: account,
+      call: async (name, args) => {
+        const said = await r.call(name, args);
+        if (name === 'keepOld' && Date.now() - last > 500) { last = Date.now(); tell('coming', (said as { messages: number }).messages); }
+        return said;
+      },
+      open: () => openOldFiles(report),
+      rest: async () => { await new Promise((go) => setTimeout(go, 0)); return runner === r; },
+      report,
+    });
+    if (brought && runner === r) tell('here', brought.messages);
+  } catch (e) {
+    // No room, or the engine closed. What came is kept, and the next time it goes on from there.
+    if (runner === r) { report('old_history', e); tell('later'); }
+  } finally {
+    bringing = false;
+  }
 }
 
 self.onmessage = (e: MessageEvent<ToWorker>) => {
