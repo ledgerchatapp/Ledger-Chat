@@ -24,6 +24,15 @@ export const SAID: Record<string, string> = {
   'Only admins can change this.': 'Only admins can change this.',
   'Only the owner can delete this community': 'Only the owner can delete this community',
   'The owner cannot be removed. Delete the community instead.': 'The owner cannot be removed. Delete the community instead.',
+  // Transferring the ownership of a community (design 139, wave 108)
+  'Only the owner can transfer this community.': 'Only the owner can transfer this community.',
+  'You already own this community.': 'You already own this community.',
+  'Only an admin of this community can become its owner.': 'Only an admin of this community can become its owner.',
+  'In a public community, the new owner needs a verified account.': 'In a public community, the new owner needs a verified account.',
+  'They already own this community.': 'They already own this community.',
+  'Someone changed the owner first. Nothing was changed.': 'Someone changed the owner first. Nothing was changed.',
+  'This person cannot be made the owner.': 'This person cannot be made the owner.',
+  'This community is read-only. Its ownership cannot be transferred.': 'This community is read-only. Its ownership cannot be transferred.',
   // Communities: what the person may do, and why not
   'Already a member': 'Already a member',
   'Channel not found': 'Channel not found',

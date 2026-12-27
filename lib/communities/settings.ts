@@ -84,6 +84,8 @@ export const ROW_HELP: Record<string, string> = {
   report: 'Tell Ledger Chat this community breaks the rules.',
   leave: 'Stop being a member of this community.',
   delete: 'Remove the community for everyone.',
+  // Design 139 (wave 108): the owner only (lib/communities/ownership.ts).
+  transfer: 'Hand the community to one of its admins.',
 };
 
 export const ENFORCEMENT_NOTE_MLS = 'Our server never sees the posts, so these rules are applied by the Ledger Chat app of every member. A modified app could ignore them. Removing a member always works: it changes the group’s keys.';

@@ -410,6 +410,8 @@ const COMMUNITY_VIEWS = [
   ['harness-community-reports', '/chat?e2e=communities&view=reports'],
   ['harness-community-reports-resolved', '/chat?e2e=communities&view=reports-resolved'],
   ['harness-community-reports-encrypted', '/chat?e2e=communities&view=reports-encrypted'],
+  // Wave 108 (design 139): the owner hands the community to an admin.
+  ['harness-community-transfer', '/chat?e2e=communities&view=transfer'],
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {

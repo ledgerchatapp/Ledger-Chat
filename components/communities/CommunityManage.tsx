@@ -56,6 +56,8 @@ import { LdIcon, LdNote, LdSection, LdSegmented } from '@/components/ledger-ds';
 import { ModerationBanner } from './ModerationBanner';
 import { CommunityRulesView } from './CommunityRules';
 import { ReportMessageSheet } from '@/components/chat/ReportMessageSheet';
+import { CommunityTransfer } from './CommunityTransfer';
+import { resolveGroupForClient, runGroupSerial } from '@/lib/xmtp/groups';
 import { CommunityReports } from './CommunityReports';
 import { ROLE_ABILITIES, ROLE_LABEL, roleMay, staffCount, type CommunityRole } from '@/lib/communities/roles';
 
@@ -68,7 +70,7 @@ const DANGER = '#a82e25'; // 8.0:1
 
 export type ManageView =
   | 'rows' | 'pinned' | 'rules' | 'members' | 'invite' | 'profile' | 'channels' | 'permissions'
-  | 'moderation' | 'privacy' | 'analytics' | 'report' | 'leave' | 'delete' | 'reports';
+  | 'moderation' | 'privacy' | 'analytics' | 'report' | 'leave' | 'delete' | 'reports' | 'transfer';
 
 export interface ManageRow {
   view: Exclude<ManageView, 'rows'>;
@@ -113,6 +115,17 @@ export function withReportsRow(rows: ManageRow[], isStaff: boolean): ManageRow[]
   const danger = rows.findIndex((r) => r.danger);
   const cut = at >= 0 ? at : danger >= 0 ? danger : rows.length;
   return [...rows.slice(0, cut), { view: 'reports', label: 'Reports', admin: true }, ...rows.slice(cut)];
+}
+
+/**
+ * Design 139 (wave 108): «Transfer ownership», for the owner only, last among the administration rows, before deleting.
+ * Everyone else's rows are unchanged; after a transfer the old owner is an admin and gets «Leave» instead of «Delete».
+ */
+export function withTransferRow(rows: ManageRow[], isOwner: boolean): ManageRow[] {
+  if (!isOwner) return rows;
+  const danger = rows.findIndex((r) => r.danger);
+  const cut = danger >= 0 ? danger : rows.length;
+  return [...rows.slice(0, cut), { view: 'transfer', label: 'Transfer ownership', admin: true }, ...rows.slice(cut)];
 }
 
 /**
@@ -234,7 +247,8 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
   const role = { isOwner, isAdmin, isMember: !!rank };
   // Designs 123 and 141 (wave 107): the owner, admins and moderators also read the reports of the community.
   const isStaff = rank === 'OWNER' || rank === 'ADMIN' || rank === 'MODERATOR';
-  const rows = withReportsRow(manageRows(role), isStaff);
+  // Design 139 (wave 108): the owner may hand the community to one of its admins.
+  const rows = withTransferRow(withReportsRow(manageRows(role), isStaff), isOwner);
   const name = community?.name || t('Community');
   const mls = isMlsCommunity(community);
   const perms = effectivePermissions(community?.permissions);
@@ -397,6 +411,27 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
 
           {community && view === 'reports' && isStaff && (
             <CommunityReports base={base} f={f} headers={headers} mls={mls} nameFor={nameFor} onChanged={async () => { await fetchCommunity(); await syncEncrypted(); }} />
+          )}
+
+          {community && view === 'transfer' && isOwner && (
+            <CommunityTransfer
+              base={base}
+              f={f}
+              headers={headers}
+              community={community}
+              mls={mls}
+              xmtpClient={xmtpClient}
+              resolveGroup={xmtpClient ? (gid) => resolveGroupForClient(xmtpClient, gid) : undefined}
+              serial={runGroupSerial}
+              nameFor={nameFor}
+              onOpenMembers={() => setView('members')}
+              onDone={async (n) => {
+                toast.success(t('{name} owns {community} now. You are an admin.', { name: n, community: name }));
+                setView('rows');
+                await fetchCommunity();
+                void syncEncrypted();
+              }}
+            />
           )}
 
           {community && view === 'invite' && (

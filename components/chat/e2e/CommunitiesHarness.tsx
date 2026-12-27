@@ -20,6 +20,7 @@
  *   /chat?e2e=communities&view=mute-list         rows of the list: a number, a muted one with a mention, a muted one (146)
  *   /chat?e2e=communities&view=reports           Manage › Reports of the open community, «Open» (123)
  *   /chat?e2e=communities&view=reports-resolved  the same, «Resolved» (141); view=reports-encrypted: an encrypted community
+ *   /chat?e2e=communities&view=transfer          Manage › Transfer ownership: the admins who may take it over (139)
  * scripts/ui/screenshots.mjs captures each at 390×844, 412×915 and 1440×900, light and dark.
  */
 import React, { useMemo } from 'react';
@@ -43,7 +44,7 @@ export default function CommunitiesHarness() {
   return (
     // A fixed height, so Manage's own scroller works as it does inside the app's pane.
     <div className="h-[100dvh] w-full flex flex-col overflow-hidden" style={{ background: 'var(--ld-canvas)' }} data-harness-ready="true" data-harness-view={view}>
-      {(view === 'channels' || view === 'manage' || view === 'members') && (
+      {(view === 'channels' || view === 'manage' || view === 'members' || view === 'transfer') && (
         <div className="mx-auto w-full max-w-[720px] flex-1 min-h-0 flex flex-col">
           <CommunityManage communityId={FIXTURE_COMMUNITY.id} myAddress={HARNESS_ME} onBack={noop} onGone={noop} fetchImpl={fixtureFetch} initialView={view === 'manage' ? 'rows' : view} onOpenChannel={noop} />
         </div>
