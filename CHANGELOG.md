@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Calls on a weak signal, and calls that never connected (27 December 2026)
+
+- At the edge of coverage the voice goes in fewer and longer packets: it takes less of the road and arrives sooner.
+  Measured before and after in five simulated networks: `docs/audit/VERIFICATION_2026-12-26_LLAMADAS_VOZ_Y_RED.md`.
+- After losing the network a call first looks for another path on the connection it has.
+- A call placed or answered from a phone that had slept could stay on "Calling" or "Connecting" for good: its connection
+  to the signalling server looked open and was dead. It is checked now, and made again.
+- A voice that stops arriving on a connection that works comes back by itself.
+- The notice of missed calls no longer covers the call button of the same chat.
+
 ### A new device no longer waits for ever (25 December 2026)
 
 - Since 1 December the first step of a phone or computer added to an account did not end: it asked the message SDK about

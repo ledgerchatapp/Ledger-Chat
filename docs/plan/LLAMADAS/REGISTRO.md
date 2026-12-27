@@ -9,6 +9,7 @@ Programa: `docs/plan/PROMPT_LLAMADAS_2026-12-24.md`. Una línea por hallazgo cer
 | 24-dic-2026 | L-13, L-16, L-25: cambiar o perder el micrófono o la cámara no acaba la conversación | `claude/llamadas-dispositivos` | `docs/audit/VERIFICATION_2026-12-24_CALL_DEVICES.md` | Móvil con dos cámaras, Safari |
 | 24-dic-2026 | L-05, L-06, L-08, L-09 y la voz de L-14: pantalla al tocar y vuelta rápida al cambiar de red. Hallazgo nuevo, L-29: la conexión nueva se tomaba antes de tener camino | `claude/llamadas-arranque-y-red` | `docs/audit/VERIFICATION_2026-12-24_CALL_START_AND_NETWORK.md` | Cambio real de Wi-Fi a datos, Safari |
 | 24-dic-2026 | L-10, L-12 y parte de L-11: en una red que no da para todo, la voz va primero | `claude/llamadas-calidad-adaptativa` | `docs/audit/VERIFICATION_2026-12-24_CALL_WEAK_NETWORKS.md` | Redes reales; el tamaño de paquete de Opus (L-11): `adaptivePtime` no cambia nada en Chromium 159 |
+| 27-dic-2026 | V2, F1 a F5 (N-02, N-04 a N-07, N-12, y la pantalla de N-09): voz con señal débil, otro camino en la misma conexión, el servidor de señal muerto, y las historias al azar. N-03 no era así en la app | `claude/llamadas-voz-y-red` (#905, #906 y el siguiente) | `docs/audit/VERIFICATION_2026-12-26_LLAMADAS_VOZ_Y_RED.md` | Teléfonos y redes reales; poner nuestro servidor de señal (`docs/runbooks/senal-propia.md`); F6 a F9 |
 
 ## Lo que nadie ha comprobado todavía
 
