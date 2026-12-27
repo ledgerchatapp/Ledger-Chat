@@ -1,6 +1,7 @@
 ﻿'use client';
 import { AgentsSettingsPanel } from '@/components/agents/AgentsSettingsPanel';
 import { pinLockEnabled } from '@/lib/auth/pin-lock';
+import { APP_LOCK_AFTER, APP_LOCK_AFTER_LABEL, appLockAfter, passkeyLockAvailable } from '@/lib/security/app-lock';
 import { FEE_PRIVACY } from '@/lib/landing/content';
 import { alertShows } from '@/lib/privacy/defaults';
 import { setLinkPreviewsEnabled } from '@/lib/chat/link-previews';
@@ -1350,6 +1351,49 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   />
                 </Group>
               )}
+
+              {/* Design 214, form A (27 Dec 2026, docs/plan/fichas/214-bloqueo-con-cara-o-huella.md): the lock with
+                  the account's passkey, shown always. A curtain on this device (lib/security/app-lock.ts), and the
+                  footer says so. Not from the board: «Face ID» (the web cannot know which check the system uses) and
+                  «nobody can open it without your face» (only a lock checked by the server could say that). */}
+              {(() => {
+                const lockHere = passkeyLockAvailable(myAddress || address);
+                const lockOn = !!(settings as { passkey_lock?: boolean }).passkey_lock;
+                const after = appLockAfter((settings as { app_lock_after?: unknown }).app_lock_after);
+                return (
+                  <Group title={tr("Lock with your passkey")} footer={tr("It covers Ledger Chat until you confirm it is you. Your system asks for your face, your fingerprint or the device code. It is a curtain on this device, not a replacement for your phone's lock.")}>
+                    <Row
+                      icon={<Fingerprint size={18} />}
+                      label={tr("Ask for my passkey")}
+                      sublabel={lockHere ? tr("When Ledger Chat opens and when you come back to it") : tr("Only for an account opened with a passkey on this device")}
+                      toggle={lockOn && lockHere}
+                      disabled={!lockHere}
+                      onToggle={v => updateSetting('passkey_lock', v)}
+                    />
+                    {lockOn && lockHere && (
+                      <div role="radiogroup" aria-label={tr("When to lock")} data-testid="app-lock-after">
+                        {APP_LOCK_AFTER.map(o => {
+                          const sel = o === after;
+                          return (
+                            <button
+                              key={o}
+                              type="button"
+                              role="radio"
+                              aria-checked={sel}
+                              onClick={() => { if (!sel) updateSetting('app_lock_after', o); }}
+                              className="ld-row w-full text-left"
+                              style={{ paddingLeft: 0, paddingRight: 0 }}
+                            >
+                              <span className="ld-radio" data-checked={sel ? 'true' : 'false'} aria-hidden="true" />
+                              <span className="ld-row__text"><span className="ld-body block" style={{ fontWeight: sel ? 600 : 500 }}>{tr(APP_LOCK_AFTER_LABEL[o])}</span></span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </Group>
+                );
+              })()}
 
               {/* Design 202: what this device does on its own, then the account's activity (212). The board's
                   passkey list and "Lock after" are not here: the app keeps no list of passkeys and the lock has

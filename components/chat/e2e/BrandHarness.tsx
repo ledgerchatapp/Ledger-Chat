@@ -17,6 +17,7 @@ import { LedgerChatOnboarding } from '@/components/chat/LedgerChatOnboarding';
 import { LedgerUpdatesTab } from '@/components/chat/LedgerUpdatesTab';
 import { MeetingCard } from '@/components/chat/MeetingCard';
 import { PinPrompt } from '@/components/chat/pin/PinPrompt';
+import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
 import { HumanGateCard } from '@/components/connect/HumanGateCard';
 import { LinkedDevicesPanel } from '@/components/link/LinkedDevicesPanel';
 import { PhoneLinkScreen } from '@/components/link/PhoneLinkScreen';
@@ -105,6 +106,8 @@ const SCENES: Record<string, () => React.ReactNode> = {
   creating: () => <WalletCreation phase="deploying" step="Making the proof" blocked={null} alpha networkName="Aztec Alpha" onOpen={no} />,
   createfail: () => <WalletCreation phase="error" error="The node did not answer." blocked={null} alpha networkName="Aztec Alpha" onOpen={no} onCopyDetails={no} />,
   pin: () => <PinPrompt variant="overlay" onUnlock={no} onCancel={no} onCreatePin={no} />,
+  // Design 214 (wave 100): the passkey lock, after a cancelled try.
+  passkeylock: () => <PasskeyLock on ready after="leave" startLocked unlock={async () => 'cancelled'} />,
   onboarding: () => <LedgerChatOnboarding address={ANA} onComplete={no} />,
   picker: () => <div className="p-3 pt-10"><ExpressionPicker onEmoji={no} onSend={no} onClose={no} /></div>,
   stickers: () => <div className="p-3 pt-10"><ExpressionPicker initialTab="sticker" onEmoji={no} onSend={no} onClose={no} /></div>,

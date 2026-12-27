@@ -47,6 +47,8 @@ export const SETTING_EFFECTS: Partial<Record<keyof LedgerProtocolSettings, Setti
   anti_screenshot: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Covers the conversation whenever the window loses focus or is hidden (app switcher, another window on top).' },
   g8_privacy_shield: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'A stranger\'s first message waits in Requests until you admit them (lib/g8/quarantine.ts).' },
   biometric_lock: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Asks for your PIN before the chat opens, when a PIN is set (lib/auth/pin-lock.ts).' },
+  passkey_lock: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Covers the chat until the account passkey confirms it is you, on a passkey account (components/chat/lock/PasskeyLock.tsx, design 214).' },
+  app_lock_after: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'When the passkey lock covers the chat again after you leave it: at once, 1 minute, 15 minutes or 1 hour.' },
 
   // Disappearing messages
   auto_delete_timer: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Default timer for new chats.' },

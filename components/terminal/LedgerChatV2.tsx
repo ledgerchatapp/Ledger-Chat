@@ -203,6 +203,8 @@ import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
 import { AlphaNetworkBanner as AlphaNetworkBannerWeb } from '@/components/zk/AlphaNetworkBanner';
 const AlphaNetworkBanner = moneyOnly(AlphaNetworkBannerWeb);
 import { SyncStatusStrip } from '@/components/chat/SyncStatusStrip';
+import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
+import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
 import { StoriesRow } from '@/components/chat/list/StoriesRow';
 import { SharedTextBanner } from '@/components/chat/SharedTextBanner';
 import { isTombstone, REVOKED_MARK, tombstoneOf } from '@/lib/chat/revoked-tombstone';
@@ -10389,6 +10391,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       <DeviceKeyApprover wallet={address} />
       {/* Design 037: a computer linked from another of your devices, with It was me and Unlink. */}
       <NewDeviceNotice wallet={address} />
+      {/* Design 214, form A (27 Dec 2026): the app lock with the account's passkey, a curtain on this device. */}
+      <PasskeyLock on={passkeyLockOn(ledgerSettings?.passkey_lock, passkeyLockAvailable(address))} ready={pxeLoaded} after={ledgerSettings?.app_lock_after} />
       {/* "Is this new device yours?" and "is it still them?" (docs/design/SAME_PERSON.md). */}
       <SamePersonLayer person={samePerson} nameOf={getDisplayName} asking={checkingPerson} onAsked={() => setCheckingPerson(null)} onCompare={() => setShowEncryptionInfo(true)}
         unlock={async (text) => { if (isPasskeySession(address)) await signWithPasskey(String(address), text); }} />
