@@ -16,13 +16,23 @@ export function applyLessGlass(el: { toggleAttribute(name: string, force?: boole
 const FORCE_KEY = 'hl.lg.kit';
 
 let gpu: boolean | null = null;
-/** WebGL2 drawn by a GPU. A browser that would draw it with the processor says so, and the kit would only be slow there. */
+/** What draws WebGL with the processor: Chrome's SwiftShader, Mesa's, and the one of Windows without a driver. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+export const drawnBySoftware = (renderer: unknown): boolean => SOFTWARE.test(String(renderer ?? ''));
+
+/**
+ * WebGL2 drawn by a GPU. Drawn by the processor the kit is only slow: its first picture alone held the page for 700 ms. A
+ * browser asked not to give such a context gives it all the same now and then, so its name is read too. It stays here.
+ */
 export function hasGpu(): boolean {
   if (gpu !== null) return gpu;
   try {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-    gpu = !!gl;
+    // Chrome and Safari say only "WebKit WebGL" until they are asked for the real name.
+    const said = gl ? String(gl.getParameter(gl.RENDERER)) : '';
+    const more = gl && /^webkit/i.test(said) ? gl.getExtension('WEBGL_debug_renderer_info') : null;
+    gpu = !!gl && !drawnBySoftware(more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : said);
     // One context is all the page needs: this one is given back.
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch { gpu = false; }

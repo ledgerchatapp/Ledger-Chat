@@ -43,8 +43,13 @@ button.ld-icon-btn:first-child:not(:is(.ld-row, .ld-card, .lg-card, .lg-recessed
 
 button.ld-icon-btn.text-white { color: var(--paper); background-color: rgba(255, 249, 242, 0.14); box-shadow: inset 0 1px 0 rgba(255, 249, 242, 0.3), inset 0 0 0 0.5px rgba(255, 249, 242, 0.2); }
 
-/* The drop of a tab bar while the kit draws it (components/ui/glass/drop.ts). */
-.lg-tabs[data-lg-glass] > .lg-tabs__lens { opacity: 0; transition: none; }
+/* The drop of a tab bar while the kit draws it (components/ui/glass/drop.ts): the stylesheet's gives way and keeps the
+   enlarged words, over the glass. They fade before its rim, where the glass bends. */
+.lg-tabs[data-lg-glass] > .lg-tabs__lens { z-index: 4; background: none; box-shadow: none; transition: none; }
+.lg-tabs[data-lg-glass] > .lg-tabs__lens::before, .lg-tabs[data-lg-glass] > .lg-tabs__lens::after { display: none; }
+.lg-tabs[data-lg-glass] .lg-tabs__optic > * { color: var(--lg-words, #141900) !important; }
+.lg-tabs[data-lg-glass] .lg-tabs__glass { -webkit-mask-image: linear-gradient(90deg, transparent, var(--ink) 9px, var(--ink) calc(100% - 9px), transparent); mask-image: linear-gradient(90deg, transparent, var(--ink) 9px, var(--ink) calc(100% - 9px), transparent); }
+.lg-tabs[data-lg-glass][data-lg-axis="y"] .lg-tabs__glass { -webkit-mask-image: linear-gradient(transparent, var(--ink) 6px, var(--ink) calc(100% - 6px), transparent); mask-image: linear-gradient(transparent, var(--ink) 6px, var(--ink) calc(100% - 6px), transparent); }
 .lg-tabs[data-lg-glass] > :not(.lg-tabs__lens) { transition: none; }
 
 /* A switch while the kit draws it (components/ui/glass/switches.ts): its own track and knob give way. */

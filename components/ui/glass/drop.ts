@@ -3,21 +3,23 @@
  *
  * components/ui/GlassTabs.tsx keeps what it did: where the drop is, its springs, the drag, the keyboard. At rest
  * the drop is the stylesheet's. When it travels or is held, this draws it instead: a lens of clear glass that
- * swells out of the bar, bends the bar and the page round itself and enlarges the labels, as the lens of the kit's
- * own tab bar does (GlassTabBar, MIT: the shape and the numbers of the lens are taken from there).
+ * swells out of the bar and bends the bar and the page round itself, as the lens of the kit's own tab bar does
+ * (GlassTabBar, MIT: the shape and the numbers of the lens are taken from there).
+ *
+ * The enlarged labels are not drawn here: they are the page's own words, over the glass (GlassTabs.tsx). The kit draws
+ * at twice the size of the page at most, and on a phone of 2.6 or 3 its letters had steps. And all that is behind is
+ * soft: sharp letters of a chat broke into coloured dots at the rim.
  */
 import { clamp, getGlassEngine, lerp, rgbCss, surfaceColorOf, type GlassView, type Rgb } from '@/components/liquid-glass/engine';
 import { drawDom } from '@/components/liquid-glass/dom-snapshot';
-import { paintOptions } from '@/components/liquid-glass/glass-lens';
 import { faceOf } from '@/components/liquid-glass/glass-surface';
 import type { DropShape, GlassDrop } from '@/lib/ui/glass-kit';
 
 /** The kit's lifted lens (GlassTabBar, after the iOS 26 tab bar): shaded as over an option 80 units tall. */
 const UNITS = 80;
 const OPTICS = (UNITS * 1.35) / 120;
-/** Up, the lens is this much wider and taller than the drop at rest (px, for a bar 52 px tall inside), and enlarges by this much. */
+/** Up, the lens is this much wider and taller than the drop at rest (px, for a bar 52 px tall inside). */
 const LIFT_PX = 15;
-const MAGNIFY = 0.15;
 const INK: Rgb = [20 / 255, 25 / 255, 0];
 const PAPER: Rgb = [1, 249 / 255, 242 / 255];
 
@@ -52,7 +54,7 @@ export function createDrop(bar: HTMLElement, tone: 'pearl' | 'ink', step: (dt: n
    * What the bar's own blur leaves of the page. The picture is drawn small and back up again a few times: a soft
    * blur in every browser (Safari has no canvas filter), for a fraction of what a real one costs.
    */
-  const soften = (c: CanvasRenderingContext2D, clip: Path2D, dpr: number) => {
+  const soften = (c: CanvasRenderingContext2D, dpr: number) => {
     if (!page) return;
     const small = document.createElement('canvas');
     const k = 1 / (9 * dpr);
@@ -63,7 +65,6 @@ export function createDrop(bar: HTMLElement, tone: 'pearl' | 'ink', step: (dt: n
     g.imageSmoothingQuality = 'high';
     g.drawImage(page, 0, 0, small.width, small.height);
     c.save();
-    c.clip(clip);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.imageSmoothingQuality = 'high';
     c.drawImage(small, 0, 0, page.width, page.height);
@@ -90,22 +91,7 @@ export function createDrop(bar: HTMLElement, tone: 'pearl' | 'ink', step: (dt: n
       skip: (e) => e === bar || e.hasAttribute('data-glass-skip'),
       onStale: () => { stale = true; redraw(); },
     });
-    const inside = new Path2D();
-    inside.roundRect(padX - bar.clientLeft, padTop - bar.clientTop, r.width, r.height, r.height / 2);
-    soften(c, inside, dpr);
-  };
-
-  /** The grounds inside a tab (a count on its icon): they are part of the label, and are enlarged with it. */
-  const paintGrounds = (c: CanvasRenderingContext2D, o: DOMRect) => {
-    for (const e of bar.querySelectorAll<HTMLElement>('.lg-badge, [data-lg-ground]')) {
-      const st = getComputedStyle(e);
-      const r = e.getBoundingClientRect();
-      if (r.width < 1) continue;
-      c.fillStyle = st.backgroundColor;
-      c.beginPath();
-      c.roundRect(r.left - o.left, r.top - o.top, r.width, r.height, Math.min(parseFloat(st.borderTopLeftRadius) || 0, r.height / 2));
-      c.fill();
-    }
+    soften(c, dpr);
   };
 
   const view: GlassView = {
@@ -162,17 +148,15 @@ export function createDrop(bar: HTMLElement, tone: 'pearl' | 'ink', step: (dt: n
         surface,
         edgeClear: 0,
         refraction: {
-          paint: (back, front) => {
+          paint: (back) => {
             back.fillStyle = rgbCss(surface);
             back.fillRect(0, 0, width, height);
             if (page) { takePage(width, height, padX, padTop, back.getTransform().a); back.drawImage(page, 0, 0, width, height); }
-            // The labels are measured on the screen, from the bar's border: the canvas lies inside it, scrolls with
-            // it, and is as large as the bar was laid out (the dock draws in, a sheet arrives from 98 %).
+            // The bar is measured on the screen, from its border: the canvas lies inside it, scrolls with it, and is as
+            // large as the bar was laid out (the dock draws in, a sheet arrives from 98 %).
             const k = scaleNow();
-            for (const c of [back, front]) {
-              c.translate(padX - bar.clientLeft + bar.scrollLeft, padTop - bar.clientTop + bar.scrollTop);
-              if (Math.abs(k - 1) > 0.002) c.scale(1 / k, 1 / k);
-            }
+            back.translate(padX - bar.clientLeft + bar.scrollLeft, padTop - bar.clientTop + bar.scrollTop);
+            if (Math.abs(k - 1) > 0.002) back.scale(1 / k, 1 / k);
             const back0 = getComputedStyle(bar);
             back.fillStyle = back0.backgroundColor;
             back.beginPath();
@@ -186,15 +170,11 @@ export function createDrop(bar: HTMLElement, tone: 'pearl' | 'ink', step: (dt: n
               back.fill();
               back.globalAlpha = 1;
             }
-            // The labels are bent by themselves: the lens enlarges them, and not the bar. Ink under clear glass; on the
-            // ink drop, paper until it clears.
-            paintGrounds(front, box);
-            paintOptions(null, front, bar, rgbCss(tone === 'ink' && up < 0.45 ? PAPER : INK), (own) => own, redraw);
           },
           refract: 0,
           magnify: 0,
           dispersion: 0,
-          tab: { lift: Math.max(up, 1e-4), size: clamp(s.lift), zoom: 1 + MAGNIFY * clamp(s.lift), dark: false, px: (2 * hy) / 78 },
+          tab: { lift: Math.max(up, 1e-4), size: clamp(s.lift), zoom: 1, dark: false, px: (2 * hy) / 78 },
           blurCenter: 0,
           blurEdge: 0,
           frost: 0,

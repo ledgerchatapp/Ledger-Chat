@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { choose, HOSTS, isClear, kindOf, MOST, touches, type Candidate, type GlassKind } from '@/lib/ui/glass-hosts';
-import { applyLessGlass, LESS_ATTR } from '@/lib/ui/glass-support';
+import { applyLessGlass, drawnBySoftware, LESS_ATTR } from '@/lib/ui/glass-support';
 import { glassKit, onGlassKit, setGlassKit, type GlassKit } from '@/lib/ui/glass-kit';
 import { DEFAULT_PXE_SETTINGS } from '@/lib/settings/schema';
 
@@ -95,6 +95,13 @@ describe('over a video that is moving', () => {
   });
 });
 
+describe('when the processor would draw it', () => {
+  it('the names of software drawing are known, and no graphics card is taken for one', () => {
+    for (const n of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0)', 'Apple Software Renderer']) expect(drawnBySoftware(n), n).toBe(true);
+    for (const n of ['Adreno (TM) 740', 'Mali-G78', 'PowerVR Rogue GE8320', 'Apple GPU', 'ANGLE (Samsung Xclipse 920)', 'ANGLE (Intel, Mesa Intel(R) UHD Graphics 620)', '', null]) expect(drawnBySoftware(n), String(n)).toBe(false);
+  });
+});
+
 describe('when it is not wanted', () => {
   it('Less glass is a synced setting, off by default, and only a real true turns it on', () => {
     expect(DEFAULT_PXE_SETTINGS.reduce_glass).toBe(false);
@@ -116,12 +123,12 @@ describe('when it is not wanted', () => {
 
 describe('the kit is a copy, and one door leads to it', () => {
   const dir = 'components/liquid-glass';
-  const vendored = JSON.parse(read(`${dir}/VENDORED.json`)) as { commit: string; files: Record<string, string> };
+  const vendored = JSON.parse(read(`${dir}/VENDORED.json`)) as { commit: string; files: Array<{ sha256: string; path: string }> };
   it('byte for byte the files of the commit it names', () => {
     expect(vendored.commit).toMatch(/^[0-9a-f]{40}$/);
     const here = walk(dir).map((f) => f.slice(dir.length + 1)).filter((f) => f !== 'VENDORED.json' && f !== 'README.md').sort();
-    expect(here).toEqual(Object.keys(vendored.files).sort());
-    for (const f of here) expect(createHash('sha256').update(readFileSync(`${dir}/${f}`)).digest('hex'), f).toBe(vendored.files[f]);
+    expect(here).toEqual(vendored.files.map((f) => f.path).sort());
+    for (const f of vendored.files) expect(createHash('sha256').update(readFileSync(`${dir}/${f.path}`)).digest('hex'), f.path).toBe(f.sha256);
   });
   it('only components/ui/glass imports it, and nothing the page starts with imports that', () => {
     const files = ['app', 'components', 'lib'].flatMap(walk).filter((f) => /\.tsx?$/.test(f) && !f.startsWith(dir));

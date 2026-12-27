@@ -92,7 +92,10 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       drop.style.width = `${b.w.toFixed(2)}px`;
       drop.style.height = `${b.h.toFixed(2)}px`;
       drop.style.transform = `translate3d(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-      if (copied) glass.style.transform = magnifier(b, 1 + zoomFor(b.w) * Math.min(1, l));
+      if (!copied) return;
+      glass.style.transform = magnifier(b, 1 + zoomFor(b.w) * Math.min(1, l));
+      // The dark drop clears as it lifts: its words are light until it has.
+      if (tone === 'ink') glass.style.setProperty('--lg-words', kit && l < 0.45 ? '#fff9f2' : '#141900');
     };
     /** The kit's glass, once it has been asked for: it then steps the springs, on the frame it draws. */
     let kit: GlassDrop | null = null;
@@ -110,6 +113,7 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       advance(s.h, to.h, dt, f);
       // Clear glass opens on the way as well, not only in the hand: that is what shows it is glass.
       const up = held || (!!kit && far()) ? 1 : 0;
+      if (up && !copied) raise();
       advance(s.lift, up, dt, GLIDE);
       const still = settled(s.x, to.x) && settled(s.y, to.y) && settled(s.w, to.w) && settled(s.h, to.h) && settled(s.lift, up, 0.004);
       if (still) {
@@ -168,9 +172,8 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       const b = to;
       if (!b) return;
       kit ??= glassKit()?.drop(el, tone, step, shape) ?? null;
-      if (kit) { el.setAttribute('data-lg-held', 'kit'); return; }
-      const bent = bend(b);
-      glass.parentElement!.style.filter = bent ?? '';
+      // The kit bends what is under the glass by itself; the labels stay the page's own, sharp on any screen.
+      glass.parentElement!.style.filter = (!kit && bend(b)) || '';
       if (!copied) {
         copied = true;
         glass.style.width = `${el.offsetWidth}px`;

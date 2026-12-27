@@ -43,9 +43,9 @@ Asked for by the operator: [bilalgursen/liquid-glass](https://github.com/bilalgu
 How it works:
 
 - **A class is the switch.** A control says what it is made of (`lg-ink`, `lg-orb`, `ld-btn--primary`), and that is all it takes. A button with colours of its own takes `kit-ink`, `kit-pearl` or `kit-lens`, which paint nothing. Round buttons that stand together go in one `lg-cluster`.
-- **It lies on top of the stylesheet's glass.** Without WebGL2, on a modest device, after a lost context or with "Less glass", each control is what it was, the same size and in the same place.
+- **It lies on top of the stylesheet's glass.** Without WebGL2 on a graphics card, on a modest device, after a lost context or with "Less glass", each control is what it was, the same size and in the same place.
 - **Most of it never pictures the page.** Only clear glass does: a control over a photo, on the full level. Over a video that is moving (a call, a camera) nothing is pictured: the browser's own blur follows it, and costs the page nothing.
-- **It waits.** The chunk loads when the page is idle. A control that comes in gets its glass once the sheet has come in, one at a time, between frames; never while something scrolls or a finger is down. Nothing runs at rest.
+- **It waits.** The chunk loads when the page is idle, and on the landing after the first touch, key or scroll. A control that comes in gets its glass once the sheet has come in, one at a time, between frames; never while something scrolls or a finger is down. Nothing runs at rest.
 - **What a sheet covers comes last**, so the glasses are for what is seen.
 - **Limits:** 14 glasses at once at the full level, 5 at the light one, none at the last (`MOST`). The rest keep the stylesheet's glass.
 

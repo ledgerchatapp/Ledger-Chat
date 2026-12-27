@@ -32,15 +32,20 @@ Navegador Chrome con gráfica por software; «procesador ÷4» es el freno de su
 | 50 hojas abiertas y cerradas | Los mismos nodos y oyentes; la memoria, de 26,6 a 27 MB |
 | Menos transparencia, alto contraste, nivel mínimo | El kit no dibuja nada |
 | Portada del móvil | Dentro de su presupuesto (`scripts/ui/mobile-budget.mjs`) |
-| Peso | 75 KB comprimidos en dos ficheros aparte, que se piden con la página en reposo |
+| Peso | 75 KB comprimidos en dos ficheros aparte. En la app se piden con la página en reposo; en la portada, tras el primer toque, tecla o desplazamiento |
+| Letras bajo la gota de las pestañas | Tan oscuras como sin el kit: 1.514 píxeles frente a 1.509 en el Pixel 7 de prueba, 144 frente a 140 en escritorio |
 | Las pestañas, en Chromium | `scripts/ui/glass-tabs.mjs`: todo bien |
 
-`npx vitest run`: 8.291 pasan y ninguna falla (65 omitidas). `tsc`, `eslint`, la compilación, `check:brand`, `check:copy`, `check:patterns` y `scripts/perf/bundle-budget.mjs --check`, en verde.
+`npx vitest run`: 8.292 pasan y ninguna falla (65 omitidas). `tsc`, `eslint`, la compilación, `check:brand`, `check:copy`, `check:patterns` y `scripts/perf/bundle-budget.mjs --check`, en verde.
 
 ## Se probó y se quitó
 - **La barra de la videollamada con el kit en directo:** 83 ms por fotograma y el hilo principal entero. En una llamada, primero la llamada.
 - **Los menús:** 167 a 383 ms al abrirse, y salían grises.
 - **La fusión entre botones cercanos:** el motor no sabe qué está tapado, y una cabecera se fundía con la de debajo.
+
+## Lo que encontró el servidor de pruebas, corregido
+- **La portada tardaba más en responder** (Lighthouse: 760 ms de bloqueo, con un máximo de 100). El kit se cargaba para quien solo miraba, y también donde dibuja el procesador: Chrome no siempre avisa. Ahora se lee el nombre del que dibuja, y la portada espera al primer gesto.
+- **Las letras bajo la gota salían dentadas y con puntos de colores.** El kit dibuja como mucho a 2×. Ahora dibuja solo el vidrio, y las letras son las de la página.
 
 ## Fallos que ya estaban y quedan arreglados
 - La X del visor de fotos era tinta sobre tinta: no se veía.
@@ -51,6 +56,7 @@ Navegador Chrome con gráfica por software; «procesador ÷4» es el freno de su
 - Un teléfono real, con su gráfica, su batería y su calor. Es lo primero que hay que mirar, mejor en uno de gama media.
 - La app instalada desde Google Play. Carga la web, así que no hace falta otra versión en la tienda.
 - Safari y Firefox con el kit. Aquí solo hay Chrome; Safari lo prueban los flujos `settings-webkit` y `landing-webkit` del repositorio.
+- El primer dibujo en un móvil con gráfica. Con el procesador es un parón de unos 700 ms; por eso ahí no se usa.
 - El desplazamiento dentro de una conversación larga: la de prueba cabe en la pantalla.
 - La app con sesión iniciada, mensajes reales y una llamada entre dos personas: se han usado las escenas de prueba.
 - El cristal transparente sobre una foto cuesta un fotograma de unos 70 ms al aparecer (210 con el procesador ÷4), medio segundo después de abrirla. Solo en el nivel alto.

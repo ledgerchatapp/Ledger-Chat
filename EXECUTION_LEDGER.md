@@ -14,7 +14,7 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 ## Estado por sesión
 - [~] SESSION 26/27-Dic-GLASS (Claude) | claude/liquid-glass-total
   - Done: the MIT liquid glass kit (bilalgursen, 2107a38) on every control, chosen by class (lib/ui/glass-hosts.ts, components/ui/glass/). «Less glass» in Accessibility. Sheets, menus, bubbles and what lies over a moving video keep the browser's glass. Wallet and ID cards untouched. Report: docs/audit/VERIFICATION_2026-12-26_LIQUID_GLASS.md.
-  - Verified on d37734b: `npx vitest run` 8291 passed, 0 failed; `npx tsc --noEmit`; `npm run lint`; `npm run build`; `node scripts/perf/bundle-budget.mjs --check`; `node scripts/ui/payments-e2e.mjs` 16/16.
+  - Verified on d37734b: `npx vitest run` 8292 passed, 0 failed; `npx tsc --noEmit`; `npm run lint`; `npm run build`; `node scripts/perf/bundle-budget.mjs --check`; `node scripts/ui/payments-e2e.mjs` 16/16.
   - Pending: a real phone (H6), the installed Play app, and Safari in CI. Not merged.
 - [~] SESSION 26-Dic-W96 (Claude, same run as W94 and W95, after the operator's answers of 26-12-2026) | claude/wave-96-community-rules
   - Done: 135 community rules, form B (docs/plan/DECISIONES_2026-12-26.md): Manage › Rules for every member, after Pinned posts. The owner and admins write one rule per line; saving sends one post to the main channel («Community rules» and a line per rule, readable in any app), pins it as 145 does and unpins the old rules (never deletes). Encrypted communities: an MLS group message, so our server sees nothing new; open ones: the posts route and PIN_MESSAGE. A member's pinned post with the same heading is not the rules. No column, route or setting; 220 unchanged. Harness `communities&view=rules`.
