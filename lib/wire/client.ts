@@ -253,6 +253,8 @@ class Client implements ChatClient {
       await this.caughtUp();
     }
   }
+  /** How far the history of the old network came (./import/bring.ts). */
+  async oldMark(): Promise<string> { return (await this.link.call('oldMark', {})).mark; }
   close(): void {
     this.off();
     this.link.close();

@@ -502,7 +502,7 @@ import { EndedCalls, newCallId, newerCallRings } from '@/lib/calls/call-ids';
 import { afterWait, destroyPeerOnPurpose, destroyedOnPurpose, peerInitRetryDelay, peerNeedsRebuild, reinitOnError, SIGNALLING_PING_MS, signallingRetryMs, wantedIcePolicy, type IcePolicy } from '@/lib/calls/peer-lifecycle';
 import { CALL_END_SIGNAL_MAX_AGE_MS, CALL_ID, SIGNAL_SCAN_WINDOW, callAnswerText, callEndText, callOfferText, callSignalBucket, CALL_OFFER_LIMIT, CALL_REACTION_LIMIT, isCallSignalText, isEndSignal, parseCallSignal, signalAgeMs } from '@/lib/calls/signals';
 import { callVideo, tuneSenders, iceConfigFor, pickPeerServer, relayIsBack, RELAY_RETURN_MS } from '@/lib/calls/media';
-import { adoptOptimistic, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus } from '@/lib/chat/optimistic-send';
+import { adoptOptimistic, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
 import { moveStored } from '@/lib/chat/moved-message';
 import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
 import { CLEAN_CLOSE_GRACE_MS, closeWithBye, closedWhileUp, idleVideoSender, listenControl, mediaStateOf, sendControl, trackPath, type MediaState } from '@/lib/calls/control';
@@ -9187,7 +9187,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // This prevents poll failures (empty array from XMTP) from wiping optimistic
         // messages or stream-received messages that haven't been confirmed yet.
         // ─────────────────────────────────────────────────────────────────────
-        setMessages(prev => {
+        setMessages(shown => {
+          // What was already here takes the ticks that the history gives it, and nothing else.
+          const prev = withMarksOf(shown, processedMsgs);
           // Build a set of all IDs currently in state for O(1) lookup
           const existingIds = new Set(prev.map(m => m.id));
           

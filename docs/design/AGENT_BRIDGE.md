@@ -64,6 +64,8 @@ At most 5 active links per owner.
 - **Middleware:** exempt this exact path from the CSRF check that assumes cookies, because no cookie is accepted on it. No other path changes.
 - **Grants nothing else:** the agent key grants no session, wallet, payment or personhood access. A test asserts that it is refused on every other `/api` route.
 
+`POST /api/agents/wire-token` is the same for our own message network (27 Dec 2026): `{ token, expiresAt, url }`, or `404 OTHER_NETWORK` while the chat is on the old one. That answer is how the agent knows where to be, so nobody has to change anything on their computer the day the chat moves (`packages/ledgerchat-agent/src/transports.js`, `AutoTransport`).
+
 ## 3. Chat behaviour
 
 - **Label:** a DM whose peer address is an active `AgentLink` of the signed-in owner shows the label "Agent · {name}". It **never** shows the verified gold tick. That tick comes only from a ZKPassport binding, and agents have none.

@@ -123,6 +123,23 @@ export function strongerStatus(a: string | undefined, b: string | undefined): st
 }
 
 /**
+ * The marks that the history gives to messages that were already on the screen. This device keeps a message as it was when it
+ * was sent, so without this a chat that opens again shows one tick on what the other person had already read.
+ * Gives the same list back when nothing changes, so that React draws nothing.
+ */
+export function withMarksOf<T extends { id: string; status?: string }>(shown: T[], history: ReadonlyArray<{ id: string; status?: string }>): T[] {
+  const marks = new Map(history.filter((m) => m.status === 'read' || m.status === 'delivered').map((m) => [m.id, m.status]));
+  let changed = false;
+  const out = shown.map((m) => {
+    const status = marks.has(m.id) ? strongerStatus(m.status, marks.get(m.id)) : m.status;
+    if (status === m.status) return m;
+    changed = true;
+    return { ...m, status };
+  });
+  return changed ? out : shown;
+}
+
+/**
  * How far this device's clock may be from the network's before a confirmed message takes the
  * network time (D07). Within it, the local time is kept, so rapid sends never reorder.
  */

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { loadConfig, ConfigError, redacted } from '../src/config.js';
 import { createKey, loadKey, KeystoreError } from '../src/keystore.js';
 import { AgentCredentialSource } from '../src/credentials.js';
+import { networkLabel } from '../src/transports.js';
 import { Bridge } from '../src/bridge.js';
 import { FileStateStore } from '../src/state.js';
 import { LinkError } from '../src/link.js';
@@ -38,8 +39,9 @@ Environment (optional after setup; wins over what setup saved)
   LEDGERCHAT_OWNER        your Ledger Chat account address (0x...)
   LEDGERCHAT_AGENT_KEY    the key Ledger Chat shows once when you link this agent
   LEDGERCHAT_AGENT_NAME   name shown on its messages (default "Claude Code")
-  LEDGERCHAT_NETWORK      labs (default: the XMTP Labs network Ledger Chat uses today)
-                          or self-hosted (Ledger Chat's own backend, after the chat moves)
+  LEDGERCHAT_NETWORK      auto (default: where Ledger Chat says that its chat is),
+                          labs (the XMTP Labs network), ledger (Ledger Chat's own network)
+                          or self-hosted (an XMTP backend)
   LEDGERCHAT_BACKEND_URL  self-hosted XMTP backend (default https://xmtp.ledgerchat.org)
   LEDGERCHAT_APP_URL      Ledger Chat origin (default https://ledgerchat.org)
   LEDGERCHAT_HOME         key, database and open questions (default ~/.ledgerchat-agent)
@@ -81,8 +83,8 @@ async function main(argv) {
   if (cmd === 'check-install') {
     // The installer runs this last: do the libraries of this computer's system load?
     await import('@xmtp/node-sdk-labs');
-    const { networkLabel } = await import('../src/transports.js');
-    console.log(`ledgerchat-agent ${VERSION} · ${networkLabel({ network: 'labs', labsEnv: 'production' })}`);
+    const { checkEngine } = await import('../src/wire/engine.js');
+    console.log(`ledgerchat-agent ${VERSION} · ${networkLabel({ network: 'labs', labsEnv: 'production' })}${(await checkEngine()) ? ` · ${networkLabel({ network: 'ledger' })}` : ''}`);
     return 0;
   }
   if (cmd === 'link') {
@@ -152,7 +154,7 @@ async function main(argv) {
   }
   if (cmd === 'serve') {
     const cfg = loadConfig(process.env);
-    err(`ledgerchat-agent ${VERSION}: serving MCP on stdio for owner ${cfg.owner} via ${cfg.network === 'labs' ? `the XMTP Labs ${cfg.labsEnv} network` : cfg.backendUrl}`);
+    err(`ledgerchat-agent ${VERSION}: serving MCP on stdio for owner ${cfg.owner} via ${networkLabel(cfg)}`);
     err(`config: ${JSON.stringify({ ...redacted(cfg), owner: cfg.owner })}`);
     const bridge = await connect(cfg);
     const { createServer } = await import('../src/server.js');
@@ -177,7 +179,7 @@ async function main(argv) {
     // Started from the user folder without having chosen it: that would show the agent everything in it.
     if (!process.env.LEDGERCHAT_WORKDIR && cfg.projects.length === 1 && cfg.projects[0].path === homedir() && !readSettings(cfg.home)?.projects) throw new ConfigError('This is your whole user folder. Go to the folder the agent should work in (cd …) and run it there, or choose folders with "ledgerchat-agent setup".');
     for (const p of cfg.projects) if (!existsSync(p.path)) throw new ConfigError(`The folder of "${p.name}" does not exist: ${p.path}`);
-    err(`ledgerchat-agent ${VERSION}: listening for ${cfg.owner} on ${cfg.network === 'labs' ? `the XMTP Labs ${cfg.labsEnv} network` : cfg.backendUrl}`);
+    err(`ledgerchat-agent ${VERSION}: listening for ${cfg.owner} on ${networkLabel(cfg)}`);
     for (const p of cfg.projects) err(`  ${p.name}: ${p.path} (profile "${p.profile}")`);
     if (isLocked(cfg.home)) err('LOCKED from the phone. Run "ledgerchat-agent unlock" to take tasks again.');
     err('Ctrl+C to stop');

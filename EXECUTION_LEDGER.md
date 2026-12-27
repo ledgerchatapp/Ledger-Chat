@@ -12,6 +12,12 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 27-Dic-WIRE (Claude, asked by the operator: «integrar todas las fases necesarias para dar el paso») | claude/wire-f4-app (#948, merged), claude/wire-llave-al-salir (#946, merged), claude/wire-dos-personas (#950)
+  - Done, behind NEXT_PUBLIC_WIRE, which stays off: the chat, groups and private communities over our own engine (lib/wire); the history of XMTP brought in from the files of the browser, and its groups and channels going on under the same names; the engine built from source by the image of the app; the agent of the computer over the same engine (ledgerchat-agent 3.4.0), which asks which network the chat is on (/api/agents/wire-token) and follows it; delete the old unencrypted copy in Settings, Storage; the licences of the engine; docs/wire/DIA_DEL_PASO.md for the operator.
+  - Fixed, for everybody: the read mark of a message was lost when a chat was opened again (withMarksOf). Signing out would have thrown away the key of our database (#946).
+  - Fixed in the server before anybody used it: 128 KB for each connection to read into; 10,000 connections took 1.3 GB and take 96 MB.
+  - Not done: the server on fly.io (operator), a real iPhone and Android, contract wallets (ERC-1271 cannot come in), a link into a community with nobody there, typing and call signals with a key of their own, ReInit inside the engine (rehearsed with the library), F8 to F11.
+  - Evidence: docs/audit/VERIFICATION_2026-12-27_MOTOR_EN_LA_APP.md. «Two people in the app» green in run 52145774736 (real build, WebAssembly, real server); the page in Chromium, Firefox and WebKit; 9,000 simulated worlds with 4,734 restored copies, clean.
 - [~] SESSION 27-Dic (Claude, asked by the operator after the waves were merged) | claude/main-en-verde
   - Why: «Unit Tests (Vitest)» was green on main up to #938 and red from #939 on; #939, #941 and #945 were merged with their checks still in the queue.
   - Done: Retry-After on the 429 of ARCHIVE_CHANNEL (144) and of /api/user/privacy/invite (108); `!ml-auto` on «Archived» in CommunityColumns (the margin was lost beside `ld-meta`); `wire-keys` (lib/wire/key.ts, #941) is kept when signing out, by merging #946; three leads out of surface-leads.json; the tests of 144 and 216 follow the class and the new name ContactInfoModal.

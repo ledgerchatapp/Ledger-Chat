@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.0 (2026-12-27)
+
+It follows Ledger Chat to its own message network, by itself.
+
+Added
+- **Ledger Chat's own network** (`LEDGERCHAT_NETWORK=ledger`): the engine of the app, in this process, and its service. The agent keeps its address. What it sends and receives stays in an encrypted database in `~/.ledgerchat-agent/wire`, so a message written with no connection leaves when there is one. It needs no native library, so it also works on Macs with an Intel processor.
+- **`auto`, the network by default.** Ledger Chat tells the agent where its chat is. It asks when it starts and every fifteen minutes, and moves, or goes back, without anybody touching this computer.
+- `SEND_WAITING`: the message waits on this computer for a connection and is not to be sent again.
+
+Changed
+- `check-install` says whether the engine of the new network came with this copy.
+
 ## 3.3.1 (2026-12-25)
 
 Changed

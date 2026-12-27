@@ -1,3 +1,8 @@
 {
- "We changed our message network. This group goes on when the person who runs it opens Ledger Chat. The earlier messages stay here.": "我们更换了消息网络。等管理此群组的人打开 Ledger Chat 后，群组就会继续。之前的消息仍保留在这里。"
+ "We changed our message network. This group goes on when the person who runs it opens Ledger Chat. The earlier messages stay here.": "我们更换了消息网络。等管理此群组的人打开 Ledger Chat 后，群组就会继续。之前的消息仍保留在这里。",
+ "Old copy of your messages": "旧的消息副本",
+ "{value} {unit}, from before we changed our message network. It is not encrypted. All of it is already in Ledger Chat.": "{value} {unit}，来自更换消息网络之前。它没有加密。其中的内容都已在 Ledger Chat 中。",
+ "Delete old copy": "删除旧副本",
+ "Old copy deleted": "旧副本已删除",
+ "The old copy could not be deleted. Close the other windows of Ledger Chat and try again.": "无法删除旧副本。请关闭其他 Ledger Chat 窗口后重试。"
 }

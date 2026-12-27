@@ -205,6 +205,13 @@ try {
   await moved.call('close');
   await new Promise((r) => setTimeout(r, 4_000));
   expect('the old files afterwards', await moved.call('oldDigest'), digest);
+  // They stay until the person says so. Then they go, and the messages do not.
+  await moved.page.close();
+  const tidy = await leo.tab();
+  await tidy.call('open', `0x${'1a'.repeat(32)}`);
+  if (!((await tidy.call('deleteOld')) > 100_000)) wrong.push('the old files were not deleted');
+  expect('the old files after deleting them', await tidy.call('oldDigest'), '');
+  expect('and the messages of before', (await tidy.call('old')).names, theirs);
   await leo.context.close();
   table['tokens asked for'] = tokens;
 } catch (e) {

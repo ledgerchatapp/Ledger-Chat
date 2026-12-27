@@ -244,12 +244,12 @@ RUN npx prisma generate
 # Step 1b: the open source licences shown in Settings › About (design 224), from package-lock.json
 RUN node scripts/oss-licenses.mjs
 
-# Step 1c: the installer of Ledger Chat Agent for the computer (public/agent), from packages/ledgerchat-agent
-RUN node scripts/agent-installer.mjs
-
-# Step 1d: the message engine, in its place, if this build uses it
+# Step 1c: the message engine, in its place, if this build uses it: for the pages and for the agent
 COPY --from=wire-engine-chosen /out/ /tmp/wire-engine/
-RUN if [ "$NEXT_PUBLIC_WIRE" = on ]; then node scripts/wire/engine.mjs /tmp/wire-engine; fi; rm -rf /tmp/wire-engine
+RUN if [ "$NEXT_PUBLIC_WIRE" = on ]; then node scripts/wire/engine.mjs /tmp/wire-engine && node scripts/wire/agent.mjs --engine /tmp/wire-engine; fi; rm -rf /tmp/wire-engine
+
+# Step 1d: the installer of Ledger Chat Agent for the computer (public/agent), from packages/ledgerchat-agent
+RUN node scripts/agent-installer.mjs
 
 # Step 2: Build Next.js application
 RUN npx next build

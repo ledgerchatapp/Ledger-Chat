@@ -1,3 +1,8 @@
 {
- "We changed our message network. This group goes on when the person who runs it opens Ledger Chat. The earlier messages stay here.": "Мы сменили сеть сообщений. Эта группа продолжит работу, когда её владелец откроет Ledger Chat. Прежние сообщения остаются здесь."
+ "We changed our message network. This group goes on when the person who runs it opens Ledger Chat. The earlier messages stay here.": "Мы сменили сеть сообщений. Эта группа продолжит работу, когда её владелец откроет Ledger Chat. Прежние сообщения остаются здесь.",
+ "Old copy of your messages": "Старая копия ваших сообщений",
+ "{value} {unit}, from before we changed our message network. It is not encrypted. All of it is already in Ledger Chat.": "{value} {unit}, осталось от прежней сети сообщений. Копия не зашифрована. Всё из неё уже есть в Ledger Chat.",
+ "Delete old copy": "Удалить старую копию",
+ "Old copy deleted": "Старая копия удалена",
+ "The old copy could not be deleted. Close the other windows of Ledger Chat and try again.": "Не удалось удалить старую копию. Закройте другие окна Ledger Chat и попробуйте ещё раз."
 }
