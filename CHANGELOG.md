@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an iPhone. Chrome on Android gives pages no way to do it.
 - What each person sends is shared out by how many people there are, and a picture nobody looks at is not sent. With six
   people on the laboratory's machine the voice that had to be invented went from 10 % to 0 %.
+- Joining no longer waits for an address of the relay that does not answer, as in many hotels and offices: 1 s, not 8.5.
 - On a weak network only your own picture gives way; your voice and the others' pictures go on.
 - A headset that runs out no longer leaves you mute: the next microphone takes its place. On a computer you choose where
   the sound comes out.
