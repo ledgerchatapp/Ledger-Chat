@@ -34,6 +34,8 @@ interface Props {
 }
 
 const SPEAKER_EVERY_MS = 250;
+/** Inferred, so the type is right with TypeScript 5.5 (not generic) and 5.7+ (Float32Array<ArrayBuffer>). */
+const floatBuf = (n: number) => new Float32Array(n);
 
 /** The loudness (RMS, 0 to 1) of each stream's sound, sampled by one AudioContext. */
 function useSpeaker(streams: Record<string, MediaStream | null>): string | null {
@@ -48,14 +50,14 @@ function useSpeaker(streams: Record<string, MediaStream | null>): string | null 
     if (!AC) return;
     let ctx: AudioContext;
     try { ctx = new AC(); } catch { return; }
-    const meters: Record<string, { node: AnalyserNode; buf: Float32Array }> = {};
+    const meters: Record<string, { node: AnalyserNode; buf: ReturnType<typeof floatBuf> }> = {};
     for (const [k, st] of Object.entries(streamsRef.current)) {
       if (!st || !st.getAudioTracks().length) continue;
       try {
         const node = ctx.createAnalyser();
         node.fftSize = 512;
         ctx.createMediaStreamSource(st).connect(node);
-        meters[k] = { node, buf: new Float32Array(node.fftSize) };
+        meters[k] = { node, buf: floatBuf(node.fftSize) };
       } catch { /* a stream without sound yet */ }
     }
     let prev: Speaker = { key: null, since: 0 };
@@ -64,7 +66,7 @@ function useSpeaker(streams: Record<string, MediaStream | null>): string | null 
       for (const [k, m] of Object.entries(meters)) {
         const track = streamsRef.current[k]?.getAudioTracks()[0];
         if (!track || !track.enabled) continue;
-        m.node.getFloatTimeDomainData(m.buf as Float32Array<ArrayBuffer>);
+        m.node.getFloatTimeDomainData(m.buf);
         let sum = 0;
         for (let i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
         levels[k] = Math.sqrt(sum / m.buf.length);
