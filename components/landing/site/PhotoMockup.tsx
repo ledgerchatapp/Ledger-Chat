@@ -14,6 +14,7 @@
 import React from 'react';
 import { MOCKUPS, SCREEN_H, SCREEN_W, type Mockup, type MockupId } from '@/lib/landing/mockups';
 import { DEVICES, type Device, type DeviceId } from '@/lib/landing/devices';
+import { IosIslandSensors, IosStatusIcons, LANDING_PT, iosIsland } from '@/components/device/IosStatus';
 import s from './site.module.css';
 
 /** Width of the mock at each breakpoint: xs < 380 px, sm < 768 px, md < 1100 px, xl from 1100 px. */
@@ -97,17 +98,20 @@ export function PhotoMockup({
   );
 }
 
-/** The display of the phone: status bar and Dynamic Island over the app, light or dark. */
+/**
+ * The display of the phone: status bar and Dynamic Island over the app, light or dark. The status bar
+ * and the island's camera and sensor are the iPhone's own (components/device/IosStatus.tsx).
+ */
 export function DeviceScreen({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
   return (
     <div className={`${s.handset} ${dark ? s.handsetDark : ''}`}>
       <div className={s.dStatus} aria-hidden="true">
         <span className={s.dClock}>9:41</span>
-        <span className={s.dIsland} />
+        <span className={`${s.dIsland} ${iosIsland}`}>
+          <IosIslandSensors scale={LANDING_PT} />
+        </span>
         <span className={s.dIcons}>
-          <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" /><rect x="4.5" y="5" width="3" height="6" rx="1" /><rect x="9" y="2.5" width="3" height="8.5" rx="1" /><rect x="13.5" y="0" width="3" height="11" rx="1" /></svg>
-          <svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 2.2c2 0 3.9.8 5.3 2.1l1-1.1A9.1 9.1 0 0 0 7.5.7 9.1 9.1 0 0 0 1.2 3.2l1 1.1a7.6 7.6 0 0 1 5.3-2.1zm0 3.1c1.2 0 2.3.4 3.1 1.2l1-1.1a6 6 0 0 0-8.2 0l1 1.1c.8-.8 1.9-1.2 3.1-1.2zm0 3.1c-.5 0-.9.2-1.2.5l1.2 1.3 1.2-1.3c-.3-.3-.7-.5-1.2-.5z" /></svg>
-          <svg width="25" height="12" viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".4" /><rect x="2" y="2" width="18" height="8" rx="2" /><path d="M23 4v4c.8-.3 1.3-1.1 1.3-2S23.8 4.3 23 4z" opacity=".45" /></svg>
+          <IosStatusIcons scale={LANDING_PT} dark={dark} />
         </span>
       </div>
       {children}

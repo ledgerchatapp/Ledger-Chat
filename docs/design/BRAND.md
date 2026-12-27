@@ -18,6 +18,7 @@ Source: the public page https://aztec.network/media, read on 23 December 2026. L
 | The gold tick, the ID card, the QR | Ours, unchanged: they mean one thing, or they must scan | Verified identity |
 | The two tones of a person with no photo | Ours: nine pairs of the brand, chosen by the address (`lib/brand/person.ts`). The mosaic is the same as before | Avatars, groups, calls |
 | Photos, gifts, stickers, the game, token logos | Theirs who made them, unchanged | Content, not interface |
+| The iPhone in the mockups: its status bar, the black of the Dynamic Island, the violet of its front camera, the green of a battery that charges | Apple's, as iOS draws them (the operator's decision, 27 December 2026). One place draws them, `components/device/IosStatus.tsx`, kept out of the codemod by `NOT_OURS` | Landing, /connect, the showcase |
 
 ## 2. The five rules
 
