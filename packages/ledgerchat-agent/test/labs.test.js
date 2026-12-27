@@ -193,9 +193,11 @@ test('labs: sends re-check the link, so a revoked agent stops sending; the bridg
   await bridge.stop();
 });
 
-test('config: labs is the default network; unknown networks are refused; whoami ignores app and backend URLs', () => {
+test('config: the network is the one that Ledger Chat says unless it is chosen; unknown networks are refused; whoami ignores app and backend URLs', () => {
   const env = { LEDGERCHAT_OWNER: OWNER, LEDGERCHAT_AGENT_KEY: 'lca_' + 'k'.repeat(43) };
-  assert.equal(loadConfig(env).network, 'labs');
+  assert.equal(loadConfig(env).network, 'auto');
+  assert.equal(loadConfig({ ...env, LEDGERCHAT_NETWORK: 'labs' }).network, 'labs');
+  assert.equal(loadConfig({ ...env, LEDGERCHAT_NETWORK: 'ledger' }).network, 'ledger');
   assert.equal(loadConfig(env).labsEnv, 'production');
   assert.equal(loadConfig({ ...env, LEDGERCHAT_NETWORK: 'self-hosted' }).network, 'self-hosted');
   assert.throws(() => loadConfig({ ...env, LEDGERCHAT_NETWORK: 'mainnet' }), ConfigError);

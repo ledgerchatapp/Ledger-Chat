@@ -96,6 +96,8 @@ export async function runDoctor({
   } catch (e) {
     const fix = cfg.network === 'labs'
       ? 'Check this computer can reach grpc.production.xmtp.network (port 443).'
+      : cfg.network !== 'self-hosted'
+      ? 'Check the internet connection. If it works, wait a minute and run doctor again.'
       : `Check that ${cfg.backendUrl} is reachable and serves native gRPC. Railway's edge does not (infra/xmtp-backend/README.md); until the backend moves, use LEDGERCHAT_NETWORK=labs.`;
     add(false, net, e?.message ?? String(e), fix);
   }

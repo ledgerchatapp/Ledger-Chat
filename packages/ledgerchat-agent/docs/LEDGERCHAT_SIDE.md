@@ -58,6 +58,12 @@ At most 5 active links per owner.
   - The key's HMAC is looked up and compared in constant time.
   - Refused (401) when unknown, and (403, `AGENT_REVOKED`) when revoked.
 - **Response:** `issueBackendCredential("agent:" + agentAddress, keys)` from `lib/xmtp/backend-token.ts`. The backend sees a pseudonymous subject that is distinct from the owner's.
+
+`POST /api/agents/wire-token`: the same for Ledger Chat's own network, with the same key and refusals.
+
+- **Response:** `{ token, expiresAt, url }`: ten minutes for the account of the agent's own address (`lib/wire/token.ts`), and where the message server is.
+- **`404 OTHER_NETWORK`** while the chat is on the old network (`lib/wire/config.ts`). The agent asks when it starts and every fifteen minutes, and moves with the chat.
+- **`503 NOT_CONFIGURED`** when the chat is on our network and there is no key for the tokens: a mistake, and not a reason to go back.
   - Body: `{ headerValue, expiresAt }`, with header `Cache-Control: no-store`.
   - 503 `NOT_CONFIGURED` when the self-hosted backend is not configured.
 - **Rate limit:** 30 per 10 minutes per agent, plus a per-IP limit through `getClientIP`.

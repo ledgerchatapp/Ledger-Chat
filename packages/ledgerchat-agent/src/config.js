@@ -48,8 +48,8 @@ export function parseProjects(raw) {
  * Values come from the environment, then from config.json (written by `ledgerchat-agent setup`), then defaults.
  *
  * LEDGERCHAT_OWNER          the address whose Ledger Chat account receives the agent's messages (required for serve)
- * LEDGERCHAT_NETWORK        "labs" (default: the XMTP Labs network Ledger Chat's chat uses today) or
- *                           "self-hosted" (Ledger Chat's own backend, after the chat moves there)
+ * LEDGERCHAT_NETWORK        "auto" (default: Ledger Chat says where its chat is, and the agent follows), "labs" (the XMTP
+ *                           Labs network), "ledger" (Ledger Chat's own network) or "self-hosted" (an XMTP backend)
  * LEDGERCHAT_LABS_ENV       Labs network environment: production (default) or dev
  * LEDGERCHAT_BACKEND_URL    Ledger Chat's XMTP backend origin, for self-hosted (default https://xmtp.ledgerchat.org)
  * LEDGERCHAT_APP_URL        Ledger Chat origin that issues backend credentials (default https://ledgerchat.org)
@@ -64,7 +64,7 @@ export function parseProjects(raw) {
  * LEDGERCHAT_LANGUAGE       language of the bridge's own notices: en (default), es, ro
  * LEDGERCHAT_AWAY_NOTICE_S  tell the owner nobody is reading after this many seconds (default 90; 0 = never)
  */
-export const NETWORKS = ['labs', 'self-hosted'];
+export const NETWORKS = ['auto', 'labs', 'ledger', 'self-hosted'];
 const LANGS = ['en', 'es', 'ro'];
 export const PROFILE_NAMES = ['chat', 'read', 'code'];
 function profile(raw) {
@@ -84,7 +84,7 @@ export function loadConfig(realEnv = process.env, { requireOwner = true, urls = 
   let saved = null;
   try { saved = readSettings(home); } catch (e) { throw new ConfigError(`${settingsPath(home)} cannot be read (${e.message}). Fix it, or run "ledgerchat-agent setup" again.`); }
   const env = { ...settingsToEnv(saved), ...Object.fromEntries(Object.entries(realEnv).filter(([k, v]) => k.startsWith('LEDGERCHAT_') && v !== '' && v !== undefined)) };
-  const network = String(env.LEDGERCHAT_NETWORK || 'labs').trim().toLowerCase();
+  const network = String(env.LEDGERCHAT_NETWORK || 'auto').trim().toLowerCase();
   if (!NETWORKS.includes(network)) throw new ConfigError(`LEDGERCHAT_NETWORK must be one of: ${NETWORKS.join(', ')}.`);
   const labsEnv = String(env.LEDGERCHAT_LABS_ENV || 'production').trim().toLowerCase();
   if (!LABS_ENVS.includes(labsEnv)) throw new ConfigError(`LEDGERCHAT_LABS_ENV must be one of: ${LABS_ENVS.join(', ')}.`);

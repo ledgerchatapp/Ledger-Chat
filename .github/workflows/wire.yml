@@ -16,6 +16,8 @@ on:
       - 'lib/xmtp/**'
       - 'test/wire/**'
       - 'scripts/wire/**'
+      - 'packages/ledgerchat-agent/**'
+      - 'scripts/agent-installer.mjs'
       - 'scripts/xmtp/lab/**'
       - 'test/fixtures/wire/**'
       - 'Dockerfile'
@@ -164,6 +166,48 @@ jobs:
         working-directory: .
         env:
           WIRE_BIN: ${{ github.workspace }}/engine/target/release
+
+  # Ledger Chat Agent with the engine of the browser over the disk of a computer: on each system, and on Linux also talking
+  # to a person through the real service, and installed as people install it.
+  agent:
+    name: The agent on ${{ matrix.os }}
+    needs: wasm
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: wire-engine
+          path: wire-engine
+      - run: node scripts/wire/agent.mjs --engine wire-engine
+      - run: npm ci --ignore-scripts --no-audit --no-fund && node --test test/engine.test.js test/wire.test.js
+        working-directory: packages/ledgerchat-agent
+      - if: runner.os == 'Linux'
+        run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-app --features host && cargo build --release --locked -p wire-sim --features door --bin wire-door
+        working-directory: engine
+      - if: runner.os == 'Linux'
+        run: npm ci --ignore-scripts --no-audit --no-fund && AGENT_ENGINE=wire-engine WIRE_BIN="$PWD/engine/target/release" npx vitest run test/wire/agent.test.ts --retry=0
+      - if: runner.os == 'Linux'
+        name: The installer brings the engine
+        run: |
+          node scripts/agent-installer.mjs --origin http://127.0.0.1:8099 --out site/agent
+          (cd site && python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 &) ; sleep 2
+          curl -fsSL http://127.0.0.1:8099/agent/install.sh | LEDGERCHAT_NO_START=1 sh
+          "$HOME/.local/bin/ledgerchat-agent" check-install | tee /dev/stderr | grep "Ledger Chat's own network"
 
   # Our reader of the files that the old SDK left, against the old SDK itself, in Chrome and in Safari's engine.
   history:

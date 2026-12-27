@@ -19,14 +19,15 @@ It is an MCP server, so it works with Claude Code, Claude Desktop and any MCP cl
 
 ## Status
 
-**Version 3.3.1. Both sides are built; the first live run is under way.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 3.4.0. Both sides are built; the first live run is under way.** See [CHANGELOG.md](CHANGELOG.md).
 
-**Networks.** By default (`LEDGERCHAT_NETWORK=labs`) the agent uses the XMTP Labs network, which Ledger Chat's chat uses today. XMTP Labs announced its shutdown for 1 Feb 2027. Before then Ledger Chat moves to its own backend, and `LEDGERCHAT_NETWORK=self-hosted` follows it. The agent keeps the same address and the same link on both networks.
-- **This package:** 142 tests, one of them against the real Claude Code (run it with `LEDGERCHAT_TEST_CLAUDE=claude npm test`). They cover:
+**Networks.** Ledger Chat tells the agent where its chat is (`LEDGERCHAT_NETWORK=auto`, the default), and the agent follows when it moves. Today that is the XMTP Labs network (`labs`), which XMTP Labs closes on 1 Feb 2027. After it comes Ledger Chat's own (`ledger`): the same message engine as the app, inside this process, with its database encrypted in `~/.ledgerchat-agent/wire`. `self-hosted` is an XMTP backend. The agent keeps the same address and the same link on all of them.
+- **This package:** 151 tests, one of them against the real Claude Code (run it with `LEDGERCHAT_TEST_CLAUDE=claude npm test`). They cover:
   - the bridge, including restarts and state on disk;
   - the seven MCP tools;
-  - both transports against fake XMTP SDKs, including catching up after a dropped stream;
+  - both XMTP transports against fake SDKs, including catching up after a dropped stream;
   - EIP-191 signing against the web3 test vector, and the same address on both networks;
+  - the files, the permission and the change of network of Ledger Chat's own; its transport is tested in the Ledger Chat repository with the real engine and service (`test/wire/agent.test.ts`);
   - `doctor`;
   - the real binary spoken to over stdio by a real MCP client.
 

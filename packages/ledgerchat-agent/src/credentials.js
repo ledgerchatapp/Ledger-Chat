@@ -19,7 +19,7 @@ export function credentialAdvice(status, code) {
 
 export class CredentialUnavailableError extends Error {
   constructor(status, code, detail = '') {
-    super(`Ledger Chat did not issue an XMTP credential (${status || 'no answer'} ${code}${detail ? `: ${detail}` : ''}). ${credentialAdvice(status, code)}`);
+    super(`Ledger Chat did not issue a message credential (${status || 'no answer'} ${code}${detail ? `: ${detail}` : ''}). ${credentialAdvice(status, code)}`);
     this.status = status;
     this.code = code;
   }
@@ -38,8 +38,9 @@ export class AgentCredentialSource {
   /** The last refusal, kept so a failure the XMTP library wraps can still be explained. */
   lastError = null;
 
-  constructor({ appUrl, agentKey, fetchImpl = (u, i) => fetch(u, i), nowSeconds = () => Math.floor(Date.now() / 1000) }) {
-    this.url = `${appUrl}${TOKEN_PATH}`;
+  constructor({ appUrl, agentKey, fetchImpl = (u, i) => fetch(u, i), nowSeconds = () => Math.floor(Date.now() / 1000), path = TOKEN_PATH, read = toCredential }) {
+    this.url = `${appUrl}${path}`;
+    this.read = read;
     this.agentKey = agentKey;
     this.fetchImpl = fetchImpl;
     this.nowSeconds = nowSeconds;
@@ -73,7 +74,7 @@ export class AgentCredentialSource {
         const code = typeof body?.error === 'string' && /^[A-Z_]{2,40}$/.test(body.error) ? body.error : `HTTP_${res.status}`;
         throw new CredentialUnavailableError(res.status, code);
       }
-      const cred = toCredential(await res.json().catch(() => null));
+      const cred = this.read(await res.json().catch(() => null));
       this.#current = cred;
       this.lastError = null;
       return cred;
