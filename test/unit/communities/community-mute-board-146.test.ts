@@ -243,6 +243,16 @@ describe('146: the screen', () => {
     expect(tab).toContain('window.addEventListener(COMMUNITY_READ_EVENT, onRead)');
   });
 
+  it('says «Community muted» only after reading the mute back from this device', () => {
+    // Nothing kept (storage blocked) reads as not muted.
+    expect(readCommunityMute(() => undefined, 'cm5abc123def').muted).toBe(false);
+    const src = read('components/chat/LedgerCommunitiesTab.tsx');
+    const fn = src.slice(src.indexOf('const muteCommunity ='), src.indexOf('const unmuteCommunity ='));
+    const guard = fn.indexOf('if (!saved.muted) { toast.error(t("Could not mute on this device.")); return; }');
+    expect(guard).toBeGreaterThan(fn.indexOf('setSynced(myAddress, changes)'));
+    expect(fn.indexOf('toast.success(')).toBeGreaterThan(guard);
+  });
+
   it('every visible text goes through t() and is in the four dictionaries', () => {
     const keys = new Set<string>();
     for (const f of ['components/communities/CommunityMuteSheet.tsx']) for (const m of code(f).matchAll(/\bt\((['"])((?:(?!\1).)+)\1/g)) keys.add(m[2]);

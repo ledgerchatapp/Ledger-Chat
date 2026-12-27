@@ -271,7 +271,10 @@ export const LedgerCommunitiesTab: React.FC<LedgerCommunitiesTabProps> = ({ myAd
     setMuting(null);
     if (!changes || !myAddress) { toast.error(t("Could not mute on this device.")); return; }
     setSynced(myAddress, changes);
-    setMutes((prev) => ({ ...prev, [c.id]: readCommunityMute((k) => getSynced(myAddress, k), c.id) }));
+    // Read it back: with this device's storage blocked nothing was kept, and the toast must not say it was.
+    const saved = readCommunityMute((k) => getSynced(myAddress, k), c.id);
+    if (!saved.muted) { toast.error(t("Could not mute on this device.")); return; }
+    setMutes((prev) => ({ ...prev, [c.id]: saved }));
     toast.success(t("Community muted"));
   };
   const unmuteCommunity = (c: Community) => {

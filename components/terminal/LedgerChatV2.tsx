@@ -1707,7 +1707,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (active === false && !waits) setRemovedFromGroup(id);
       if (waits) again = setTimeout(() => { void look().catch(() => {}); }, 20_000);
     };
-    void look().then(() => readGroupRoster(client as any, id)).then((roster) => { if (alive && roster) setGroupRoster({ id, roster }); }).catch(() => {});
+    void look().then(() => {
+      return readGroupRoster(client as any, id);
+    }).then((roster) => { if (alive && roster) setGroupRoster({ id, roster }); }).catch(() => {});
     return () => { alive = false; clearTimeout(again); };
   }, [activePeer, client]);
   const lastTypingTimeRef = useRef<number>(0);
