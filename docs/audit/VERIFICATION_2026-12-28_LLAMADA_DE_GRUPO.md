@@ -49,7 +49,7 @@ El camino de una persona muere sin avisar, como al salir del alcance del Wi-Fi, 
 | 4 | **19,8 s** | **4,9 s** |
 | 6 | sin medir | 6,2 s |
 
-Antes se esperaba a que el navegador diera la conexión por perdida. Ahora, si 3 s no llega nada de nadie, este dispositivo vuelve a entrar (`lostRoad`, con la detección de las llamadas de dos, `lib/calls/network.ts`). Si solo calla una persona, el camino perdido es el suyo y se la muestra como desconectada. En 3G buena, 3G mala y borde de cobertura no salta por error.
+De una vez a otra cambia hasta un segundo, según en qué momento cae la comprobación. Antes se esperaba a que el navegador diera la conexión por perdida. Ahora, si 3 s no llega nada de nadie, este dispositivo vuelve a entrar (`lostRoad`, con la detección de las llamadas de dos, `lib/calls/network.ts`). Si solo calla una persona, el camino perdido es el suyo y se la muestra como desconectada. En 3G buena, 3G mala y borde de cobertura no salta por error.
 
 ## Con la app de antes
 
@@ -72,5 +72,7 @@ Tres personas, la primera en «3G mala» (200 kbps de subida, 150 ms, 3 % de pé
 PEOPLE=4 node scripts/calls/group-engines.mjs
 PEOPLE=3 ROAD=P5 node scripts/calls/group-engines.mjs
 PEOPLE=3 OLD=/ruta/a/otra/copia node scripts/calls/group-engines.mjs
+PEOPLE=6 DEAD=1 DELAY=600 node scripts/calls/group-roads.mjs
+WHAT=return PEOPLE=4 DELAY=300 node scripts/calls/group-roads.mjs
 npx vitest run test/unit/calls
 ```
