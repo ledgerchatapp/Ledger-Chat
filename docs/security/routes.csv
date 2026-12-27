@@ -64,6 +64,7 @@ route,methods,is_public,auth_mechanism,tables,file_path
 "/api/chat/communities/[id]/analytics","GET",false,"requireWallet","none","app/api/chat/communities/[id]/analytics/route.ts"
 "/api/chat/communities/[id]/members","GET|POST|PATCH|DELETE",false,"resolveVerifiedCaller","none","app/api/chat/communities/[id]/members/route.ts"
 "/api/chat/communities/[id]/posts","GET|POST|DELETE",false,"requireWallet","none","app/api/chat/communities/[id]/posts/route.ts"
+"/api/chat/communities/[id]/reports","GET|POST",false,"requireWallet","none","app/api/chat/communities/[id]/reports/route.ts"
 "/api/chat/communities/[id]","GET|PATCH|DELETE",false,"resolveVerifiedCaller","none","app/api/chat/communities/[id]/route.ts"
 "/api/chat/communities/in-common","GET",false,"requireWallet","communityMember;community","app/api/chat/communities/in-common/route.ts"
 "/api/chat/communities/join","POST",false,"resolveVerifiedCaller","none","app/api/chat/communities/join/route.ts"
