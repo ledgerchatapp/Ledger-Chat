@@ -34,7 +34,8 @@ export async function POST(req: NextRequest) {
     // Increment hl_csp_violations_total metric
     // (Integration with Prometheus export handled by observability layer)
 
-    return NextResponse.json({ received: true }, { status: 204 });
+    // A 204 carries no body: NextResponse.json() throws with that status.
+    return new NextResponse(null, { status: 204 });
   } catch {
     // Malformed report — ignore silently
     return NextResponse.json({ error: 'invalid' }, { status: 400 });
