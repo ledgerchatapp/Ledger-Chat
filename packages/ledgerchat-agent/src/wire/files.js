@@ -14,6 +14,8 @@ const QUIET_MS = 3 * BEAT_MS;
 const SAME_START_MS = 120_000;
 const open = new Set();
 const held = new Set();
+/** The handles that are opened while an engine opens, to close them with it: it leaves them to the end of the browser's worker. */
+let opening = null;
 
 export class FilesInUseError extends Error {
   constructor(folder, pid) {
@@ -59,6 +61,7 @@ class SyncHandle {
     this.#fd = openSync(path, 'r+');
     this.#path = path;
     open.add(path);
+    opening?.push(this);
   }
   read(into, { at = 0 } = {}) {
     let n = 0;
@@ -122,7 +125,8 @@ class Directory {
 
 /**
  * Runs `work` with the names that a browser has for these files, over `folder`, and takes them away again. The engine only
- * looks for them while it opens; nothing else in this process sees them for longer than that.
+ * looks for them while it opens; nothing else in this process sees them for longer than that. Gives what `work` gives, and how
+ * to close every file that it opened.
  */
 export async function withFiles(folder, work) {
   mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -135,9 +139,15 @@ export async function withFiles(folder, work) {
   before.push([navigator, 'storage', Object.getOwnPropertyDescriptor(navigator, 'storage')]);
   for (const [n, value] of Object.entries(names)) Object.defineProperty(globalThis, n, { value, configurable: true, writable: true });
   Object.defineProperty(navigator, 'storage', { value: { getDirectory: async () => root }, configurable: true });
+  const handles = opening = [];
+  const close = () => handles.forEach((h) => h.close());
   try {
-    return await work();
+    return [await work(), close];
+  } catch (e) {
+    close();
+    throw e;
   } finally {
+    opening = null;
     for (const [where, n, was] of before) { if (was) Object.defineProperty(where, n, was); else delete where[n]; }
   }
 }

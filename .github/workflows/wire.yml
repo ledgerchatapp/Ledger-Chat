@@ -197,12 +197,12 @@ jobs:
       - run: node scripts/wire/agent.mjs --engine wire-engine
       - run: npm ci --ignore-scripts --no-audit --no-fund && node --test test/engine.test.js test/wire.test.js
         working-directory: packages/ledgerchat-agent
-      - if: runner.os == 'Linux'
+      - if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-app --features host && cargo build --release --locked -p wire-sim --features door --bin wire-door
         working-directory: engine
-      - if: runner.os == 'Linux'
+      - if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: npm ci --ignore-scripts --no-audit --no-fund && AGENT_ENGINE=wire-engine WIRE_BIN="$PWD/engine/target/release" npx vitest run test/wire/agent.test.ts --retry=0
-      - if: runner.os == 'Linux'
+      - if: ${{ !cancelled() && runner.os == 'Linux' }}
         name: The installer brings the engine
         run: |
           node scripts/agent-installer.mjs --origin http://127.0.0.1:8099 --out site/agent

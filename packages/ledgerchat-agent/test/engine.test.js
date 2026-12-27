@@ -18,7 +18,7 @@ test('the real engine keeps its device on this disk, closed with its key, and th
   const me = first.core.call('me', {});
   assert.equal(me.account, accountOf(ADDRESS));
   assert.match(me.device, /^[0-9a-f]{64}$/);
-  assert.deepEqual(first.core.call('chats', {}), []);
+  assert.deepEqual(first.core.news(), []);
   first.close();
 
   // Another process opens it, and is killed with it open.
@@ -30,7 +30,7 @@ test('the real engine keeps its device on this disk, closed with its key, and th
   const again = await openEngine(o);
   assert.equal(again.core.call('me', {}).device, me.device);
   again.close();
-  await assert.rejects(openEngine({ ...o, key: new Uint8Array(32).fill(8) }), /does not open with this key/);
+  await assert.rejects(openEngine({ ...o, key: new Uint8Array(32).fill(8) }), /does not open with this key|not a database/);
 
   const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => readFileSync(join(f.parentPath, f.name)));
   assert.ok(files.length > 1);

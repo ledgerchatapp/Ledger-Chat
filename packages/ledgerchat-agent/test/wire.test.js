@@ -21,7 +21,7 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'wire-'));
 
 test('files: what a browser gives a page, on the disk, and gone from this process afterwards', async () => {
   const folder = tmp();
-  const handle = await withFiles(folder, async () => {
+  const [handle] = await withFiles(folder, async () => {
     assert.ok(globalThis instanceof DedicatedWorkerGlobalScope);
     const root = await navigator.storage.getDirectory();
     const dir = await root.getDirectoryHandle('.wire', { create: true });
@@ -50,6 +50,16 @@ test('files: what a browser gives a page, on the disk, and gone from this proces
   handle.close();
   handle.close();
   if (process.platform !== 'win32') assert.equal(statSync(join(folder, '.wire/a')).mode & 0o077, 0, 'only this user reads it');
+});
+
+test('files: closing them all lets another engine of this process open them, also after one that did not open', async () => {
+  const folder = tmp();
+  const take = async () => (await (await navigator.storage.getDirectory()).getFileHandle('a', { create: true })).createSyncAccessHandle();
+  const [, close] = await withFiles(folder, take);
+  await assert.rejects(withFiles(folder, take), { name: 'NoModificationAllowedError' });
+  close();
+  await assert.rejects(withFiles(folder, async () => { await take(); throw new Error('no'); }), /^Error: no$/);
+  (await withFiles(folder, take))[1]();
 });
 
 test('one process has the files; a dead one, or one from before the computer started again, does not keep them', () => {
@@ -85,7 +95,7 @@ test('a process that ends badly leaves the files free', () => {
 /** The shape of what wasm-bindgen writes, and nothing of what it does. */
 const FAKE = `let ready = false;
 export default async ({ module_or_path }) => { if (module_or_path.length !== 3) throw new Error('no program'); ready = true; };
-export class Disk { static async open(f) { if (!ready) throw new Error('not ready'); const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f, { create: true }); const h = await (await d.getFileHandle('db', { create: true })).createSyncAccessHandle(); return new Disk(h); } constructor(h) { this.h = h; } free() { this.h.close(); } }
+export class Disk { static async open(f) { if (!ready) throw new Error('not ready'); const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f, { create: true }); const h = await (await d.getFileHandle('db', { create: true })).createSyncAccessHandle(); return new Disk(h); } constructor(h) { this.h = h; } free() {} }
 export class Wire { constructor(d, name, key, address) { if (key.length !== 32 || address.length !== 20) throw new Error('wrong key'); this.d = d; } call(n, a, now) { return JSON.stringify({ n, a: JSON.parse(a), now: now > 0 }); } news() { return '[]'; } wakeAt() {} outgoing() { return []; } free() {} }`;
 function place() {
   const dir = tmp();

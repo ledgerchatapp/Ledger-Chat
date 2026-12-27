@@ -23,15 +23,16 @@ export async function openEngine({ folder, name, key, address, place = PLACE }) 
   if (!hasEngine(place)) throw new Error('This copy of ledgerchat-agent came without its message engine. Install it again from Ledger Chat (Settings → Ledger Chat Agent).');
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const letGo = lockFolder(folder);
-  let disk = null, wire = null;
+  let disk = null, wire = null, shut = () => {};
   try {
     // Each one has a program of its own: opening it again after closing it starts from nothing.
     const wasm = await import(`${new URL('wire_wasm.js', place).href}?${++times}`);
     await wasm.default({ module_or_path: readFileSync(new URL('wire_wasm_bg.wasm', place)) });
-    disk = await withFiles(folder, () => wasm.Disk.open('.wire'));
+    [disk, shut] = await withFiles(folder, () => wasm.Disk.open('.wire'));
     wire = new wasm.Wire(disk, name, key, fromHex(address));
   } catch (e) {
     disk?.free();
+    shut();
     letGo();
     throw e;
   }
@@ -46,5 +47,5 @@ export async function openEngine({ folder, name, key, address, place = PLACE }) 
     call: (what, args) => JSON.parse(wire.call(what, JSON.stringify(args), Date.now())),
   };
   let over = false;
-  return { core, close: () => { if (over) return; over = true; wire.free(); disk.free(); letGo(); } };
+  return { core, close: () => { if (over) return; over = true; wire.free(); disk.free(); shut(); letGo(); } };
 }
