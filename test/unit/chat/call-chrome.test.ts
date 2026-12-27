@@ -34,7 +34,7 @@ describe('call screen', () => {
   });
   it('offers only what the browser can do', () => {
     expect(chat).toMatch(/onAudioOutput=\{canPickOutput && audioOutputs\.length > 1 \?/);
-    expect(chat).toMatch(/\.\.\.\(canShareScreen && !isMobile \? \[\{ key: 'share'/);
+    expect(chat).toMatch(/\.\.\.\(canShareScreen \? \[\{ key: 'share'/);
   });
   it('swaps the two pictures only while both are cameras, and hides the chrome only over video', () => {
     expect(chat).toMatch(/const callViewsSwapped = callSwapped && remoteVideoOn && localHasVideo && !isCamOff;/);

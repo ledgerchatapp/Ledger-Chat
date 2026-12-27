@@ -12,6 +12,8 @@
  *   /chat?e2e=group&view=permissions   design 109, the group's permissions (a fixture policy)
  *   /chat?e2e=group&view=add           design 108, «Add people» from the saved contacts
  *   /chat?e2e=group&view=call          designs 163 and 172, a call of four (fixture tiles, no media)
+ *   /chat?e2e=group&view=call-screen   the same call with a screen shared by one of them (a drawn picture)
+ *   /chat?e2e=group&view=call-sharing  and with your own screen shared
  *   /chat?e2e=group&view=call-line     «Call in progress · Join» in the group's chat
  * scripts/ui/screenshots.mjs captures both at 390×844, 412×915 and 1440×900, light and dark.
  */
@@ -30,6 +32,7 @@ import { GroupCallBanner, GroupCallScreen, type GroupCallTile } from '@/componen
 import { PERMISSION_POLICY as P, type GroupManage } from '@/lib/chat/group-manage';
 import { groupMembersLine, rosterFromMembers, type GroupSummary } from '@/lib/chat/group-roster';
 import { useT } from '@/lib/i18n/client';
+import { useDrawnScreen } from './drawnScreen';
 import { FIXTURE_CHATS, FIXTURE_CONTACTS, HARNESS_INBOX_ME, HARNESS_ME } from './chatFixtures';
 
 /** A group id in the shape XMTP gives (32 hex), so every piece takes its group branch. */
@@ -88,6 +91,7 @@ export default function GroupHarness() {
   const [menuOpen, setMenuOpen] = useState(false);
   const view = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('view') : null;
   const info = view === 'info';
+  const drawn = useDrawnScreen(view === 'call-screen');
   const group = useMemo<GroupSummary>(() => {
     const roster = rosterFromMembers(FIXTURE_GROUP_MEMBERS, HARNESS_INBOX_ME);
     return { roster, membersLine: groupMembersLine(roster, nameOf, tr), manage: FIXTURE_GROUP_MANAGE };
@@ -186,6 +190,14 @@ export default function GroupHarness() {
           <GroupPermissionsView groupName={FIXTURE_GROUP_NAME} read={readFixturePermissions} />
         </ContactInfoModal>
       )}
+      {(view === 'call-screen' || view === 'call-sharing') && (() => {
+        const tiles = callTiles(tr('You')).map((t, i) => (i === 0 && drawn ? { ...t, cam: true, screen: true, screenAt: 1, stream: drawn } : i === 2 ? { ...t, held: true } : t));
+        return (
+          <GroupCallScreen groupName={FIXTURE_GROUP_NAME} elapsed={1930} tiles={tiles} speakerKey={tiles[0].key} mic cam={false} micDenied={false} camDenied={false}
+            sharing={view === 'call-sharing'} onScreen={noop} outputs={[{ id: 'default', label: 'Altavoces del ordenador' }, { id: 'bt', label: 'Auriculares Bluetooth' }]} output="bt" onOutput={noop}
+            onMic={noop} onCam={noop} onLeave={noop} onMinimize={noop} onClose={noop} />
+        );
+      })()}
       {view === 'call' && (() => {
         const tiles = callTiles(tr('You'));
         return (

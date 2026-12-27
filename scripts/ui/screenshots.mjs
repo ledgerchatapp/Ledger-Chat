@@ -363,7 +363,7 @@ for (const [label, viewport, scale] of [['1440x900', { width: 1440, height: 900 
 // A group chat from fixtures (components/chat/e2e/GroupHarness.tsx), designs 106 and 107: the
 // conversation (at 1440 with its details column) and the group's info sheet, light and dark;
 // designs 109 (permissions) and 108 (add people) over it.
-const GROUP_VIEWS = [['harness-group', '/chat?e2e=group'], ['harness-group-info', '/chat?e2e=group&view=info'], ['harness-group-permissions', '/chat?e2e=group&view=permissions'], ['harness-group-add', '/chat?e2e=group&view=add'], ['harness-group-call', '/chat?e2e=group&view=call'], ['harness-group-call-line', '/chat?e2e=group&view=call-line']];
+const GROUP_VIEWS = [['harness-group', '/chat?e2e=group'], ['harness-group-info', '/chat?e2e=group&view=info'], ['harness-group-permissions', '/chat?e2e=group&view=permissions'], ['harness-group-add', '/chat?e2e=group&view=add'], ['harness-group-call', '/chat?e2e=group&view=call'], ['harness-group-call-line', '/chat?e2e=group&view=call-line'], ['harness-group-call-screen', '/chat?e2e=group&view=call-screen'], ['harness-group-call-sharing', '/chat?e2e=group&view=call-sharing']];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });

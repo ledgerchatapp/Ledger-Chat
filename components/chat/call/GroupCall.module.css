@@ -17,6 +17,8 @@
 .headText h1, .headText p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wide { display: none; }
 .body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+/* What does not fit is scrolled, never squeezed. */
+.body > * { flex: none; }
 .grid { display: grid; gap: 8px; }
 .tile {
   position: relative;
@@ -37,6 +39,21 @@
 .speaking { border: 2px solid var(--ld-ink); }
 .video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--ld-subtle); }
 .mirror { transform: scaleX(-1); }
+/* A shared screen: whole on ink, and the people in a row under it. */
+.stage { display: flex; flex-direction: column; gap: 8px; margin: 0; min-width: 0; }
+.stageVideo { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 12px; background: var(--ld-ink); display: block; }
+.stageBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stageBar p { margin: 0; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
+.stageBar button { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.row { display: flex; overflow-x: auto; padding-bottom: 4px; }
+.row .tile { flex: 0 0 136px; aspect-ratio: auto; min-height: 136px; padding: 10px 8px; gap: 6px; }
+.sharing { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px; }
+.sharing .bannerText { flex-basis: 150px; }
+.sharing button { margin-left: auto; }
+.stage svg, .label svg { flex: none; }
+.output { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.output select { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ld-ink); background: var(--ld-surface); border: 1px solid var(--ld-line); border-radius: 10px; }
+.output select:focus-visible { outline: 2px solid var(--ld-ink); outline-offset: 2px; }
 .label {
   position: relative;
   display: flex;
@@ -49,7 +66,7 @@
 .overVideo .label { position: absolute; left: 8px; right: 8px; bottom: 8px; align-items: flex-start; text-align: left; padding: 6px 10px; border-radius: 10px; background: var(--ld-surface); }
 .name { font-size: 13px; line-height: 19px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .speakerLine { text-align: center; margin: 0; }
-.bar { flex: none; display: flex; justify-content: center; gap: 16px; padding: 16px 16px 28px; border-top: 1px solid var(--ld-line); background: var(--ld-surface); }
+.bar { flex: none; display: flex; justify-content: center; gap: 12px; padding: 16px 16px 28px; border-top: 1px solid var(--ld-line); background: var(--ld-surface); }
 .key {
   width: 56px;
   height: 56px;
@@ -65,7 +82,7 @@
 .keyOff { background: var(--ld-ink); color: var(--ld-on-ink); border-color: var(--ld-ink); }
 .hang { background: var(--ld-danger); color: var(--ld-on-ink); border-color: var(--ld-danger); }
 .key:focus-visible { outline: 2px solid var(--ld-ink); outline-offset: 2px; }
-.ended { margin: auto; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+.body > .ended { margin: auto; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
 .minbar {
   position: fixed;
   left: 50%;
@@ -95,4 +112,10 @@
   .body { padding: 24px 32px; }
   .grid { gap: 16px; }
   .tile { aspect-ratio: 16 / 10; }
+  /* Everybody in sight: two rows of tiles fit in the height of the window. */
+  .grid { width: 100%; max-width: max(640px, calc((100vh - 260px) * 1.6)); align-self: center; }
+  .grid.row { max-width: none; }
+  .row .tile { flex-basis: 200px; aspect-ratio: auto; }
+  .stageVideo { max-height: 54vh; }
+  .output { max-width: 420px; }
 }
