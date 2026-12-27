@@ -21,6 +21,7 @@ import { COHESION, getGlassEngine } from '@/components/liquid-glass/engine';
 import { GlassLayer, type GlassOptics } from '@/components/liquid-glass/glass-layer';
 import { choose, HOSTS, isClear, kindOf, MOST_LOSSES, touches, type GlassKind } from '@/lib/ui/glass-hosts';
 import { setGlassKit } from '@/lib/ui/glass-kit';
+import { watchStart } from '@/lib/ui/glass-support';
 import type { GlassTier } from '@/lib/ui/glass-tier';
 import { createDrop } from './drop';
 import { pour } from './milk';
@@ -159,6 +160,7 @@ export default function GlassRuntime({ tier }: { tier: GlassTier }) {
     let scrolling = 0;
     let held = false;
     let noIdle = () => {};
+    let noWatch: (() => void) | null = null;
 
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) { const h = hosts.get(e.target); if (h) h.visible = e.isIntersecting; }
@@ -207,6 +209,7 @@ export default function GlassRuntime({ tier }: { tier: GlassTier }) {
       const shownNow = [...stay, ...turned, ...come.slice(0, 1)];
       mounted = new Set(shownNow);
       setShown(shownNow);
+      if (shownNow.length) noWatch ??= watchStart(() => { stop(); setShown([]); });
     };
     const ask = () => { if (!frame) frame = requestAnimationFrame(plan); };
     replan.current = ask;
@@ -257,6 +260,7 @@ export default function GlassRuntime({ tier }: { tier: GlassTier }) {
       if (frame) cancelAnimationFrame(frame);
       window.clearTimeout(later);
       noIdle();
+      noWatch?.();
       document.removeEventListener('scroll', onScroll, { capture: true });
       document.removeEventListener('pointerdown', onDown, { capture: true });
       for (const e of LET_GO) window.removeEventListener(e, onUp, { capture: true });

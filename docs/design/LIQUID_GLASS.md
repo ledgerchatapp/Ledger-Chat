@@ -47,6 +47,8 @@ How it works:
 - **Most of it never pictures the page.** Only clear glass does: a control over a photo, on the full level. Over a video that is moving (a call, a camera) nothing is pictured: the browser's own blur follows it, and costs the page nothing.
 - **It waits.** The chunk loads when the page is idle, and on the landing after the first touch, key or scroll. A control that comes in gets its glass once the sheet has come in, one at a time, between frames; never while something scrolls or a finger is down. Nothing runs at rest.
 - **What a sheet covers comes last**, so the glasses are for what is seen.
+- **Not on Safari yet**, nor on any browser of an iPhone: it does not say who draws, and with no graphics card the kit held the page for nine seconds. They keep the stylesheet's glass until it has been measured on a real one.
+- **It gives up by itself.** Where one frame of its start takes more than 350 ms it goes, and does not come back for 30 days (`watchStart`, `lib/ui/glass-support.ts`).
 - **Limits:** 14 glasses at once at the full level, 5 at the light one, none at the last (`MOST`). The rest keep the stylesheet's glass.
 
 What stays out, on purpose: rows and bubbles, which come and go under the finger; the wallet card and the ID card, protected designs; the PIN, link codes and whatever is marked `data-lg-secret`; native `<select>` menus, which cannot hold a canvas. And two that were tried and measured, and are better without it (`docs/audit/VERIFICATION_2026-12-26_LIQUID_GLASS.md`): menus, which opened late and came out grey, and the bar over a video call, which took the whole main thread.
