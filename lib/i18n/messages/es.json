@@ -7728,5 +7728,7 @@
  "Cookie policy": "Política de cookies",
  "Read-only": "Solo lectura",
  "The call goes through the relay and the connection is slow: the sound may cut out.": "La llamada va por el relé y la conexión va lenta: el sonido puede cortarse.",
- "Slow relay": "Relé lento"
+ "Slow relay": "Relé lento",
+ "Review my devices": "Revisar mis dispositivos",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "¿Has perdido otro dispositivo? Un ordenador vinculado se desvincula en Ajustes › Dispositivos vinculados. Un teléfono con su propia llave de acceso no se puede cerrar desde aquí."
 }

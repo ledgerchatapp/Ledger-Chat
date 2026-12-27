@@ -203,6 +203,7 @@ import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
 import { AlphaNetworkBanner as AlphaNetworkBannerWeb } from '@/components/zk/AlphaNetworkBanner';
 const AlphaNetworkBanner = moneyOnly(AlphaNetworkBannerWeb);
 import { SyncStatusStrip } from '@/components/chat/SyncStatusStrip';
+import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
 import { StoriesRow } from '@/components/chat/list/StoriesRow';
 import { SharedTextBanner } from '@/components/chat/SharedTextBanner';
 import { isTombstone, REVOKED_MARK, tombstoneOf } from '@/lib/chat/revoked-tombstone';
@@ -10721,6 +10722,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {/* Offline, back online, or a new device bringing its chats (2 Dec 2026). */}
               <RevokedDeviceBanner address={address} />
               <SyncStatusStrip />
+              {/* Design 015 (27 Dec 2026): once, after the first run of a new installation (lib/sync/new-device-sheet.ts). */}
+              <NewDeviceSheet address={address} />
               {/* Text another app shared into Ledger Chat: pick the chat (9 Dec 2026). */}
               <SharedTextBanner place="list" />
               {/* Designs 045/046: while the field has text, the list is the search on this device. */}

@@ -7728,5 +7728,7 @@
  "Cookie policy": "Политика использования cookie",
  "Read-only": "Только чтение",
  "The call goes through the relay and the connection is slow: the sound may cut out.": "Звонок идёт через ретранслятор, и соединение медленное: звук может прерываться.",
- "Slow relay": "Медленный ретранслятор"
+ "Slow relay": "Медленный ретранслятор",
+ "Review my devices": "Проверить мои устройства",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Потеряли другое устройство? Привязанный компьютер отвязывается в Настройки › Привязанные устройства. Телефон со своим ключом доступа отсюда отключить нельзя."
 }
