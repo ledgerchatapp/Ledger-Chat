@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nearby messages (scripts/android/java/near). Written by hand; the rest of res/ is generated. -->
+<resources>
+    <string name="near_channel_on">«Рядом» включено</string>
+    <string name="near_channel_notes">Сообщения «Рядом»</string>
+    <string name="near_on">«Рядом» включено</string>
+    <string name="near_nobody">Поиск телефонов с Ledger Chat</string>
+    <string name="near_turn_off">Выключить</string>
+    <string name="near_no_bluetooth">Bluetooth выключен</string>
+    <string name="near_no_permission">Нужно разрешение на Bluetooth</string>
+    <string name="near_new">Пришло сообщение «Рядом»</string>
+    <string name="near_new_text">Откройте Ledger Chat, чтобы прочитать.</string>
+    <string name="near_title">Сообщения «Рядом»</string>
+    <string name="near_text">Отправляйте и получайте сообщения по Bluetooth, без Wi-Fi и мобильного интернета.\n\n• Ваш телефон также переносит запечатанные сообщения других людей. Он не может их открыть, а другие не могут открыть ваши.\n• Кто рядом, может узнать, что этот телефон использует Ledger Chat, но не чей он.\n• Расходуется немного заряда. Пока функция включена, об этом говорит уведомление, и в нём её можно выключить.</string>
+    <string name="near_yes">Включить</string>
+    <string name="near_no">Не сейчас</string>
+    <string name="near_settings">Настройки</string>
+    <string name="near_cannot">В этом телефоне нет Bluetooth Low Energy.</string>
+    <string name="near_denied">Без этого разрешения телефон не найдёт другие. Его можно дать в настройках приложения.</string>
+    <string name="near_location">В этой версии Android для поиска по Bluetooth нужно включить геолокацию. Ledger Chat не читает, где вы находитесь.</string>
+    <plurals name="near_phones">
+        <item quantity="one">Рядом %d телефон</item>
+        <item quantity="few">Рядом %d телефона</item>
+        <item quantity="many">Рядом %d телефонов</item>
+        <item quantity="other">Рядом %d телефонов</item>
+    </plurals>
+</resources>

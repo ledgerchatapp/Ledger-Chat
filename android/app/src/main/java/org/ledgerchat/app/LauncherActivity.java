@@ -19,6 +19,13 @@ import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import androidx.browser.customtabs.CustomTabsCallback;
+import com.google.androidbrowserhelper.trusted.LauncherActivityMetadata;
+import com.google.androidbrowserhelper.trusted.SessionStore;
+import com.google.androidbrowserhelper.trusted.SharedPreferencesTokenStore;
+import com.google.androidbrowserhelper.trusted.TwaLauncher;
+import org.ledgerchat.app.near.NearService;
+import org.ledgerchat.app.near.Page;
 
 
 
@@ -40,6 +47,20 @@ public class LauncherActivity
         } else {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
+    }
+
+    /** With Nearby on, the page and the app have a channel (near/Page.java). With it off, all is as the library does it. */
+    @Override
+    protected TwaLauncher createTwaLauncher() {
+        LauncherActivityMetadata m = getMetadata();
+        if (m == null || !NearService.on(this)) return super.createTwaLauncher();
+        NearService.start(this);
+        return new TwaLauncher(this, m.launchingBrowser, SessionStore.makeSessionId(getTaskId()), new SharedPreferencesTokenStore(this), m.launchingBrowserToken, Page.IT.of(this));
+    }
+
+    @Override
+    protected CustomTabsCallback getCustomTabsCallback() {
+        return NearService.on(this) ? Page.IT.of(this).callback() : super.getCustomTabsCallback();
     }
 
     @Override

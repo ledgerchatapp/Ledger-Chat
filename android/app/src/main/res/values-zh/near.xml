@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nearby messages (scripts/android/java/near). Written by hand; the rest of res/ is generated. -->
+<resources>
+    <string name="near_channel_on">“附近”已开启</string>
+    <string name="near_channel_notes">附近消息</string>
+    <string name="near_on">“附近”已开启</string>
+    <string name="near_nobody">正在寻找使用 Ledger Chat 的手机</string>
+    <string name="near_turn_off">关闭</string>
+    <string name="near_no_bluetooth">蓝牙已关闭</string>
+    <string name="near_no_permission">需要蓝牙权限</string>
+    <string name="near_new">收到一条附近消息</string>
+    <string name="near_new_text">打开 Ledger Chat 阅读。</string>
+    <string name="near_title">附近消息</string>
+    <string name="near_text">通过蓝牙收发消息，无需 Wi-Fi 或移动数据。\n\n• 你的手机也会携带其他人的密封消息。它无法打开这些消息，别人也无法打开你的消息。\n• 附近的人可以知道这部手机在使用 Ledger Chat，但不知道是谁的手机。\n• 会消耗一些电量。开启期间会显示通知，并可在其中关闭。</string>
+    <string name="near_yes">开启</string>
+    <string name="near_no">暂不</string>
+    <string name="near_settings">设置</string>
+    <string name="near_cannot">这部手机没有低功耗蓝牙。</string>
+    <string name="near_denied">没有此权限，你的手机无法找到其他手机。你可以在应用设置中授予。</string>
+    <string name="near_location">在此 Android 版本上，必须打开位置信息才能用蓝牙搜索。Ledger Chat 不会读取你的位置。</string>
+    <plurals name="near_phones">
+        <item quantity="other">附近有 %d 部手机</item>
+    </plurals>
+</resources>
