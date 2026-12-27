@@ -103,7 +103,7 @@ Revisó también, sin encontrar fallo: que nadie pueda desviar la voz con los me
 
 ## Repetido
 
-- Todas las situaciones del banco: voz 34 de 34 y vídeo 34 de 34. La app nueva con la de antes, en los dos sentidos: fallan solo las situaciones que ya fallaban en la de antes.
+- Todas las situaciones del banco, en voz y en vídeo: 69 de 70. La otra era la prueba del sello: sin la clave, el navegador cuenta alguna imagen suelta, también con la versión de antes. Se ha mirado lo que se ve: ruido gris, sin nada de la imagen. La prueba admite ahora hasta la mitad de las imágenes. La app nueva con la de antes, en los dos sentidos: fallan solo las situaciones que ya fallaban en la de antes.
 - Historias al azar con la versión de ahora: 24 de 24 (semillas 1 a 24) y 30 de 30 (14000 a 14029). De la 100 a la 123, más largas, 22 de 24; las dos que fallaron, la 105 y la 111, son dos de los fallos de la tabla, y corregidas pasan.
 - Los paquetes y el camino de una llamada en marcha, en los motores de Chrome, Safari (WebKit 26) y Firefox 144, en GitHub (`scripts/calls/change-engines.mjs`): bien en los tres, salvo una cosa. En Firefox, si se pide otro camino y nadie contesta, quien preguntó deja de oír por esa conexión. Se marca otra, que es lo que hacía la app hasta ahora.
 - Nuestro servidor de señal, en local, con `scripts/calls/check-signalling.mjs`: 5 de 5.
