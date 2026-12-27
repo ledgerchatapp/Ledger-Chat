@@ -371,17 +371,23 @@ function ChatFirst(p: ConnectViewProps) {
         ) : null}
       </SignInStart>
 
+      {/* Design 004 (form B, docs/plan/fichas/004-entrar-en-escritorio.md): on a computer, the phone that holds the account is
+          the one other way outside "Other ways in", as the board draws it. The Ethereum wallet stays inside, never beside the passkey. */}
+      {!p.isMobile ? (
+        <div className={`${s.options} ${s.phoneWay}`} data-testid="phone-way">
+          <Option icon={QrCode} name={t("Use your phone")} hint={t("Already signed in on your phone? Scan a code with it to open the same account here")} onClick={p.onPhone} />
+        </div>
+      ) : null}
+      <p className={`${s.startHint} ${s.wayNote}`} data-testid="no-email-note">{t("To sign in we don't ask for an email, a phone number, a password or a document.")}</p>
+
       <details className={s.ways} open={p.waysOpen || undefined} data-testid="other-ways">
         <summary onClick={p.onWays ? (e) => { e.preventDefault(); p.onWays?.(); } : undefined}>{t("Other ways in")}</summary>
         <div className={s.waysBody}>
           <div className={s.options}>
-            {p.isMobile ? (
-              p.onScanComputer ? (
-                <Option icon={QrCode} name={t("Scan the code from your computer")} hint={t("Already signed in on your computer? Open Settings → Linked devices there and scan the code to open the same account here")} onClick={p.onScanComputer} />
-              ) : null
-            ) : (
-              <Option icon={QrCode} name={t("Use your phone")} hint={t("Already signed in on your phone? Scan a code with it to open the same account here")} onClick={p.onPhone} />
-            )}
+            {/* On a computer "Use your phone" is above, outside this line (design 004). */}
+            {p.isMobile && p.onScanComputer ? (
+              <Option icon={QrCode} name={t("Scan the code from your computer")} hint={t("Already signed in on your computer? Open Settings → Linked devices there and scan the code to open the same account here")} onClick={p.onScanComputer} />
+            ) : null}
             {p.onAddDevice ? (
               <Option icon={KeyRound} name={t("Create a passkey on this device")} hint={t("Your account is already open on another phone or computer? Show its code in Settings → Linked devices, scan it here and confirm there. Same account, same balances.")} onClick={p.onAddDevice} disabled={p.passkeyBusy} />
             ) : null}

@@ -7728,5 +7728,7 @@
  "Cookie policy": "Cookie 政策",
  "Read-only": "只读",
  "The call goes through the relay and the connection is slow: the sound may cut out.": "通话经由中继，连接较慢：声音可能会中断。",
- "Slow relay": "中继较慢"
+ "Slow relay": "中继较慢",
+ "Your account opens on your devices, with Face ID, your fingerprint or your screen lock. Choose how to enter.": "你的账户在你的设备上打开，使用面容 ID、指纹或屏幕锁定。选择登录方式。",
+ "To sign in we don't ask for an email, a phone number, a password or a document.": "登录时我们不会要求电子邮件、电话号码、密码或证件。"
 }
