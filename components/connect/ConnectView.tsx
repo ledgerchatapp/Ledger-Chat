@@ -22,6 +22,8 @@ import {
   ScanFace,
 } from "lucide-react";
 import { BuiltOnAztec } from "@/components/brand/AztecWordmark";
+import { StoreBadges } from "@/components/brand/StoreBadges";
+import { WebOnly } from "@/components/edition/WebOnly";
 import { HLLogo } from "@/components/shared/HLLogo";
 import { LivePhone } from "@/components/landing/v2/PhoneShowcase";
 import { GoldSeal } from "@/components/personhood/IdentityCard";
@@ -823,6 +825,10 @@ export function ConnectView(props: ConnectViewProps) {
         <div className="mt-3 flex justify-center">
           <LanguagePicker variant="compact" />
         </div>
+        {/* The app stores (lib/brand/stores.ts), at the foot of the panel on a phone and on a computer. Not in the Android app. */}
+        <WebOnly>
+          <StoreBadges t={t} compact className={s.stores} />
+        </WebOnly>
         {/* A phone does not show the ink panel, where this stands on a computer. */}
         {money && <BuiltOnAztec label={t("Built on")} align="center" width={96} className={s.builtOnPanel} />}
       </main>
