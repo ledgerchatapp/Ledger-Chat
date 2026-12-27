@@ -63,6 +63,10 @@ export interface LedgerProtocolSettings {
   scam_shield?: boolean;
   /** Ask for your PIN before the chat opens, when a PIN is set */
   biometric_lock: boolean;
+  /** Cover the chat until the account's passkey confirms it is you (design 214, lib/security/app-lock.ts) */
+  passkey_lock: boolean;
+  /** When the passkey lock covers the chat again after you leave it (design 214) */
+  app_lock_after: 'leave' | '1m' | '15m' | '1h';
   // ───────────────────────────────────
   //  DISAPPEARING MESSAGES
   // ───────────────────────────────────
@@ -183,6 +187,8 @@ export const DEFAULT_PXE_SETTINGS: LedgerProtocolSettings = {
   g8_privacy_shield: false,
   scam_shield: true,
   biometric_lock: false,
+  passkey_lock: false,
+  app_lock_after: 'leave',
   // Disappearing messages
   auto_delete_timer: 'off',
   burn_on_read: false,
