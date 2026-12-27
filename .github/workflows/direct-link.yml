@@ -4,6 +4,14 @@
 name: Direct link
 
 on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'app/direct/**'
+      - 'components/direct/**'
+      - 'lib/direct/**'
+      - 'scripts/ui/direct-*.mjs'
+      - '.github/workflows/direct-link.yml'
   pull_request:
     paths:
       - 'app/direct/**'
