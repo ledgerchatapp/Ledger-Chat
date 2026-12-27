@@ -1,7 +1,7 @@
 # Ficha 173: sala de espera de una reunión
 
 ```
-Estado: Propuesta. Necesita decisión del operador (quién deja entrar a quién, y si se espera a las llamadas de grupo de 163)
+Estado: Retirada por decisión delegada del operador (27-12-2026, docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta. Necesita decisión del operador (quién deja entrar a quién, y si se espera a las llamadas de grupo de 163)
 Pantallas: 173
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

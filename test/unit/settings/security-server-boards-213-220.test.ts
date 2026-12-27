@@ -101,8 +101,9 @@ describe('209 and 219 were not dressed in this wave, and say why', () => {
     expect(row('209')).toMatch(/\| Integrado \|$/);
     expect(row('209')).toContain('fichas/209-relay-propio.md');
   });
-  it('219 has no notice to dress: the provider never draws one', () => {
-    expect(row('219')).toMatch(/\| Diseñado \|$/);
+  it('219 has no notice to dress: the provider never draws one (retired, form A, 27-12-2026)', () => {
+    expect(row('219')).toMatch(/\| Retirado por decisión \|$/);
+    expect(row('219')).toContain('DECISIONES_2026-12-27.md');
     expect(row('219')).toContain('ningún componente lo dibuja');
     const layout = read('app/layout.tsx') + read('components/layout/AppShell.tsx');
     expect(layout).toContain('<CookieProvider>');
