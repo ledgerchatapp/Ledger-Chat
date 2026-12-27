@@ -17,7 +17,7 @@ Pedida por el operador. Revisión interna; no sustituye a una externa. Sin trans
 | #926 | 369 paquetes menos; ninguno de los que quedan cambia de versión | Se comprobó que cada uno encuentra lo que necesita |
 | #912, #927 | Motor propio, F0: cifrado e historial en el navegador | `docs/wire/STATUS.md` |
 
-#917 y #924 arreglan comprobaciones del CI. #927 está en borrador y va después de #925.
+#917 y #924 arreglan comprobaciones del CI. #927 va sobre #925, el motor de otra sesión. #926 y #927 se fusionaron sin esperar a que terminara su CI.
 
 ## Suite
 
