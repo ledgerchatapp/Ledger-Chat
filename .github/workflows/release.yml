@@ -40,7 +40,7 @@ jobs:
           cp package-lock.json dist/package-lock.json
           for f in contracts/aztec/*/target/*.json; do cp "$f" "dist/aztec-$(basename "$f")"; done
           node scripts/aztec/pin-artifacts.mjs --check
-          npx --yes @cyclonedx/cyclonedx-npm@4 --package-lock-only --ignore-npm-errors --output-format JSON --output-file dist/sbom.cdx.json
+          npx --yes @cyclonedx/cyclonedx-npm@4.2.1 --package-lock-only --ignore-npm-errors --output-format JSON --output-file dist/sbom.cdx.json
       - name: Their SHA-256, for the provenance
         id: hash
         run: |

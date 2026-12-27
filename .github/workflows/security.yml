@@ -108,7 +108,7 @@ jobs:
         run: npm ci --legacy-peer-deps --ignore-scripts
 
       - name: Install CycloneDX CLI
-        run: npm install -g @cyclonedx/cyclonedx-npm
+        run: npm install -g @cyclonedx/cyclonedx-npm@7.0.1
 
       # The installed tree has known invalid/extraneous entries (peer ranges,
       # duplicated wagmi/viem/react; tracked as R-07 in docs/zk/MASTER_PROMPT.md).
