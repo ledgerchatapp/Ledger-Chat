@@ -7715,5 +7715,9 @@
  "This community has no encrypted channel yet, so it cannot get rules here.": "У этого сообщества ещё нет зашифрованного канала, поэтому здесь нельзя задать правила.",
  "This community has no rules.": "У этого сообщества нет правил.",
  "This community was made before posts were encrypted, so it cannot get rules here.": "Это сообщество создано до того, как публикации стали шифроваться, поэтому здесь нельзя задать правила.",
- "Write the rules": "Написать правила"
+ "Write the rules": "Написать правила",
+ "Ledger Chat on your phone": "Ledger Chat на вашем телефоне",
+ "Open to everyone soon.": "Скоро откроется для всех.",
+ "After Google Play.": "После Google Play.",
+ "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Приложение для Android — это чат: сообщения, звонки и сообщества. Приватные платежи остаются в веб-версии."
 }

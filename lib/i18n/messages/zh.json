@@ -7715,5 +7715,9 @@
  "This community has no encrypted channel yet, so it cannot get rules here.": "本社区还没有加密频道，因此暂时无法在这里设置规则。",
  "This community has no rules.": "本社区没有规则。",
  "This community was made before posts were encrypted, so it cannot get rules here.": "本社区创建于帖子加密之前，因此无法在这里设置规则。",
- "Write the rules": "编写规则"
+ "Write the rules": "编写规则",
+ "Ledger Chat on your phone": "手机上的 Ledger Chat",
+ "Open to everyone soon.": "即将向所有人开放。",
+ "After Google Play.": "在 Google Play 之后。",
+ "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Android 应用就是聊天：消息、通话和社区。私密支付仍在网页版。"
 }

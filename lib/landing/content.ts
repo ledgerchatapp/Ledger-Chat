@@ -12,6 +12,7 @@ import { chatWithoutDocument } from '../access/chat-without-document';
 import mainnet from '../../deployments/aztec-mainnet.json';
 import testnet from '../../deployments/aztec-testnet.json';
 import { AZTEC_WORDMARK } from '@/lib/brand/aztec';
+import { STORES } from '@/lib/brand/stores';
 import { EXTERNAL_LINKS } from '@/lib/constants/links';
 import { legacyReadOnlyOn } from '@/lib/communities/legacy';
 
@@ -291,7 +292,8 @@ export const MEDIA = {
 /**
  * Third-party marks shown on the landing. Every file here has an entry in public/brand/README.md
  * with its source, download date and conditions (test/unit/landing/brand-files.test.ts).
+ * Google Play: its logo, at the foot of the landing and of /connect since 27/12/2026 (lib/brand/stores.ts).
  * Aztec: its wordmark, on since 23/12/2026 by the operator's decision (lib/brand/aztec.ts); components/brand/AztecWordmark.tsx
  * draws it with the rules Aztec publishes. Until then the landing wrote the name in text (decision D-1, 19/11/2026).
  */
-export const BRAND_FILES: { aztec: string | null; aztecOnInk: string | null; ethereum: string | null } = { aztec: AZTEC_WORDMARK.onPaper, aztecOnInk: AZTEC_WORDMARK.onInk, ethereum: '/brand/ethereum/eth-diamond-black.svg' };
+export const BRAND_FILES: { aztec: string | null; aztecOnInk: string | null; ethereum: string | null; googlePlay: string | null } = { aztec: AZTEC_WORDMARK.onPaper, aztecOnInk: AZTEC_WORDMARK.onInk, ethereum: '/brand/ethereum/eth-diamond-black.svg', googlePlay: STORES.find((x) => x.id === 'google-play')?.mark?.src ?? null };
