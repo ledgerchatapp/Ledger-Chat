@@ -76,13 +76,14 @@ interface CredentialsLike { get: (o: CredentialRequestOptions) => Promise<Creden
 export async function confirmWithPasskey(
   credentials: CredentialsLike | undefined = typeof navigator !== 'undefined' ? (navigator.credentials as unknown as CredentialsLike) : undefined,
   hostname: string = typeof location !== 'undefined' ? location.hostname : '',
-  random: (n: number) => Uint8Array<ArrayBuffer> = (n) => crypto.getRandomValues(new Uint8Array(n)),
+  random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n)),
 ): Promise<UnlockResult> {
   if (!credentials || typeof credentials.get !== 'function') return 'unavailable';
   try {
     const cred = await credentials.get({
       publicKey: {
-        challenge: random(32),
+        // A cast both TypeScript 5.5 (the repo's) and 5.7+ (generic Uint8Array) accept.
+        challenge: random(32) as BufferSource,
         rpId: lockRpId(hostname),
         userVerification: 'required',
         timeout: 60_000,
