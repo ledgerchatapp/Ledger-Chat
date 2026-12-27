@@ -87,7 +87,7 @@ M(98, ('Información del mensaje', 'Enviado hoy, 10:42'), CP(bout('Sí, el jueve
   C(RST('Enviado', 'ok', '10:42:03'), RST('Entregado a Sara', 'ok', '10:42:04'), RST('Leído', 'ok', '10:43')),
   N('eye', 'Sara tiene activadas las confirmaciones de lectura. Si las quita, solo verás «entregado».'))
 CHAT(99, 'Sara Ruiz', 'Persona verificada', [day('Hoy'), bin_('¿Tienes el contacto del estudio?', '11:10'),
-     f'<div class="card pad" style="align-self: flex-end; width: 260px; box-sizing: border-box; border-radius: 16px 16px 6px 16px"><div style="display: flex; gap: 12px; align-items: center">{av("EA")}<div><p class="t1s">Estudio Arce</p><p class="t3">@estudio.arce · verificado</p></div></div><button type="button" class="bs bc" style="margin-top: 10px; width: 100%">Enviar solicitud</button></div>',
+     f'<div class="card pad" style="align-self: flex-end; width: 260px; box-sizing: border-box; border-radius: 16px 16px 6px 16px"><div style="display: flex; gap: 12px; align-items: center">{av("EA")}<div><p class="t1s">Estudio Arce</p><p class="t3">@estudio_arce</p></div></div><button type="button" class="bs bc" style="margin-top: 10px; width: 100%">Enviar solicitud</button></div>',
      N('user', 'Se comparte solo el nombre de usuario. Sara tendrá que enviar una solicitud.')])
 M(100, ('Programar una reunión', 'Con Sara Ruiz'), CP(FIELD('t', 'Título', 'Revisión del contrato') + '<div style="height: 12px"></div><div style="display: flex; gap: 8px"><div class="mx">' + FIELD('d', 'Día', 'Jue 18 dic') + '</div><div class="mx">' + FIELD('h', 'Hora', '10:00') + '</div></div>'),
   C(T('Videollamada', None, True), T('Avisar 10 min antes', None, True)), N('lock', 'La reunión se envía cifrada por este chat.'), bar_html=bar('Enviar la invitación'))
