@@ -1,7 +1,7 @@
 # Ficha 015: recuperación completada
 
 ```
-Estado: Propuesta
+Estado: Aprobada por delegación del operador (27-12-2026), forma B (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 015
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

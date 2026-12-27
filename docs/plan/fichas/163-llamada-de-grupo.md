@@ -1,7 +1,7 @@
 # Ficha 163: llamada de grupo
 
 ```
-Estado: Propuesta
+Estado: Aprobada por delegación del operador (27-12-2026), malla por relay, sin servidor de medios (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 163, 172 (y la barra de llamada de grupo del tablero 168)
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

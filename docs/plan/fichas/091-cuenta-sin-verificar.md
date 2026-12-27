@@ -1,7 +1,7 @@
 # Ficha 091: chat con alguien sin verificar
 
 ```
-Estado: Propuesta. Necesita decisión del operador: toca la identidad (qué se dice de una persona que no ha verificado) y enseñaría a otros un dato nuevo del servidor (cuándo se creó una cuenta). Fuera de la delegación del 16-12-2026 por eso; sin código
+Estado: Retirada por decisión delegada del operador (27-12-2026, docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta. Necesita decisión del operador: toca la identidad (qué se dice de una persona que no ha verificado) y enseñaría a otros un dato nuevo del servidor (cuándo se creó una cuenta). Fuera de la delegación del 16-12-2026 por eso; sin código
 Pantallas: 091
 Clase PROTOCOLO: (d) propuesta nuestra
 ```

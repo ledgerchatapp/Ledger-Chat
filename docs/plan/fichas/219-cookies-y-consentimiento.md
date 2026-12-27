@@ -1,7 +1,7 @@
 # Ficha 219: cookies y consentimiento
 
 ```
-Estado: Propuesta
+Estado: Retirada por decisión delegada del operador (27-12-2026, docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 219
 Clase PROTOCOLO: (d) propuesta nuestra
 ```
