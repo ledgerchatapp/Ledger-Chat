@@ -241,6 +241,7 @@ import { LinkedDeviceApprover } from '@/components/link/LinkedDeviceApprover';
 import { HistoryRequestSheet } from '@/components/link/HistoryRequestSheet';
 import { DeviceKeyApprover } from '@/components/link/DeviceKeyApprover';
 import { NewDeviceNotice } from '@/components/link/NewDeviceNotice';
+import { NewDeviceHere } from '@/components/link/NewDeviceHere';
 import { LottieSendButton } from '@/components/chat/LottieSendButton';
 import { NewConversationLottie, SendConfirmationBurst, preloadSendConfirmation } from '@/components/chat/ChatLottie';
 import { useActivities } from '@/lib/activities/store';
@@ -10389,6 +10390,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       <DeviceKeyApprover wallet={address} />
       {/* Design 037: a computer linked from another of your devices, with It was me and Unlink. */}
       <NewDeviceNotice wallet={address} />
+      {/* Design 015: on a new installation, once, what this device knows and where devices are reviewed. */}
+      <NewDeviceHere wallet={address} />
       {/* "Is this new device yours?" and "is it still them?" (docs/design/SAME_PERSON.md). */}
       <SamePersonLayer person={samePerson} nameOf={getDisplayName} asking={checkingPerson} onAsked={() => setCheckingPerson(null)} onCompare={() => setShowEncryptionInfo(true)}
         unlock={async (text) => { if (isPasskeySession(address)) await signWithPasskey(String(address), text); }} />

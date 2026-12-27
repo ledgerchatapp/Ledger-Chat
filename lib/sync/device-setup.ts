@@ -13,7 +13,7 @@
  * other devices, once they say yes there (lib/sync/history-relay.ts, 23 Dec 2026).
  */
 export type DeviceSetupPhase = 'none' | 'opening' | 'ready' | 'partial';
-export interface DeviceSetup { phase: DeviceSetupPhase; total: number; opened: number; at: number; /** Earlier messages can arrive from another device (history relay or native sync). */ history: boolean }
+export interface DeviceSetup { phase: DeviceSetupPhase; total: number; opened: number; at: number; /** Earlier messages can arrive from another device (history relay or native sync). */ history: boolean; /** This XMTP installation, when it is a new one here (design 015 shows its sheet once per installation). */ installation?: string }
 
 let state: DeviceSetup = { phase: 'none', total: 0, opened: 0, at: 0, history: false };
 const subs = new Set<(s: DeviceSetup) => void>();

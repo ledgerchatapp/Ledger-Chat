@@ -7730,5 +7730,8 @@
  "The call goes through the relay and the connection is slow: the sound may cut out.": "Звонок идёт через ретранслятор, и соединение медленное: звук может прерываться.",
  "Slow relay": "Медленный ретранслятор",
  "Your account opens on your devices, with Face ID, your fingerprint or your screen lock. Choose how to enter.": "Ваш аккаунт открывается на ваших устройствах — с Face ID, отпечатком пальца или блокировкой экрана. Выберите, как войти.",
- "To sign in we don't ask for an email, a phone number, a password or a document.": "Для входа мы не просим ни почту, ни номер телефона, ни пароль, ни документ."
+ "To sign in we don't ask for an email, a phone number, a password or a document.": "Для входа мы не просим ни почту, ни номер телефона, ни пароль, ни документ.",
+ "This device is new on your account": "Это устройство новое в вашем аккаунте",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Потеряли другое устройство? Привязанный компьютер отвязывается в «Настройки › Привязанные устройства». Телефон с собственным ключом доступа оттуда отключить нельзя.",
+ "Review my devices": "Проверить мои устройства"
 }

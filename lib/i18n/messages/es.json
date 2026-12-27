@@ -7730,5 +7730,8 @@
  "The call goes through the relay and the connection is slow: the sound may cut out.": "La llamada va por el relé y la conexión va lenta: el sonido puede cortarse.",
  "Slow relay": "Relé lento",
  "Your account opens on your devices, with Face ID, your fingerprint or your screen lock. Choose how to enter.": "Tu cuenta se abre en tus dispositivos, con Face ID, tu huella o el bloqueo de pantalla. Elige cómo entrar.",
- "To sign in we don't ask for an email, a phone number, a password or a document.": "Para entrar no pedimos correo, teléfono, contraseña ni documento."
+ "To sign in we don't ask for an email, a phone number, a password or a document.": "Para entrar no pedimos correo, teléfono, contraseña ni documento.",
+ "This device is new on your account": "Este dispositivo es nuevo en tu cuenta",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "¿Has perdido otro dispositivo? Un ordenador enlazado se desvincula en Ajustes › Dispositivos vinculados. Un teléfono con su propia llave de acceso no se puede cerrar desde ahí.",
+ "Review my devices": "Revisar mis dispositivos"
 }

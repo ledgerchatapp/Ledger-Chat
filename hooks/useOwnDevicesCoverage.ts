@@ -88,7 +88,8 @@ export function useOwnDevicesCoverage(client: unknown): void {
         // A new installation: the chat list says what is happening (lib/sync/device-setup.ts).
         const fresh = newHere && !isBootstrapDone(client as { installationId?: string });
         // history: the person's other devices send the earlier messages, whatever the SDK (lib/sync/history-relay.ts).
-        if (fresh) setDeviceSetup({ phase: 'opening', total: peers.length, opened: 0, history: true });
+        // installation: design 015 says «This device is new on your account» once per installation (lib/sync/new-device-here.ts).
+        if (fresh) setDeviceSetup({ phase: 'opening', total: peers.length, opened: 0, history: true, installation: normInstallation((client as { installationId?: unknown }).installationId) || undefined });
         try {
           await sync.bootstrap(peers);
         } finally {

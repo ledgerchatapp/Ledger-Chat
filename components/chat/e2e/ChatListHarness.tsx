@@ -64,6 +64,7 @@ import { ChatDetailsPanel } from '@/components/chat/ChatDetailsPanel';
 import { ConversationHeader } from '@/components/chat/conversation/ConversationHeader';
 import { DeviceChangeLine } from '@/components/chat/conversation/DeviceChangeLine';
 import { NewDeviceNoticeSheet } from '@/components/link/NewDeviceNotice';
+import { NewDeviceHereSheet } from '@/components/link/NewDeviceHere';
 import { isDeviceNotice, withDeviceNotices } from '@/lib/chat/device-change';
 import type { Status as SamePersonStatus } from '@/lib/same-person/core';
 import { CheckPersonSheet, MyNewDeviceSheet } from '@/components/chat/same-person/SamePersonSheets';
@@ -391,6 +392,8 @@ export default function ChatListHarness({ view }: { view: 'chatlist' | 'conversa
   const select = param('state') === 'select';
   // Design 037: the sheet a device that holds the account shows for a computer linked from another one.
   const [newDevice, setNewDevice] = useState(() => param('state') === 'new-device');
+  // Design 015: this device is new on the account (ready, or partial with &phase=partial).
+  const [newHere, setNewHere] = useState(() => param('state') === 'new-device-here');
   // Design 054: the New chat sheet over the list (state=new-chat), from the fixture contacts.
   const [newChat, setNewChat] = useState(() => param('state') === 'new-chat');
   return (
@@ -458,6 +461,15 @@ export default function ChatListHarness({ view }: { view: 'chatlist' | 'conversa
           onNewCommunity={() => setNewChat(false)}
           onScan={() => setNewChat(false)}
           onClose={() => setNewChat(false)}
+        />
+      ) : null}
+      {newHere ? (
+        <NewDeviceHereSheet
+          setup={param('phase') === 'partial'
+            ? { phase: 'partial', total: 26, opened: 18, at: 1, history: true, installation: 'e2e' }
+            : { phase: 'ready', total: 26, opened: 26, at: 1, history: true, installation: 'e2e' }}
+          onDevices={() => setNewHere(false)}
+          onClose={() => setNewHere(false)}
         />
       ) : null}
       {newDevice ? (

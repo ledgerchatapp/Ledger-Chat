@@ -63,7 +63,8 @@ describe('firstSyncView (030)', () => {
 
   it('the state it reads is the one set around bootstrapNewDevice', () => {
     const hook = read('hooks/useOwnDevicesCoverage.ts');
-    expect(hook).toContain("setDeviceSetup({ phase: 'opening', total: peers.length, opened: 0, history: true })");
+    // Wave 99 (015): the same call also carries the installation id, for the once-per-installation sheet.
+    expect(hook).toMatch(/setDeviceSetup\(\{ phase: 'opening', total: peers\.length, opened: 0, history: true(, installation: [^}]+)? \}\)/);
     expect(hook).toMatch(/finally \{[\s\S]*setDeviceSetup\(r \? \{ phase: r\.failed \? 'partial' : 'ready'/);
   });
 });
