@@ -43,7 +43,7 @@ Legend for status: **In place**, **Partial**, **Not yet**.
 | Media read in transit | Information disclosure | DTLS-SRTP between the two devices | In place |
 | Signalling swaps fingerprints | Tampering, Spoofing | Ringing over XMTP; no fingerprint verification shown to people | Partial |
 | Call metadata at PeerJS cloud | Linkability | Own signalling server or Ledger Relay | Not yet |
-| TURN abuse | Denial of service | One-hour credentials | In place |
+| TURN abuse | Denial of service | Credentials that last six hours. With Cloudflare one set serves every signed-in caller for its first three hours, so one person's use cannot be told from another's (`app/api/calls/ice/route.ts`) | Partial |
 
 ## Attachments and large files
 

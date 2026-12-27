@@ -242,14 +242,14 @@ Son lecturas, no fallos demostrados. Cada una lleva a una fila.
 
 | Pista | Fila |
 |---|---|
-| `docs/security/THREAT_MODEL.md` dice que las credenciales del relé de llamadas duran una hora. El código las da por seis, y las de Cloudflare son **las mismas para todas las personas** hasta la mitad de su vida (`app/api/calls/ice/route.ts`) **[código]** | LL-11 |
-| `lib/privacy/server-sees.ts` dice que un mensaje puede ir por nuestro servidor sin cifrar si XMTP no va. Esa entrada se cerró el 29 de octubre (`app/api/chat/queue/route.ts`). Pero queda otra que escribe en la misma tabla: `lib/chat/onionQueue.ts`, desde `app/api/chat/onion` **[código]** | T-31 |
+| Las credenciales del relé de llamadas duran seis horas, y las de Cloudflare son **las mismas para todas las personas** hasta la mitad de su vida (`app/api/calls/ice/route.ts`). `THREAT_MODEL.md` decía una hora; corregido el 27-dic **[código]** | LL-11 |
+| `lib/privacy/server-sees.ts` dice que un mensaje puede ir por nuestro servidor sin cifrar si XMTP no va. Ya no es posible: esa entrada se cerró el 29 de octubre y la otra, la capa onion, se retiró en #922. Unos 30 sitios de la documentación, en cinco idiomas, y el texto legal siguen diciéndolo. Ojo: los mensajes de antes del 29 de octubre pueden seguir guardados en `DirectMessage`, legibles **[código]** | T-31 |
 | `middleware.ts` acepta cuatro nombres de cookie de sesión y además `human.access-token`. `CLAUDE.md` §3 dice que hay una sola **[código]** | A-02 |
 | `app/api/aztec/node/route.ts` prueba el siguiente nodo si el primero falla, también con el envío de una transacción. **No es un cobro doble:** las dos copias gastan las mismas notas, y `lib/aztec/wallet/after-sending.ts` ya cuenta con ella y espera al recibo. No lo cierres sin más: la cartera se rinde tras tres respuestas de error y el nodo de reserva entra tras tres fallos, así que no llegaría nunca **[código]** | PG-10 |
 | La red usa Aztec 6.0.0 y en npm ya está `@aztec-labs/aztec.js` 6.2.0; `@zkpassport/sdk` va por la 0.24.0 y aquí está la 0.22.0, que trae dentro **dos** versiones de Barretenberg, 5.0.0 y 6.0.0 **[medido, npm]** | U-05, U-06 |
-| `@simplewebauthn/browser` y `/server` están instalados y ningún fichero de `app`, `lib` ni `components` los nombra. `perf/deps-candidates.json` tiene 72 paquetes así **[código]** | J-10 |
+| 27 paquetes que nadie nombraba salieron en #926. Quedan 47 candidatos en `perf/deps-candidates.json`; algunos los pide otro paquete sin decirlo, así que van uno a uno **[medido]** | J-10 |
 | `next.config.js` permite imágenes de cualquier servidor, también por `http`. No hace daño mientras `unoptimized` siga en `true`; lo haría el día que alguien lo cambie **[código]** | B-06 |
-| `app/api/ledger-stream` es de un producto anterior: nadie publica en ella, y la única pantalla que la abriría espera una marca que nada pone. Sigue contestando, con `Access-Control-Allow-Origin: *` **[código]** | E-08 |
+| `app/api/ledger-stream`, de un producto anterior: retirada en #916 | E-08 |
 | Quedan 147 `(prisma as any)`, 2 `@ts-nocheck` y un componente de 13.764 líneas que lleva dentro el chat, las llamadas y los pagos (`components/terminal/LedgerChatV2.tsx`) **[medido]** | J-11, J-12 |
 
 ---
@@ -414,7 +414,7 @@ Son la vara de medir. Si encuentras cómo hacer falsa una, tienes un fallo grave
 | T-28 | «Escribiendo», «en línea» y «leído» respetan el ajuste, también en grupos y con quien bloqueaste | Mirar lo que sale por la red, no la pantalla | M |
 | T-29 | Bloquear bloquea en todas partes | Mensaje, llamada, regalo, solicitud de pago, historia, invitación, mención y grupo nuevo | A |
 | T-30 | Lo borrado y lo que desaparece no vuelve | Al sincronizar, importar, buscar, exportar y abrir otro dispositivo | A |
-| T-31 | No queda ningún camino por el que un mensaje pase por nuestro servidor sin decirlo | `git grep -n "pendingChatMessage"`. Propón retirar `lib/onion`, `app/api/chat/onion` y `lib/chat/onionQueue.ts` (petición K7), y arreglar el texto de `server-sees.ts` | A |
+| T-31 | No queda ningún camino por el que un mensaje pase por nuestro servidor sin decirlo | `git grep -n "pendingChatMessage"`: nada debe escribir ahí desde #922. Falta poner al día los textos, con el legal en manos del operador (OD-8), y decidir qué se hace con lo que quede en `DirectMessage` | A |
 | T-32 | La capa poscuántica apagada no se enciende sola ni deja nada a medias | `NEXT_PUBLIC_*`, claves guardadas y `docs/ADR/011-una-sesion-un-aparato.md` | M |
 
 ---
@@ -633,7 +633,7 @@ Son la vara de medir. Si encuentras cómo hacer falsa una, tienes un fallo grave
 | ID | Qué se comprueba | Cómo se demuestra | G |
 |---|---|---|---|
 | B-01 | Un guion colado no puede llevarse nada fuera | Hoy `connect-src` permite cualquier `https:` y `wss:` (S-05). Medir una semana de destinos en el laboratorio, escribir la lista corta, y dejar elegir nodo propio sin abrir todo: por nuestro relé, o con un permiso por sesión. PR en modo informe primero | A |
-| B-02 | `script-src` no nombra a nadie que no se use | `js.stripe.com` sobra, según el cuaderno de la cuenta 3. Quitarlo, y probar que `/chat`, `/wallet` y `/connect` abren en los tres navegadores | M |
+| B-02 | `script-src` no nombra a nadie que no se use | `js.stripe.com` salió en #915. Probar que `/chat`, `/wallet` y `/connect` abren en los tres navegadores | M |
 | B-03 | Se puede encender Trusted Types, al menos en modo informe | Lista de los sitios que lo impiden | M |
 | B-04 | Nadie mete la app en un marco ni le tapa un botón | Página ajena con la app dentro: conectar, pagar, aprobar un dispositivo | A |
 | B-05 | Los mensajes entre ventanas y los eventos de la página no deciden nada de seguridad | Inventario de `postMessage`, `BroadcastChannel`, `CustomEvent` y `storage`. Disparar cada uno desde la consola: aprobar historial, confirmar un pago, cambiar límites, enchufar otra wallet | C |
@@ -676,11 +676,11 @@ Son la vara de medir. Si encuentras cómo hacer falsa una, tienes un fallo grave
 | E-01 | Cada ruta tiene quién puede, cuánto y qué acepta | `scripts/audit/surface.mjs` sobre las 190 rutas. Toda celda vacía es una tarea. `docs/audit/AUDITORIA_TOTAL/SUPERFICIE.md` al día | A |
 | E-02 | Un cuerpo enorme, hondo, roto o de otro tipo no hace daño en ninguna | Las 190, con cinco cuerpos hostiles cada una. Ni un 500, ni un rastro interno | A |
 | E-03 | Lo caro tiene su propio límite | Las rutas que solo tienen el general, según la cuenta 2. Medir cuánto cuesta cada una, y proponer el número | A |
-| E-04 | Una petición no puede provocar cien | Vista previa, GIF, relé de Aztec, relé onion, avisos y correo | A |
+| E-04 | Una petición no puede provocar cien | Vista previa, GIF, relé de Aztec, avisos y correo | A |
 | E-05 | Un servicio ajeno lento o hostil no nos para | Cada `fetch` del servidor: tiempo máximo, tamaño máximo y qué pasa si falla. Con un servidor que gotea un byte por segundo | A |
 | E-06 | Redis lleno, lento, caído o vaciado no abre ninguna puerta | Los cuatro, con la matriz de permisos y la de límites. C2-007 a C2-009, otra vez | C |
 | E-07 | PostgreSQL lento, sin conexiones o de solo lectura: se dice que no | Con PgBouncer en medio, como en producción | A |
-| E-08 | Las conexiones que se quedan abiertas no se comen el servidor | `app/api/chat/events` y `app/api/ledger-stream`: tope por persona y en total, y qué pasa al cortar mal. `ledger-stream` se puede retirar: ya no la usa nadie | A |
+| E-08 | Las conexiones que se quedan abiertas no se comen el servidor | `app/api/chat/events`: tope por persona y en total, y qué pasa al cortar mal | A |
 | E-09 | Un despliegue en plena carga no pierde peticiones ni mensajes | Dos instancias, carga y cambio de versión. Es P6 | A |
 | E-10 | El techo está medido, no supuesto | `scripts/load-tests/chat-tabs-40k.js` y `sse-fanout.js`: cuánta gente a la vez, qué se rompe primero y qué costaría subirlo | A |
 
@@ -745,7 +745,7 @@ Son la vara de medir. Si encuentras cómo hacer falsa una, tienes un fallo grave
 
 | ID | Qué se mejora | Cómo se mide | G |
 |---|---|---|---|
-| J-10 | Paquetes que nadie usa: fuera | Los 72 de `perf/deps-candidates.json`, por tandas de diez, con la compilación y las pruebas en verde en cada una. Menos código ajeno es menos riesgo | A |
+| J-10 | Paquetes que nadie usa: fuera | Los 47 que quedan en `perf/deps-candidates.json`, por tandas de diez, con la compilación y las pruebas en verde en cada una. Menos código ajeno es menos riesgo | A |
 | J-11 | `LedgerChatV2.tsx`: 13.764 líneas | Sacar **una** zona entera, sin cambiar lo que hace: las llamadas, que son las que más se tocan. Antes y después: líneas, repintados y las pruebas de llamadas | M |
 | J-12 | Los 147 `(prisma as any)` y los 2 `@ts-nocheck` | Empezar por los que escriben. Cada uno quitado puede destapar un fallo: apúntalo | M |
 | J-13 | Las pruebas que fallan a veces | Repetir la batería diez veces y listar las que cambian. Arreglar la causa. La cuenta 1 ya señaló una | A |
