@@ -1,7 +1,7 @@
 # Ficha 004: entrar en Ledger Chat (escritorio)
 
 ```
-Estado: Aprobada por delegación del operador (27-12-2026), forma B (docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
+Estado: Integrada en la ola 99 (27-12-2026), forma B. Aprobada por delegación del operador (27-12-2026, docs/plan/DECISIONES_2026-12-27.md). Antes: Propuesta
 Pantallas: 004
 Clase PROTOCOLO: (d) propuesta nuestra
 ```
