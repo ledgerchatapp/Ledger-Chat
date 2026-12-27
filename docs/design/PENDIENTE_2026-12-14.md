@@ -15,6 +15,8 @@
 | **Bloqueado por decisión** | 7 |
 | **Total** | 300 |
 
+**Actualización 27-dic, ola 104 (silenciar una comunidad):** integrada 146. 224 filas en «Integrado» según `scripts/design/map-status.py`.
+
 **Actualización 27-dic, ola 103 (grupos):** integradas 109 y 108. 223 filas en «Integrado» según `scripts/design/map-status.py`.
 
 **Actualización 27-dic, ola 101 (canal archivado):** integrada 144 con su backend. 221 filas en «Integrado» según `scripts/design/map-status.py` tras juntar `origin/main` (con la ola 100 y la 004 de la otra ola 101).
@@ -364,7 +366,7 @@ No era una de las 300 pantallas. Es la función que la investigación (`docs/res
 | 143 | Permisos de un rol | **Integrado** (ola 43) | Solo lectura en Gestionar › Miembros: `ROLE_ABILITIES` en `lib/communities/roles.ts`, cada permiso atado a su comprobación del servidor. Fuera: permisos editables por rol y «Guardar» (los roles son fijos; sería función nueva). Corregido: borrar la comunidad era posible para un administrador en `DELETE /api/chat/communities/:id`. |
 | 144 | Canal archivado | Función nueva | No existe archivar un canal. Ola 77: ficha `docs/plan/fichas/144-canal-archivado.md` (Propuesta, **Necesita decisión**): columna nueva `archivedAt`; el servidor lo hace cumplir en las comunidades abiertas (`mayWriteOpen`), pero en las cifradas solo la app de cada miembro, como los demás permisos. Sin código. **Integrado** (ola 101): columna `archivedAt`, acciones de archivar y desarchivar, el lector sin cuadro de escribir ni reacciones; el servidor lo hace cumplir en las abiertas y la app de cada miembro en las cifradas. |
 | 145 | Anuncio fijado | **Integrado** (ola 44) | Título de la publicación fijada en la barra. Fuera: quién la fijó, exportar al calendario y comentarios. |
-| 146 | Silenciar una comunidad | Función nueva | No existe silenciar una comunidad entera. Ola 81: ficha `docs/plan/fichas/146-silenciar-una-comunidad.md` (Propuesta, **Necesita decisión**): las comunidades no avisan (ni push ni número de no leídos fuera del lector), así que primero se decide si avisan y cómo; sin canal de anuncios. Sin código. |
+| 146 | Silenciar una comunidad | Función nueva | No existe silenciar una comunidad entera. Ola 81: ficha `docs/plan/fichas/146-silenciar-una-comunidad.md` (Propuesta, **Necesita decisión**): las comunidades no avisan (ni push ni número de no leídos fuera del lector), así que primero se decide si avisan y cómo; sin canal de anuncios. Sin código. **Integrado** (ola 104): forma (a): número de lo no leído por comunidad cifrada, contado en el dispositivo con lo que ya guarda; «Silenciar» (8 horas, 1 semana, Siempre) con «Avisarme si me mencionan», sincronizado solo entre tus dispositivos. Quedó fuera: «Avisar de los anuncios» (sin canal de anuncios), push, el número en las comunidades abiertas y en el orbe, y la cabecera de la comunidad. |
 
 ### Historias
 

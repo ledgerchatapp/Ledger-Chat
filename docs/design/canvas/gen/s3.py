@@ -84,7 +84,8 @@ CHAT(144, 'Ofertas 2025', 'Canal archivado', [bin_('Buscamos desarrollador de No
      foot='<div class="bar"><p class="help" style="margin: 0">Canal archivado</p></div>')
 M(145, ('Anuncios', 'Builders Madrid'), CP(f'<div style="display: flex; gap: 8px; align-items: center">{svg(P["mega"], "#475061", 16, "2")}<span class="t3" style="font-weight: 600; color: #475061">Fijado por Lucía Romero</span></div><p class="t1s" style="margin-top: 8px">Encuentro de diciembre</p><p class="t2" style="margin-top: 4px">Jueves a las 19:00 en [LUGAR]. Charla corta sobre notas privadas y preguntas.</p>'),
   C(R('cal', 'Añadir a mi calendario', 'Se exporta un archivo; no se conecta a ningún calendario'), R('reply', 'Comentar', '12 comentarios')))
-M(146, ('Silenciar', 'Builders Madrid'), RG('Durante', ('8 horas', None, False), ('1 semana', None, False), ('Siempre', None, True)), C(T('Avisar si me mencionan', None, True), T('Avisar de los anuncios', None, True)), bar_html=bar('Silenciar'))
+M(146, ('Silenciar', 'Builders Madrid'), RG('Durante', ('8 horas', None, False), ('1 semana', None, False), ('Siempre', None, True)), C(T('Avisarme si me mencionan', None, True)),
+  N('clock', 'Mientras esté silenciada, esta comunidad no muestra ningún número en tu lista. Sus publicaciones siguen llegando y puedes leerlas dentro.'), bar_html=bar('Silenciar'))
 
 # ── Historias
 page('D152.dc.html', 'Crear una historia con foto', f'''<div class="scr" style="background: #15171c">

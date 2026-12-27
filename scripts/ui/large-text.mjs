@@ -14,7 +14,7 @@ const languages = (process.argv[3] || 'es,de').split(','), only = new RegExp(pro
 const SIZES = { '130 %': [300, 649], '150 %': [260, 563], '200 %': [195, 422], sideways: [844, 390] };
 // The verified identity card is a protected surface (test/unit/design/protected-surfaces.json), so it is not in the list.
 const SCREENS = ['/connect?e2e=connect', '/account/delete', '/chat?e2e=chatlist', '/chat?e2e=conversation', '/chat?e2e=settings', '/chat?e2e=support',
-  '/chat?e2e=group&view=info', '/chat?e2e=group&view=permissions', '/chat?e2e=group&view=add', '/chat?e2e=communities&view=channels', ...['human', 'incoming', 'incomingvideo', 'outgoing', 'meeting', 'pin', 'onboarding', 'picker',
+  '/chat?e2e=group&view=info', '/chat?e2e=group&view=permissions', '/chat?e2e=group&view=add', '/chat?e2e=communities&view=channels', '/chat?e2e=communities&view=mute', '/chat?e2e=communities&view=mute-list', ...['human', 'incoming', 'incomingvideo', 'outgoing', 'meeting', 'pin', 'onboarding', 'picker',
     'stickers', 'callstab', 'composer', 'devices', 'phonelink'].map((s) => `/chat?e2e=brand&scene=${s}`)].filter((p) => only.test(p));
 
 /** In the page. */

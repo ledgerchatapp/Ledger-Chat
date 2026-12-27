@@ -16,6 +16,8 @@
  *   /chat?e2e=communities&view=members           Manage › Members: sections, search and what each role can do (121, 143)
  *   /chat?e2e=communities&view=member            a member's profile, seen by the owner (128)
  *   /chat?e2e=communities&view=invites           Invitations: community links received in chats (142)
+ *   /chat?e2e=communities&view=mute              Mute a community: for how long, mentions (146)
+ *   /chat?e2e=communities&view=mute-list         rows of the list: a number, a muted one with a mention, a muted one (146)
  * scripts/ui/screenshots.mjs captures each at 390×844, 412×915 and 1440×900, light and dark.
  */
 import React, { useMemo } from 'react';
@@ -25,9 +27,11 @@ import { CommunityReader } from '@/components/communities/CommunityReader';
 import { JoinRequestSentSheet } from '@/components/communities/JoinRequestSentSheet';
 import { MemberSheet } from '@/components/communities/MemberSheet';
 import { ReceivedInvitesSheet } from '@/components/communities/ReceivedInvitesSheet';
+import { CommunityMuteSheet } from '@/components/communities/CommunityMuteSheet';
+import { CommunityRow } from '@/components/chat/LedgerCommunitiesTab';
 import { setPeerProfile } from '@/lib/chat/peerProfiles';
 import { HARNESS_ME } from './chatFixtures';
-import { FIXTURE_COMMUNITY, FIXTURE_COMMUNITY_NAME, FIXTURE_MEMBER_ADDRESS, FIXTURE_MEMBERS, FIXTURE_RECEIVED_INVITES, archivedFixtureFetch, ARCHIVED_CHANNEL_ID, fixtureFetch, harnessCommunityView, legacyFixtureFetch, LEGACY_FIXTURE_ID, openFixtureFetch, OPEN_FIXTURE_ID, rulesFixtureFetch } from './communityFixtures';
+import { FIXTURE_COMMUNITY, FIXTURE_COMMUNITY_NAME, FIXTURE_MEMBER_ADDRESS, FIXTURE_MEMBERS, FIXTURE_MUTE_ROWS, FIXTURE_RECEIVED_INVITES, archivedFixtureFetch, ARCHIVED_CHANNEL_ID, fixtureFetch, harnessCommunityView, legacyFixtureFetch, LEGACY_FIXTURE_ID, openFixtureFetch, OPEN_FIXTURE_ID, rulesFixtureFetch } from './communityFixtures';
 
 const noop = () => undefined;
 
@@ -101,6 +105,12 @@ export default function CommunitiesHarness() {
       )}
       {view === 'request-sent' && <JoinRequestSentSheet name={FIXTURE_COMMUNITY_NAME} onClose={noop} />}
       {view === 'invites' && <InvitesView />}
+      {view === 'mute' && <CommunityMuteSheet open communityName={FIXTURE_COMMUNITY_NAME} onMute={noop} onClose={noop} />}
+      {view === 'mute-list' && (
+        <ul className="ld-card" style={{ margin: '12px 16px' }}>
+          {FIXTURE_MUTE_ROWS.map((r) => <CommunityRow key={r.c.id} c={r.c} mute={r.mute} badge={r.badge} onOpen={noop} onMute={noop} onUnmute={noop} />)}
+        </ul>
+      )}
     </div>
   );
 }
