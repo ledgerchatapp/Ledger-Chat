@@ -12357,7 +12357,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 <h3 id="call-settings-title" className="text-[17px] font-semibold tracking-[-0.01em] text-[#141900]">{tr("Call settings")}</h3>
                 <p className="text-[14px] text-[#626554] mt-0.5 flex items-center gap-2"><span>{callType === 'video' ? tr("Video call") : tr("Voice call")}</span><span className="tabular-nums"><CallClock startedAt={callStartedAt} /></span></p>
               </div>
-              <button type="button" onClick={() => setShowCallSettings(false)} aria-label={tr("Close")} className="icon-btn w-9 h-9 -mr-1 flex items-center justify-center hover:bg-[#f2ede4] rounded-full transition-colors text-[#141900]">
+              <button type="button" onClick={() => setShowCallSettings(false)} aria-label={tr("Close")} className="icon-btn lg-orb w-10 h-10 -mr-1 flex items-center justify-center rounded-full text-[#141900]">
                 <X size={18} strokeWidth={1.9} />
               </button>
             </div>
@@ -12432,7 +12432,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     <button
                       type="button"
                       onClick={() => { setShowCallSettings(false); endCall(); }}
-                      className="w-[calc(100%-24px)] mx-3 mt-3 py-3 bg-[#c0362c] hover:brightness-105 text-white text-[15px] font-medium rounded-2xl flex items-center justify-center gap-2 transition active:scale-[0.98]"
+                      className="kit-ink w-[calc(100%-24px)] mx-3 mt-3 py-3 bg-[#c0362c] hover:brightness-105 text-white text-[15px] font-medium rounded-2xl flex items-center justify-center gap-2 transition active:scale-[0.98]"
                     >
                       <PhoneOff size={17} strokeWidth={2} />{" "}{tr("End call")}
                     </button>
@@ -12451,7 +12451,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         <div className="lg-scrim fixed inset-0 z-[300001] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowE2EE(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="e2ee-title" className="lg-sheet w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] p-6 pb-[max(24px,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
             <div className="flex justify-end -mt-2 -mr-2">
-              <button type="button" onClick={() => setShowE2EE(false)} aria-label={tr("Close")} className="icon-btn w-9 h-9 flex items-center justify-center hover:bg-[#f2ede4] rounded-full transition-colors text-[#141900]">
+              <button type="button" onClick={() => setShowE2EE(false)} aria-label={tr("Close")} className="icon-btn lg-orb w-10 h-10 flex items-center justify-center rounded-full text-[#141900]">
                 <X size={18} strokeWidth={1.9} />
               </button>
             </div>
@@ -12544,7 +12544,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
            <div className="min-h-full w-full max-w-[360px] mx-auto flex flex-col justify-start sm:justify-center px-5 pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
                <div className="flex justify-between items-center h-12 mb-3">
                    <h3 id="share-title" className="text-[20px] font-semibold tracking-[-0.015em] text-[#141900]">{myCodeView === 'username' ? tr("Username") : tr("Share")}</h3>
-                   <button type="button" onClick={() => { setShowMyQR(false); setMyCodeView('share'); }} aria-label={tr("Close")} className="icon-btn w-10 h-10 -mr-2 flex items-center justify-center hover:bg-[#f2ede4] rounded-full transition-colors text-[#141900]">
+                   <button type="button" onClick={() => { setShowMyQR(false); setMyCodeView('share'); }} aria-label={tr("Close")} className="icon-btn lg-orb w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-[#141900]">
                      <X size={18} strokeWidth={1.9} />
                    </button>
                </div>
@@ -13046,7 +13046,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
          return (
            <>
              <div className="lg-bar fixed top-0 inset-x-0 z-[90000] h-[64px] pt-[env(safe-area-inset-top)] px-2 flex items-center gap-2" role="toolbar" aria-label={tr("Selected messages")}>
-               <button type="button" onClick={() => setSelection(null)} className="icon-btn w-11 h-11 rounded-full flex items-center justify-center hover:bg-[#f2ede4]" aria-label={tr("Stop selecting")}><X size={20} strokeWidth={1.9} /></button>
+               <button type="button" onClick={() => setSelection(null)} className="icon-btn lg-orb w-11 h-11 rounded-full flex items-center justify-center" aria-label={tr("Stop selecting")}><X size={20} strokeWidth={1.9} /></button>
                <span className="text-[17px] font-semibold text-[#141900]" aria-live="polite">{selection.size === 1 ? tr("1 message") : tr("{count} messages", { count: selection.size })}</span>
              </div>
              <div className="lg-bar fixed bottom-0 inset-x-0 z-[90000] px-3 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] flex gap-1">
@@ -13187,7 +13187,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                <button type="button" onClick={() => setShowClearConfirm(false)} className="px-4 py-2.5 rounded-xl lg-recessed hover:bg-[#e8e8e6] text-[15px] font-medium text-[#141900] transition-colors">
                  {tr("Cancel")}
                </button>
-               <button type="button" onClick={executeClearChat} className="px-4 py-2.5 rounded-xl bg-[#c0362c] hover:brightness-105 text-white text-[15px] font-medium transition">
+               <button type="button" onClick={executeClearChat} className="kit-ink px-4 py-2.5 rounded-xl bg-[#c0362c] hover:brightness-105 text-white text-[15px] font-medium transition">
                  {tr("Clear chat")}
                </button>
              </div>
@@ -13265,7 +13265,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
              <div role="dialog" aria-modal="true" aria-labelledby="poll-title" className="w-full sm:max-w-sm lg-sheet rounded-t-3xl sm:rounded-3xl p-5 flex flex-col gap-4" onClick={e => e.stopPropagation()}>
                <div className="flex items-center justify-between">
                  <h3 id="poll-title" className="text-[17px] font-semibold tracking-[-0.01em] text-[#141900]">{tr("New poll")}</h3>
-                 <button type="button" onClick={close} aria-label={tr("Close")} className="icon-btn w-9 h-9 flex items-center justify-center rounded-full hover:bg-[#f2ede4] text-[#141900]">
+                 <button type="button" onClick={close} aria-label={tr("Close")} className="icon-btn lg-orb w-10 h-10 flex items-center justify-center rounded-full text-[#141900]">
                    <X size={18} strokeWidth={1.9} />
                  </button>
                </div>

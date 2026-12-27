@@ -91,13 +91,13 @@
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px; border-radius: 12px; font-size: 16px; font-weight: 550; letter-spacing: -0.01em; white-space: nowrap; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease; }
 .btn:active { transform: scale(0.98); }
-.btnPrimary { background: var(--ink); color: #fff9f2 !important; border: 1px solid var(--ink); box-shadow: 0 1px 2px rgba(20, 25, 0, 0.08), 0 8px 18px -10px rgba(20, 25, 0, 0.45); }
+.btnPrimary { composes: kit-ink from global; background: var(--ink); color: #fff9f2 !important; border: 1px solid var(--ink); box-shadow: 0 1px 2px rgba(20, 25, 0, 0.08), 0 8px 18px -10px rgba(20, 25, 0, 0.45); }
 .btnPrimary:hover, .btnInk:hover { background: var(--lime); border-color: var(--lime); color: var(--ink) !important; box-shadow: none; }
 /* The arrow is lime while the button is ink, and ink while it is lit. */
 .btnPrimary .arrow, .btnInk .arrow { color: var(--lime); transition: transform 0.2s var(--ease), color 0.12s ease; }
 .btnPrimary:hover .arrow, .btnInk:hover .arrow { color: var(--ink); }
-.btnInk { background: var(--ink); color: #fff9f2 !important; border: 1px solid var(--ink); }
-.btnGhost { background: #fff9f2; color: var(--ink); border: 1px solid #d3d4ce; box-shadow: 0 1px 2px rgba(20, 25, 0, 0.05); }
+.btnInk { composes: kit-ink from global; background: var(--ink); color: #fff9f2 !important; border: 1px solid var(--ink); }
+.btnGhost { composes: kit-pearl from global; background: #fff9f2; color: var(--ink); border: 1px solid #d3d4ce; box-shadow: 0 1px 2px rgba(20, 25, 0, 0.05); }
 .btnGhost:hover { border-color: var(--ink); }
 /* States (18 Dec 2026): a visible keyboard ring, hover only where a pointer can hover, a pressed
    tone and a disabled state that reads as unavailable. */

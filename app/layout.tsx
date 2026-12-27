@@ -21,6 +21,8 @@ import './glassmorphism.css'
 import './liquid-glass.css'
 // The brand over the tokens: texture, lit state, marked line, labels (docs/design/BRAND.md). After the glass, so it wins.
 import './brand.css'
+// The glass kit on the controls, in the brand's colours. After the brand: it paints with what that leaves on each control.
+import './liquid-glass-kit.css'
 
 import './smooth-scroll.css'
 
@@ -37,6 +39,7 @@ import { ReactNode } from "react";
 
 import { walletCookie } from "@/lib/connect/wallet-cookie";
 import { AppShellLoader } from "@/components/layout/AppShellLoader";
+import { GlassStart } from "@/components/ui/GlassStart";
 
 
 
@@ -632,7 +635,7 @@ document.addEventListener('focusout',off,true);
 
         <I18nProvider locale={locale} messages={few ?? (texts ? undefined : {})} file={texts?.path}>
         {/* The app's shell (components/layout/AppShell.tsx). The phone landing, /play and /lab neither draw nor download it. */}
-        {withoutShell ? children : <AppShellLoader cookies={wallet}>{children}</AppShellLoader>}
+        {withoutShell ? <>{children}<GlassStart /></> : <AppShellLoader cookies={wallet}>{children}</AppShellLoader>}
         </I18nProvider>
 
       </body>

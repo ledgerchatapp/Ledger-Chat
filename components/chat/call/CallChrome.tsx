@@ -61,7 +61,7 @@ export function CallDock({
   // A key drawn "on" is ink on the light dock: it takes the dark light (app/liquid-glass.css).
   const inkOn = tone === 'light' ? 'lg-lens-dark' : '';
   return (
-    <div className={`${s.dock} ${tone === 'light' ? s.dockLight : `${s.dockDark} lg-lens-dark`} ${hidden ? s.hidden : ''}`} role="toolbar" aria-label={tr("Call controls")} aria-hidden={hidden || undefined}>
+    <div className={`${s.dock} ${tone === 'light' ? `kit-bar ${s.dockLight}` : `${s.dockDark} lg-lens-dark`} ${hidden ? s.hidden : ''}`} role="toolbar" aria-label={tr("Call controls")} aria-hidden={hidden || undefined}>
       {onMore && (
         <button type="button" className={`lg-lens ${s.key} ${moreOpen ? `${s.keyOn} ${inkOn}` : ''}`} onClick={tap(onMore)} aria-expanded={!!moreOpen} aria-haspopup="menu" aria-label={tr("More")} title={tr("More")}>
           <MoreHorizontal size={24} strokeWidth={2.2} />

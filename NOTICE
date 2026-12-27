@@ -53,6 +53,14 @@ aztec-nr and Noir libraries named in the Nargo.toml files, and the Solidity
 libraries used by contracts/ are the work of their authors and keep their own
 licences.
 
+Code copied into this repository. components/liquid-glass/ is a copy, byte for
+byte, of files of bilalgursen/liquid-glass (https://github.com/bilalgursen/liquid-glass),
+at the commit named in components/liquid-glass/VENDORED.json. MIT License, in
+components/liquid-glass/LICENSE. Parts of it come from other MIT works, whose
+notices are kept in the files that carry them: unzoid/liquid-glass, UiUi, IPR
+and Respring (ktiays) and Glass HQ's liquid-glass. components/ui/glass/ uses it,
+and takes from it the numbers of its springs and lenses.
+
 Logos and images of other projects. The following files show marks of other
 projects so that the product can refer to them. They belong to their owners
 and are not licensed under MIT or Apache-2.0 by us:

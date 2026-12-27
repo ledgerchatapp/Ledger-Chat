@@ -14,8 +14,13 @@
  * One delegated listener per event type for the whole page, at most one layout read and one set of
  * style writes per animation frame, only on the control in use. Nothing runs while the page is
  * hidden. Reduced motion or reduced transparency turns it all off.
+ *
+ * 26 Dec 2026: that kit now draws everything with one shared context, so it is here after all, on every control
+ * that this list names (components/ui/glass/GlassRuntime.tsx). It is downloaded when the page is idle, on devices
+ * with a real GPU and memory to spare; what is above is what the others keep, and what each control goes back to.
  */
-import { useEffect } from 'react';
+import { Component, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { wantsKit } from '@/lib/ui/glass-support';
 import { judge, readTier, startTier, type DeviceHints, type GlassTier } from '@/lib/ui/glass-tier';
 
 /** Interactive glass that answers the pointer (app/liquid-glass.css, sections 2 and 3). */
@@ -32,15 +37,24 @@ export const MIN_PRESS_MS = 110;
 /** A finger or mouse this far outside a held control lets it spring back (UIKit uses about 70). */
 export const RELEASE_MARGIN_PX = 36;
 
+/** The kit is an ornament: if it fails it goes, without a notice and without loading the page again (SafeErrorBoundary does both). */
+class Quiet extends Component<{ children: ReactNode }, { gone: boolean }> {
+  state = { gone: false };
+  static getDerivedStateFromError() { return { gone: true }; }
+  componentDidCatch(e: unknown) { console.warn('[glass] the kit stopped; the stylesheet draws the glass', e); }
+  render() { return this.state.gone ? null : this.props.children; }
+}
+
 /** Where this visit's glass level is kept, and how long after the last scroll event a scroll is over. */
 const TIER_KEY = 'hl.lg.tier';
 const SCROLL_END_MS = 140;
 
 /** Sets the glass level (lib/ui/glass-tier.ts) and measures it: frames are counted only while something scrolls. */
-function watchFrames(root: HTMLElement): () => void {
+function watchFrames(root: HTMLElement, tell: (tier: GlassTier) => void): () => void {
   let tier: GlassTier = startTier({ deviceMemory: (navigator as DeviceHints).deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, saveData: (navigator as { connection?: DeviceHints }).connection?.saveData });
   try { tier = readTier(sessionStorage.getItem(TIER_KEY)) ?? tier; } catch { /* storage blocked */ }
   root.setAttribute('data-lg-tier', tier);
+  tell(tier);
   let bad = 0;
   let frames: number[] = [];
   let raf = 0;
@@ -58,6 +72,7 @@ function watchFrames(root: HTMLElement): () => void {
     if (r.tier === tier) return;
     tier = r.tier;
     root.setAttribute('data-lg-tier', tier);
+    tell(tier);
     try { sessionStorage.setItem(TIER_KEY, tier); } catch { /* storage blocked */ }
   };
   const onScroll = () => {
@@ -73,7 +88,18 @@ function watchFrames(root: HTMLElement): () => void {
 }
 
 export default function LiquidGlassFx() {
-  useEffect(() => watchFrames(document.documentElement), []);
+  const [tier, setTier] = useState<GlassTier | null>(null);
+  const [wanted, setWanted] = useState(false);
+  const [Kit, setKit] = useState<ComponentType<{ tier: GlassTier }> | null>(null);
+  useEffect(() => watchFrames(document.documentElement, setTier), []);
+  useEffect(() => wantsKit(setWanted), []);
+  const on = wanted && !!tier && tier !== 'solid';
+  useEffect(() => {
+    if (!on || Kit) return;
+    let here = true;
+    import('@/components/ui/glass/GlassRuntime').then((m) => { if (here) setKit(() => m.default); }, () => { /* offline: the stylesheet's glass */ });
+    return () => { here = false; };
+  }, [on, Kit]);
   useEffect(() => {
     const root = document.documentElement;
     const quiet = window.matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)');
@@ -155,6 +181,8 @@ export default function LiquidGlassFx() {
     const find = (t: EventTarget | null): HTMLElement | null => {
       const el = t instanceof Element ? (t.closest(LENS_SELECTOR) as HTMLElement | null) : null;
       if (!el || (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return null;
+      // Drawn by the kit: its glass swells and is lit by itself.
+      if (el.hasAttribute('data-glass-ready')) return null;
       return el;
     };
 
@@ -270,5 +298,5 @@ export default function LiquidGlassFx() {
     };
   }, []);
 
-  return null;
+  return on && Kit ? <Quiet><Kit tier={tier} /></Quiet> : null;
 }

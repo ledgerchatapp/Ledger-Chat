@@ -270,7 +270,7 @@ export function QrScanner({ className, mode = 'scan', onScanSuccess, projectValu
                         <BrandedQr value={projectData.linkUrl} title={t("Link QR code")} style={{ width: 244 }} />
                     </div>
                 ) : (
-                    <button onClick={generateQr} className="px-6 py-3 bg-black text-white font-semibold text-[12.5px] rounded-xl active:scale-95 transition">
+                    <button onClick={generateQr} className="kit-ink px-6 py-3 bg-black text-white font-semibold text-[12.5px] rounded-xl active:scale-95 transition">
                         {t("Generate Link QR")}
                     </button>
                 )}

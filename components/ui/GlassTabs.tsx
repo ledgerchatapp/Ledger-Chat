@@ -15,10 +15,15 @@
  * Cost: nothing runs at rest. While the drop moves, one animation frame reads no layout (the boxes are
  * measured when they change) and writes one element's transform, width and height. No backdrop-filter
  * at all, so it can sit in a list or a sheet; the copy and its refraction exist only while it is held.
+ *
+ * Since 26 Dec 2026 the glass kit draws the drop while it moves (components/ui/glass/drop.ts, WebGL2): it swells out
+ * of the bar, bends it and enlarges the labels it passes. The springs, the drag and the keyboard are still these, and
+ * where the kit does not run (lib/ui/glass-kit.ts) the drop is the stylesheet's, as before.
  */
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import { advance, boxAlong, FOLLOW, GLIDE, magnifier, nearest, settled, stretch, type Axis, type Box, type Spring } from '@/lib/ui/liquid';
 import { canRefract, refraction } from '@/lib/ui/refraction';
+import { glassKit, onGlassKit, type GlassDrop } from '@/lib/ui/glass-kit';
 
 /** Travel before a press becomes a drag (a tap stays a tap), and how long a still finger rests before the drop lifts. */
 export const DRAG_SLOP_PX = 8;
@@ -87,29 +92,60 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       drop.style.width = `${b.w.toFixed(2)}px`;
       drop.style.height = `${b.h.toFixed(2)}px`;
       drop.style.transform = `translate3d(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-      if (copied) glass.style.transform = magnifier(b, 1 + zoomFor(b.w) * Math.min(1, l));
+      if (!copied) return;
+      glass.style.transform = magnifier(b, 1 + zoomFor(b.w) * Math.min(1, l));
+      // The dark drop clears as it lifts: its words are light until it has.
+      if (tone === 'ink') glass.style.setProperty('--lg-words', kit && l < 0.45 ? '#fff9f2' : '#141900');
     };
-    const frame = (now: number) => {
-      raf = 0;
-      if (!to) return;
-      const dt = last ? (now - last) / 1000 : 1 / 60;
-      last = now;
+    /** The kit's glass, once it has been asked for: it then steps the springs, on the frame it draws. */
+    let kit: GlassDrop | null = null;
+    /** The drop is out of the bar, held or on its way: what the kit draws. */
+    let out = false;
+    const far = () => !!to && Math.hypot(s.x.x - to.x, s.y.x - to.y) > (axis === 'x' ? to.w : to.h) * 0.06;
+    /** Moves the springs by dt seconds and writes the drop. Whether it still moves. */
+    const step = (dt: number): boolean => {
+      if (!to || !out) return false;
       const held = !!finger?.on;
       const f = held ? FOLLOW : GLIDE;
       advance(s.x, to.x, dt, f);
       advance(s.y, to.y, dt, f);
       advance(s.w, to.w, dt, f);
       advance(s.h, to.h, dt, f);
-      advance(s.lift, held ? 1 : 0, dt, GLIDE);
-      const still = settled(s.x, to.x) && settled(s.y, to.y) && settled(s.w, to.w) && settled(s.h, to.h) && settled(s.lift, held ? 1 : 0, 0.004);
+      // Clear glass opens on the way as well, not only in the hand: that is what shows it is glass.
+      const up = held || (!!kit && far()) ? 1 : 0;
+      if (up && !copied) raise();
+      advance(s.lift, up, dt, GLIDE);
+      const still = settled(s.x, to.x) && settled(s.y, to.y) && settled(s.w, to.w) && settled(s.h, to.h) && settled(s.lift, up, 0.004);
       if (still) {
         for (const k of ['x', 'y', 'w', 'h'] as const) s[k] = { x: to[k], v: 0 };
-        s.lift = { x: held ? 1 : 0, v: 0 };
+        s.lift = { x: up, v: 0 };
+        if (!held) { out = false; lower(); }
       }
       write();
-      if (still) { last = 0; if (!held) lower(); } else raf = requestAnimationFrame(frame);
+      return !still;
     };
-    const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = last ? (now - last) / 1000 : 1 / 60;
+      last = now;
+      if (step(dt)) raf = requestAnimationFrame(frame); else last = 0;
+    };
+    const shape = () => {
+      if (!out || !to) return null;
+      const k = stretch(axis === 'x' ? s.x.v : s.y.v);
+      return {
+        x: s.x.x, y: s.y.x, w: Math.max(0, s.w.x), h: Math.max(0, s.h.x), lift: s.lift.x, radius: parseFloat(drop.style.borderRadius) || 0,
+        along: axis === 'x' ? k.along : k.across, across: axis === 'x' ? k.across : k.along,
+      };
+    };
+    const wake = () => {
+      if (!out && !raf) kit ??= glassKit()?.drop(el, tone, step, shape) ?? null;
+      out = true;
+      if (kit && !raf) kit.wake();
+      else if (!raf) raf = requestAnimationFrame(frame);
+    };
+    // The kit stopped (its context was lost, less glass was asked for): the drop goes on by itself from where it is.
+    const unkit = onGlassKit(() => { if (glassKit() || !kit) return; kit.dispose(); kit = null; if (out) { out = false; wake(); } });
 
     /** Sends the drop to the open tab: at once the first time or when the bar changed size, gliding after. */
     const rest = (jump: boolean) => {
@@ -121,8 +157,10 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       if (jump || !placed || quiet.matches) {
         for (const k of ['x', 'y', 'w', 'h'] as const) s[k] = { x: to[k], v: 0 };
         s.lift = { x: 0, v: 0 };
+        out = false;
         write();
         lower();
+        kit?.wake();
       } else wake();
       placed = true;
       el.setAttribute('data-lg-ready', '');
@@ -133,8 +171,9 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
     const raise = () => {
       const b = to;
       if (!b) return;
-      const bent = bend(b);
-      glass.parentElement!.style.filter = bent ?? '';
+      kit ??= glassKit()?.drop(el, tone, step, shape) ?? null;
+      // The kit bends what is under the glass by itself; the labels stay the page's own, sharp on any screen.
+      glass.parentElement!.style.filter = (!kit && bend(b)) || '';
       if (!copied) {
         copied = true;
         glass.style.width = `${el.offsetWidth}px`;
@@ -179,7 +218,7 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       if (e.button > 0 || !e.isPrimary || finger) return;
       if (!(e.target as Element).closest?.(items)) return;
       const at = along(e);
-      if (to && !quiet.matches) bend(to); // ready by the time the drop lifts
+      if (to && !quiet.matches && !glassKit()) bend(to); // ready by the time the drop lifts
       finger = { id: e.pointerId, x0: e.clientX, y0: e.clientY, at, on: false, timer: window.setTimeout(() => lift(at), HOLD_MS) };
     };
     const onMove = (e: PointerEvent) => {
@@ -241,6 +280,8 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
     return () => {
       if (raf) cancelAnimationFrame(raf);
       if (finger) window.clearTimeout(finger.timer);
+      unkit();
+      kit?.dispose();
       attrs.disconnect();
       size.disconnect();
       el.removeEventListener('pointerdown', onDown);
@@ -250,7 +291,7 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       el.removeAttribute('data-lg-ready');
       lower();
     };
-  }, [axis, drag, items]);
+  }, [axis, drag, items, tone]);
 
   /** Arrow keys, Home and End, unless the bar has its own. */
   const keys = (e: React.KeyboardEvent<HTMLElement>) => {

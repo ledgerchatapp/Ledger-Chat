@@ -148,11 +148,11 @@
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.primary { background: #141900; color: #fff9f2; border: 1px solid #141900; }
+.primary { composes: kit-ink from global; background: #141900; color: #fff9f2; border: 1px solid #141900; }
 .primary:hover { background: #292e17; }
 .primary:disabled { opacity: 0.6; cursor: progress; }
 .primary:disabled:hover { background: #141900; }
-.secondary { background: #fff9f2; color: #141900; border: 1px solid #d3d4ce; }
+.secondary { composes: kit-pearl from global; background: #fff9f2; color: #141900; border: 1px solid #d3d4ce; }
 .secondary:hover { background: #f9f3ea; }
 .quiet { height: 36px; background: transparent; color: #4b4f3b; border: 0; font-weight: 500; }
 .quiet:hover { color: #141900; }

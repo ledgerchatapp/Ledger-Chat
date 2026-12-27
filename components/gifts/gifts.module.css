@@ -9,8 +9,8 @@
 @keyframes in { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 .close, .back { position: absolute; z-index: 3; top: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 249, 242, .72); color: #141900; }
-.close { right: 12px; }
-.back { left: 12px; }
+.close { composes: kit-pearl from global; right: 12px; }
+.back { composes: kit-pearl from global; left: 12px; }
 .sheet button:focus-visible, .sheet a:focus-visible, .card:focus-visible, .open button:focus-visible { outline: 3px solid #141900; outline-offset: 2px; }
 .stage { width: 100%; height: clamp(250px, 42dvh, 380px); }
 .name { position: absolute; top: 0; left: 0; right: 0; height: clamp(250px, 42dvh, 380px); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 20px 14px; pointer-events: none; text-align: center; }
@@ -21,8 +21,8 @@
 .body { display: grid; gap: 14px; padding: 18px 18px 22px; }
 .title { margin: 6px 52px 0 0; font-size: 28px; font-family: var(--font-display); font-weight: 400; letter-spacing: -.045em; line-height: 1.1; }
 .go, .alt { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 0 18px; border-radius: 16px; font-size: 16px; font-weight: 650; transition: transform .14s; }
-.go { background: #141900; color: #fff9f2; }
-.alt { background: #f2ede4; color: #141900; }
+.go { composes: kit-ink from global; background: #141900; color: #fff9f2; }
+.alt { composes: kit-pearl from global; background: #f2ede4; color: #141900; }
 .go:active, .alt:active { transform: scale(.98); }
 .go:disabled { background: #e8e8e6; color: #626554; }
 .alt:disabled { opacity: .55; }

@@ -27,7 +27,7 @@ import {
 export type CameraPhase = 'starting' | 'ready' | 'recording' | 'saving' | 'none' | 'busy' | 'error' | 'off';
 
 const DARK_SECONDARY: React.CSSProperties = { background: 'var(--ld-surface)', borderColor: 'var(--ld-control-line)', color: 'var(--ld-ink)', boxShadow: 'none' };
-const SIDE_BTN = 'flex items-center justify-center w-12 h-12 border-0 rounded-xl';
+const SIDE_BTN = 'kit-pearl flex items-center justify-center w-12 h-12 border-0 rounded-xl';
 
 /** The screen without its logic: the harness and the tests draw it with fixed props. */
 export function CameraFrame({
@@ -62,6 +62,7 @@ export function CameraFrame({
   return (
     <div
       data-chat-theme="dark"
+      data-ld-tone="dark"
       data-testid="in-app-camera"
       data-phase={phase}
       role="dialog"

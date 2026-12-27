@@ -350,7 +350,7 @@ export function AddThisDevice({ expectedWallet, busy = false, onRoot, onRetry, i
           <p className={s.muted}>{invite
             ? t('Your other device now shows a request. Check that it shows this code, then confirm with your passkey there.')
             : t('On the device where you created your passkey (your computer, say), open ledgerchat.org and sign in. A request appears there: check that it shows this code, then confirm with that device\'s passkey.')}</p>
-          <div style={codeStyle} aria-label={t('Pairing code')}>{phase.code}</div>
+          <div data-lg-secret="" data-glass-skip="" style={codeStyle} aria-label={t('Pairing code')}>{phase.code}</div>
           <p className={s.muted}><span className={s.spinner} aria-hidden="true" style={{ width: 12, height: 12, verticalAlign: '-1px', marginRight: 8, display: 'inline-block' }} />{t('Waiting for your other device… {minutes} min left', { minutes: Math.max(1, Math.ceil((phase.until - now) / 60_000)) })}</p>
           {invite ? null : <p className={s.muted}>{t('Signed out on that device? Sign in there again first. Keep this screen open: the request stays open for fifteen minutes.')}</p>}
           <p className={s.muted}>{t('Nothing secret leaves your other device until you confirm there, and Ledger Chat never sees your key.')}</p>

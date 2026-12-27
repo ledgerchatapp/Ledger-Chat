@@ -81,16 +81,16 @@ export function Viewer({ items, start, onClose }: { items: Extract<MediaItem, { 
   return (
     <div className="fixed inset-0 z-[265000] bg-black/95 flex flex-col" role="dialog" aria-modal="true" aria-label={t('Media viewer')}>
       <div className="flex items-center gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))] pb-2 text-white">
-        <button type="button" onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full hover:bg-white/10" aria-label={t('Close')}><X size={22} /></button>
+        <button type="button" onClick={onClose} className="ld-icon-btn text-white" aria-label={t('Close')}><X size={22} /></button>
         <span className="text-[14px] text-white/70 tabular-nums">{i + 1} / {items.length}</span>
-        <button type="button" onClick={() => void downloadAttachment(it.att)} className="ml-auto w-11 h-11 grid place-items-center rounded-full hover:bg-white/10" aria-label={t('Download')}><Download size={20} /></button>
+        <button type="button" onClick={() => void downloadAttachment(it.att)} className="ld-icon-btn text-white ml-auto" aria-label={t('Download')}><Download size={20} /></button>
       </div>
       <div className="relative flex-1 min-h-0 grid place-items-center px-2 pb-[max(12px,env(safe-area-inset-bottom))]">
         {it.video
           ? <div className="w-full max-w-[720px]"><RemoteAttachmentBubble att={it.att} isMe={false} onOpenLightbox={() => {}} /></div>
           : url ? <img decoding="async" src={url} alt="" className="max-w-full max-h-full object-contain select-none" draggable={false} /> : <span className="text-white/60 text-[14px]">{t('Decrypting…')}</span>}
-        {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center rounded-full bg-white/10 text-white" aria-label={t('Previous')}><ChevronLeft size={22} /></button>}
-        {i < items.length - 1 && <button type="button" onClick={() => setI(i + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 grid place-items-center rounded-full bg-white/10 text-white" aria-label={t('Next')}><ChevronRight size={22} /></button>}
+        {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 kit-lens w-11 h-11 grid place-items-center rounded-full bg-[#fff9f2]/10 text-white" aria-label={t('Previous')}><ChevronLeft size={22} /></button>}
+        {i < items.length - 1 && <button type="button" onClick={() => setI(i + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 kit-lens w-11 h-11 grid place-items-center rounded-full bg-[#fff9f2]/10 text-white" aria-label={t('Next')}><ChevronRight size={22} /></button>}
       </div>
     </div>
   );
@@ -125,7 +125,7 @@ export function CommunityMediaSheet({ posts, messages, title, onClose, initialTa
       <div className="w-full sm:max-w-[520px] h-[100dvh] lg-canvas flex flex-col shadow-[0_12px_40px_rgba(20,25,0,0.14)]" onClick={(e) => e.stopPropagation()}>
         <header className="lg-bar relative z-10 pt-[max(8px,env(safe-area-inset-top))]">
           <div className="flex items-center gap-1 px-2 h-14">
-            <button type="button" onClick={close} className="w-11 h-11 grid place-items-center rounded-full hover:bg-[#f2ede4]" aria-label={t('Back')}><ArrowLeft size={20} /></button>
+            <button type="button" onClick={close} className="lg-orb w-11 h-11 grid place-items-center rounded-full" aria-label={t('Back')}><ArrowLeft size={20} /></button>
             <div className="min-w-0">
               <p className="text-[16px] font-semibold text-[#141900] truncate">{t('Shared media')}</p>
               <p className="text-[12.5px] text-[#626554] truncate">{title}</p>
@@ -199,7 +199,7 @@ export function CommunityMediaSheet({ posts, messages, title, onClose, initialTa
                         <p className="text-[14.5px] font-medium text-[#141900] truncate">{it.name}</p>
                         <p className="text-[12.5px] text-[#626554]">{[size(it.size), day(it.at)].filter(Boolean).join(' · ')}</p>
                       </div>
-                      {it.att && <button type="button" onClick={() => void downloadAttachment(it.att!)} className="w-11 h-11 grid place-items-center rounded-full hover:bg-[#f2ede4]" aria-label={t('Download')}><Download size={19} /></button>}
+                      {it.att && <button type="button" onClick={() => void downloadAttachment(it.att!)} className="lg-orb w-11 h-11 grid place-items-center rounded-full" aria-label={t('Download')}><Download size={19} /></button>}
                     </div>
                   )}
                   {it.tab === 'links' && (

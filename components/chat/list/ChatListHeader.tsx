@@ -90,22 +90,23 @@ export function ChatListMobileBar(p: {
         </span>
         <span className="sr-only">{tr("Your profile and settings")}</span>
       </button>
-      <div className="flex items-center gap-0.5 shrink-0">
+      {/* One body of glass for the two, as in a conversation. The menu opens beside it, not in it: the glass swells under the finger. */}
+      <div className="relative shrink-0">
+        <div className="lg-cluster flex items-center">
         <button
           type="button"
           onClick={p.onRequests}
-          className={`icon-btn relative w-9 h-9 rounded-full hover:bg-[#f2ede4] flex items-center justify-center text-[#141900] transition-colors ${FOCUS}`}
+          className={`icon-btn relative w-10 h-10 rounded-full hover:bg-[#f2ede4] flex items-center justify-center text-[#141900] transition-colors ${FOCUS}`}
           title={tr("Contact requests")}
           aria-label={p.pendingRequestCount > 0 ? tr("Contact requests, {pendingRequestCount} new", { pendingRequestCount: p.pendingRequestCount }) : tr("Contact requests")}
         >
           <Bell size={17} strokeWidth={1.75} />
-          <RequestCount n={p.pendingRequestCount} className="absolute top-0.5 left-[19px]" />
+          <RequestCount n={p.pendingRequestCount} className="absolute top-1 left-[21px]" />
         </button>
-        <div className="relative">
           <button
             type="button"
             onClick={p.onToggleMore}
-            className={`icon-btn w-9 h-9 rounded-full flex items-center justify-center text-[#141900] transition-colors ${FOCUS} ${p.moreOpen ? 'lg-recessed' : 'hover:bg-[#f2ede4]'}`}
+            className={`icon-btn w-10 h-10 rounded-full flex items-center justify-center text-[#141900] transition-colors ${FOCUS} ${p.moreOpen ? 'bg-[#f2ede4]' : 'hover:bg-[#f2ede4]'}`}
             title={tr("More")}
             aria-label={tr("More")}
             aria-haspopup="menu"
@@ -113,8 +114,8 @@ export function ChatListMobileBar(p: {
           >
             <MoreHorizontal size={18} strokeWidth={1.75} />
           </button>
-          {p.menu}
         </div>
+        {p.menu}
       </div>
     </div>
   );

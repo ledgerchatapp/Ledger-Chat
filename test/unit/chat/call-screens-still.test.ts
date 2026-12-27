@@ -33,7 +33,8 @@ describe('call screens use the liquid glass materials', () => {
   it('the official logo in the glass capsule, and the keys take the pointer light', () => {
     expect(screens).toMatch(/import \{ LedgerChatIcon \} from '@\/components\/shared\/LedgerChatLogo'/);
     expect(screens).toMatch(/tr\("\{0\}Ledger Chat", \{ 0: <LedgerChatIcon size=\{18\} \/> \}\)/);
-    expect(screens).toMatch(/'lg-lens' : 'lg-lens lg-lens-dark'/);
+    // 26 Dec 2026: over the camera the clear key is a lens of the glass kit (lib/ui/glass-hosts.ts).
+    expect(screens).toMatch(/'lg-lens' : `lg-lens lg-lens-dark\$\{kind === 'glass' \? ' kit-lens' : ''\}`/);
     expect(css).toMatch(/:global\(html\[data-lg-fx\]\) \.key:active \{ scale: none; \}/);
   });
 

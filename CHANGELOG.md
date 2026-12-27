@@ -16,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A voice that stops arriving on a connection that works comes back by itself.
 - The notice of missed calls no longer covers the call button of the same chat.
 
+### Liquid glass on every control (26 December 2026)
+
+- Buttons, chips, fields, tab bars and switches are drawn as glass that bends the light, swells under the finger and springs
+  back, with the MIT kit by bilalgursen. Sheets, menus and what lies over a video keep the glass of the browser, which
+  follows what moves behind it. How it works: `docs/design/LIQUID_GLASS.md`.
+- It adjusts to the device and leaves the frames of a scroll and of an opening sheet alone. "Less glass", in Settings ›
+  Accessibility, turns it off. Measured in a laboratory; real phones are not verified yet
+  (`docs/audit/VERIFICATION_2026-12-26_LIQUID_GLASS.md`).
+- The close button of the photo viewer can be seen: it was ink on ink.
+
 ### A new device no longer waits for ever (25 December 2026)
 
 - Since 1 December the first step of a phone or computer added to an account did not end: it asked the message SDK about

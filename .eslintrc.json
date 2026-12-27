@@ -2,6 +2,9 @@
   "extends": [
     "next/core-web-vitals"
   ],
+  "ignorePatterns": [
+    "components/liquid-glass/**"
+  ],
   "rules": {
     "react/no-unescaped-entities": "off",
     "react/jsx-no-comment-textnodes": "off",
@@ -19,6 +22,12 @@
               "@xmtp/*"
             ],
             "message": "Only the adapters talk to a message SDK. Write against lib/xmtp/contract.ts."
+          },
+          {
+            "group": [
+              "@/components/liquid-glass/*"
+            ],
+            "message": "Only components/ui/glass talks to the glass kit. Give the control its class (lib/ui/glass-hosts.ts)."
           }
         ]
       }
@@ -28,7 +37,8 @@
     {
       "files": [
         "lib/xmtp/client.ts",
-        "lib/xmtp/v8/**"
+        "lib/xmtp/v8/**",
+        "components/ui/glass/**"
       ],
       "rules": {
         "no-restricted-imports": "off"

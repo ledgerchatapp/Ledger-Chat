@@ -148,7 +148,7 @@ function ZkPrivacyScoreInner({
                 {onShieldMore && (
                   <button
                     onClick={onShieldMore}
-                    className="flex-1 py-2.5 px-3 bg-[#141900] hover:bg-black text-white text-[12px] font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                    className="kit-ink flex-1 py-2.5 px-3 bg-[#141900] hover:bg-black text-white text-[12px] font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                   >
                     {t("Shield More Notes")}{" "}<ArrowRight size={14} />
                   </button>

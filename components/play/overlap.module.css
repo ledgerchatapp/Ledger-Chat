@@ -19,7 +19,7 @@
 .top { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; min-height: 64px; }
 .top, .powers { transition: opacity .3s; opacity: 0; }
 .top[data-show], .powers[data-show] { opacity: 1; }
-.round { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
+.round { composes: kit-pearl from global; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
 .round { background: var(--pane); }
 .score { text-align: center; min-width: 0; }
 .score strong { display: block; font-size: 40px; font-weight: 900; font-stretch: 100%; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
@@ -65,8 +65,8 @@
 .panel { margin-top: auto; border-radius: 26px; padding: 14px; display: grid; gap: 12px; }
 .panel, .card, .side { --on: var(--ink); --pane: #f2ede4; }
 .go, .alt, .line { display: flex; align-items: center; justify-content: center; text-align: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 18px; font-size: 17px; font-weight: 760; box-sizing: border-box; transition: transform .15s cubic-bezier(.2, .9, .3, 1.3); }
-.go { background: var(--lit); color: var(--ink); min-height: 62px; font-size: 21px; font-weight: 840; }
-.alt { background: #f2ede4; }
+.go { composes: kit-ink from global; background: var(--lit); color: var(--ink); min-height: 62px; font-size: 21px; font-weight: 840; }
+.alt { composes: kit-pearl from global; background: #f2ede4; }
 .go:active, .alt:active, .line:active { transform: scale(.97); }
 .line { min-height: 46px; justify-content: space-between; font-size: 15.5px; font-weight: 680; padding: 0 4px; }
 .line span { opacity: .7; font-variant-numeric: tabular-nums; }

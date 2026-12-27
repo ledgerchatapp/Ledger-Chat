@@ -180,7 +180,7 @@ export function Sheet({
                 <h2 id={id} className="text-[17px] font-semibold tracking-[-0.01em] text-[#141900] inline-flex items-center gap-1.5 max-w-full"><span className="truncate">{title}</span>{titleAddon}</h2>
                 {subtitle && <p className="ld-meta !mt-0.5">{subtitle}</p>}
               </div>
-              <IconButton label={t("Close")} onClick={onClose} className="-mr-1.5 -mt-1">
+              <IconButton label={t("Close")} onClick={onClose} className="lg-orb -mr-1.5 -mt-1">
                 <X size={18} strokeWidth={1.9} />
               </IconButton>
             </div>

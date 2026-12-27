@@ -452,7 +452,7 @@ function UniversalScanModalInner({
                   <button
                     type="button"
                     onClick={handlePinConfirm}
-                    className="mt-1 px-8 py-3 bg-black text-white text-[13px] font-semibold rounded-full"
+                    className="kit-ink mt-1 px-8 py-3 bg-black text-white text-[13px] font-semibold rounded-full"
                   >
                     {tr("Link this computer")}
                   </button>
@@ -548,7 +548,7 @@ function UniversalScanModalInner({
                             }
                           }, 1000);
                         }}
-                        className="text-[14px] font-semibold px-6 min-h-[44px] bg-[#141900] text-[#fff9f2] rounded-full mt-1"
+                        className="kit-ink text-[14px] font-semibold px-6 min-h-[44px] bg-[#141900] text-[#fff9f2] rounded-full mt-1"
                       >
                         {tr("Connect Wallet")}
                       </button>
@@ -569,7 +569,7 @@ function UniversalScanModalInner({
                           setNeedsWallet(false);
                           initScanner();
                         }}
-                        className="text-[14px] font-semibold px-6 min-h-[44px] bg-[#141900] text-[#fff9f2] rounded-full mt-2"
+                        className="kit-ink text-[14px] font-semibold px-6 min-h-[44px] bg-[#141900] text-[#fff9f2] rounded-full mt-2"
                       >
                         {tr("Retry")}
                       </button>

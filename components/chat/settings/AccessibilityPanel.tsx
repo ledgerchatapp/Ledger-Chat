@@ -15,7 +15,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Eye, HelpCircle, Minus, Pause, Sliders, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Droplet, Eye, HelpCircle, Minus, Pause, Sliders, X } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
 import { LdSwitch } from '@/components/ledger-ds';
 import { REDUCED_MOTION_QUERY, contrastOn, deviceReducesMotion } from '@/lib/chat/contrast';
@@ -26,6 +26,8 @@ export function AccessibilityPanel({
   textSizeLabel,
   highContrast,
   onHighContrast,
+  lessGlass,
+  onLessGlass,
   onOpenTextSize,
   onClose,
   initialView = 'accessibility',
@@ -33,6 +35,9 @@ export function AccessibilityPanel({
   textSizeLabel: string;
   highContrast: unknown;
   onHighContrast: (next: boolean) => void;
+  /** The synced setting `reduce_glass` (26 Dec 2026): solid bars and buttons in place of the liquid glass. */
+  lessGlass: unknown;
+  onLessGlass: (next: boolean) => void;
   onOpenTextSize: () => void;
   onClose: () => void;
   initialView?: AccessibilityView;
@@ -107,6 +112,14 @@ export function AccessibilityPanel({
           </span>
           <ChevronRight size={18} className="text-[var(--ld-text-3)]" aria-hidden="true" />
         </button>
+        <div className="ld-row" data-testid="less-glass-row">
+          <span className="ld-row__icon"><Droplet size={18} aria-hidden="true" /></span>
+          <span className="ld-row__text">
+            <span className="ld-body block" style={{ fontWeight: 500 }}>{tr("Less glass")}</span>
+            <span className="ld-small block">{tr("Solid bars and buttons, without transparency")}</span>
+          </span>
+          <LdSwitch checked={lessGlass === true} onChange={onLessGlass} label={tr("Less glass")} />
+        </div>
         <div className="ld-row" data-testid="reduce-motion-row">
           <span className="ld-row__icon"><Pause size={18} aria-hidden="true" /></span>
           <span className="ld-row__text">

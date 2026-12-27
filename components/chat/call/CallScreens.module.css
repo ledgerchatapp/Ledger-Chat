@@ -408,12 +408,14 @@
 .key:disabled:not(.keyAnswer) { filter: saturate(0.6) brightness(0.97); }
 
 .keyAnswer {
+  composes: kit-ink from global;
   background: #c8fa00; /* to answer is the lit action */
   color: #141900;
   box-shadow: inset 0 0 0 1px rgba(20, 25, 0, 0.12), 0 16px 30px -14px rgba(20, 25, 0, 0.5);
 }
 
 .keyDecline {
+  composes: kit-ink from global;
   background: #c0362c;
   color: #fff9f2;
   box-shadow: inset 0 1px 0 rgba(255, 249, 242, 0.35), inset 0 -1px 0 rgba(90, 0, 0, 0.12), 0 16px 30px -14px rgba(20, 25, 0, 0.5);
@@ -423,6 +425,7 @@
 .keyDecline:hover { filter: brightness(1.05); }
 
 .keyGlass {
+  composes: kit-pearl from global;
   background: linear-gradient(180deg, rgba(255, 249, 242, 0.98), rgba(249, 243, 234, 0.94));
   color: #141900;
   box-shadow: inset 0 1.5px 0 #fff9f2, inset 0 -1px 0 rgba(20, 25, 0, 0.05), 0 0 0 0.5px rgba(20, 25, 0, 0.1), 0 10px 24px -12px rgba(20, 25, 0, 0.3);

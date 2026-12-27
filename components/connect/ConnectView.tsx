@@ -543,7 +543,7 @@ function QrStage(p: ConnectViewProps) {
       <p className={s.subtitle}>{t("Link it to Ledger Chat on your phone, like WhatsApp Web or Signal Desktop.")}</p>
 
       <div className={s.qrCard}>
-        <div className={s.qrBox}>
+        <div className={s.qrBox} data-lg-secret="" data-glass-skip="">
           {p.qrExpired ? (
             <div className={s.qrExpired}>
               <span>{t("This code has expired.")}</span>

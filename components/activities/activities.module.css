@@ -471,6 +471,7 @@
 }
 .actionsSpread { justify-content: space-between; }
 .btn {
+  composes: kit-ink from global;
   /* Keys keep their size and wrap to a second row on a narrow phone or a long language, instead of
      running out of the island (four keys with "Back to the call" need ~340 px; 17 Dec 2026). */
   flex: none;

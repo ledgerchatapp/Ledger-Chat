@@ -243,6 +243,7 @@
 }
 
 .primaryButton {
+  composes: kit-ink from global;
   display: inline-flex;
   align-items: center;
   height: 34px;
@@ -580,6 +581,8 @@
 }
 
 @media (max-width: 560px) {
+  /* "documentation" lost its last letter to a line of its own beside the seal (26 Dec 2026). */
+  .title { font-size: clamp(30px, 8.6vw, 38px); }
   .title:lang(de),
   .title:lang(ru) {
     font-size: clamp(23px, 7.6vw, 38px);

@@ -70,7 +70,7 @@ export function ZkBridgePortal({ userAddress, onClose, className = '' }: ZkBridg
           </div>
         </div>
         {onClose && (
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#626554] hover:bg-black/5">
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="lg-orb w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#141900]">
             <X size={18} />
           </button>
         )}
@@ -217,7 +217,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
           type="button"
           disabled={!walletConnected || !sameAccount || state.phase === 'signing' || state.phase === 'starting'}
           onClick={() => open().catch((e) => toast.error(t(humanError(e))))}
-          className="w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold disabled:opacity-40"
+          className="kit-ink w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold disabled:opacity-40"
         >
           {state.phase === 'signing' || state.phase === 'starting' ? state.step ?? t("Opening…") : t("Open private wallet")}
         </button>
@@ -243,7 +243,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
           <button
             type="button"
             onClick={() => void getPrivateWallet().createAccountNow().catch((e) => toast.error(t(humanError(e))))}
-            className="w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold"
+            className="kit-ink w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold"
           >
             {t("Create my account now")}
           </button>
@@ -286,7 +286,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
           type="button"
           disabled={switching}
           onClick={() => switchChainAsync({ chainId: MAINNET_CHAIN_ID }).catch((e) => toast.error(t(humanError(e))))}
-          className="w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold disabled:opacity-40"
+          className="kit-ink w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold disabled:opacity-40"
         >
           {switching ? t("Switching…") : t("Switch your wallet to Ethereum mainnet")}
         </button>
@@ -318,7 +318,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
           type="button"
           disabled={!units || tooMuch || tooSmall || busy || !walletClient || !ackPublic}
           onClick={bridge}
-          className="w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold flex items-center justify-center gap-2 disabled:opacity-40"
+          className="kit-ink w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold flex items-center justify-center gap-2 disabled:opacity-40"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
           {busy ? t(STEP_LABEL[step!]) : t("Add Fee Juice")}
@@ -507,7 +507,7 @@ function AddAztecOptions({ minWhole, amount, onConnect, onLook, onRecover, recov
         <p className="mt-2 text-[12.5px] leading-snug text-[#626554]">{t("You sign in to Ledger Chat with ZKPassport: this wallet only pays the deposit. It does not become your account.")}</p>
       </div>
 
-      <button type="button" onClick={onConnect} className="w-full min-h-[48px] rounded-2xl bg-[#141900] text-white text-[14.5px] font-semibold" data-testid="connect-funding-wallet">
+      <button type="button" onClick={onConnect} className="kit-ink w-full min-h-[48px] rounded-2xl bg-[#141900] text-white text-[14.5px] font-semibold" data-testid="connect-funding-wallet">
         {t("Connect Ethereum wallet")}
       </button>
 

@@ -3,7 +3,7 @@
 .desk { min-height: 100%; padding: 32px 16px 64px; background: #f2ede4; font-family: var(--font-text), system-ui, sans-serif; color: #141900; }
 .bar { max-width: 210mm; margin: 0 auto 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: #626554; }
 .bar a { color: #141900; text-decoration: none; font-weight: 600; }
-.print { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #141900; background: #141900; color: #fff9f2; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.print { composes: kit-ink from global; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #141900; background: #141900; color: #fff9f2; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 
 .sheet {
   width: 210mm;

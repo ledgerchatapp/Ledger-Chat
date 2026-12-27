@@ -227,7 +227,7 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
       {/* Header */}
       <header className="lg-bar sticky top-0 z-10 shrink-0 pt-[max(8px,env(safe-area-inset-top))]">
         <div className="h-[60px] flex items-center gap-2 px-2">
-          <button type="button" onClick={onClose} aria-label={tr('Back')} className="w-11 h-11 min-w-[44px] rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05] active:scale-95 transition">
+          <button type="button" onClick={onClose} aria-label={tr('Back')} className="icon-btn w-11 h-11 min-w-[44px] rounded-full lg-orb flex items-center justify-center text-[#141900]">
             <ArrowLeft size={22} strokeWidth={1.8} />
           </button>
           <PrivateNotesAvatar size={40} />
@@ -238,15 +238,17 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
             </h1>
             <p className="text-[12.5px] text-[#626554] truncate">{tr('Only on your devices · Not even we can read it')}</p>
           </div>
-          <button type="button" onClick={() => { setSearching((s) => !s); setQuery(''); }} aria-label={tr('Search notes')} aria-pressed={searching}
-            className="w-11 h-11 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
-            <Search size={20} strokeWidth={1.8} />
-          </button>
-          <div className="relative">
-            <button type="button" onClick={() => setMenu((m) => !m)} aria-label={tr('More')} aria-expanded={menu}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
-              <MoreHorizontal size={20} strokeWidth={1.8} />
-            </button>
+          <div className="relative shrink-0">
+            <div className="lg-cluster flex items-center">
+              <button type="button" onClick={() => { setSearching((s) => !s); setQuery(''); }} aria-label={tr('Search notes')} aria-pressed={searching}
+                className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
+                <Search size={20} strokeWidth={1.8} />
+              </button>
+              <button type="button" onClick={() => setMenu((m) => !m)} aria-label={tr('More')} aria-expanded={menu}
+                className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
+                <MoreHorizontal size={20} strokeWidth={1.8} />
+              </button>
+            </div>
             <AnimatePresence>
               {menu && (
                 <motion.div role="menu" initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: -4 }}

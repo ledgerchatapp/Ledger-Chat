@@ -214,7 +214,7 @@ export function AgreementComposer({ dmPeerInboxId, selfInboxId, peerName, onClos
       >
         <div className="flex items-center justify-between">
           <h2 className="text-[17px] font-semibold text-[#141900]">{tr("Private agreement with {peerName}", { peerName })}</h2>
-          <button type="button" aria-label={tr("Close")} disabled={!!step} onClick={onClose} className="icon-btn w-8 h-8 rounded-full hover:bg-[#f2ede4] flex items-center justify-center">
+          <button type="button" aria-label={tr("Close")} disabled={!!step} onClick={onClose} className="icon-btn lg-orb w-9 h-9 rounded-full flex items-center justify-center">
             <X size={16} />
           </button>
         </div>

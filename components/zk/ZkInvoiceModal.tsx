@@ -478,7 +478,7 @@ export function ZkInvoiceModal({
             <button
               type="submit"
               disabled={!isFormValid}
-              className={`w-full py-3.5 text-white text-[14px] font-semibold rounded-2xl transition flex items-center justify-center gap-2 shadow-sm ${
+              className={`kit-ink w-full py-3.5 text-white text-[14px] font-semibold rounded-2xl transition flex items-center justify-center gap-2 shadow-sm ${
                 isFormValid
                   ? 'bg-[#141900] hover:bg-[#141900] cursor-pointer'
                   : 'bg-gray-300 text-gray-500 cursor-not-allowed opacity-60'

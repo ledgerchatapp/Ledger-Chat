@@ -218,14 +218,14 @@ export function LedgerChatStatusBar({ address, contacts }: LedgerChatStatusBarPr
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowAddModal(false)}
-                  className="flex-1 h-12 rounded-xl bg-black/5 text-black font-bold text-[14px]"
+                  className="kit-ink flex-1 h-12 rounded-xl bg-black/5 text-black font-bold text-[14px]"
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handlePostStatus}
                   disabled={!newStatusText.trim()}
-                  className="flex-1 h-12 rounded-xl bg-black text-white font-bold text-[14px] disabled:opacity-30"
+                  className="kit-ink flex-1 h-12 rounded-xl bg-black text-white font-bold text-[14px] disabled:opacity-30"
                 >{t("Post {selectedEmoji}", { selectedEmoji })}
                 </button>
               </div>

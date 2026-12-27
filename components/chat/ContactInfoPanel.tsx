@@ -196,7 +196,7 @@ const Modal = ({ title, onClose, children }: { title: string; onClose: () => voi
     >
       <div className="flex items-center justify-between px-5 h-[60px] border-b border-black/[0.06]">
         <h3 className="font-semibold text-[16px] text-[#141900]">{title}</h3>
-        <button type="button" onClick={onClose} aria-label={tr("Close")} className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-[#141900] hover:bg-[#f2ede4] transition-colors">
+        <button type="button" onClick={onClose} aria-label={tr("Close")} className="lg-orb w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-[#141900]">
           <X size={18} strokeWidth={1.75} />
         </button>
       </div>
@@ -591,7 +591,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({
       >
         <div className="lg-bar sticky top-0 z-10 min-h-[60px] pt-[max(8px,env(safe-area-inset-top))] pb-1 flex items-center gap-2 px-2 shrink-0">
           {/* Phones: a full screen, so back; wide screens: a drawer, so close. */}
-          <button type="button" onClick={onClose} aria-label={compact ? tr("Back") : tr("Close")} className="w-11 h-11 min-w-[44px] flex items-center justify-center rounded-full text-[#141900] hover:bg-black/[0.05] active:scale-95 transition">
+          <button type="button" onClick={onClose} aria-label={compact ? tr("Back") : tr("Close")} className="lg-orb w-11 h-11 min-w-[44px] flex items-center justify-center rounded-full text-[#141900]">
             {compact ? <ChevronLeft size={24} strokeWidth={1.9} /> : <X size={22} strokeWidth={1.75} />}
           </button>
           <h2 className="text-[16px] font-semibold text-[#141900]">{group ? tr("Group info") : tr("Contact info")}</h2>

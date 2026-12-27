@@ -152,7 +152,7 @@ export function PhoneLinkQr({ onPhone = false }: { onPhone?: boolean } = {}) {
         ) : (
           <>
             <div className={s.stage}>
-              <div className={s.qrFrame} data-dim={st.k === 'claimed' ? 'true' : undefined}>
+              <div data-lg-secret="" data-glass-skip="" className={s.qrFrame} data-dim={st.k === 'claimed' ? 'true' : undefined}>
                 <BrandedQr value={qr} title={t('Code to open your account on your phone')} />
               </div>
               {st.k === 'open' ? (

@@ -74,7 +74,7 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
   const t = useT();
   return (
     <div className="fixed inset-0 z-[260] bg-black/95 grid place-items-center p-3" role="dialog" aria-modal="true" onClick={onClose}>
-      <button type="button" onClick={onClose} className="absolute right-3 top-[max(10px,env(safe-area-inset-top))] w-11 h-11 grid place-items-center rounded-full text-white hover:bg-white/10" aria-label={t('Close')}><X size={22} /></button>
+      <button type="button" onClick={onClose} className="absolute right-3 top-[max(10px,env(safe-area-inset-top))] kit-lens w-11 h-11 grid place-items-center rounded-full text-white bg-[#fff9f2]/15" aria-label={t('Close')}><X size={22} /></button>
       <img decoding="async" src={url} alt="" className="max-w-full max-h-full object-contain" onClick={(e) => e.stopPropagation()} />
     </div>
   );
@@ -182,7 +182,7 @@ export function PollComposer({ onSend, onClose }: { onSend: (encoded: string) =>
       <div className="w-full sm:max-w-[440px] max-h-[92dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(18px,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[20px] font-semibold text-[#141900]">{t('Create a poll')}</h2>
-          <button type="button" onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full hover:bg-[#f2ede4]" aria-label={t('Close')}><X size={20} /></button>
+          <button type="button" onClick={onClose} className="lg-orb w-11 h-11 grid place-items-center rounded-full" aria-label={t('Close')}><X size={20} /></button>
         </div>
         <input autoFocus value={q} maxLength={300} onChange={(e) => setQ(e.target.value)} placeholder={t('Ask a question')} className={field} />
         <p className="text-[13px] font-semibold text-[#4b4f3b] mt-4 mb-1.5">{t('Options')}</p>

@@ -178,13 +178,16 @@ export function InChatSearch({ open, messages, onClose, onNavigate, peerName }: 
                 </span>
               )}
             </div>
-            <button type="button" disabled={total === 0} onClick={() => navigate(-1)} className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] disabled:opacity-30 hover:bg-[#f2ede4] transition-colors" aria-label={t("Previous match")}>
-              <ChevronUp size={18} strokeWidth={2} />
-            </button>
-            <button type="button" disabled={total === 0} onClick={() => navigate(1)} className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] disabled:opacity-30 hover:bg-[#f2ede4] transition-colors" aria-label={t("Next match")}>
-              <ChevronDown size={18} strokeWidth={2} />
-            </button>
-            <button type="button" onClick={onClose} className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] hover:bg-[#f2ede4] transition-colors" aria-label={t("Close search")}>
+            {/* Previous and next in one body of glass. */}
+            <div className="lg-cluster flex items-center shrink-0">
+              <button type="button" disabled={total === 0} onClick={() => navigate(-1)} className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] disabled:opacity-30 hover:bg-[#f2ede4] transition-colors" aria-label={t("Previous match")}>
+                <ChevronUp size={18} strokeWidth={2} />
+              </button>
+              <button type="button" disabled={total === 0} onClick={() => navigate(1)} className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] disabled:opacity-30 hover:bg-[#f2ede4] transition-colors" aria-label={t("Next match")}>
+                <ChevronDown size={18} strokeWidth={2} />
+              </button>
+            </div>
+            <button type="button" onClick={onClose} className="icon-btn w-11 h-11 rounded-full lg-orb flex items-center justify-center text-[#141900] shrink-0" aria-label={t("Close search")}>
               <X size={18} strokeWidth={2} />
             </button>
           </div>
