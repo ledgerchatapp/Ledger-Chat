@@ -53,7 +53,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - run: cargo install wasm-bindgen-cli --version 0.2.128 --locked
+      - run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
       - run: node spike/run.mjs build
       - run: sha256sum spike/pkg-*/*_bg.wasm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
