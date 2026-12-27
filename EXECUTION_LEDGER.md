@@ -14,7 +14,7 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 ## Estado por sesión
 - [~] SESSION 27-Dic (Claude, asked by the operator after the waves were merged) | claude/main-en-verde
   - Why: «Unit Tests (Vitest)» was green on main up to #938 and red from #939 on; #939, #941 and #945 were merged with their checks still in the queue.
-  - Done: Retry-After on the 429 of ARCHIVE_CHANNEL (144) and of /api/user/privacy/invite (108); `!ml-auto` on «Archived» in CommunityColumns (the margin was lost beside `ld-meta`); `wire-keys` (lib/wire/key.ts, #941) in databasesToWipe, so signing out in Firefox before 126 deletes it as the other browsers already did; three leads out of surface-leads.json; the tests of 144 and 216 follow the class and the new name ContactInfoModal.
+  - Done: Retry-After on the 429 of ARCHIVE_CHANNEL (144) and of /api/user/privacy/invite (108); `!ml-auto` on «Archived» in CommunityColumns (the margin was lost beside `ld-meta`); `wire-keys` (lib/wire/key.ts, #941) is kept when signing out, by merging #946; three leads out of surface-leads.json; the tests of 144 and 216 follow the class and the new name ContactInfoModal.
   - Not done: DELETE and the other PATCH actions of /api/chat/communities still have no limit of their own (docs/audit/AUDITORIA_TOTAL/SUPERFICIE.md says it); the audit script reads the limit per file, not per method.
   - Evidence: whole vitest suite without the Prisma engine: 8260 pass; what fails needs the generated client. No new type errors against main; check-forbidden-copy, forbidden-patterns and check:brand pass.
 - [~] SESSION 27-Dic-W103 (Claude, scheduled run) | claude/wave-103-grupos

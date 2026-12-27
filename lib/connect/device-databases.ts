@@ -13,7 +13,6 @@ const FIXED = [
   'hl-record-keys', // lib/chat/record-keys.ts
   'hl-pq-v2', 'hl-pq-v1', // lib/chat/pq-store.ts, and the one before it
   'ledger-agent-v1', // lib/assistant/store.ts
-  'wire-keys', // lib/wire/key.ts: without it the message database of our own engine cannot be opened
   'keyval-store', // the prover's reference strings (lib/storage/usage.ts)
   // What the wallet libraries keep.
   'WALLET_CONNECT_V2_INDEXED_DB', 'walletconnect-v2', 'w3m-core-storage', 'w3m-storage', 'wagmi-cache',
