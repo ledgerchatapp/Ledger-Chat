@@ -10,6 +10,7 @@ route,methods,is_public,auth_mechanism,tables,file_path
 "/api/agents/pair/start","POST",true,"none","none","app/api/agents/pair/start/route.ts"
 "/api/agents/pilot","GET",false,"getVerifiedCaller","none","app/api/agents/pilot/route.ts"
 "/api/agents","GET|POST",false,"requireWallet","none","app/api/agents/route.ts"
+"/api/agents/wire-token","POST",true,"none","none","app/api/agents/wire-token/route.ts"
 "/api/agents/xmtp-token","POST",true,"none","none","app/api/agents/xmtp-token/route.ts"
 "/api/alpha/fee-juice-grants","GET|POST",false,"getVerifiedCaller","feeJuiceGrant","app/api/alpha/fee-juice-grants/route.ts"
 "/api/alpha/gate","GET",false,"getVerifiedCaller","alphaMember","app/api/alpha/gate/route.ts"

@@ -22,6 +22,7 @@ const PUBLIC_EXACT = new Set([
   '/api/auth/send-code',
   '/api/auth/verify-code',
   '/api/agents/xmtp-token',
+  '/api/agents/wire-token',
   '/api/agents/pair/start',
   '/api/agents/pair/poll',
 ]);

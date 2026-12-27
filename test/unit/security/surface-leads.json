@@ -21,6 +21,7 @@
  "POST /api/admin/purge-forum: sin límite propio",
  "POST /api/agents/pair/poll: escritura sin extractor de identidad",
  "POST /api/agents/pair/start: escritura sin extractor de identidad",
+ "POST /api/agents/wire-token: escritura sin extractor de identidad",
  "POST /api/agents/xmtp-token: escritura sin extractor de identidad",
  "POST /api/alpha/fee-juice-grants: sin límite propio",
  "POST /api/alpha/status: sin límite propio",
