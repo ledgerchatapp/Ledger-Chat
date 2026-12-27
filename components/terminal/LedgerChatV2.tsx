@@ -6102,8 +6102,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const main = activeConnectionRef.current;
     const livePeer = peerInstanceRef.current;
     if (!canShareScreen) {
-      // iPhone and iPad browsers, and Chrome on most Android phones, give web pages no way to capture
-      // the screen (no getDisplayMedia). Said plainly instead of a button that does nothing.
+      // Chrome on Android, and iPhone and iPad before iOS 27, give web pages no way to capture the screen
+      // (no getDisplayMedia). Said plainly instead of a button that does nothing.
       toast.error(tr("This browser cannot share your screen. Share it from Ledger Chat on a computer (Chrome, Edge, Firefox or Safari)."), { duration: 7000 });
       return;
     }
@@ -12414,8 +12414,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             <CallPresence>
               {callMoreOpen && (() => {
                 const rows: MoreRow[] = [
-                  // Only where the browser can capture the screen (computers). Phone browsers cannot.
-                  ...(canShareScreen && !isMobile ? [{ key: 'share', icon: <MonitorUp size={22} strokeWidth={1.9} />, title: isScreenSharing ? tr("Stop sharing") : tr("Share screen"), onClick: () => { setCallMoreOpen(false); void toggleScreenShare(); } }] : []),
+                  // Only where the browser can capture the screen: computers, and iPhone and iPad since iOS 27. Chrome on Android cannot.
+                  ...(canShareScreen ? [{ key: 'share', icon: <MonitorUp size={22} strokeWidth={1.9} />, title: isScreenSharing ? tr("Stop sharing") : tr("Share screen"), onClick: () => { setCallMoreOpen(false); void toggleScreenShare(); } }] : []),
                   ...(callType === 'video' && localHasVideo && !isCamOff ? [{ key: 'flip', icon: <SwitchCamera size={22} strokeWidth={1.9} />, title: tr("Switch camera"), onClick: () => { setCallMoreOpen(false); void switchCamera(); } }] : []),
                   { key: 'message', icon: <MessageSquare size={22} strokeWidth={1.9} />, title: tr("Send message"), sub: tr("The call keeps going"), onClick: () => {
                     setCallMoreOpen(false);

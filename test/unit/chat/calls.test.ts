@@ -275,7 +275,7 @@ describe('call screen and chat', () => {
     // 18 Dec 2026: the incoming-call alert, the call's start time and the ICE listeners go first (B17, B21, B34).
     expect(chat).toMatch(/const performEndCall = useCallback\(\(\) => \{\s*stopRingtone\(\);[\s\S]{0,250}?stopScreenShareRef\.current\(\);/);
     // Voice calls too: the share row of the in-call "More" sheet does not depend on the call type.
-    expect(chat).toMatch(/\.\.\.\(canShareScreen && !isMobile \? \[\{ key: 'share'/);
+    expect(chat).toMatch(/\.\.\.\(canShareScreen \? \[\{ key: 'share'/);
   });
 
   it('does not re-render the chat every frame or every second during a call', () => {

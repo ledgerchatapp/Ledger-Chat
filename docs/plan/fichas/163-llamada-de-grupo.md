@@ -74,4 +74,6 @@ Lo construido, con la forma aprobada (malla por relay, sin servidor de medios):
 - **Privacidad:** nuestro servidor ve lo mismo que en una llamada de dos (credenciales del relay; el relay ve qué direcciones le hablan y cuánto). Los miembros del grupo ven quién entra y sale de la llamada y cuándo.
 - **Tests:** `test/unit/calls/group-call-boards-163-172.test.ts`.
 
+**Añadido el 28-dic-2026, a petición del operador:** compartir pantalla dentro de la llamada de grupo (ordenador, e iPhone y iPad con iOS 27), reparto de lo que envía cada persona según cuántas hay, y auriculares que se van y vuelven. Cómo y con qué medidas: `docs/CALLS.md` («Group calls») y `docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO.md`.
+
 Pendiente: el criterio de aceptación de §7 (tres cuentas en tres dispositivos, 5 minutos por el relay, con captura y registro de ICE) no se ha ejecutado; el tope de personas sigue sin escribirse hasta probarlo en teléfonos (H6); llamadas en canales de comunidad, en otra ola.

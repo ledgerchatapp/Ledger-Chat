@@ -297,14 +297,33 @@ Measured on one machine with two processors (`scripts/load/signalling.mjs`, 26 D
 - Media does not pass through it. With "Hide my IP address in calls" on, the media goes through TURN, which is
   paid by the gigabyte: about 0.5 MB a minute for each side of a voice call and up to 19 MB for video in HD.
 
+## Group calls
+
+A mesh: one connection between each two people, always through TURN, with the signal inside the group's own
+end-to-end encrypted conversation (`lib/calls/group-call.ts`, `group-call-session.ts`). Since 27 Dec 2026:
+
+- **What goes out is shared between everybody** (`lib/calls/group-send.ts`): the more people, the smaller each picture,
+  so the whole stays near 1.2 Mbps for each person. The voice has priority, and silence is not sent (Opus DTX).
+- **Nobody sends what nobody looks at.** Each device says of each person `want`: `big`, `small` or `none` (the call
+  minimised, or the page hidden). `none` stops that picture at its source; the voice goes on.
+- **A weak road** lowers only its own connection, with the rules of calls between two (`lib/calls/adapt.ts`).
+- **A shared screen** goes where the camera went (`replaceTrack`), so nothing is negotiated again. It keeps 720 lines
+  at least and loses pictures a second instead. `cam` is also true while it goes, so that an app from before shows it
+  where the camera was.
+- **A microphone that goes** (a Bluetooth headset that runs out) is opened again by itself. On computers the call lets
+  you choose where the sound comes out; on phones the system does.
+
+`PEOPLE=4 node scripts/calls/group-engines.mjs` plays it with real browsers and a real relay; `ROAD=P5` puts one person
+on a bad 3G and `OLD=<checkout>` gives one of them an older app. Results: `docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO.md`.
+
 ## Known limits
 
 - PeerJS peer ids are derived from the account address and are not authenticated by the signalling
   server: someone who registers another person's id first can receive the direct ring meant for them. Between
   two apps with `lib/calls/seal` that person is found out and the call ends; with an older app it is not.
-- Group calls are separate (community calls) and not covered here.
-- Phone and tablet browsers (iOS, most Android) have no screen capture for web pages: the share
-  button is shown only where `getDisplayMedia` exists on a computer. On a Mac the browser itself needs
+- A page cannot capture the screen in Chrome on Android, nor on iPhone and iPad before iOS 27: the share button is
+  shown only where `getDisplayMedia` exists. On Android it needs the native app (MediaProjection), which does not do
+  it yet. On a Mac the browser itself needs
   Screen Recording permission in System Settings; the error says so.
 - The caller's address in the PeerJS metadata is a display hint until the XMTP offer (signed by the
   caller's XMTP identity) arrives; it is accepted only when it matches the PeerJS id the call came from.

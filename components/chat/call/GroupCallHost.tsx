@@ -8,8 +8,11 @@
  * Nobody's phone rings: the others see «Call in progress · Join» in the group (GroupCallLine).
  */
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
-import { GroupCallBanner, GroupCallMinBar, GroupCallScreen, type GroupCallTile } from './GroupCallScreen';
+import { GroupCallBanner, GroupCallMinBar, GroupCallScreen, stageOf, type AudioOutput, type GroupCallTile } from './GroupCallScreen';
 import { GroupCallSession, type GroupCallView } from '@/lib/calls/group-call-session';
+import { callAdaptOn } from '@/lib/calls/adapt';
+import { recoverMicrophone, watchMuted } from '@/lib/calls/devices';
+import type { Want } from '@/lib/calls/group-send';
 import { pickSpeaker, type GroupCallMedia, type Speaker } from '@/lib/calls/group-call';
 import { groupCallsVersion, localGroupCall, ongoingGroupCall, onGroupCallSignal, setLocalGroupCall, watchGroupCalls } from '@/lib/calls/group-call-bus';
 import { postToGroup, readCallMembers, readRecentCallSignals, relayServersFor, type GroupCallMember } from '@/lib/calls/group-call-client';
@@ -84,9 +87,52 @@ function useSpeaker(streams: Record<string, MediaStream | null>): string | null 
   return speaker.key;
 }
 
+type SinkAudio = HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
+/** Only computers let a page choose where the sound goes; on a phone the system does, also to a Bluetooth headset. */
+const canPickOutput = () => typeof HTMLMediaElement !== 'undefined' && typeof (HTMLMediaElement.prototype as SinkAudio).setSinkId === 'function';
+
+/** Where the sound can go now. Read again when a headset comes or goes; if the chosen one goes, back to the usual. */
+function useOutputs(on: boolean): { outputs: AudioOutput[]; output: string; choose: (id: string) => void } {
+  const tr = useT();
+  const [outputs, setOutputs] = useState<AudioOutput[]>([]);
+  const [output, choose] = useState('default');
+  useEffect(() => {
+    const media = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+    if (!on || !canPickOutput() || !media?.enumerateDevices) return;
+    let gone = false;
+    const read = async () => {
+      try {
+        const list = (await media.enumerateDevices()).filter((d) => d.kind === 'audiooutput' && d.deviceId);
+        if (gone) return;
+        setOutputs(list.map((d, i) => ({ id: d.deviceId, label: d.label || `${tr('Audio output')} ${i + 1}` })));
+        choose((id) => (id === 'default' || list.some((d) => d.deviceId === id) ? id : 'default'));
+      } catch { /* no list: the usual output stays */ }
+    };
+    void read();
+    media.addEventListener?.('devicechange', read);
+    return () => { gone = true; media.removeEventListener?.('devicechange', read); };
+  }, [on, tr]);
+  return { outputs, output, choose };
+}
+
+/** Whether somebody is looking at the page. With it hidden nobody has to send their picture. */
+const watchSeen = (f: () => void) => { document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); };
+const useSeen = (): boolean => useSyncExternalStore(watchSeen, () => document.visibilityState !== 'hidden', () => true);
+
+/** What to say when the screen could not be shared; null when the person closed the picker, which needs no words. */
+export function screenShareSays(e: unknown): string | null {
+  const { name = '', message = '' } = (e ?? {}) as { name?: string; message?: string };
+  if (name === 'NotAllowedError' && /system/i.test(message)) return 'Your computer is not letting this browser share the screen. On a Mac: System Settings, Privacy & Security, Screen & System Audio Recording, then turn on your browser and reopen it.';
+  if (name === 'NotAllowedError' || name === 'AbortError') return null;
+  if (name === 'NotReadableError') return 'The screen could not be captured. Close other apps that are recording the screen, then try again.';
+  if (name === 'InvalidAccessError' || name === 'InvalidStateError') return 'Tap Share screen again: the browser needs it to come straight from a tap.';
+  return 'Could not share your screen. Please try again.';
+}
+
 /** The others' sound: one audio element each, playing whether the screen is open or minimised. */
-function RemoteAudio({ stream }: { stream: MediaStream }) {
-  const ref = useRef<HTMLAudioElement | null>(null);
+function RemoteAudio({ stream, output }: { stream: MediaStream; output: string }) {
+  const ref = useRef<SinkAudio | null>(null);
+  useEffect(() => { void ref.current?.setSinkId?.(output === 'default' ? '' : output).catch(() => {}); }, [output, stream]);
   useEffect(() => {
     const a = ref.current;
     if (!a) return;
@@ -140,6 +186,11 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
         },
         iceServers: relayServersFor(address),
         getMedia: (c) => navigator.mediaDevices.getUserMedia(c),
+        // The plainest request every browser takes; Safari refuses some shapes of it.
+        getScreen: typeof navigator.mediaDevices?.getDisplayMedia === 'function' ? () => navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }) : undefined,
+        recoverMic: (o) => recoverMicrophone({ media: navigator.mediaDevices, noiseSuppression: () => true, ...o }),
+        watchMic: watchMuted,
+        adapt: callAdaptOn(address),
         makeConnection: (config) => new RTCPeerConnection(config),
         onChange: (v) => { if (session.current === s) setView(v); },
       }, media, going?.call);
@@ -197,13 +248,33 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
     for (const peer of view.peers) streams[peer.key] = peer.stream;
   }
   const speakerKey = useSpeaker(inCall ? streams : {});
+  const { outputs, output, choose } = useOutputs(!!inCall);
+
+  // What this screen shows of each person, so that nobody sends more: nothing while it is closed or hidden, and small
+  // under a shared screen.
+  const seen = useSeen();
+  const looking = seen && !minimised;
+  const onStage = view ? stageOf(view.peers.map((x) => ({ key: x.key, name: '', address: null, me: false, stream: x.stream, mic: null, cam: null, link: x.link, screen: x.screen, screenAt: x.screenAt })))?.key ?? null : null;
+  const peerKeys = view?.peers.map((x) => x.key).join(' ') ?? '';
+  useEffect(() => {
+    const wants: Record<string, Want> = {};
+    for (const key of peerKeys.split(' ')) if (key) wants[key] = !looking ? 'none' : !onStage || key === onStage ? 'big' : 'small';
+    session.current?.look(wants);
+  }, [looking, onStage, peerKeys]);
 
   if (!view) return null;
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+  const share = () => {
+    void session.current?.setScreen(!view.me.screen).then((e) => {
+      const words = e ? screenShareSays(e) : null;
+      if (words) props.current.notify(tr(words));
+    });
+  };
   const addressOf = (inbox: string) => members.find((m) => m.inbox === inbox)?.address ?? null;
   const tiles: GroupCallTile[] = [
     ...view.peers.map((peer) => {
       const address = addressOf(peer.inbox);
-      return { key: peer.key, name: address ? p.nameOf(address) : tr('Member'), address, me: false, stream: peer.stream, mic: peer.mic, cam: peer.cam, link: peer.link };
+      return { key: peer.key, name: address ? p.nameOf(address) : tr('Member'), address, me: false, stream: peer.stream, mic: peer.mic, cam: peer.cam, link: peer.link, screen: peer.screen, screenAt: peer.screenAt, held: peer.held };
     }),
     { key: view.me.key, name: tr('You'), address: p.address, me: true, stream: view.me.stream, mic: view.me.mic, cam: view.me.cam, link: 'connected' as const },
   ];
@@ -212,7 +283,7 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
   const s = session.current;
   return (
     <>
-      {view.peers.map((peer) => (peer.stream ? <RemoteAudio key={`${peer.key}:${peer.stream.id}`} stream={peer.stream} /> : null))}
+      {view.peers.map((peer) => (peer.stream ? <RemoteAudio key={`${peer.key}:${peer.stream.id}`} stream={peer.stream} output={output} /> : null))}
       {minimised && inCall ? (
         <GroupCallMinBar groupName={groupName} elapsed={elapsed} onOpen={() => setMinimised(false)} />
       ) : (
@@ -226,6 +297,12 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
           micDenied={view.me.micDenied}
           camDenied={view.me.camDenied}
           end={view.phase === 'ended' ? view.end : null}
+          sharing={view.me.screen}
+          micLost={view.me.micLost}
+          outputs={outputs}
+          output={output}
+          onOutput={choose}
+          onScreen={canShare ? share : undefined}
           onMic={() => s?.setMic(!view.me.mic)}
           onCam={() => { void s?.setCam(!view.me.cam); }}
           onLeave={() => { void s?.leave(); }}

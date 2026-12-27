@@ -10,7 +10,7 @@
  *
  * A key that is "on" (camera on, microphone muted, sharing) is drawn inverted, so its state reads
  * at a glance. Nothing is offered that the browser cannot do: no audio-output key without
- * setSinkId, no screen sharing on phones.
+ * setSinkId, no screen sharing without getDisplayMedia (Chrome on Android, iPhone before iOS 27).
  */
 import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';

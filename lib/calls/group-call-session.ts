@@ -5,6 +5,10 @@
  * connection, with every relay candidate in it, so no trickle of candidates through the group).
  * Microphone and camera on or off travel inside each connection (a data channel), not through XMTP.
  *
+ * What goes out is shared between everybody (lib/calls/group-send.ts), and each connection lowers it by itself
+ * on a weak road (lib/calls/adapt.ts). A shared screen takes the place of the camera on the connections that
+ * are there: nothing is negotiated again, and an app from before it shows it where the camera was.
+ *
  * Every browser API comes in through SessionDeps, so the tests run it with fakes.
  *
  * Nothing new reaches our server: it gives the relay credentials it already gives for calls between
@@ -33,6 +37,10 @@ import {
   type GroupCallRoster,
   type GroupCallSignal,
 } from './group-call';
+import { createSendController, sendReading, type SendController, type SendLevel } from './adapt';
+import type { recoverMicrophone, watchMuted } from './devices';
+import { atFirst, ESTIMATE_COUNTS_FROM, isWant, pictureFor, quietOpus, tuneLink, voiceFor, type Want } from './group-send';
+import { inTurn } from './in-turn';
 
 export type GroupCallLink = 'connecting' | 'connected' | 'lost';
 
@@ -44,6 +52,11 @@ export interface GroupCallPeerView {
   /** What their device said over the connection; unknown until it says it. */
   mic: boolean | null;
   cam: boolean | null;
+  /** What they send is their screen, and since when (this device's clock). */
+  screen: boolean;
+  screenAt: number;
+  /** Their camera is on and does not reach this device: a weak connection. */
+  held: boolean;
 }
 
 export type GroupCallEnd = 'left' | 'other-device' | 'removed' | 'no-relay';
@@ -56,7 +69,7 @@ export interface GroupCallView {
   media: GroupCallMedia;
   /** When this device joined (its clock), for the call's time. */
   joinedAt: number;
-  me: { inbox: string; key: string; stream: MediaStream | null; mic: boolean; cam: boolean; micDenied: boolean; camDenied: boolean };
+  me: { inbox: string; key: string; stream: MediaStream | null; mic: boolean; cam: boolean; micDenied: boolean; camDenied: boolean; screen: boolean; /** The microphone stopped and is being opened again. */ micLost: boolean };
   peers: GroupCallPeerView[];
 }
 
@@ -70,6 +83,13 @@ export interface SessionDeps {
   /** The relay servers (lib/calls/media.ts, iceConfigFor). */
   iceServers: () => Promise<RTCIceServer[]>;
   getMedia: (c: MediaStreamConstraints) => Promise<MediaStream>;
+  /** The browser's own picker of a screen. Absent where a page cannot capture it. */
+  getScreen?: () => Promise<MediaStream>;
+  /** Opens again a microphone that stopped, for example a Bluetooth headset that went (lib/calls/devices.ts). */
+  recoverMic?: (o: Pick<Parameters<typeof recoverMicrophone>[0], 'wanted' | 'got' | 'failed'>) => () => void;
+  watchMic?: typeof watchMuted;
+  /** Lower what is sent on a weak road (callAdaptOn). */
+  adapt?: boolean;
   makeConnection: (config: RTCConfiguration) => RTCPeerConnection;
   onChange: (view: GroupCallView) => void;
   now?: () => number;
@@ -88,6 +108,11 @@ export const hasRelay = (servers: readonly RTCIceServer[]) =>
 
 const MEMBERS_EVERY_MS = 30_000;
 const STATE_EVERY_MS = 15_000;
+/** How often each connection is asked how it goes. With many, half of them each time. */
+const ROAD_EVERY_MS = 1_000;
+const MANY_LINKS = 4;
+/** How long a new connection sends fewer lines (atFirst, lib/calls/group-send.ts). */
+const SETTLE_MS = 1_200;
 const RETRY_MS = 3_000;
 const MAX_RETRIES = 3;
 /** Joins and offers one person may make this device answer in a minute; the rest are not heard. */
@@ -100,8 +125,22 @@ interface Link {
   link: GroupCallLink;
   mic: boolean | null;
   cam: boolean | null;
+  screen: boolean;
+  screenAt: number;
+  held: boolean;
   retries: number;
+  /** How they show us, as they said it, and how this road is. */
+  want: Want;
+  level: SendLevel;
+  road: SendController;
+  /** Connected long enough to know what the road carries. */
+  settled: boolean;
+  /** What was last asked of this connection, so that the same is not asked twice. */
+  tuned: string;
 }
+
+/** The camera for a group: never larger than what goes out to one person. */
+const GROUP_CAMERA: MediaTrackConstraints = { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24, max: 30 } };
 
 export class GroupCallSession {
   private roster: GroupCallRoster;
@@ -116,6 +155,12 @@ export class GroupCallSession {
   private cam = false;
   private micDenied = false;
   private camDenied = false;
+  private screen: MediaStreamTrack | null = null;
+  private askingScreen = false;
+  private micLost = false;
+  private stopMicSearch: (() => void) | null = null;
+  private wants: Readonly<Record<string, Want>> = {};
+  private turn = 0;
   private joinedAt: number;
   private readonly now: () => number;
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
@@ -155,6 +200,8 @@ export class GroupCallSession {
       this.setTimer(() => void this.tickMembers(), MEMBERS_EVERY_MS),
       this.setTimer(() => this.tickState(), STATE_EVERY_MS),
     );
+    if (this.deps.adapt) this.timers.push(this.setTimer(() => void this.tickRoads(), ROAD_EVERY_MS));
+    this.keepMic(this.local?.getAudioTracks()[0]);
     this.emit();
     await this.send(joinSignal(this.roster));
   }
@@ -200,11 +247,11 @@ export class GroupCallSession {
     if (!on) {
       for (const t of this.local?.getVideoTracks() ?? []) { t.stop(); this.local?.removeTrack(t); }
       this.cam = false;
-      for (const l of this.links.values()) void this.senderOf(l.pc, 'video')?.replaceTrack(null).catch(() => {});
+      this.sendPicture();
     } else {
       let track: MediaStreamTrack | undefined;
       try {
-        track = (await this.deps.getMedia({ video: true })).getVideoTracks()[0];
+        track = (await this.deps.getMedia({ video: GROUP_CAMERA })).getVideoTracks()[0];
       } catch {
         track = undefined;
       }
@@ -216,10 +263,57 @@ export class GroupCallSession {
       this.local.addTrack(track);
       this.cam = true;
       this.camDenied = false;
-      for (const l of this.links.values()) void this.senderOf(l.pc, 'video')?.replaceTrack(track).catch(() => {});
+      this.sendPicture();
     }
     this.tickState();
     this.emit();
+  }
+
+  /**
+   * Shares this device's screen, or stops. The picker opens at once, inside the tap: a browser refuses it later. While
+   * it is shared it goes where the camera went; the camera stays open and comes back by itself afterwards. Gives what
+   * the browser said when it could not, or null.
+   */
+  async setScreen(on: boolean): Promise<unknown> {
+    if (!on) { this.stopScreen(); return null; }
+    if (this.phase !== 'in' || this.screen || this.askingScreen || !this.deps.getScreen) return null;
+    this.askingScreen = true;
+    let track: MediaStreamTrack | undefined;
+    try {
+      const stream = await this.deps.getScreen();
+      track = stream.getVideoTracks()[0];
+      for (const t of stream.getTracks()) if (t !== track) t.stop(); // the sound of the computer is not sent
+    } catch (e) {
+      return e ?? new Error('No screen');
+    } finally { this.askingScreen = false; }
+    if (!track) return new Error('No screen');
+    if (this.ended || track.readyState === 'ended') { track.stop(); return null; } // you left, or stopped it, with the picker open
+    this.screen = track;
+    try { track.contentHint = 'detail'; } catch { /* text is less sharp there */ }
+    // «Stop sharing» of the browser or of the phone.
+    track.addEventListener?.('ended', () => { if (this.screen === track) this.stopScreen(); });
+    this.sendPicture();
+    this.tickState();
+    this.emit();
+    return null;
+  }
+
+  private stopScreen() {
+    const track = this.screen;
+    if (!track) return;
+    this.screen = null;
+    track.stop();
+    if (this.ended) return;
+    this.sendPicture();
+    this.tickState();
+    this.emit();
+  }
+
+  /** How this device shows each person now. They send no more than that. */
+  look(wants: Readonly<Record<string, Want>>): void {
+    const before = this.wants;
+    this.wants = wants;
+    for (const [key, l] of this.links) if ((before[key] ?? 'big') !== (wants[key] ?? 'big')) this.sayState(key, l);
   }
 
   /** Leaving does not end the call for the others: it ends when the last person goes. */
@@ -238,17 +332,17 @@ export class GroupCallSession {
       call: this.roster.call,
       media: this.media,
       joinedAt: this.joinedAt,
-      me: { inbox: this.roster.self.inbox, key: this.roster.self.key, stream: this.local, mic: this.mic && !this.micDenied, cam: this.cam, micDenied: this.micDenied, camDenied: this.camDenied },
+      me: { inbox: this.roster.self.inbox, key: this.roster.self.key, stream: this.local, mic: this.mic && !this.micDenied, cam: this.cam, micDenied: this.micDenied, camDenied: this.camDenied, screen: !!this.screen, micLost: this.micLost },
       peers: Object.values(this.roster.peers).map((p) => {
         const l = this.links.get(p.key);
-        return { key: p.key, inbox: p.inbox, link: l?.link ?? 'connecting', stream: l?.stream ?? null, mic: l?.mic ?? null, cam: l?.cam ?? null };
+        return { key: p.key, inbox: p.inbox, link: l?.link ?? 'connecting', stream: l?.stream ?? null, mic: l?.mic ?? null, cam: l?.cam ?? null, screen: !!l?.screen, screenAt: l?.screenAt ?? 0, held: !!l?.held };
       }),
     };
   }
 
   // ── inside ────────────────────────────────────────────────────────────────────────────────
 
-  private emit() { this.deps.onChange(this.view()); }
+  private emit() { this.tuneAll(); this.deps.onChange(this.view()); }
 
   private async send(sig: GroupCallSignal): Promise<boolean> {
     if (!fitsInPost(sig)) return false;
@@ -265,7 +359,7 @@ export class GroupCallSession {
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     if (video) {
       try {
-        return await this.deps.getMedia({ audio, video: true });
+        return await this.deps.getMedia({ audio, video: GROUP_CAMERA });
       } catch {
         this.camDenied = true;
         this.cam = false;
@@ -297,6 +391,8 @@ export class GroupCallSession {
     this.end = end;
     for (const t of this.timers) this.clearTimer(t);
     this.timers = [];
+    this.stopMicSearch?.();
+    this.stopMicSearch = null;
     for (const key of [...this.links.keys()]) this.drop(key);
     if (!keepTracks) this.stopLocal();
     this.emit();
@@ -304,6 +400,88 @@ export class GroupCallSession {
 
   private stopLocal() {
     for (const t of this.local?.getTracks() ?? []) t.stop();
+    this.stopScreen();
+  }
+
+  // ── the microphone ────────────────────────────────────────────────────────────────────────
+
+  /** A microphone that goes in the middle of a call (a headset that runs out, another app) is opened again. */
+  private keepMic(track: MediaStreamTrack | undefined) {
+    if (!track?.addEventListener || !this.deps.recoverMic) return;
+    const mine = () => !this.ended && this.local?.getAudioTracks()[0] === track;
+    track.addEventListener('ended', () => { if (mine()) this.reopenMic(track, mine); });
+    this.deps.watchMic?.(track, { changed: () => {}, stuck: () => { if (mine()) this.reopenMic(track, () => mine() && track.muted); } });
+  }
+
+  private reopenMic(old: MediaStreamTrack, wanted: () => boolean) {
+    this.stopMicSearch?.();
+    this.stopMicSearch = this.deps.recoverMic!({
+      wanted,
+      failed: () => { this.micLost = true; this.tickState(); this.emit(); },
+      got: (track) => {
+        if (this.ended || !this.local) { track.stop(); return; }
+        old.stop();
+        this.local.removeTrack(old);
+        this.local.addTrack(track);
+        track.enabled = this.mic;
+        this.micLost = false;
+        for (const l of this.links.values()) void this.put(l.pc, 'audio', track).then(() => this.tune(l, true));
+        this.keepMic(track);
+        this.tickState();
+        this.emit();
+      },
+    });
+  }
+
+  // ── what goes out ─────────────────────────────────────────────────────────────────────────
+
+  /** The screen while it is shared; if not, the camera. */
+  private picture(): MediaStreamTrack | null {
+    return this.screen ?? this.local?.getVideoTracks()[0] ?? null;
+  }
+
+  private put(pc: RTCPeerConnection, kind: 'audio' | 'video', track: MediaStreamTrack | null): Promise<void> {
+    return inTurn(pc, async () => { try { await this.senderOf(pc, kind)?.replaceTrack(track); } catch { /* closing */ } });
+  }
+
+  private sendPicture() {
+    const track = this.picture();
+    for (const l of this.links.values()) { void this.put(l.pc, 'video', track); void this.tune(l, true); }
+  }
+
+  /** Shares out what goes to each person. Asked again when somebody comes or goes, looks away, or their road changes. */
+  private tune(l: Link, again = false): Promise<void> {
+    const others = Math.max(1, Object.keys(this.roster.peers).length);
+    const screen = !!this.screen;
+    const whole = pictureFor({ others, want: l.want, level: l.level, screen });
+    const o = { picture: l.settled ? whole : atFirst(whole), voice: voiceFor(others, l.level), screen };
+    const asked = JSON.stringify(o);
+    if (!again && asked === l.tuned) return Promise.resolve();
+    l.tuned = asked;
+    return tuneLink(l.pc, o);
+  }
+
+  private tuneAll() { for (const l of this.links.values()) void this.tune(l); }
+
+  /** How each road is, by what the browser reads of it. */
+  private async tickRoads() {
+    if (this.phase !== 'in') return;
+    this.turn += 1;
+    const links = [...this.links].filter(([, l], i) => l.link === 'connected' && (this.links.size <= MANY_LINKS || i % 2 === this.turn % 2));
+    await Promise.all(links.map(async ([key, l]) => {
+      let stats: RTCStatsReport;
+      try { stats = await l.pc.getStats(); } catch { return; }
+      if (this.links.get(key) !== l) return;
+      const sending = !!this.picture() && l.want !== 'none';
+      const plan = pictureFor({ others: Object.keys(this.roster.peers).length, want: l.want, level: 'full', screen: !!this.screen });
+      const r = sendReading(stats);
+      if (!plan || plan.bitrate < ESTIMATE_COUNTS_FROM) r.estimateKbps = null;
+      const level = l.road.read(this.now(), r, sending);
+      if (level === l.level) return;
+      l.level = level;
+      void this.tune(l);
+      this.sayState(key, l);
+    }));
   }
 
   private senderOf(pc: RTCPeerConnection, kind: 'audio' | 'video'): RTCRtpSender | undefined {
@@ -313,7 +491,7 @@ export class GroupCallSession {
   private connection(key: string): Link {
     this.drop(key);
     const pc = this.deps.makeConnection({ iceServers: this.ice, iceTransportPolicy: 'relay' });
-    const link: Link = { pc, channel: null, stream: null, link: 'connecting', mic: null, cam: null, retries: 0 };
+    const link: Link = { pc, channel: null, stream: null, link: 'connecting', mic: null, cam: null, screen: false, screenAt: 0, held: false, retries: 0, want: 'big', level: 'full', road: createSendController(this.now()), settled: false, tuned: '' };
     this.links.set(key, link);
     pc.ontrack = (ev) => {
       if (this.links.get(key) !== link) return;
@@ -329,6 +507,9 @@ export class GroupCallSession {
         link.link = 'connected';
         link.retries = 0;
         this.roster = touch(this.roster, key, this.now());
+        link.level = link.road.moved(this.now());
+        void this.tune(link, true);
+        this.later(() => { if (!link.settled && this.links.get(key) === link) { link.settled = true; void this.tune(link); } }, SETTLE_MS);
       } else if (s === 'failed' || s === 'disconnected') {
         link.link = 'lost';
         if (s === 'failed' && offersTo(this.roster.self.key, key) && link.retries < MAX_RETRIES && this.roster.peers[key]) {
@@ -345,7 +526,7 @@ export class GroupCallSession {
 
   private wire(key: string, link: Link, channel: RTCDataChannel) {
     link.channel = channel;
-    channel.onopen = () => this.sayState(channel);
+    channel.onopen = () => this.sayState(key, link);
     channel.onmessage = (ev) => {
       if (this.links.get(key) !== link) return;
       try {
@@ -353,6 +534,11 @@ export class GroupCallSession {
         if (o && typeof o === 'object') {
           if (typeof o.mic === 'boolean') link.mic = o.mic;
           if (typeof o.cam === 'boolean') link.cam = o.cam;
+          const screen = o.screen === true;
+          if (screen && !link.screen) link.screenAt = this.now();
+          link.screen = screen;
+          link.held = o.held === true;
+          if (isWant(o.want)) { link.want = o.want; void this.tune(link); }
         }
       } catch { /* not ours */ }
       this.roster = touch(this.roster, key, this.now());
@@ -360,14 +546,20 @@ export class GroupCallSession {
     };
   }
 
-  private sayState(channel: RTCDataChannel | null) {
-    if (!channel || channel.readyState !== 'open') return;
-    try { channel.send(JSON.stringify({ mic: this.mic && !this.micDenied, cam: this.cam })); } catch { /* closing */ }
+  /**
+   * What this device sends and what it wants, to one person. An app from before screens in group calls reads only `mic`
+   * and `cam`: `cam` is true while a screen goes, so it shows it where the camera was.
+   */
+  private sayState(key: string, l: Link) {
+    if (!l.channel || l.channel.readyState !== 'open') return;
+    const held = l.level === 'voice' && !!this.picture();
+    const say = { mic: this.mic && !this.micDenied && !this.micLost, cam: !held && (this.cam || !!this.screen), screen: !held && !!this.screen, held, want: this.wants[key] ?? 'big' };
+    try { l.channel.send(JSON.stringify(say)); } catch { /* closing */ }
   }
 
   private addLocal(pc: RTCPeerConnection, answering: boolean) {
     const audio = this.local?.getAudioTracks()[0] ?? null;
-    const video = this.local?.getVideoTracks()[0] ?? null;
+    const video = this.picture();
     if (!answering) {
       // Both kinds always, so the camera can be turned on later without a new offer.
       pc.addTransceiver(audio ?? 'audio', { direction: 'sendrecv', streams: this.local ? [this.local] : [] });
@@ -408,11 +600,12 @@ export class GroupCallSession {
       this.wire(to, link, pc.createDataChannel('state'));
       this.addLocal(pc, false);
       await pc.setLocalDescription(await pc.createOffer());
+      void this.tune(link, true);
       await this.gathered(pc);
       if (this.links.get(to) !== link) return;
       const sdp = pc.localDescription?.sdp;
       if (!sdp) return;
-      const ok = await this.send({ t: 'offer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to, sdp: relayOnlySdp(sdp) });
+      const ok = await this.send({ t: 'offer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to, sdp: relayOnlySdp(quietOpus(sdp)) });
       if (!ok) { link.link = 'lost'; this.emit(); }
     } catch {
       link.link = 'lost';
@@ -430,11 +623,12 @@ export class GroupCallSession {
       await pc.setRemoteDescription({ type: 'offer', sdp });
       this.addLocal(pc, true);
       await pc.setLocalDescription(await pc.createAnswer());
+      void this.tune(link, true);
       await this.gathered(pc);
       if (this.links.get(from) !== link) return;
       const mine = pc.localDescription?.sdp;
       if (!mine) return;
-      await this.send({ t: 'answer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to: from, sdp: relayOnlySdp(mine) });
+      await this.send({ t: 'answer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to: from, sdp: relayOnlySdp(quietOpus(mine)) });
     } catch {
       link.link = 'lost';
       this.emit();
@@ -485,7 +679,7 @@ export class GroupCallSession {
   }
 
   private tickState() {
-    for (const l of this.links.values()) this.sayState(l.channel);
+    for (const [key, l] of this.links) this.sayState(key, l);
   }
 }
 

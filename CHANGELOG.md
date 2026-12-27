@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Group calls: shared screens, and pictures that fit (28 December 2026)
+
+- Share your screen in a group call from a computer, and from an iPhone or iPad with iOS 27. It is shown whole and large,
+  with full screen, and the camera comes back by itself afterwards. The button is also there now in calls between two on
+  an iPhone. Chrome on Android gives pages no way to do it.
+- What each person sends is shared out by how many people there are, and a picture nobody looks at is not sent. With six
+  people on the laboratory's machine the voice that had to be invented went from 10 % to 0 %.
+- On a weak network only your own picture gives way; your voice and the others' pictures go on.
+- A headset that runs out no longer leaves you mute: the next microphone takes its place. On a computer you choose where
+  the sound comes out.
+- Measured in a laboratory; real phones are not verified yet (`docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO.md`).
+
 ### Messages with no internet (28 December 2026)
 
 - In the Android app from version 1.1.0, off until the person turns it on: with no Wi-Fi and no data, a message goes by Bluetooth to a contact who
