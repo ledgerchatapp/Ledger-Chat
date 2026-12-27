@@ -4,10 +4,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Phone, Video, Search, ChevronLeft, ChevronRight, X, Lock, Bell, Image as ImageIcon,
-  Star, Palette, Clock, KeyRound, Download, Trash2, Ban, Flag, Copy, Check, Wallet, Link as LinkIcon, Users, UserPlus, ShieldCheck,
+  Bluetooth, Star, Palette, Clock, KeyRound, Download, Trash2, Ban, Flag, Copy, Check, Wallet, Link as LinkIcon, Users, UserPlus, ShieldCheck,
 } from 'lucide-react';
 import { EncryptionInfoSheet } from './EncryptionInfoSheet';
 import { usePostQuantum } from './usePostQuantum';
+import { useNearContact } from '@/components/nearby/useNear';
 import { wasVerified } from '@/lib/chat/verified-contacts';
 import { setSynced, DEVICE_SYNC_EVENT, type DeviceSyncEventDetail } from '@/lib/sync/runtime';
 import { WALLPAPER_OPTIONS } from './WallpaperPickerSheet';
@@ -266,6 +267,19 @@ export function ContactInfoSections({
   const [filesTab, setFilesTab] = useState<ChatFilesTab | null>(null);
   const controlled = mutedProp !== undefined && !!onToggleMute;
   const pq = usePostQuantum(client, peerAddress, !!group);
+  // Messages by Bluetooth with this person (lib/nearby): only in the Android app.
+  const near = useNearContact(client, myAddress, peerAddress, displayName, !!group);
+  const tapNear = async () => {
+    const r = await near!.tap();
+    if (r === 'open') { window.location.assign('/nearby'); return; }
+    setToast(r === 'ready' ? tr("Ready. You can write to each other with no internet") : r === 'asked' ? tr("Done. When {name} turns it on too, you can write with no internet", { name: displayName }) : r === 'off' ? tr("Nearby messages turned off for this contact") : tr("Could not change it. It needs internet"));
+  };
+  const nearSublabel = !near ? undefined
+    : near.with === 'turn-on' ? tr("By Bluetooth, with no internet. Turn it on in Nearby")
+      : near.with === 'ready' ? tr("Ready: it works with no internet")
+        : near.with === 'asked' ? tr("Waiting for {name} to turn it on too", { name: displayName })
+          : near.with === 'they-asked' ? tr("{name} has it on. Turn it on to write with no internet", { name: displayName })
+            : tr("By Bluetooth, with no internet");
   const togglePq = async () => {
     if (!pq) return;
     const r = await pq.toggle();
@@ -425,6 +439,7 @@ export function ContactInfoSections({
           <Row compact={compact} icon={<Bell {...ICON} />} label={tr("Mute notifications")} toggle={isMuted} onTap={toggleMute} />
           <Row compact={compact} icon={<Clock {...ICON} />} label={tr("Disappearing messages")} value={tr(TIMER_LABEL[disappearing])} onTap={() => setModal('disappearing')} />
           <Row compact={compact} icon={<Lock {...ICON} />} label={tr("Lock chat with PIN")} toggle={lockChat} onTap={toggleLock} />
+          {near && <Row compact={compact} icon={<Bluetooth {...ICON} />} label={tr("Nearby messages")} sublabel={nearSublabel} toggle={near.with === 'turn-on' ? undefined : near.with === 'ready' || near.with === 'asked'} onTap={() => void tapNear()} />}
           {pq && <Row compact={compact} icon={<KeyRound {...ICON} />} label={tr("Post-quantum encryption")} sublabel={pqSublabel} toggle={pq.status?.state !== 'off'} onTap={pq.busy ? undefined : togglePq} />}
           {!group && <Row compact={compact} icon={<KeyRound {...ICON} />} label={tr("Verify encryption")} sublabel={wasVerified(peerAddress) ? tr("Verified on this device. Check the safety number again") : tr("Compare your safety number with them")} onTap={() => setModal('encryption')} />}
         </Group>

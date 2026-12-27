@@ -1,7 +1,8 @@
 /** The keys of nearby messages, asked for and answered inside the encrypted chat. */
 import { describe, expect, it } from 'vitest';
 import { open, seal } from '@/lib/nearby/note';
-import { OFFER_MS, answerOffer, finishOffer, isNearMessage, makeOffer, newId, readOffer, readRoot } from '@/lib/nearby/pair';
+import { isNearMessage } from '@/lib/nearby/mark';
+import { OFFER_MS, answerOffer, finishOffer, makeOffer, newId, readOffer, readRoot } from '@/lib/nearby/pair';
 
 const now = 1_800_000_000_000, names = { a: 'inboxana', b: 'inboxbruno' };
 const pair = async () => {

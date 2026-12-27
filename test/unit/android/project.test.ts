@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { GET } from '@/app/.well-known/assetlinks.json/route';
 import { ANDROID_PACKAGE, assetLinks, certFingerprints } from '@/lib/android/asset-links';
 import { isPublicPath } from '@/middleware';
@@ -31,10 +31,27 @@ describe('the project matches its configuration', () => {
     expect(twa.fallbackType).toBe('customtabs');
     expect(gradle).toContain("fallbackType: 'customtabs'");
   });
-  it('asks for one permission and keeps its data on the phone', () => {
-    expect([...manifest.matchAll(/<uses-permission[^>]*android:name="([^"]+)"/g)].map((m) => m[1])).toEqual(['android.permission.POST_NOTIFICATIONS']);
+  it('asks for notifications and for Bluetooth, nothing else, and keeps its data on the phone', () => {
+    const asked = [...manifest.matchAll(/<uses-permission[^>]*?android:name="android\.permission\.([A-Z_]+)"([^>]*)>/g)].map((m) => [m[1], /maxSdkVersion="(\d+)"/.exec(m[2])?.[1] ?? '']);
+    expect(Object.fromEntries(asked)).toEqual({
+      POST_NOTIFICATIONS: '',
+      BLUETOOTH_SCAN: '', BLUETOOTH_ADVERTISE: '', BLUETOOTH_CONNECT: '', FOREGROUND_SERVICE: '', FOREGROUND_SERVICE_CONNECTED_DEVICE: '',
+      // Up to Android 11 Bluetooth asks for these; after it, never.
+      BLUETOOTH: '30', BLUETOOTH_ADMIN: '30', ACCESS_FINE_LOCATION: '30', ACCESS_COARSE_LOCATION: '30',
+    });
+    // It says to Android that it does not look for where the person is, and asks for nothing by itself: the person turns it on.
+    expect(manifest).toMatch(/BLUETOOTH_SCAN"[^>]*usesPermissionFlags="neverForLocation"/);
     expect(manifest).toContain('android:allowBackup="false"');
     expect(manifest).not.toMatch(/usesCleartextTraffic="true"|debuggable="true"/);
+  });
+  it('nearby messages: the source is the one that was tested, and nobody outside can reach the service', () => {
+    const near = readdirSync('scripts/android/java/near');
+    expect(near.length).toBeGreaterThan(6);
+    for (const f of near) expect(read(`android/app/src/${f.endsWith('Test.java') ? 'test' : 'main'}/java/org/ledgerchat/app/near/${f}`), f).toBe(read(`scripts/android/java/near/${f}`));
+    expect(manifest).toMatch(/<service[^>]*near\.NearService"[^>]*android:exported="false"[^>]*connectedDevice/);
+    // Its words, in each language the app speaks, with the same names.
+    const names = (l: string) => [...read(`android/app/src/main/res/values${l}/near.xml`).matchAll(/<(?:string|plurals) name="([^"]+)"/g)].map((m) => m[1]).sort();
+    for (const l of ['-es', '-de', '-ru', '-zh']) expect(names(l), l).toEqual(names(''));
   });
   it('only links to the app itself open in it', () => {
     expect([...manifest.matchAll(/android:pathPrefix="([^"]+)"/g)].map((m) => m[1])).toEqual(['/chat', '/join', '/u', '/communities']);
@@ -78,9 +95,9 @@ describe('/.well-known/assetlinks.json', () => {
   it('one malformed value names nobody', () => {
     for (const bad of ['x', A.slice(0, -1), `${A}:AB`, A.replaceAll(':', ''), `${A},nope`]) expect(certFingerprints(bad), bad).toEqual([]);
   });
-  it('names the app and its certificates, with one permission', () => {
+  it('names the app and its certificates: to open the links of the site, and to talk with the page', () => {
     expect(assetLinks(` ${A.toLowerCase()} , ${B}, ${A}`)).toEqual([{
-      relation: ['delegate_permission/common.handle_all_urls'],
+      relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.use_as_origin'],
       target: { namespace: 'android_app', package_name: 'org.ledgerchat.app', sha256_cert_fingerprints: [A, B] },
     }]);
   });

@@ -31,6 +31,7 @@ const OPENERS: Record<string, { name: string; says: string }> = {
   'lib/chat/story-archive.ts': { name: `ledger-story-archive-${who}`, says: "STORY_ARCHIVE_DB_PREFIX = 'ledger-story-archive-'" },
   'lib/communities/mls-history-backfill.ts': { name: 'hl_community_history_v1', says: "DB = 'hl_community_history_v1'" },
   'lib/core/MediaArena.ts': { name: 'HumanityLedgerMediaDB', says: "DB = 'HumanityLedgerMediaDB'" },
+  'lib/nearby/store.ts': { name: 'hl-near-v1', says: "NEAR_DB = 'hl-near-v1'" },
   'lib/personhood/identity-local.ts': { name: `hl_identity_v1_${who}`, says: '`hl_identity_v1_${wallet.toLowerCase()}`' },
   'lib/storage/usage.ts': { name: 'keyval-store', says: "indexedDB.open('keyval-store')" },
   'lib/wallet-persistence.ts': { name: 'LedgerQuantumPersistence', says: "indexedDB.open('LedgerQuantumPersistence', 1)" },

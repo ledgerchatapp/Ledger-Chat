@@ -6,45 +6,15 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_WORDS_BYTES, Near, RENEW_MS, readInside, type Incoming } from '@/lib/nearby/near';
-import { fromApp, readFromApp, type Bridge, type FromApp } from '@/lib/nearby/bridge';
+import { fromApp, readFromApp } from '@/lib/nearby/bridge';
 import { hintOf, unb64, b64 } from '@/lib/nearby/note';
-import { isNearMessage, readOffer } from '@/lib/nearby/pair';
+import { Phone } from './phone';
+import { isNearMessage } from '@/lib/nearby/mark';
+import { readOffer } from '@/lib/nearby/pair';
 import { NEAR_DB, loadContact, wipeNear } from '@/lib/nearby/store';
 
 let clock = 1_800_000_000_000;
 const now = () => clock;
-
-/** The part of the app: what NearService.java does with what the page says. */
-class Phone implements Bridge {
-  on = true; open = true; marks = new Set<string>(); carries = new Map<string, string>(); inbox = new Map<string, string>(); dropped: string[] = []; log: Array<Record<string, unknown>> = [];
-  private f: ((m: FromApp) => void) | null = null;
-  private n = 0;
-  say(m: Record<string, unknown>) { const x = readFromApp(JSON.stringify({ v: 1, ...m })); if (this.open && this.f && x) this.f(x); }
-  state() { this.say({ op: 'state', on: this.on, why: 'ok', near: 1, carried: 0, waiting: 0 }); }
-  give() { const all = [...this.inbox].map(([id, note]) => ({ id, note })); for (let i = 0; i < all.length; i += 32) this.say({ op: 'notes', items: all.slice(i, i + 32) }); }
-  listen(f: (m: FromApp) => void) { this.f = f; return () => { this.f = null; }; }
-  post(m: Record<string, unknown>) {
-    if (!this.open) return false;
-    this.log.push(m);
-    if (m.op === 'hello') { this.state(); this.give(); }
-    if (m.op === 'want') {
-      const b = unb64(m.marks as string), got = [];
-      for (let i = 0; i < b.length; i += 8) got.push(b64(b.slice(i, i + 8)));
-      if (m.first && !m.add) this.marks = new Set();
-      for (const g of got) this.marks.add(g);
-      if (m.last) this.look();
-    }
-    if (m.op === 'send') { const ids = (m.notes as string[]).map((note) => { const id = (++this.n + this.salt).toString(16); this.carries.set(id, note); return id; }); this.say({ op: 'kept', id: m.id, ids, all: true }); }
-    if (m.op === 'got') for (const id of m.ids as string[]) this.inbox.delete(id);
-    if (m.op === 'drop') for (const id of m.ids as string[]) { this.carries.delete(id); this.dropped.push(id); }
-    return true;
-  }
-  constructor(private salt: number) {}
-  look() { let any = false; for (const [id, note] of this.carries) { if (!this.taken.has(id) && this.marks.has(b64(unb64(note).slice(2, 10)))) { this.taken.add(id); this.inbox.set(id, note); any = true; } } if (any) this.give(); }
-  private taken = new Set<string>();
-  /** Two phones close to each other: each takes what the other has. */
-  static meet(a: Phone, b: Phone) { for (const [x, y] of [[a, b], [b, a]]) for (const [id, note] of [...x.carries]) if (!y.carries.has(id) && !y.dropped.includes(id)) y.carries.set(id, note); a.look(); b.look(); }
-}
 
 class Person {
   phone: Phone; near: Near; shown: Incoming[] = []; done: string[] = []; blocks = false;
@@ -74,22 +44,23 @@ async function paired() {
   return p;
 }
 
+const ID_1 = `near-${'a'.repeat(22)}`;
 beforeEach(async () => { await wipeNear(); globalThis.indexedDB = new IDBFactory(); clock = 1_800_000_000_000; });
 
 describe('two people with no internet', () => {
   it('write, read and see that it arrived; and the chat never sees the keys', async () => {
     const { ana, bruno, chat } = await paired();
     expect(chat.every((m) => isNearMessage(m.content))).toBe(true);
-    expect(await ana.near.write(bruno.address, '¿Dónde estás? 🚇', { id: 'abc123' })).toBe('sent');
+    expect(await ana.near.write(bruno.address, '¿Dónde estás? 🚇', { id: ID_1 })).toBe('sent');
     await rest(ana);
     Phone.meet(ana.phone, bruno.phone);
     await rest(bruno);
-    expect(bruno.shown).toEqual([{ peer: ana.address, inbox: 'inboxana', id: 'abc123', text: '¿Dónde estás? 🚇', at: clock }]);
+    expect(bruno.shown).toEqual([{ peer: ana.address, inbox: 'inboxana', id: ID_1, text: '¿Dónde estás? 🚇', at: clock }]);
     expect(bruno.phone.inbox.size).toBe(0);
     Phone.meet(ana.phone, bruno.phone);
     await rest(ana);
-    expect(ana.done).toEqual(['abc123']);
-    expect((await ana.near.thread(bruno.address))[0]).toEqual({ id: 'abc123', peer: ana.address && bruno.address, mine: true, text: '¿Dónde estás? 🚇', at: clock, state: 'delivered' });
+    expect(ana.done).toEqual([ID_1]);
+    expect((await ana.near.thread(bruno.address))[0]).toEqual({ id: ID_1, peer: ana.address && bruno.address, mine: true, text: '¿Dónde estás? 🚇', at: clock, state: 'delivered' });
     expect(ana.phone.dropped.length).toBeGreaterThan(0); // it stops giving what arrived
   });
   it('somebody else carries it days later, and learns nothing', async () => {
@@ -170,7 +141,8 @@ describe('when things go wrong', () => {
     expect(await ana.near.write(bruno.address, 'x')).toBe('no-keys');
     const p = await paired();
     expect(await p.ana.near.write(p.bruno.address, 'ñ'.repeat(MAX_WORDS_BYTES))).toBe('too-long');
-    expect(await p.ana.near.write(p.bruno.address, 'x'.repeat(MAX_WORDS_BYTES), { id: 'i'.repeat(90) })).toBe('sent');
+    expect(await p.ana.near.write(p.bruno.address, 'x'.repeat(MAX_WORDS_BYTES))).toBe('sent');
+    for (const no of ['', '  ', '__CALL_OFFER__::x', '{"type":"payment"}', '__BURN_60__::__PIN__abc']) expect(await p.ana.near.write(p.bruno.address, no)).toBe('not-words');
     p.ana.phone.on = false; p.ana.phone.state();
     expect(await p.ana.near.write(p.bruno.address, 'x')).toBe('off');
     p.ana.phone.on = true; p.ana.phone.state();
@@ -275,6 +247,40 @@ describe('keys and consent', () => {
   });
 });
 
+describe('the same message in the chat', () => {
+  it('changes its number there, and the answer still finds it', async () => {
+    const { ana, bruno } = await paired();
+    await ana.near.write(bruno.address, 'hola', { chat: 'optimistic-1-1' });
+    await rest(ana);
+    await ana.near.renumber(bruno.address, true, 'optimistic-1-1', 'xmtp-9');
+    Phone.meet(ana.phone, bruno.phone); await rest(bruno);
+    Phone.meet(ana.phone, bruno.phone); await rest(ana);
+    expect(ana.done).toEqual(['xmtp-9']);
+    expect((await ana.near.thread(bruno.address)).map((m) => [m.chat, m.state])).toEqual([['xmtp-9', 'delivered']]);
+    expect(await ana.near.has(bruno.address, true, 'xmtp-9')).toBe(true);
+    expect(await ana.near.has(bruno.address, true, 'optimistic-1-1')).toBe(false);
+  });
+  it('deleted there, it goes from here and from the app before it leaves', async () => {
+    const { ana, bruno } = await paired();
+    await ana.near.write(bruno.address, 'no debí', { chat: 'optimistic-1-2' });
+    await ana.near.write(bruno.address, 'este sí', { chat: 'optimistic-1-3' });
+    await rest(ana);
+    await ana.near.erase(bruno.address, ['optimistic-1-2', 'other']);
+    expect((await ana.near.thread(bruno.address)).map((m) => m.text)).toEqual(['este sí']);
+    expect(ana.phone.dropped).toHaveLength(1);
+  });
+  it('a disappearing message leaves nothing behind when its time is up, however long the chat is', async () => {
+    const { ana, bruno } = await paired();
+    await ana.near.write(bruno.address, '__BURN_60__::secreto');
+    await ana.near.write(bruno.address, 'normal');
+    expect(await ana.near.thread(bruno.address)).toHaveLength(2);
+    clock += 61_000;
+    expect((await ana.near.thread(bruno.address)).map((m) => m.text)).toEqual(['normal']);
+    clock += 31 * 24 * 3600_000;
+    expect(await ana.near.thread(bruno.address)).toEqual([]);
+  });
+});
+
 describe('what comes from outside', () => {
   it('only the app opens the channel', () => {
     expect(fromApp('android-app://ledgerchat.org/org.ledgerchat.app', 'ledgerchat.org')).toBe(true);
@@ -286,7 +292,10 @@ describe('what comes from outside', () => {
     expect(readFromApp('{"v":1,"op":"notes","items":[{"id":"zz","note":"x"},{"id":"1","note":"AAAA"},null]}')).toEqual({ op: 'notes', items: [] });
   });
   it('and so is the inside of a note', () => {
-    expect(readInside('m1|abc|kq|0|a|b|c')).toEqual({ kind: 'message', id: 'abc', at: 746, top: 0, text: 'a|b|c' });
-    for (const no of ['', 'm1|a|b', 'm2|a|1|1|x', 'm1|a b|1|1|x', `m1|${'x'.repeat(91)}|1|1|x`, 'a1|1', 'a1|1|a|b|c|d|e|f|g', 'a1|-1|x']) expect(readInside(no)).toBeNull();
+    expect(readInside(`m1|${ID_1}|kq|0|a|b|c`)).toEqual({ kind: 'message', id: ID_1, at: 746, top: 0, text: 'a|b|c' });
+    // Not even a contact can send by Bluetooth what is not words, or a number like those of the chat.
+    for (const text of ['', ' ', '__CALL_OFFER__::{}', '__PAYMENT__::{}', '__REACT__a__::👍', '{"type":"attachment"}', '__THREAD__a__::__REVOKE__b', '__REPLY__a__SNIPPET__b__::{"type":"x"}']) expect(readInside(`m1|${ID_1}|kq|0|${text}`)).toBeNull();
+    const seven = Array.from({ length: 7 }, () => ID_1).join('|');
+    for (const no of ['', `m1|${ID_1}|b`, `m2|${ID_1}|1|1|x`, 'm1|abc|1|1|x', `m1|near-${'x'.repeat(23)}|1|1|x`, `m1|${'f'.repeat(64)}|1|1|x`, 'a1|1', `a1|1|${seven}`, `a1|-1|${ID_1}`, 'a1|1|x']) expect(readInside(no)).toBeNull();
   });
 });

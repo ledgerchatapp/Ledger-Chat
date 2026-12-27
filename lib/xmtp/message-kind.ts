@@ -67,12 +67,12 @@ function hasControlKeys(o: unknown): boolean {
  * Our own protocol traffic that travels in a chat but is never a message (23 Dec 2026): the
  * post-quantum key exchange (lib/crypto/pq-envelope/session.ts: hl.pq_prekey, hl.pq_session),
  * device sync (lib/sync/lww.ts) and the history relays (lib/sync/history-relay.ts,
- * lib/communities/mls-history-backfill.ts). A chat whose last line was a prekey showed its raw JSON
+ * lib/communities/mls-history-backfill.ts), and the keys of nearby messages (lib/nearby/pair.ts). A chat whose last line was a prekey showed its raw JSON
  * under the name and opened empty. Not the sealed envelope `hl.pq`: lib/xmtp/pq-bridge.ts opens
  * that one into a real message, so hiding it here would lose messages.
  */
 export const PROTOCOL_PREFIXES = ['__HLSYNC1__', '__HL_DEVHIST_', '__HL_HIST_'] as const;
-const PROTOCOL_JSON_RE = /^\s*\{\s*"type"\s*:\s*"hl\.pq_(?:prekey|session)"/;
+const PROTOCOL_JSON_RE = /^\s*\{\s*"type"\s*:\s*"hl\.(?:pq_(?:prekey|session)|near_(?:key|root))"/;
 export function isProtocolContent(content: unknown): boolean {
   if (typeof content !== 'string') return false;
   const s = content.trimStart();

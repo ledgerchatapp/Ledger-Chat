@@ -8,8 +8,9 @@
  */
 import { MAX_TEXT_BYTES, NoteError, WINDOW, b64, hintOf, loadNotes, open, saveNotes, seal, textBytes, unb64, type NoteSession } from './note';
 import { OFFER_MS, answerOffer, finishOffer, makeOffer, newId, readOffer, readRoot } from './pair';
-import { Stale, dropKey, keepKey, loadContact, loadContacts, loadMessage, loadThread, phoneId, saveAll, takeKey, type Contact, type NearMessage, type Session } from './store';
+import { Stale, dropEnded, dropKey, keepKey, loadContact, loadContacts, loadMessage, loadThread, phoneId, saveAll, takeKey, type Contact, type NearMessage, type Session } from './store';
 import type { AppState, Bridge, FromApp } from './bridge';
+import { wordsOf } from './mark';
 
 /** What a message may measure: its number and its time go inside too. */
 export const MAX_WORDS_BYTES = MAX_TEXT_BYTES - 120;
@@ -21,15 +22,16 @@ export const RENEW_MS = 14 * 24 * 3600_000, RENEW_NOTES = 200, OLD_MS = 4 * 24 *
 const MAX_PHONES = 3, MAX_SESSIONS = 8, MARKS_AT_ONCE = 4096;
 /** Notes that may be on their way before the other person reads one: past their window they could not open any. */
 const AHEAD = WINDOW - 16;
-const ID = /^[A-Za-z0-9_:-]{1,90}$/, NUM = /^[0-9a-z]{1,10}$/;
+const ID = /^near-[A-Za-z0-9_-]{22}$/, NUM = /^[0-9a-z]{1,10}$/;
 
-export type Sent = 'sent' | 'off' | 'no-keys' | 'too-long' | 'too-many';
+export type Sent = 'sent' | 'off' | 'no-keys' | 'not-words' | 'too-long' | 'too-many';
 export interface Incoming { peer: string; inbox: string; id: string; text: string; at: number }
 export interface Deps {
   bridge: Bridge;
   now?: () => number;
   /** Shows and keeps a message in the chat. When it fails the note is not lost: it is still here, in the nearby chat. */
   incoming?: (m: Incoming) => Promise<void> | void;
+  /** One of ours arrived: the number it has in the chat. */
   delivered?: (peer: string, id: string) => void;
   blocked?: (peer: string) => Promise<boolean> | boolean;
 }
@@ -41,8 +43,8 @@ const num = (s: string): number | null => (NUM.test(s) ? parseInt(s, 36) : null)
 export function readInside(t: string): Inside | null {
   const f = t.split('|');
   if (f[0] === 'm1' && f.length >= 5) {
-    const at = num(f[2]), top = num(f[3]);
-    return ID.test(f[1]) && at !== null && top !== null ? { kind: 'message', id: f[1], at, top, text: f.slice(4).join('|') } : null;
+    const at = num(f[2]), top = num(f[3]), text = f.slice(4).join('|');
+    return ID.test(f[1]) && at !== null && top !== null && wordsOf(text) ? { kind: 'message', id: f[1], at, top, text } : null;
   }
   if (f[0] === 'a1' && f.length >= 3) { const top = num(f[1]); return top !== null && f.length <= 8 && f.slice(2).every((x) => ID.test(x)) ? { kind: 'receipt', top, ids: f.slice(2) } : null; }
   return null;
@@ -86,19 +88,44 @@ export class Near {
   private queue(run: () => Promise<void>): void { this.work = this.work.then(run).catch((e) => { console.warn('[Nearby]', (e as Error)?.message); }); }
 
   /** Reads the contact, changes it and keeps it. If another window got there first, it starts again from what that one left. */
-  private async change<T>(peer: string, run: (c: Contact) => Promise<{ value: T; messages?: NearMessage[]; keep?: boolean }>): Promise<T> {
+  private async change<T>(peer: string, run: (c: Contact) => Promise<{ value: T; messages?: NearMessage[]; gone?: NearMessage[]; keep?: boolean }>): Promise<T> {
     return alone(`hl-near-${this.account.toLowerCase()}-${peer.toLowerCase()}`, async () => {
       for (let tries = 0; ; tries++) {
         const c = await loadContact(this.account, peer);
         const r = await run(c);
         if (r.keep === false) return r.value;
-        try { await saveAll(this.account, c, r.messages); return r.value; } catch (e) { if (!(e instanceof Stale) || tries > 3) throw e; }
+        try { await saveAll(this.account, c, r.messages, r.gone); return r.value; } catch (e) { if (!(e instanceof Stale) || tries > 3) throw e; }
       }
     });
   }
 
   contacts(): Promise<Contact[]> { return loadContacts(this.account); }
-  thread(peer: string): Promise<NearMessage[]> { return loadThread(this.account, peer); }
+  /** What there is of a chat, without what had to disappear. */
+  async thread(peer: string): Promise<NearMessage[]> {
+    await dropEnded(this.now());
+    return loadThread(this.account, peer);
+  }
+  /** Deletes messages of a chat by the number they have there, and takes back from the app the ones that had not arrived. */
+  async erase(peer: string, ids: string[]): Promise<void> {
+    const out = await this.change<NearMessage[]>(peer, async () => {
+      const found = await Promise.all(ids.flatMap((id) => [true, false].flatMap((mine) => (['mid', 'chat'] as const).map((by) => loadMessage(this.account, peer, mine, id, by)))));
+      const gone = found.filter((m, i): m is NearMessage => !!m && found.findIndex((x) => x?.id === m.id && x.mine === m.mine) === i);
+      return { value: gone, gone, keep: gone.length > 0 };
+    });
+    if (!out.length) return;
+    const mesh = out.flatMap((m) => m.mesh ?? []);
+    if (mesh.length) this.deps.bridge.post({ op: 'drop', ids: mesh });
+    this.tell();
+  }
+  /** The number that a message has in the chat now. `id` is the one it had, there or by Bluetooth. */
+  async renumber(peer: string, mine: boolean, id: string, chat: string): Promise<void> {
+    await this.change(peer, async () => {
+      const m = (await loadMessage(this.account, peer, mine, id)) ?? (await loadMessage(this.account, peer, mine, id, 'chat'));
+      return m && m.chat !== chat ? { value: undefined, messages: [{ ...m, chat }] } : { value: undefined, keep: false };
+    });
+  }
+  /** Whether a message of the chat has its copy here already. */
+  has(peer: string, mine: boolean, chat: string): Promise<boolean> { return loadMessage(this.account, peer, mine, chat, 'chat').then((m) => !!m); }
 
   // ── keys, with internet, inside the encrypted chat ─────────────────────────
 
@@ -195,9 +222,10 @@ export class Near {
     return c.on && live(c, this.now()).length ? 'sent' : 'no-keys';
   }
 
-  async write(peer: string, what: string, o: { id?: string; at?: number } = {}): Promise<Sent> {
+  async write(peer: string, what: string, o: { id?: string; at?: number; chat?: string } = {}): Promise<Sent> {
     if (!this.here || !this.state.on) return 'off';
-    if (!what || textBytes(what) > MAX_WORDS_BYTES) return 'too-long';
+    if (!wordsOf(what)) return 'not-words';
+    if (textBytes(what) > MAX_WORDS_BYTES) return 'too-long';
     const at = o.at ?? this.now(), id = o.id ?? `near-${newId()}`;
     const r = await this.change<{ how: Sent; m?: NearMessage }>(peer, async (c) => {
       const phones = c.on ? live(c, this.now()) : [];
@@ -208,7 +236,7 @@ export class Near {
         if (n) notes.push(n);
       }
       if (!notes.length) return { value: { how: 'too-many' }, keep: false };
-      const m: NearMessage = { id, peer: c.peer, mine: true, text: what, at, state: 'waiting', notes };
+      const m: NearMessage = { id, peer: c.peer, mine: true, text: what, at, state: 'waiting', notes, ...(o.chat ? { chat: o.chat } : {}) };
       return { value: { how: 'sent', m }, messages: [m] };
     });
     // Kept with its key spent before it leaves: closing the app here loses nothing, and no key is used twice.
@@ -246,14 +274,18 @@ export class Near {
   private async kept(id: string, ids: string[], whole: boolean): Promise<void> {
     const [peer, at, mid, part] = id.split(' ');
     if (!part || !whole) return; // the phone is full: again() tries later
+    let deleted = false;
     await this.change(peer, async () => {
       const m = await loadMessage(this.account, peer, true, mid);
+      deleted = !m;
       if (!m?.notes || m.state !== 'waiting' || m.at !== Number(at)) return { value: undefined, keep: false };
       const notes = m.notes.map((n, i) => (i === Number(part) ? [] : n));
       const next: NearMessage = { ...m, mesh: [...(m.mesh ?? []), ...ids], notes };
       if (notes.every((n) => !n.length)) delete next.notes;
       return { value: undefined, messages: [next] };
     });
+    // Deleted while the app was taking it: it does not go out.
+    if (deleted) this.deps.bridge.post({ op: 'drop', ids });
   }
 
   private async notes(items: Array<{ id: string; note: string }>): Promise<void> {
@@ -300,7 +332,7 @@ export class Near {
       show = { peer, inbox: c.inbox, id: m.id, text: m.text, at };
       return { value: { id: m.id, made: s.made }, messages: [{ id: m.id, peer: c.peer, mine: false, text: m.text, at, state: 'received' }] };
     });
-    for (const m of arrived) { if (m.mesh?.length) this.deps.bridge.post({ op: 'drop', ids: m.mesh }); this.deps.delivered?.(peer, m.id); }
+    for (const m of arrived) { if (m.mesh?.length) this.deps.bridge.post({ op: 'drop', ids: m.mesh }); this.deps.delivered?.(peer, m.chat ?? m.id); }
     if (show) await Promise.resolve(this.deps.incoming?.(show)).catch((e) => console.warn('[Nearby] not in the chat yet:', (e as Error)?.message));
     return thanks;
   }

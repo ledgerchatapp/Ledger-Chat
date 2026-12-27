@@ -34,7 +34,10 @@ export interface Contact {
   sessions: Session[];
 }
 export interface NearMessage {
+  /** Its number by Bluetooth. It never changes: it is what the phones say to each other. */
   id: string;
+  /** The number of the same message in the chat, which changes when its copy goes out by the internet. */
+  chat?: string;
   peer: string;
   mine: boolean;
   text: string;
@@ -45,7 +48,7 @@ export interface NearMessage {
   /** What the app calls them, to withdraw them when they arrive. */
   mesh?: string[];
 }
-interface Row { id: string; iv: Uint8Array; ct: Uint8Array; rev?: number; mid?: string }
+interface Row { id: string; iv: Uint8Array; ct: Uint8Array; rev?: number; mid?: string; chat?: string; ends?: number }
 /** Messages of a chat that are read at a time: the screen shows the last ones. */
 export const THREAD = 300;
 
@@ -55,7 +58,7 @@ let making: Promise<CryptoKey> | null = null;
 function database(): Promise<IDBDatabase> {
   opening ??= new Promise<IDBDatabase>((resolve, reject) => {
     const r = indexedDB.open(NEAR_DB, 1);
-    r.onupgradeneeded = () => { r.result.createObjectStore(ROWS, { keyPath: 'id' }); r.result.createObjectStore(MSGS, { keyPath: 'id' }).createIndex('mid', 'mid'); r.result.createObjectStore(KEYS); };
+    r.onupgradeneeded = () => { r.result.createObjectStore(ROWS, { keyPath: 'id' }); const m = r.result.createObjectStore(MSGS, { keyPath: 'id' }); for (const i of ['mid', 'chat', 'ends']) m.createIndex(i, i); r.result.createObjectStore(KEYS); };
     r.onsuccess = () => { const db = r.result; db.onversionchange = () => { db.close(); opening = null; }; db.onclose = () => { opening = null; }; resolve(db); };
     r.onerror = () => reject(r.error ?? new Error('near: no storage'));
   });
@@ -125,15 +128,25 @@ export async function loadThread(account: string, peer: string, limit = THREAD):
   return (await Promise.all(rows.map((r) => read<NearMessage>(r)))).filter((m): m is NearMessage => !!m);
 }
 const named = (account: string, peer: string, mine: boolean, id: string) => `${msgs(account, peer)}${mine ? 'me' : 'them'}|${id}`;
-/** One message by its number, however long the chat is. */
-export const loadMessage = async (account: string, peer: string, mine: boolean, id: string): Promise<NearMessage | null> =>
-  read<NearMessage>(await tx<Row | undefined>([MSGS], 'readonly', (of) => { const r = of(MSGS).index('mid').get(named(account, peer, mine, id)); return () => r.result as Row | undefined; }));
+/** One message by its number, or by the one it has in the chat, however long the chat is. */
+export const loadMessage = async (account: string, peer: string, mine: boolean, id: string, by: 'mid' | 'chat' = 'mid'): Promise<NearMessage | null> =>
+  read<NearMessage>(await tx<Row | undefined>([MSGS], 'readonly', (of) => { const r = of(MSGS).index(by).get(named(account, peer, mine, id)); return () => r.result as Row | undefined; }));
+
+/** Kept for a month: the chat has them too. A disappearing one, for as long as it says. */
+const KEEP_MS = 30 * 24 * 3600_000;
+export const endsAt = (m: Pick<NearMessage, 'at' | 'text'>): number => { const b = /^__BURN_(\d{1,9})__::/.exec(m.text); return m.at + (b ? Math.min(Number(b[1]) * 1000, KEEP_MS) : KEEP_MS); };
+/** Deletes what had to disappear, in every chat. */
+export const dropEnded = (now: number): Promise<void> => tx([MSGS], 'readwrite', (of) => {
+  const r = of(MSGS).index('ends').openCursor(IDBKeyRange.upperBound(now));
+  r.onsuccess = () => { const c = r.result; if (c) { c.delete(); c.continue(); } };
+  return () => undefined;
+});
 
 /** The contact as it is now and the messages that came with the change, all or nothing. */
 export async function saveAll(account: string, c: Contact, messages: NearMessage[] = [], gone: NearMessage[] = []): Promise<void> {
   const next = { ...c, rev: c.rev + 1 };
   const row = { ...(await close(cid(account, c.peer), next)), rev: next.rev };
-  const rows = await Promise.all(messages.map(async (m) => ({ ...(await close(mid(account, m), m)), mid: named(account, m.peer, m.mine, m.id) })));
+  const rows = await Promise.all(messages.map(async (m) => ({ ...(await close(mid(account, m), m)), mid: named(account, m.peer, m.mine, m.id), ends: endsAt(m), ...(m.chat ? { chat: named(account, m.peer, m.mine, m.chat) } : {}) })));
   let stale = false;
   await tx([ROWS, MSGS], 'readwrite', (of) => {
     const before = of(ROWS).get(row.id);

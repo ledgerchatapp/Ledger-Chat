@@ -27,6 +27,8 @@ export function useSystemSignOut() {
             // This MUST happen before any async work so LinkedGate cannot re-link
             // during the WalletConnect/wagmi disconnect window.
             try { useUIStore.getState().setLinked(false); } catch {}
+            // The Android app stops carrying nearby messages and forgets the ones it has (lib/nearby/live.ts).
+            void import('@/lib/nearby/live').then((m) => m.leaveNear()).catch(() => {});
 
             // STEP 0b — Set __disconnected__ guard IMMEDIATELY (sync, before anything async).
             // [FIX] Also write to localStorage so the guard survives the hard reload

@@ -1,3 +1,5 @@
+import { nearHere } from '@/lib/nearby/mark';
+
 const CONV_TIME_INDEX = 'conv_time';
 
 /** Milliseconds as a finite number (ns and date strings accepted); 0 when unknown. */
@@ -42,6 +44,7 @@ export function mergeConversationRow(existing: Record<string, unknown> | undefin
 /** The post-quantum layer keeps the text of what it opened (lib/chat/pq-store.ts): a deleted message goes from there too. */
 function forgetSealed(ids: string[]): void {
   if (process.env.NEXT_PUBLIC_PQ_DM === '1') void import('./pq-store').then((m) => m.forgetPqTexts(ids)).catch(() => {});
+  if (nearHere()) void import('@/lib/nearby/live').then((m) => m.forgetNear(ids)).catch(() => {});
 }
 
 export class ChatDatabase {

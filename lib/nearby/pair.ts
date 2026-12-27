@@ -27,9 +27,6 @@ export const newId = (): string => url(crypto.getRandomValues(new Uint8Array(16)
 export interface OfferMessage { type: 'hl.near_key'; version: 1; device: string; phone: string; sign: string; pub: string; until: number }
 export interface RootMessage { type: 'hl.near_root'; version: 1; to: string; phone: string; enc: string; iv: string; box: string }
 
-/** Any message of this kind, well made or not: the chat never shows one. */
-export const isNearMessage = (c: unknown): boolean => typeof c === 'string' && /^\s*\{"type":"hl\.near_/.test(c);
-
 function fields(c: unknown, start: string, names: string): Record<string, unknown> | null {
   if (typeof c !== 'string' || c.length > 4096 || !c.startsWith(start)) return null;
   try {

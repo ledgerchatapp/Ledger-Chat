@@ -17,9 +17,10 @@ export function certFingerprints(raw: string | undefined): string[] {
 export function assetLinks(raw: string | undefined) {
   const sha256_cert_fingerprints = certFingerprints(raw);
   if (!sha256_cert_fingerprints.length) return [];
-  // Only opening links. Sharing sign-in credentials is another permission, and the app does not use it.
+  // Opening links, and the channel between the app and its page (lib/nearby/bridge.ts). Sharing sign-in credentials is
+  // another permission, and the app does not use it.
   return [{
-    relation: ['delegate_permission/common.handle_all_urls'],
+    relation: ['delegate_permission/common.handle_all_urls', 'delegate_permission/common.use_as_origin'],
     target: { namespace: 'android_app', package_name: ANDROID_PACKAGE, sha256_cert_fingerprints },
   }];
 }
