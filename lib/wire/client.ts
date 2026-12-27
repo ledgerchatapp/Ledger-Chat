@@ -4,7 +4,8 @@
  * The rest of the app does not know which network it is on. What this file decides:
  *
  * - Names. The app tells a group (32 digits) from a person (64) and from an address by their length. A conversation goes by
- *   the first 32 digits of its name, and a message by its name, its device and its group, in 64.
+ *   the first 32 digits of its name, and a message by its name, its device and its group, in 64. A group that comes from the old
+ *   network keeps the name that it had there: our server, and what the person pinned or silenced, know it by that one.
  * - "Done" means that the server has it. What cannot leave now stays in the engine, which sends it by itself later: the call
  *   fails, so that the bubble does not say "sent", and nobody has to write the message again.
  * - Which conversations a person accepted or blocked are settings of the person. They reach their other devices sealed.
@@ -14,6 +15,7 @@ import type {
   ChatListQuery, ChatMember, ChatMessage, ChatMessageQuery, ChatPreferences, ChatStream, ChatStreamOptions,
 } from '@/lib/xmtp/contract';
 import { wireAccount } from './account';
+import { calledBefore } from './carried';
 import { fromHex, toHex, type WireChat, type WireLink, type WireMe, type WireMessage, type WireNote, type WirePerson } from './core';
 
 const TEXT = { authorityId: 'xmtp.org', typeId: 'text', versionMajor: 1, versionMinor: 0 };
@@ -29,15 +31,18 @@ export class WireOfflineError extends Error {
 }
 
 const shortId = (group: string) => group.slice(0, 32);
-const messageId = (m: { id: string; device: string; group: string }) => m.id + m.device.slice(0, 16) + m.group.slice(0, 16);
+/** Told to the other devices of the person: what a group was called in the old network (lib/wire/import/bring.ts). */
+export const WAS = 'was/';
+/** One of the old network keeps the name that it had: others answer to it by that name. */
+const messageId = (m: { id: string; device: string; group: string }) => (m.id.length === 64 ? m.id : m.id + m.device.slice(0, 16) + m.group.slice(0, 16));
 const identifier = (address: string): ChatIdentifier => ({ identifier: address.toLowerCase(), identifierKind: 'Ethereum' });
 /** The hour, and inside it the place in the group: two messages of the same millisecond keep their order. */
-const nsOf = (m: WireMessage) => BigInt(m.at) * MS + BigInt((m.seq ?? 999_999) % 1_000_000);
+const nsOf = (m: WireMessage) => m.ns ? BigInt(m.ns) : BigInt(m.at) * MS + BigInt((m.seq ?? 999_999) % 1_000_000);
 
-function toMessage(m: WireMessage): ChatMessage {
+function toMessage(m: WireMessage, conversationId: string): ChatMessage {
   return {
     id: messageId(m),
-    conversationId: shortId(m.group),
+    conversationId,
     senderInboxId: m.account,
     sentAtNs: nsOf(m),
     kind: 'application',
@@ -90,7 +95,9 @@ export interface WireClientOptions {
 export async function wireClient(o: WireClientOptions): Promise<ChatClient & { readonly ownEngine: true }> {
   const { link } = o;
   const me = await link.call('me', {});
-  return new Client(link, o.sign, me);
+  const client = new Client(link, o.sign, me);
+  await client.chats();
+  return client;
 }
 
 class Client implements ChatClient {
@@ -103,6 +110,8 @@ class Client implements ChatClient {
   readonly preferences: Preferences;
 
   private readonly known = new Map<string, WireChat>();
+  /** The names of the groups that come from the old network: the one of here, and the one of there. */
+  private readonly before = new Map<string, string>();
   private readonly nobody = new Map<string, number>();
   private consents: Record<string, string> | null = null;
   private readonly off: () => void;
@@ -114,16 +123,25 @@ class Client implements ChatClient {
     this.conversations = new Conversations(this);
     this.preferences = new Preferences(this);
     this.off = link.onNote((n) => {
-      if (n.kind === 'settings') this.consents = null;
-      if (n.kind === 'group') this.known.delete(shortId(n.group));
+      if (n.kind === 'settings') { this.consents = null; this.known.clear(); }
+      if (n.kind === 'group') { this.known.delete(shortId(n.group)); this.known.delete(this.nameOf(n.group)); }
+      if (n.kind === 'old') { this.known.clear(); this.consents = null; }
     });
   }
 
   // ---- What the pieces share ------------------------------------------------------------------------------------------
 
   async chats(): Promise<WireChat[]> {
-    const all = await this.link.call('chats', {});
-    all.forEach((c) => this.known.set(shortId(c.id), c));
+    const [all, told] = [await this.link.call('chats', {}), await this.link.call('settings', { start: WAS })];
+    for (const c of all) {
+      const id = shortId(c.id);
+      // From its own history, from another device of this person that had it, or because our server names a channel by it.
+      const was = c.kind === 'group' ? (c.was?.[0] ?? told[WAS + id] ?? calledBefore(id)) : undefined;
+      if (was) this.before.set(id, was);
+      this.known.set(id, c);
+      c.was?.forEach((x) => this.known.set(x, c));
+      if (was) this.known.set(was, c);
+    }
     return all;
   }
   async chat(id: string): Promise<WireChat | undefined> {
@@ -131,6 +149,9 @@ class Client implements ChatClient {
     if (!this.known.has(short)) await this.chats();
     return this.known.get(short);
   }
+  /** What the app calls a conversation. */
+  nameOf(group: string): string { return this.before.get(shortId(group)) ?? shortId(group); }
+  message(m: WireMessage): ChatMessage { return toMessage(m, this.nameOf(m.group)); }
   wrap(c: WireChat): ChatDm | ChatGroup {
     return c.kind === 'private' ? new Dm(this, c) : new Group(this, c);
   }
@@ -240,7 +261,7 @@ class Client implements ChatClient {
 
 class Conversation {
   constructor(protected readonly c: Client, protected chat: WireChat) {}
-  get id(): string { return shortId(this.chat.id); }
+  get id(): string { return this.c.nameOf(this.chat.id); }
   get createdAtNs(): bigint { return BigInt(this.chat.born) * MS; }
   get createdAt(): Date { return new Date(this.chat.born); }
   get isCommitLogForked(): boolean { return false; }
@@ -254,15 +275,16 @@ class Conversation {
     await this.fresh();
   }
   async isActive(): Promise<boolean> {
-    const { state } = await this.fresh();
-    return state !== 'out' && state !== 'stopped';
+    const { state, kind } = await this.fresh();
+    // Anybody can go on with a private chat of before. With a group, only its owner, and then it is not "old" any more.
+    return state === 'old' ? kind === 'private' : state !== 'out' && state !== 'stopped';
   }
   async members(): Promise<ChatMember[]> {
     const chat = await this.fresh();
-    const inside = chat.state === 'in' || chat.state === 'opening' ? await this.c.link.call('members', { group: chat.id }) : [];
+    const inside = chat.state === 'in' || chat.state === 'opening' || chat.state === 'old' ? await this.c.link.call('members', { group: chat.id }) : [];
     const all = await Promise.all(inside.map(async (m): Promise<ChatMember> => ({
       inboxId: m.account,
-      accountIdentifiers: [identifier(m.address)],
+      accountIdentifiers: m.address ? [identifier(m.address)] : [],
       installationIds: m.devices,
       consentState: await this.c.consentOf('i', m.account),
       permissionLevel: m.role === 'owner' ? 2 : m.role === 'admin' ? 1 : 0,
@@ -286,7 +308,7 @@ class Conversation {
       ...(q.sentBeforeNs !== undefined ? { before: Number(q.sentBeforeNs / MS) + 1 } : {}),
       ...(limit === undefined ? {} : { limit: q.sentAfterNs || q.sentBeforeNs ? limit + 64 : limit }),
     });
-    const inside = all.map(toMessage).filter((m) => (q.sentAfterNs === undefined || m.sentAtNs > q.sentAfterNs) && (q.sentBeforeNs === undefined || m.sentAtNs < q.sentBeforeNs));
+    const inside = all.map((m) => this.c.message(m)).filter((m) => (q.sentAfterNs === undefined || m.sentAtNs > q.sentAfterNs) && (q.sentBeforeNs === undefined || m.sentAtNs < q.sentBeforeNs));
     return limit === undefined ? inside : inside.slice(0, limit);
   }
   async lastMessage(): Promise<ChatMessage | undefined> {
@@ -305,10 +327,12 @@ class Conversation {
     return id;
   }
   async publishMessages(): Promise<void> { await this.c.sent(this.chat.id); }
-  async consentState(): Promise<ChatConsent> { return this.c.consentOf('c', this.id); }
-  async updateConsentState(state: ChatConsent): Promise<void> { await this.c.setConsent([{ kind: 'c', id: this.id, state }]); }
+  async consentState(): Promise<ChatConsent> { return this.c.consentOf('c', shortId(this.chat.id)); }
+  async updateConsentState(state: ChatConsent): Promise<void> { await this.c.setConsent([{ kind: 'c', id: shortId(this.chat.id), state }]); }
   async pausedForVersion(): Promise<undefined> { return undefined; }
   async debugInfo() {
+    const { state } = await this.fresh();
+    if (state === 'old') return { epoch: 0n, maybeForked: false, forkDetails: '' };
     const { epoch } = await this.c.link.call('fingerprint', { group: this.chat.id });
     return { epoch: BigInt(epoch), maybeForked: false, forkDetails: '' };
   }
@@ -363,6 +387,22 @@ class Group extends Conversation implements ChatGroup {
     await this.c.link.call('rules', { group: this.chat.id, admins: change(await this.listAdmins()) });
     await this.c.caughtUp();
   }
+  /** It comes from the old network, this person was in it, and whoever runs it has not opened the app since the change. */
+  async waitsForOwner(): Promise<boolean> {
+    const { state, inside } = await this.fresh();
+    return state === 'old' && inside === true;
+  }
+  /** Who can do what, in the words of SDK 5.2 (0: anybody, 1: nobody, 2: an admin, 3: the owner), for the screen of the group. */
+  async permissions() {
+    const { membersInvite } = await this.fresh();
+    return {
+      policyType: 2,
+      policySet: {
+        addMemberPolicy: membersInvite ? 0 : 2, removeMemberPolicy: 2, addAdminPolicy: 3, removeAdminPolicy: 3,
+        updateGroupNamePolicy: 2, updateGroupDescriptionPolicy: 2, updateGroupImageUrlSquarePolicy: 2, updateMessageDisappearingPolicy: 1, updateAppDataPolicy: 1,
+      },
+    };
+  }
   addAdmin(a: string) { return this.admins((all) => [...new Set([...all, a.toLowerCase()])]); }
   removeAdmin(a: string) { return this.admins((all) => all.filter((x) => x !== a.toLowerCase())); }
 }
@@ -392,8 +432,9 @@ class Conversations implements ChatConversations {
   }
   async getDmByIdentifier(who: ChatIdentifier) { return this.getDmByInboxId(await this.c.accountOf(who)); }
   async getMessageById(id: string): Promise<ChatMessage | undefined> {
-    const m = await this.c.link.call('message', { id: id.slice(0, 32).toLowerCase() });
-    return m ? toMessage(m) : undefined;
+    const name = id.toLowerCase();
+    const m = (await this.c.link.call('message', { id: name })) ?? (await this.c.link.call('message', { id: name.slice(0, 32) }));
+    return m ? this.c.message(m) : undefined;
   }
 
   private async opened(id: string): Promise<ChatDm | ChatGroup> {
@@ -423,6 +464,8 @@ class Conversations implements ChatConversations {
       ...(o.name === undefined ? {} : { name: o.name }),
       ...(o.description === undefined ? {} : { description: o.description }),
       ...(o.imageUrlSquare === undefined ? {} : { image: o.imageUrlSquare }),
+      // As in the groups that the app makes today: a community counts on it, so that whoever joins does not wait for an admin.
+      membersInvite: true,
     });
     return (await this.opened(id)) as ChatGroup;
   }
@@ -444,7 +487,7 @@ class Conversations implements ChatConversations {
         if (!m || m.state !== 'sent' || said.has(messageId(m)) || !(await keep(m))) return;
         said.add(messageId(m));
         if (said.size > 5_000) said.delete(said.values().next().value!);
-        s.push(toMessage(m));
+        s.push(this.c.message(m));
       }).catch((e) => o?.onError?.(e as Error));
     }));
   }
@@ -464,6 +507,10 @@ class Conversations implements ChatConversations {
     const known = new Set((await this.c.chats()).filter((c) => c.kind === kind).map((c) => c.id));
     const s = new Stream<T>();
     return s.from(this.c.link.onNote((n) => {
+      if (n.kind === 'old' && n.state === 'here') {
+        // The history of before has arrived, with all its conversations.
+        void this.c.chats().then((all) => all.filter((c) => c.kind === kind && !known.has(c.id)).forEach((c) => { known.add(c.id); s.push(this.c.wrap(c) as T); })).catch(() => {});
+      }
       if (n.kind !== 'group' || known.has(n.group)) return;
       void this.c.link.call('chat', { group: n.group }).then((c) => {
         if (!c || c.kind !== kind || c.state !== 'in' || known.has(c.id)) return;
@@ -503,9 +550,14 @@ class Preferences implements ChatPreferences {
     return all.filter((s): s is ChatInboxState => !!s);
   }
   async setConsentStates(records: { entity: string; entityType: 0 | 1; state: ChatConsent }[]): Promise<void> {
-    await this.c.setConsent(records.map((r) => ({ kind: r.entityType === 0 ? 'c' : 'i', id: r.entity, state: r.state })));
+    await this.c.setConsent(await Promise.all(records.map(async (r) => ({ kind: r.entityType === 0 ? 'c' as const : 'i' as const, id: await this.entity(r.entityType, r.entity), state: r.state }))));
   }
   getConsentState(entityType: 0 | 1, entity: string): Promise<ChatConsent> {
-    return this.c.consentOf(entityType === 0 ? 'c' : 'i', entity);
+    return this.entity(entityType, entity).then((id) => this.c.consentOf(entityType === 0 ? 'c' : 'i', id));
+  }
+  /** What a person decided is written by the name of here: it is the same in all their devices. */
+  private async entity(type: 0 | 1, name: string): Promise<string> {
+    const c = type === 0 ? await this.c.chat(name) : undefined;
+    return c ? shortId(c.id) : name;
   }
 }

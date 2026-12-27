@@ -1,0 +1,142 @@
+{
+ "address": "0xef4b70013a5d27da61d71ad716fe1294f748d152",
+ "people": {
+  "bea": "0x3252b7b65e50b54508974db8d634134b0bd6be90",
+  "leo": "0x2ba61c536d3d3df298d4aa939c2f74da3e5cf0e8"
+ },
+ "chats": {
+  "dm": "412f0161433f185126f9d02b1dc432fd",
+  "mine": "28a75d6d3fe10da4b7e696a862a9ae8e",
+  "blocked": "c106b03297ab026274ba3075306c31c6",
+  "both": "b949fd971f146a21b5f95a06f7dbec47",
+  "gone": "64954d64447a42f4765c772ac7b43601"
+ },
+ "read": [
+  {
+   "id": "0cbe2d6379bd84efbfeab5df23f6e9a86ff0fd6eb6ed84e9525e0b0860ee2aaf",
+   "in": "64954d64447a42f4765c772ac7b43601",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384477693000052",
+   "text": "hello all"
+  },
+  {
+   "id": "2cd1eb420379f0c6131eb6ca153e5b80cd03b18207bc28cd86d048e5bf32cb7c",
+   "in": "28a75d6d3fe10da4b7e696a862a9ae8e",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384469035000026",
+   "text": "grupo 2"
+  },
+  {
+   "id": "3d0dfd733dd13bc721b7bc45a2e6a694ea06f7b458252c395aa8b2b72d3dc6f8",
+   "in": "64954d64447a42f4765c772ac7b43601",
+   "from": "df581d8c8ac4ae979970c4c067dfa0bbf76c1c8ac7407d3b02d59807537dbacf",
+   "at": "1798384475758000050",
+   "text": "for a while"
+  },
+  {
+   "id": "424d7940e1e2b5ca92a6467626cb6a71ad3844f06ea27e2988e3f281fef3c16e",
+   "in": "c106b03297ab026274ba3075306c31c6",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384470474000033",
+   "text": "buy this now"
+  },
+  {
+   "id": "71de7a8444ef9265cd0bd02d22524a474f37011e68976abfda5a98adc88e0d48",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384467762000019",
+   "text": "30000"
+  },
+  {
+   "id": "75e18db6dcf2eb4c1f75b80e32fa0d27e889d3501e9d25555f35f26403a23c1c",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384482228000000",
+   "text": "this one never left"
+  },
+  {
+   "id": "760a82093214ce9eab8f142af86c8288825bbc789f78ab7b29e99fdd18be5aae",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384467511000017",
+   "text": "__REPLY__id__SNIPPET__hola__::and this one answers"
+  },
+  {
+   "id": "7fcb97f695993ba3e1fa3b82cc8303690c58baf704fe8d3c328877d1daa7854f",
+   "in": "28a75d6d3fe10da4b7e696a862a9ae8e",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384469222000027",
+   "text": "grupo 3"
+  },
+  {
+   "id": "a2f608488d8fd63d1e79a654050f0fd3a12ca0f087dde6a7113d1de9102c5a68",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384467397000016",
+   "text": "__BURN_60__::this one disappears"
+  },
+  {
+   "id": "b2013ad883d273dcd31723379e4ca7cc1fc38c03652e5dd9b5551f9c66389e1e",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384467635000018",
+   "text": ""
+  },
+  {
+   "id": "ba026fde51b09fb5bf5324bade0347b9e6bafef4f1018553f6baaa70e7c87282",
+   "in": "28a75d6d3fe10da4b7e696a862a9ae8e",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384468745000024",
+   "text": "grupo 0"
+  },
+  {
+   "id": "c44f13eee1d3efa62a5de2be89ec47bb087e8eb70f666eacbef5c3c8ec1e6a4b",
+   "in": "28a75d6d3fe10da4b7e696a862a9ae8e",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384468871000025",
+   "text": "grupo 1"
+  },
+  {
+   "id": "d7dc6de7a5745d0ca521f0c9a988dbec51804bd52c69147e4c8bc509c55e6275",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "df581d8c8ac4ae979970c4c067dfa0bbf76c1c8ac7407d3b02d59807537dbacf",
+   "at": "1798384472995000039",
+   "text": "respuesta en 412f01"
+  },
+  {
+   "id": "df1bf77a8c1359637e925faa96a32cea6bc1c89a8eb9a7c5f245b287556fbd4c",
+   "in": "28a75d6d3fe10da4b7e696a862a9ae8e",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384469398000028",
+   "text": "grupo 4"
+  },
+  {
+   "id": "e59b2cae195ac826c615fd35056f0d43e9c8e40b431f6114b72f54f35dc4e28e",
+   "in": "b949fd971f146a21b5f95a06f7dbec47",
+   "from": "df581d8c8ac4ae979970c4c067dfa0bbf76c1c8ac7407d3b02d59807537dbacf",
+   "at": "1798384475630000049",
+   "text": "welcome"
+  },
+  {
+   "id": "ea331474d7e022bff9ed7c9d0dc422a540ff38ca88b300f31fa1373c6947e227",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384467279000015",
+   "text": "ñ 中文 🙂 ‏עברית"
+  },
+  {
+   "id": "f52341cd82e1f31f090266d5223cc0c1ffe4c86db772ba16d5782d8a3c16c8b5",
+   "in": "28a75d6d3fe10da4b7e696a862a9ae8e",
+   "from": "df581d8c8ac4ae979970c4c067dfa0bbf76c1c8ac7407d3b02d59807537dbacf",
+   "at": "1798384471937000036",
+   "text": "respuesta en 28a75d"
+  },
+  {
+   "id": "f61dfb988a44f026bb0c621aac581b7096b3214b95fd308833c1183646fb7b55",
+   "in": "412f0161433f185126f9d02b1dc432fd",
+   "from": "a675238a3e7701bd351ec0f4d1db20a11dd84786fc29b18de1ff156fd4a385ec",
+   "at": "1798384467151000014",
+   "text": "hola Bea"
+  }
+ ]
+}

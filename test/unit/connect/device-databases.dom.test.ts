@@ -34,6 +34,7 @@ const OPENERS: Record<string, { name: string; says: string }> = {
   'lib/personhood/identity-local.ts': { name: `hl_identity_v1_${who}`, says: '`hl_identity_v1_${wallet.toLowerCase()}`' },
   'lib/storage/usage.ts': { name: 'keyval-store', says: "indexedDB.open('keyval-store')" },
   'lib/wallet-persistence.ts': { name: 'LedgerQuantumPersistence', says: "indexedDB.open('LedgerQuantumPersistence', 1)" },
+  'lib/wire/key.ts': { name: 'wire-keys', says: "DB = 'wire-keys'" },
   'lib/xmtp/client.ts': { name: 'hl_xmtp_inbox_cache_v1', says: "INBOX_IDB_NAME = 'hl_xmtp_inbox_cache_v1'" },
 };
 
@@ -101,7 +102,7 @@ describe('the accounts of this browser', () => {
 });
 
 describe('after signing out', () => {
-  it('a browser that lists its databases keeps two, and the store of the messages, on purpose', async () => {
+  it('a browser that lists its databases keeps the ones above, and the store of the messages, on purpose', async () => {
     await make('xmtp-production-something');
     await pressSignOut();
     await vi.waitFor(async () => expect(await names()).toEqual([...KEPT_DATABASES, 'xmtp-production-something'].sort()));

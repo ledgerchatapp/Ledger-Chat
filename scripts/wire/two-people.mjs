@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+/**
+ * Two people in the real chat, over our own network: the screens of the app, its worker and its token, our real message server
+ * with its PostgreSQL, and a wallet that signs. Nobody types in the code: they press and write as anybody would.
+ *
+ *   WIRE_BIN=folder/of/wire-server WIRE_DATABASE_URL=... node scripts/wire/two-people.mjs <http://localhost:3100> <outDir>
+ *
+ * The app is built with NEXT_PUBLIC_WIRE=on and NEXT_PUBLIC_WIRE_URL=wss://localhost:3443/wire, and is started with
+ * KEYS/private.jwk.json as WIRE_JWT_PRIVATE_JWK (scripts/wire/new-key.mjs). See .github/workflows/wire-app.yml.
+ *
+ * DEV=1 is for working on this without a database nor WebAssembly: `next dev`, the answers of our web server played here, and
+ * the same engine as a program (wire-app-host) behind the worker. It proves the screens, and not what is played.
+ */
+import { spawn, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import https from 'node:https';
+import net from 'node:net';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+import { importJWK, SignJWT } from 'jose';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { newKey } from './new-key.mjs';
+
+const base = process.argv[2] || 'http://localhost:3100', out = path.resolve(process.argv[3] || 'wire-two-people');
+const DEV = process.env.DEV === '1';
+const BIN = path.resolve(process.env.WIRE_BIN || 'engine/target/release');
+const TLS_PORT = 3443, PORT = 3444;
+fs.mkdirSync(out, { recursive: true });
+const playwright = await import(process.env.PLAYWRIGHT_CORE || 'playwright').then((m) => m.default ?? m);
+
+const steps = [];
+let failed = false;
+const check = (name, ok, detail = '') => { steps.push({ name, ok, detail }); if (!ok) failed = true; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === '' ? '' : `  (${detail})`}`); };
+const ends = [];
+
+// ---- Our message server, behind TLS as in production ---------------------------------------------------------------------
+const keys = process.env.KEYS;
+const { secret, open } = keys
+  ? { secret: null, open: JSON.parse(fs.readFileSync(path.join(keys, 'public.jwks.json'), 'utf8')) }
+  : await newKey();
+const wire = spawn(path.join(BIN, 'wire-server'), {
+  stdio: ['ignore', 'pipe', 'inherit'],
+  env: { ...process.env, WIRE_TOKEN_KEYS: JSON.stringify(open), WIRE_ORIGINS: new URL(base).origin, WIRE_LISTEN: `127.0.0.1:${PORT}`, WIRE_INSIDE: '127.0.0.1:19464' },
+});
+ends.push(() => wire.kill());
+const log = fs.createWriteStream(path.join(out, 'wire-server.log'));
+wire.stdout.pipe(log);
+await new Promise((ok, no) => { wire.stdout.on('data', (d) => { if (String(d).includes('ready')) ok(); }); wire.on('exit', (c) => no(new Error(`the message server stopped: ${c}`))); });
+const pem = fs.mkdtempSync(path.join(out, 'tls-'));
+execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', `${pem}/k`, '-out', `${pem}/c`], { stdio: 'ignore' });
+const roads = new Set();
+let shut = false;
+const tls = https.createServer({ key: fs.readFileSync(`${pem}/k`), cert: fs.readFileSync(`${pem}/c`) });
+fs.rmSync(pem, { recursive: true });
+tls.on('upgrade', (req, socket, head) => {
+  if (shut) { socket.destroy(); return; }
+  const to = net.connect(PORT, '127.0.0.1', () => {
+    to.write(`GET / HTTP/1.1\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`);
+    to.write(head);
+    socket.pipe(to).pipe(socket);
+  });
+  roads.add(socket);
+  const end = () => { roads.delete(socket); socket.destroy(); to.destroy(); };
+  for (const s of [socket, to]) { s.on('error', end); s.on('close', end); }
+});
+await new Promise((ok) => { tls.listen(TLS_PORT, '127.0.0.1', ok); });
+ends.push(() => tls.close());
+/** Nobody can reach the message server, and those who were there are cut off. */
+const network = (up) => { shut = !up; if (shut) for (const s of roads) s.destroy(); };
+
+// ---- The people --------------------------------------------------------------------------------------------------------------
+class Wallet {
+  constructor(key) { this.account = privateKeyToAccount(key); this.address = this.account.address; this.signed = []; this.granted = DEV; }
+  async ask({ method, params = [] }) {
+    switch (method) {
+      case 'eth_chainId': return '0x1';
+      case 'net_version': return '1';
+      case 'eth_accounts': return this.granted ? [this.address] : [];
+      case 'eth_requestAccounts': this.granted = true; return [this.address];
+      case 'wallet_requestPermissions': this.granted = true; // falls through
+      case 'wallet_getPermissions': return !this.granted ? [] : [{ parentCapability: 'eth_accounts', caveats: [{ type: 'restrictReturnedAccounts', value: [this.address] }] }];
+      case 'wallet_revokePermissions': case 'wallet_switchEthereumChain': return null;
+      case 'personal_sign': {
+        const text = Buffer.from(String(params[0]).slice(2), 'hex').toString('utf8');
+        this.signed.push(text);
+        return this.account.signMessage({ message: text });
+      }
+      default: return { __error: { code: 4200, message: `Not supported in this test: ${method}` } };
+    }
+  }
+}
+const injected = () => {
+  const provider = {
+    isMetaMask: true,
+    request: async (a) => { const r = await window.__wallet(a); if (r && r.__error) throw Object.assign(new Error(r.__error.message), { code: r.__error.code }); return r; },
+    on: () => provider, removeListener: () => provider,
+  };
+  window.ethereum = provider;
+  const info = Object.freeze({ uuid: '8e7c0a52-3c0b-4f0c-9d53-0d9b0a5e7c11', name: 'MetaMask', icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>', rdns: 'io.metamask' });
+  const announce = () => window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: Object.freeze({ info, provider }) }));
+  window.addEventListener('eip6963:requestProvider', announce);
+  announce();
+};
+/** What signing in leaves in the browser, only where it is played. */
+const signedIn = ({ address }) => {
+  try {
+    localStorage.setItem('system_session_v2', JSON.stringify({ wallet: address, exp: Date.now() + 9e9 }));
+    sessionStorage.setItem('system_wallet_addr', address);
+    sessionStorage.setItem('portfolio_unlocked', 'true');
+    const ts = Date.now(), token = 'two-people', text = `${token}:${ts}:ledger_enclave`;
+    let h = 0; for (let i = 0; i < text.length; i++) h = ((h << 5) - h + text.charCodeAt(i)) | 0;
+    for (const st of [localStorage, sessionStorage]) {
+      st.setItem('__enclave_clearance_v2__', 'granted'); st.setItem('ledger_enclave_clearance', token);
+      st.setItem('ledger_enclave_ts', String(ts)); st.setItem('__enclave_fp__', Math.abs(h).toString(36));
+      st.setItem('ledger_pin_configured', 'true');
+    }
+    localStorage.setItem('wagmi.recentConnectorId', '"io.metamask"');
+    localStorage.setItem('wagmi.store', JSON.stringify({ state: { connections: { __type: 'Map', value: [['one', { accounts: [address], chainId: 1, connector: { id: 'io.metamask', name: 'MetaMask', type: 'injected', uid: 'one' } }]] }, chainId: 1, current: 'one' }, version: 2 }));
+  } catch { /* storage of about:blank */ }
+};
+const past = ({ address }) => { try { localStorage.setItem(`ledger_onboarded_${address}`, 'true'); localStorage.setItem('ledger_onboarded_global', 'true'); } catch { /* about:blank */ } };
+
+/** The engine as a program for each database, behind a script that has the shape of the WebAssembly one (DEV). */
+const SHIM = `
+const ask = (m) => { const x = new XMLHttpRequest(); x.open('POST', '/__engine', false); x.send(JSON.stringify(m)); const r = JSON.parse(x.responseText); if (r.error) throw new Error(r.error); return r.ok; };
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''), un = (s) => Uint8Array.from(s.match(/../g) ?? [], (x) => parseInt(x, 16));
+export default async () => {};
+export class Disk { static async open() { return new Disk(); } forget(name) { ask({ do: 'forget', name }); } free() {} }
+export class Wire {
+  constructor(disk, name, key, address) { this.db = name; this.do('open', { address: hex(address) }); }
+  do(what, more = {}) { return ask({ do: what, name_of_db: this.db, ...more }); }
+  opened(token) { this.do('opened', { token }); } closed() { this.do('closed'); }
+  received(b, now) { this.do('received', { bytes: hex(b), now }); }
+  outgoing(now) { return this.do('outgoing', { now }).map(un); }
+  wakeAt() { return this.do('wakeAt') ?? undefined; } news() { return JSON.stringify(this.do('news')); }
+  signed(s, at) { this.do('signed', { signature: hex(s), at }); }
+  call(name, args, now) { return JSON.stringify(this.do('call', { name, args: JSON.parse(args), now })); }
+  free() { this.do('free'); }
+}`;
+function engines(who) {
+  const running = new Map();
+  const start = (name) => {
+    const p = spawn(path.join(BIN, 'wire-app-host'), { stdio: ['pipe', 'pipe', 'inherit'] }), waiting = [];
+    createInterface({ input: p.stdout }).on('line', (l) => waiting.shift()?.(JSON.parse(l)));
+    const e = { ask: (m) => new Promise((ok) => { waiting.push(ok); p.stdin.write(`${JSON.stringify(m)}\n`); }), end: () => p.kill() };
+    running.set(name, e);
+    return e;
+  };
+  ends.push(() => running.forEach((e) => e.end()));
+  return async ({ name_of_db: db, ...m }) => {
+    const file = path.join(out, `${who}-${String(db ?? m.name).slice(0, 12)}.db`);
+    if (m.do === 'forget') { fs.rmSync(file, { force: true }); return { ok: null }; }
+    if (m.do === 'free') { running.get(db)?.end(); running.delete(db); return { ok: null }; }
+    const e = m.do === 'open' ? (running.get(db)?.end(), start(db)) : running.get(db);
+    if (!e) return { error: 'nothing is open' };
+    const { ok, error } = await e.ask(m.do === 'open' ? { ...m, db: file } : m);
+    return error ? { error } : { ok: ok ?? null };
+  };
+}
+const sign = async (address) => {
+  const { wireAccount } = await import('../../lib/wire/account.ts');
+  const iat = Math.floor(Date.now() / 1000);
+  return new SignJWT({ acc: wireAccount(address) }).setProtectedHeader({ alg: 'ES256', kid: secret.kid }).setIssuer('https://ledgerchat.org').setAudience('wire').setIssuedAt(iat).setExpirationTime(iat + 600).sign(await importJWK(secret, 'ES256'));
+};
+
+const browser = await playwright[process.env.BROWSER || 'chromium'].launch({ executablePath: process.env.CHROMIUM || undefined });
+ends.push(() => browser.close());
+const errors = [];
+
+async function person(name) {
+  const wallet = new Wallet(generatePrivateKey());
+  const address = wallet.address.toLowerCase();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US', ignoreHTTPSErrors: true });
+  await ctx.exposeFunction('__wallet', (a) => wallet.ask(a));
+  await ctx.addInitScript(injected);
+  await ctx.addInitScript(past, { address });
+  // Nothing leaves this computer.
+  await ctx.route((u) => u.protocol.startsWith('http') && !['localhost', '127.0.0.1'].includes(u.hostname), (r) => r.abort());
+  if (DEV) {
+    await ctx.addInitScript(signedIn, { address });
+    await ctx.addCookies([{ name: 'system_handshake', value: address, url: base }]);
+    const engine = engines(name);
+    await ctx.route('**/wire/none/*', (r) => r.fulfill({ contentType: 'text/javascript', body: SHIM }));
+    await ctx.route('**/__engine', async (r) => r.fulfill({ json: await engine(JSON.parse(r.request().postData())) }).catch(() => {}));
+    await ctx.route('**/api/**', async (r) => {
+      const u = new URL(r.request().url()).pathname;
+      const json = u === '/api/wire/token' ? { token: await sign(address), expiresAt: 0 }
+        : u.startsWith('/api/auth/session') ? { user: { address, walletAddress: address, isZkVerified: true }, authenticated: true, address, walletAddress: address }
+        : u.startsWith('/api/auth/enclave-pin') ? { hasPin: true, configured: true }
+        : u.startsWith('/api/personhood/status') ? { verified: true, since: '2026-12-01T00:00:00Z', name } : {};
+      return r.fulfill({ json }).catch(() => {});
+    });
+  }
+  const page = await ctx.newPage();
+  const p = { name, address, wallet, ctx, page };
+  const listen = (pg) => {
+    pg.on('pageerror', (e) => errors.push(`${name}: ${String(e).slice(0, 200)}`));
+    pg.on('console', (m) => fs.appendFileSync(path.join(out, 'console.txt'), `${name} ${m.type()} ${m.text().slice(0, 400)}\n`));
+  };
+  listen(page);
+  p.listen = listen;
+  p.shot = async (what) => p.page.screenshot({ path: path.join(out, `${what}-${name}.png`) }).catch(() => {});
+  if (!DEV) {
+    await page.goto(`${base}/connect?wallet=1&redirect=/chat`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.getByRole('button', { name: /^MetaMask/ }).click({ timeout: 60_000 });
+    await page.waitForURL((u) => u.pathname === '/chat', { timeout: 60_000 });
+  }
+  return p;
+}
+const chatWith = async (p, other) => { await p.page.goto(`${base}/chat?to=${other.address}`, { timeout: 280_000, waitUntil: 'domcontentloaded' }); };
+const box = (p) => p.page.getByRole('textbox', { name: 'Message', exact: true }).first();
+const write = async (p, text) => { await box(p).fill(text); await box(p).press('Enter'); };
+/** What a person can see. */
+const sees = (p, text, ms = 60_000) => p.page.getByText(text, { exact: true }).first().waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
+
+try {
+  const [ana, ben] = [await person('ana'), await person('ben')];
+  await Promise.all([chatWith(ana, ben), chatWith(ben, ana)]);
+  for (const p of [ana, ben]) await box(p).waitFor({ timeout: 240_000 });
+  await ana.shot('1-open'); await ben.shot('1-open');
+  const wired = await new Promise((ok) => { const t0 = Date.now(); const i = setInterval(() => { const n = [ana, ben].map((p) => p.wallet.signed.filter((t) => /Let this device read and send my messages/.test(t)).length); if (n.every(Boolean) || Date.now() - t0 > 60_000) { clearInterval(i); ok(n); } }, 100); });
+  check('each one signs once, in words that can be read, to let the device in', wired.join() === '1,1', wired.join());
+
+  await write(ana, 'hello from Ana, over our own network');
+  check('Ana sees what she wrote', await sees(ana, 'hello from Ana, over our own network'));
+  check('Ben sees it, without doing anything', await sees(ben, 'hello from Ana, over our own network'));
+  await write(ben, 'and hello from Ben');
+  check('and Ana sees the answer', await sees(ana, 'and hello from Ben'));
+  await ana.shot('2-talk'); await ben.shot('2-talk');
+
+  // The network goes away while Ana writes, and comes back.
+  network(false);
+  await write(ana, 'written with no network');
+  await ana.page.waitForTimeout(2_500);
+  await ana.shot('3-no-network');
+  check('it has not reached Ben', !(await sees(ben, 'written with no network', 300)));
+  network(true);
+  check('and when the network comes back it reaches him by itself', await sees(ben, 'written with no network'));
+  const times = await ben.page.getByText('written with no network', { exact: true }).count();
+  check('once', times <= 2, `${times} on the screen, counting the list`);
+
+  // The page closes and opens again: the same device, everything there, nothing to sign.
+  const before = ana.wallet.signed.length;
+  await ana.page.close();
+  ana.page = await ana.ctx.newPage(); ana.listen(ana.page);
+  await chatWith(ana, ben);
+  await box(ana).waitFor({ timeout: 240_000 });
+  check('Ana opens the app again and everything is there', (await sees(ana, 'hello from Ana, over our own network')) && (await sees(ana, 'and hello from Ben')));
+  check('with nothing to sign', ana.wallet.signed.length === before, `${ana.wallet.signed.length - before} more`);
+  await write(ana, 'back again');
+  check('and goes on', await sees(ben, 'back again'));
+  await ana.shot('4-again');
+
+  // Nothing of XMTP was asked for.
+  const said = fs.existsSync(path.join(out, 'console.txt')) ? fs.readFileSync(path.join(out, 'console.txt'), 'utf8') : '';
+  check('no error in the pages', errors.length === 0, errors.slice(0, 3).join(' | '));
+  check('the console does not speak of the engine of XMTP', !/bindings_wasm|libxmtp|production\.xmtp/i.test(said));
+} catch (e) {
+  check('it got to the end', false, String(e?.stack ?? e).slice(0, 1200));
+  // What each one has on the screen, for whoever only has the log.
+  for (const [i, c] of browser.contexts().entries()) for (const pg of c.pages()) {
+    await pg.screenshot({ path: path.join(out, `error-${i}.png`) }).catch(() => {});
+    console.log(`--- ${pg.url()}\n${(await pg.evaluate(() => document.body.innerText).catch(() => '')).replace(/\n+/g, ' / ').slice(0, 1200)}`);
+  }
+  const said = fs.existsSync(path.join(out, 'console.txt')) ? fs.readFileSync(path.join(out, 'console.txt'), 'utf8').split('\n').filter((l) => /XMTP|wire|error/i.test(l)) : [];
+  console.log(`--- console\n${said.slice(-25).join('\n')}`);
+} finally {
+  fs.writeFileSync(path.join(out, 'steps.json'), JSON.stringify(steps, null, 1));
+  for (const end of ends.reverse()) await Promise.resolve(end()).catch(() => {});
+}
+process.exit(failed ? 1 : 0);

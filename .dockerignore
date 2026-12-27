@@ -19,7 +19,8 @@
 
 # Heavy dev-only directories (not needed at runtime)
 /android
-/engine
+/engine/target
+/engine/browser/pkg
 # 'scripts' is required for production background workers (system-mesh.ts etc)
 /k8s
 /typechain-types
