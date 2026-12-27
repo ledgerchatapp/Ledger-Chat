@@ -77,6 +77,7 @@ try {
     ['<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>', `<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
         <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
         <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+        <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30"/>
         <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
         <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s"/>
         <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
@@ -93,7 +94,7 @@ try {
         <!-- Opened by the page. It only asks: the person says yes there, and then to Android. -->
         <activity android:name=".near.NearActivity" android:exported="true" android:excludeFromRecents="true" android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
+            <intent-filter tools:ignore="AppLinkUrlError">
                 <action android:name="org.ledgerchat.app.NEARBY" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />

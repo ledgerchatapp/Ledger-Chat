@@ -92,6 +92,8 @@ final class Mesh {
         if (any) out.arrived();
     }
 
+    Set<Long> expected() { return hints; }
+
     /** A stamped note of this person. False when it is not one, or when this phone already holds as many as it may. */
     boolean submit(Frame.Note n, long now) {
         if (!valid(n, now)) return false;

@@ -186,6 +186,8 @@ public final class NearService extends Service implements Mesh.Out, Radio.Ears {
         ByteBuffer b = ByteBuffer.wrap(Base64.decode(m.getString("marks"), Base64.NO_WRAP));
         while (b.remaining() >= 8 && coming.size() < MAX_HINTS) coming.add(b.getLong());
         if (!m.getBoolean("last")) return;
+        // Only the new ones: the others go on being looked for.
+        if (m.optBoolean("add")) for (long h : mesh.expected()) { if (coming.size() >= MAX_HINTS) break; coming.add(h); }
         mesh.expect(coming);
         coming = null;
     }
