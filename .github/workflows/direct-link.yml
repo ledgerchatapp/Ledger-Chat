@@ -80,7 +80,8 @@ jobs:
         run: |
           npx next start -p 3100 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3100/direct >/dev/null && break; sleep 2; done
-          OFFLINE=1 node scripts/ui/direct-link.mjs http://localhost:3100 direct-shots chromium-chromium
+          # Not at localhost: the site takes its service worker away there (components/layout/ClientLayout.tsx).
+          OFFLINE=1 node scripts/ui/direct-link.mjs http://direct.localhost:3100 direct-shots chromium-chromium
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
