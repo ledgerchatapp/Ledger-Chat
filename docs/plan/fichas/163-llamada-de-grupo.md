@@ -60,3 +60,18 @@ Ninguno nuevo en la opción de malla. Si hiciera falta un tope de personas, va c
 - No se reabren las rutas retiradas de salas: tenían su propio modelo de contraseña y moderación, y nadie las usa.
 - No se promete un número de personas sin probarlo en teléfonos reales.
 - **Necesita decisión del operador:** malla para pocas personas o servidor de medios, y el tope de personas.
+
+## 10. Integración (ola 105, 27-dic-2026)
+
+Lo construido, con la forma aprobada (malla por relay, sin servidor de medios):
+
+- **Señal:** posts ocultos del propio grupo, `__SIGNAL_GCALL_V1__{json}` (`lib/calls/group-call.ts`). Todo cliente, también los anteriores, esconde lo que empieza por `__SIGNAL_` (`isSystemSignal`). Tipos: `join`, `here` (respuesta a quien entra), `beat` (uno por minuto, solo de la clave menor), `leave`, `offer` y `answer` (dirigidos a una clave `inbox:dispositivo`). Una señal que dice venir de otra persona que la que XMTP da como remitente se descarta.
+- **Malla:** una `RTCPeerConnection` por pareja; abre la conexión la clave menor, así que cada pareja se conecta una vez y dos ofertas no se cruzan. Siempre `iceTransportPolicy: 'relay'`, diga lo que diga «Ocultar mi IP en las llamadas», porque las ofertas las leen todos los miembros del grupo. Sin relay, la llamada no empieza y no se publica nada (`lib/calls/group-call-session.ts`).
+- **Micrófono y cámara:** su estado viaja por un canal de datos dentro de cada conexión, no por XMTP.
+- **Casos límite:** sin permiso de cámara se entra solo con audio; sin micrófono se entra oyendo; otro dispositivo tuyo que entra te sustituye; quien sale del grupo sale de la llamada (lista de miembros cada 30 s, sin red); quien calla 60 s sale en tu dispositivo; al volver la red se entra de nuevo y se reconecta; salir no cuelga a los demás.
+- **Pantallas:** `components/chat/call/GroupCallScreen.tsx` (163 y, desde 1024 px, 172), barra minimizada (168) y «Llamada en curso · Unirse» en el chat del grupo (`GroupCallLine`), que también sale al abrir el grupo si la llamada empezó con la app cerrada (los posts de los últimos 150 s de este dispositivo). Nadie recibe un timbre.
+- **Datos, API y ajustes:** nada nuevo en Prisma, ninguna ruta nueva, ningún ajuste, ninguna variable. Se reutiliza `/api/calls/ice`. Las rutas de salas siguen retiradas (410).
+- **Privacidad:** nuestro servidor ve lo mismo que en una llamada de dos (credenciales del relay; el relay ve qué direcciones le hablan y cuánto). Los miembros del grupo ven quién entra y sale de la llamada y cuándo.
+- **Tests:** `test/unit/calls/group-call-boards-163-172.test.ts`.
+
+Pendiente: el criterio de aceptación de §7 (tres cuentas en tres dispositivos, 5 minutos por el relay, con captura y registro de ICE) no se ha ejecutado; el tope de personas sigue sin escribirse hasta probarlo en teléfonos (H6); llamadas en canales de comunidad, en otra ola.
