@@ -3,10 +3,11 @@
  * lib/security/post-quantum.ts, and only layers seen working are called hybrid.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
+import fs, { readFileSync } from 'fs';
 import path from 'path';
 import { PQ_LAYERS, PQ_PHASES, PQ_FORBIDDEN_CLAIMS } from '@/lib/security/post-quantum';
 import { oxideIsLive } from '@/lib/security/bn254';
+import { isRetiredApiRoute } from '@/lib/security/retiredRoutes';
 import { postQuantum } from '@/lib/docs/pages/post-quantum';
 import { NAV, DOCS_SLUGS } from '@/lib/docs/registry';
 
@@ -31,7 +32,7 @@ describe('post-quantum inventory', () => {
     expect(maj * 1e6 + min * 1e3 + pat).toBeGreaterThanOrEqual(1 * 1e6 + 6 * 1e3 + 6);
   });
   it('payments, proofs and signatures stay classical until Aztec and Ethereum move', () => {
-    for (const id of ['account-key', 'aztec-notes', 'aztec-proofs', 'ethereum', 'identity', 'onion']) {
+    for (const id of ['account-key', 'aztec-notes', 'aztec-proofs', 'ethereum', 'identity']) {
       expect(PQ_LAYERS.find((l) => l.id === id)!.status.startsWith('classical')).toBe(true);
     }
   });
@@ -51,10 +52,10 @@ describe('post-quantum inventory', () => {
       expect(PQ_LAYERS.find((l) => l.id === 'aztec-proofs')!.mitigation).toMatch(/does not use it yet/);
     }
   });
-  it('the onion layer stays without traffic while it is classical', () => {
-    const callers = ['components/terminal/LedgerChatV2.tsx'].map(read).join('\n');
-    expect(callers).not.toMatch(/sendViaOnion\(/);
-    expect(read('lib/onion/OnionCrypto.ts')).not.toMatch(/Quantum Onion/);
+  it('the onion layer, classical and without traffic, is gone', () => {
+    for (const f of ['lib/onion', 'app/api/chat/onion', 'lib/chat/onionQueue.ts']) expect(fs.existsSync(f), f).toBe(false);
+    for (const p of ['/api/chat/onion/relay', '/api/chat/onion/register', '/api/chat/onion/queue']) expect(isRetiredApiRoute(p), p).toBe(true);
+    expect(JSON.stringify(PQ_LAYERS)).not.toMatch(/onion/i);
   });
   it('only phase 0 is done; phases tied to Aztec and Ethereum say so', () => {
     expect(PQ_PHASES.filter((p) => p.state === 'done').map((p) => p.id)).toEqual(['phase-0']);

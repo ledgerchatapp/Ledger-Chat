@@ -283,7 +283,10 @@ export const RETIRED_API_ROUTES: readonly string[] = [
   '/api/signals/[symbol]',
   '/api/vip/oi-history',
   '/api/vip/liquidations-24h',
-  // The onion exit relay now queues in process (lib/chat/onionQueue.ts);
+  // The onion layer never carried a message: nothing in the app sent through it. Removed on 27 Dec 2026, with its relays.
+  '/api/chat/onion/register',
+  '/api/chat/onion/relay',
+  // Its last step, retired before the rest:
   // over HTTP this let any account write into anyone's inbox.
   '/api/chat/onion/queue',
   // No caller. signup created accounts already marked as verified for any

@@ -34,8 +34,6 @@ const PUBLIC: Record<string, string> = {
   'GET /api/aztec/identity-status': 'a public count',
   'GET /api/aztec/value-mode': 'whether payments are open',
   'POST /api/bridge/generate': 'an empty pairing code',
-  'GET /api/chat/onion/register': 'public list of relays',
-  'GET /api/chat/onion/relay': 'public state of the relay',
   'GET /api/communities': 'public communities, for Discover',
   'GET /api/g8/humangate/challenge': 'the human check before signing in',
   'GET /api/health': 'health',

@@ -88,8 +88,6 @@ export interface SystemSettings {
     burnOnReadSeconds: 3 | 10 | 30 | 60;
     /** Watermark mode: overlay recipient address on-screen to deter leaks */
     watermarkEnabled: boolean;
-    /** Number of onion routing hops (1 = direct, 3 = standard, 5 = max) */
-    onionHops: 1 | 3 | 5;
     /** Require WebAuthn biometric to unlock the chat view */
     biometricLock: boolean;
     /** Show read receipts to the sender */
@@ -284,7 +282,6 @@ export const useSettingsStore = create<SettingsState>()(
             burnOnRead: false,
             burnOnReadSeconds: 10,
             watermarkEnabled: false,
-            onionHops: 3,
             biometricLock: false,
             showReadReceipts: true,
             autoDestruct: 'off',
@@ -440,7 +437,6 @@ export const useSettingsStore = create<SettingsState>()(
                 burnOnRead: state.burnOnRead,
                 burnOnReadSeconds: state.burnOnReadSeconds,
                 watermarkEnabled: state.watermarkEnabled,
-                onionHops: state.onionHops,
                 biometricLock: state.biometricLock,
                 showReadReceipts: state.showReadReceipts,
                 autoDestruct: state.autoDestruct,

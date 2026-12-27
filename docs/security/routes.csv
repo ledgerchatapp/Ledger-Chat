@@ -76,8 +76,6 @@ route,methods,is_public,auth_mechanism,tables,file_path
 "/api/chat/devices/announce","POST",false,"requireWallet","none","app/api/chat/devices/announce/route.ts"
 "/api/chat/direct","GET|POST",false,"requireWallet","directMessage","app/api/chat/direct/route.ts"
 "/api/chat/events","GET",false,"requireWallet","none","app/api/chat/events/route.ts"
-"/api/chat/onion/register","GET|POST|DELETE",false,"getSession","none","app/api/chat/onion/register/route.ts"
-"/api/chat/onion/relay","GET|POST",true,"none","none","app/api/chat/onion/relay/route.ts"
 "/api/chat/presence","POST",false,"requireWallet","none","app/api/chat/presence/route.ts"
 "/api/chat/queue","GET|POST|DELETE",false,"requireWallet","pendingChatMessage","app/api/chat/queue/route.ts"
 "/api/chat/settings","GET|POST",false,"requireWallet","none","app/api/chat/settings/route.ts"
