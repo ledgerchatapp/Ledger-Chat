@@ -1695,7 +1695,6 @@ model ModerationReport {
   @@index([messageHash])
   @@index([reportedAddress])
   @@index([communityId])
-  @@index([communityId, communityVisible])
 }
 
 /// A person suspended by the operator (16 Dec 2026). Matched by wallet and by the person's personhood keys

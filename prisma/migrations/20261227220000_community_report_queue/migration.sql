@@ -10,4 +10,5 @@
 ALTER TABLE "ModerationReport" ADD COLUMN IF NOT EXISTS "communityVisible" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "ModerationReport" ADD COLUMN IF NOT EXISTS "communityResolvedAt" TIMESTAMP(3);
 ALTER TABLE "ModerationReport" ADD COLUMN IF NOT EXISTS "communityResolution" TEXT;
-CREATE INDEX IF NOT EXISTS "ModerationReport_communityId_communityVisible_idx" ON "ModerationReport"("communityId", "communityVisible");
+-- No new index: the queue reads by "communityId", which ModerationReport_communityId_idx already covers, and an index on
+-- this table would stop its writes while it is built (test/unit/db/migrations-two-steps.test.ts).
