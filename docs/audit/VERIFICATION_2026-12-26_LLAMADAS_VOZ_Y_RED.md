@@ -104,7 +104,7 @@ Revisó también, sin encontrar fallo: que nadie pueda desviar la voz con los me
 ## Repetido
 
 - Todas las situaciones del banco, en voz y en vídeo: 69 de 70. La otra era la prueba del sello: sin la clave, el navegador cuenta alguna imagen suelta, también con la versión de antes. Se ha mirado lo que se ve: ruido gris, sin nada de la imagen. La prueba admite ahora hasta la mitad de las imágenes. La app nueva con la de antes, en los dos sentidos: fallan solo las situaciones que ya fallaban en la de antes.
-- Historias al azar con la versión de ahora: 24 de 24 (semillas 1 a 24) y 30 de 30 (14000 a 14029). De la 100 a la 123, más largas, 22 de 24; las dos que fallaron, la 105 y la 111, son dos de los fallos de la tabla, y corregidas pasan.
+- Historias al azar con la versión de ahora: 24 de 24 (semillas 1 a 24), 30 de 30 (14000 a 14029) y, con el código final, 40 de 40 más largas (200 a 239). De la 100 a la 123, más largas, 22 de 24; las dos que fallaron, la 105 y la 111, son dos de los fallos de la tabla, y corregidas pasan.
 - Los paquetes y el camino de una llamada en marcha, en los motores de Chrome, Safari (WebKit 26) y Firefox 144, en GitHub (`scripts/calls/change-engines.mjs`): bien en los tres, salvo una cosa. En Firefox, si se pide otro camino y nadie contesta, quien preguntó deja de oír por esa conexión. Se marca otra, que es lo que hacía la app hasta ahora.
 - Nuestro servidor de señal, en local, con `scripts/calls/check-signalling.mjs`: 5 de 5.
 
@@ -138,5 +138,5 @@ La comprobación del servidor de señal no tiene interruptor.
 - **Ningún teléfono de verdad.** Ni iPhone, ni Android, ni Safari entero (solo su motor, con dos conexiones en una página), ni una red 3G, 4G o 5G real.
 - **Ninguna comparación con WhatsApp ni con Telegram.** No se puede decir que sea mejor.
 - El servidor de señal de producción sigue siendo el público de PeerJS. Los pasos para poner el nuestro: `docs/runbooks/senal-propia.md`.
-- Una historia falló una vez en las pruebas automáticas de #906 (la 14000: una persona no oía a la otra) y no se ha podido repetir aquí en diez intentos. El banco dice ahora qué había dentro de la llamada si vuelve a pasar.
+- Una historia falló una vez en las pruebas automáticas de #906 (la 14000: una persona no oía a la otra) y no se ha podido repetir aquí en once intentos. El banco dice ahora qué había dentro de la llamada si vuelve a pasar.
 - F6 (oído), F7 (teléfonos), F8 (conectar mientras suena, y sonar con la app cerrada; depende de D-02 y D-06) y F9 no están hechas.
