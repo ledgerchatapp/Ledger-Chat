@@ -7730,5 +7730,6 @@
  "The call goes through the relay and the connection is slow: the sound may cut out.": "Der Anruf läuft über das Relay und die Verbindung ist langsam: Der Ton kann aussetzen.",
  "Slow relay": "Langsames Relay",
  "Review my devices": "Meine Geräte prüfen",
- "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Ein anderes Gerät verloren? Ein verknüpfter Computer wird unter Einstellungen › Verknüpfte Geräte getrennt. Ein Telefon mit eigenem Passkey kann von hier aus nicht abgemeldet werden."
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Ein anderes Gerät verloren? Ein verknüpfter Computer wird unter Einstellungen › Verknüpfte Geräte getrennt. Ein Telefon mit eigenem Passkey kann von hier aus nicht abgemeldet werden.",
+ "We do not ask for your email, your phone number or a password.": "Wir fragen nicht nach deiner E-Mail, deiner Telefonnummer oder einem Passwort."
 }
