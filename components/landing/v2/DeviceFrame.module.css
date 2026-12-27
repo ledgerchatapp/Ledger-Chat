@@ -69,7 +69,7 @@
   position: relative;
   height: 37.33px;
   border-radius: 18.67px;
-  background: #141900;
+  /* black: components/device/ios.module.css */
   color: #fff9f2;
   display: flex;
   align-items: center;
@@ -94,9 +94,9 @@
   opacity: 1;
 }
 
-/* Keep the trailing content clear of the lens at the right end. */
+/* Keep the trailing content clear of the front camera (IosIslandSensors). */
 .islandTrail {
-  margin-right: 22px;
+  margin-right: 16px;
 }
 
 .island[data-state="secure"] .islandLead {
@@ -136,14 +136,6 @@
   to { transform: scaleY(1); }
 }
 
-.islandDotSecure {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #6f9400;
-  box-shadow: 0 0 6px rgba(111, 148, 0, 0.7);
-}
-
 /* iOS privacy indicators, just right of the island: orange = microphone in
    use, green = camera in use. */
 .island[data-state="call"]::after,
@@ -164,25 +156,6 @@
 
 .island[data-state="video"]::after {
   background: #6f9400;
-}
-
-/* Front camera: dark glass with a violet-blue coating reflection and a
-   specular point, as the lens looks under studio light. */
-.lens {
-  position: absolute;
-  right: 11px;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin-top: -6px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 30%, rgba(255, 249, 242, 0.55) 0 7%, transparent 18%),
-    radial-gradient(circle at 60% 66%, rgba(20, 25, 0, 0.55) 0 14%, transparent 42%),
-    radial-gradient(circle at 50% 50%, #141900 0 38%, #141900 60%, #141900 100%);
-  box-shadow:
-    0 0 0 1.4px #141900,
-    0 0 0 2.2px rgba(255, 249, 242, 0.04);
 }
 
 @media (prefers-reduced-motion: reduce) {

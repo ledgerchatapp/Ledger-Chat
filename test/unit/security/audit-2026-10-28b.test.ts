@@ -100,9 +100,9 @@ describe('perimeter', () => {
 
   it('the page CSP is strict in production and only relaxed in development', () => {
     const prod = buildCsp('abc', false);
-    expect(prod).toContain("script-src 'self' 'nonce-abc' 'wasm-unsafe-eval' https://js.stripe.com;");
+    expect(prod).toContain("script-src 'self' 'nonce-abc' 'wasm-unsafe-eval';");
     expect(prod).not.toContain("'unsafe-eval'");
-    expect(prod).not.toContain("'unsafe-inline' https://js");
+    expect(prod).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(prod).toContain("object-src 'none'");
     expect(prod).toContain("frame-ancestors 'self'");
     expect(buildCsp('abc', true)).toContain("'unsafe-eval'");

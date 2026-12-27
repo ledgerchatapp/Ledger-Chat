@@ -38,15 +38,24 @@ const bytesToBig = (b: Uint8Array) => BigInt('0x' + [...b].map(x => x.toString(1
 
 export interface Leaf { jurisdiction: number; tExp: number; attrs: number; salt: bigint }
 
+/** The circuit takes these as u32 (u64 for the date). A number that does not fit is refused: hashing another in its place would give a valid root of something else. */
+function fits(name: string, n: number, max: number): number {
+  if (!Number.isInteger(n) || n < 0 || n > max) throw new Error(`G8: ${name} out of range: ${n}`);
+  return n;
+}
+const U32 = 0xffffffff;
+const SANCTION_SLOTS = 16;
+
 export const humanId = (p2: Poseidon2, sHuman: bigint) => p2([sHuman], DOM_SEP.HUMAN_ID);
 
 export async function leafHash(p2: Poseidon2, sHuman: bigint, l: Leaf): Promise<bigint> {
-  return p2([await humanId(p2, sHuman), BigInt(l.jurisdiction), BigInt(l.tExp), BigInt(l.attrs), l.salt], DOM_SEP.LEAF);
+  const [jurisdiction, tExp, attrs] = [fits('jurisdiction', l.jurisdiction, U32), fits('expiry', l.tExp, Number.MAX_SAFE_INTEGER), fits('attributes', l.attrs, U32)].map(BigInt);
+  return p2([await humanId(p2, sHuman), jurisdiction, tExp, attrs, l.salt], DOM_SEP.LEAF);
 }
 
 export async function merkleRoot(p2: Poseidon2, leaf: bigint, index: number, siblings: bigint[]): Promise<bigint> {
   if (siblings.length !== TREE_DEPTH) throw new Error(`G8: ${TREE_DEPTH} siblings required`);
-  let cur = leaf; let idx = index >>> 0;
+  let cur = leaf; let idx = fits('leaf index', index, U32);
   for (let i = 0; i < TREE_DEPTH; i++) {
     const right = (idx & 1) === 1; idx >>>= 1;
     cur = await p2(right ? [siblings[i], cur] : [cur, siblings[i]], DOM_SEP.NODE);
@@ -65,7 +74,8 @@ export async function scopeId(p2: Poseidon2, target: string, rB = 0n): Promise<b
 export const scopedTag = (p2: Poseidon2, sHuman: bigint, scope: bigint) => p2([sHuman, scope], DOM_SEP.NULLIFIER);
 
 export async function sanctionRoot(p2: Poseidon2, list: number[]): Promise<bigint> {
-  const slots = [...list.map(BigInt), ...Array(Math.max(0, 16 - list.length)).fill(0n)].slice(0, 16);
+  if (list.length > SANCTION_SLOTS) throw new Error(`G8: at most ${SANCTION_SLOTS} countries, got ${list.length}`);
+  const slots = [...list.map((c) => BigInt(fits('country', c, U32))), ...Array(SANCTION_SLOTS - list.length).fill(0n)];
   return p2(slots, DOM_SEP.SANCTIONS);
 }
 

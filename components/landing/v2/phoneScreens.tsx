@@ -30,6 +30,7 @@ import {
   SendHorizontal,
   Video,
 } from "lucide-react";
+import { IosStatusIcons } from "@/components/device/IosStatus";
 import s from "./PhoneShowcase.module.css";
 import { CHAT_THEMES, chatThemeVars } from "@/lib/chat/themes";
 import { WALLPAPERS, canvasCss, resolveWallpaper } from "@/lib/chat/wallpapers";
@@ -48,24 +49,7 @@ function StatusBar({ dark = false }: { dark?: boolean }) {
   return (
     <div className={`${s.status} ${dark ? s.statusDark : ""}`}>
       <span className={s.statusTime}>9:41</span>
-      <span className={s.statusIcons} aria-hidden="true">
-        <svg width="19" height="12" viewBox="0 0 19 12">
-          <rect x="0" y="8" width="3.2" height="4" rx="1" fill="currentColor" />
-          <rect x="5.2" y="5.5" width="3.2" height="6.5" rx="1" fill="currentColor" />
-          <rect x="10.4" y="3" width="3.2" height="9" rx="1" fill="currentColor" />
-          <rect x="15.6" y="0" width="3.2" height="12" rx="1" fill="currentColor" />
-        </svg>
-        <svg width="17" height="12" viewBox="0 0 17 12">
-          <path d="M8.5 2.2c2.5 0 4.8 1 6.5 2.6l1.2-1.3C14.2 1.6 11.5.4 8.5.4S2.8 1.6.8 3.5L2 4.8C3.7 3.2 6 2.2 8.5 2.2Z" fill="currentColor" />
-          <path d="M8.5 5.6c1.6 0 3 .6 4.1 1.6l1.2-1.3A7.8 7.8 0 0 0 8.5 3.8 7.8 7.8 0 0 0 3.2 5.9l1.2 1.3c1.1-1 2.5-1.6 4.1-1.6Z" fill="currentColor" />
-          <path d="M8.5 9c.7 0 1.2.2 1.7.6l-1.7 1.9-1.7-1.9c.5-.4 1-.6 1.7-.6Z" fill="currentColor" />
-        </svg>
-        <svg width="27" height="13" viewBox="0 0 27 13">
-          <rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4" />
-          <rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor" />
-          <path d="M25 4.5v4c.8-.3 1.3-1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" opacity="0.45" />
-        </svg>
-      </span>
+      <IosStatusIcons className={s.statusIcons} dark={dark} />
     </div>
   );
 }

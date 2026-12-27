@@ -40,7 +40,6 @@ const PUBLIC: Record<string, string> = {
   'GET /api/g8/humangate/challenge': 'the human check before signing in',
   'GET /api/health': 'health',
   'GET /api/ping': 'health',
-  'GET /api/ledger-stream': 'public chain activity',
   'GET /api/market/ticker': 'public prices',
   'GET /api/metrics/users': 'a public count',
   'GET /api/notifications/inbox': 'an empty list without a session',

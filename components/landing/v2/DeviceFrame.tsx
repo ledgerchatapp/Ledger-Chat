@@ -21,6 +21,7 @@
  */
 
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { IosIslandSensors, iosIsland } from "@/components/device/IosStatus";
 import s from "./DeviceFrame.module.css";
 import { canUseCssZoom } from "./deviceScale";
 
@@ -106,7 +107,7 @@ const BUTTONS = [
 
 /**
  * idle    the plain island
- * secure  an MLS session: lock on the left, a quiet emerald dot on the right
+ * secure  an MLS session: the lock on the left (no dot: on iOS a green dot means the camera is on)
  * call    voice call: green duration on the left, live waveform on the right,
  *         and iOS's ORANGE microphone indicator
  * video   video call: camera glyph, and iOS's GREEN camera indicator
@@ -120,7 +121,7 @@ function Island({ state, seconds }: { state: IslandState; seconds: number }) {
   const mm = String(Math.floor(seconds / 60)).padStart(1, "0");
   const ss = String(seconds % 60).padStart(2, "0");
   return (
-    <div className={s.island} data-state={state} style={{ width: ISLAND_W[state] }} aria-hidden="true">
+    <div className={`${s.island} ${iosIsland}`} data-state={state} style={{ width: ISLAND_W[state] }} aria-hidden="true">
       <span className={s.islandLead}>
         {state === "secure" && (
           <svg width="13" height="15" viewBox="0 0 13 15">
@@ -156,10 +157,9 @@ function Island({ state, seconds }: { state: IslandState; seconds: number }) {
             ))}
           </span>
         )}
-        {state === "secure" && <span className={s.islandDotSecure} />}
       </span>
-      {/* Front camera: sits at the right end of the pill on the real device. */}
-      <span className={s.lens} />
+      {/* Face ID sensor and front camera, fixed on the glass however wide the island grows. */}
+      <IosIslandSensors />
     </div>
   );
 }
