@@ -47,6 +47,14 @@ Navegador Chrome con gráfica por software; «procesador ÷4» es el freno de su
 - **La portada tardaba más en responder** (Lighthouse: 760 ms de bloqueo, con un máximo de 100). El kit se cargaba para quien solo miraba, y también donde dibuja el procesador: Chrome no siempre avisa. Ahora se lee el nombre del que dibuja, y la portada espera al primer gesto.
 - **Las letras bajo la gota salían dentadas y con puntos de colores.** El kit dibuja como mucho a 2×. Ahora dibuja solo el vidrio, y las letras son las de la página.
 
+## Lo que se vio después de publicarlo (27-dic)
+#909 se fusionó con dos pruebas de Safari en rojo: `Several devices in Chromium and WebKit` (el ordenador se quedaba en «Waiting for your phone») y `settings` (la gota de las pestañas).
+
+- **Causa:** Safari dice «Apple GPU» aunque dibuje el procesador, y el kit se encendía. Reproducido en WebKitGTK 2.52 sin gráfica: la página de enlazar un ordenador se congelaba 9,4 segundos seguidos.
+- **Arreglo:** Safari, y cualquier navegador de iPhone, se queda con el cristal de la hoja de estilos hasta medir el kit en un aparato real. En el mismo motor, el peor parón es ahora de 0,15 segundos.
+- **Y para cualquier otro:** si un fotograma del arranque tarda más de 350 ms, el kit se retira y no vuelve en 30 días. Probado con un dibujante lento que da nombre de gráfica.
+- **No verificado:** cuánto tardaba en un iPhone o un Mac con gráfica mientras estuvo publicado.
+
 ## Fallos que ya estaban y quedan arreglados
 - La X del visor de fotos era tinta sobre tinta: no se veía.
 - En el móvil, «documentation» se partía en el título de la documentación.
@@ -55,7 +63,7 @@ Navegador Chrome con gráfica por software; «procesador ÷4» es el freno de su
 ## No verificado
 - Un teléfono real, con su gráfica, su batería y su calor. Es lo primero que hay que mirar, mejor en uno de gama media.
 - La app instalada desde Google Play. Carga la web, así que no hace falta otra versión en la tienda.
-- Safari y Firefox con el kit. Aquí solo hay Chrome. Los flujos `settings-webkit` y `landing-webkit` del repositorio pasan en el motor de Safari (commit `2326828`), pero sin gráfica, así que no dicen cómo se ve en un iPhone.
+- Firefox con el kit, y Safari en un iPhone o un Mac: ahí no se enciende. Para probarlo: `sessionStorage.setItem('hl.lg.kit', 'on')` y recargar.
 - El primer dibujo en un móvil con gráfica. Con el procesador es un parón de unos 700 ms; por eso ahí no se usa.
 - El desplazamiento dentro de una conversación larga: la de prueba cabe en la pantalla.
 - La app con sesión iniciada, mensajes reales y una llamada entre dos personas: se han usado las escenas de prueba.
