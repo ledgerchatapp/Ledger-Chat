@@ -76,7 +76,7 @@ interface CredentialsLike { get: (o: CredentialRequestOptions) => Promise<Creden
 export async function confirmWithPasskey(
   credentials: CredentialsLike | undefined = typeof navigator !== 'undefined' ? (navigator.credentials as unknown as CredentialsLike) : undefined,
   hostname: string = typeof location !== 'undefined' ? location.hostname : '',
-  random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n)),
+  random: (n: number) => Uint8Array<ArrayBuffer> = (n) => crypto.getRandomValues(new Uint8Array(n)),
 ): Promise<UnlockResult> {
   if (!credentials || typeof credentials.get !== 'function') return 'unavailable';
   try {
