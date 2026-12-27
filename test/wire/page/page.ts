@@ -1,6 +1,7 @@
 /** What runs in the page: lib/wire as the app loads it, with a wallet made of a key that the test gives. */
 import { privateKeyToAccount } from 'viem/accounts';
 import type { ChatClient, ChatDm } from '@/lib/xmtp/contract';
+import { oldCopy } from '@/lib/wire/import/old-files';
 import { openWire } from '@/lib/wire/open';
 
 let client: ChatClient;
@@ -49,6 +50,12 @@ const api = {
   /** The files of the old SDK in this browser, as it keeps them, and one digest of them all. */
   leaveOld: (name: string) => ask('/old-files.js', { put: name }),
   oldDigest: () => ask('/old-files.js', {}),
+  /** What the button of the settings does (components/chat/settings/OldMessagesCopy.tsx). */
+  async deleteOld() {
+    const copy = await oldCopy(await (client as unknown as { oldMark(): Promise<string> }).oldMark());
+    await copy?.delete();
+    return copy?.bytes ?? 0;
+  },
   /** What there is of the old network, once it stops growing. */
   async old() {
     const all = await client.conversations.list({ consentStates: [0, 1, 2] });
