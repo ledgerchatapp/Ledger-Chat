@@ -114,10 +114,10 @@ describe('video call on a computer (170)', () => {
 describe('harness, screenshots and texts (wave 50)', () => {
   it('call-desktop shows the frame, its name, the self view and the dock; call-minimised puts a call in the island', () => {
     const harness = read('components/chat/e2e/ChatSheetsHarness.tsx');
-    expect(harness).toMatch(/'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open'\] as const;/);
+    expect(harness).toMatch(/'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open'(, '[a-z-]+')*\] as const;/);
     expect(harness).toMatch(/store\.setPresentation\('island'\);\s*if \(open\) store\.expand\('call'\);/);
     expect(harness).toMatch(/case 'call-desktop':[\s\S]*?framedStageClass[\s\S]*?<StageTag[\s\S]*?<SelfView[^>]*framed[\s\S]*?<CallDock/);
-    expect(read('scripts/ui/screenshots.mjs')).toMatch(/'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open'\];/);
+    expect(read('scripts/ui/screenshots.mjs')).toMatch(/'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open'(, '[a-z-]+')*\];/);
   });
 
   it('the new texts are in es, de, ru and zh, with the placeholder kept', () => {

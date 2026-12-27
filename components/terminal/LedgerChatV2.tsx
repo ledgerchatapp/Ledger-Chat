@@ -12118,6 +12118,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   connected={callState === 'active' && !!remoteStream}
                   startedAt={callStartedAt}
                   poorConnection={networkQuality === 'poor'}
+                  relayed={callRoute.kind === 'relay'}
                   reconnecting={callReconnecting}
                   levelStream={remoteStream}
                   muted={peerMuted}
