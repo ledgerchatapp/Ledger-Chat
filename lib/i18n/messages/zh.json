@@ -7729,6 +7729,8 @@
  "Read-only": "只读",
  "The call goes through the relay and the connection is slow: the sound may cut out.": "通话经由中继，连接较慢：声音可能会中断。",
  "Slow relay": "中继较慢",
+ "Review my devices": "查看我的设备",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "丢失了另一台设备？已关联的电脑可在“设置 › 已关联的设备”中取消关联。拥有自己通行密钥的手机无法从这里退出登录。",
  "Lock with your passkey": "用通行密钥锁定",
  "It covers Ledger Chat until you confirm it is you. Your system asks for your face, your fingerprint or the device code. It is a curtain on this device, not a replacement for your phone's lock.": "在你确认是你本人之前遮住 Ledger Chat。系统会要求你的面容、指纹或设备密码。这只是此设备上的一道遮挡，不能代替手机的锁屏。",
  "Ask for my passkey": "要求我的通行密钥",

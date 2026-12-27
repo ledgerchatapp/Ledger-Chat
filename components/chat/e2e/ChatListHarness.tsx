@@ -74,6 +74,7 @@ import { useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { useT } from '@/lib/i18n/client';
 import { ChatSheetsHarness, isHarnessSheet } from './ChatSheetsHarness';
 import { NewChatSheet } from '@/components/chat/list/NewChatSheet';
+import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
 import { FIXTURE_CHATS, FIXTURE_CONTACTS, FIXTURE_SEARCH_CHATS, FIXTURE_SEARCH_ITEMS, FIXTURE_MEDIA_MESSAGES, FIXTURE_MESSAGES, FIXTURE_PEER, FIXTURE_SEEN_STORIES, FIXTURE_STORIES, FIXTURE_STORY_MESSAGES, HARNESS_INBOX_ME, HARNESS_ME, fixtureDeviceChange, fixtureVerifiedName, type FixtureChat } from './chatFixtures';
 
 const param = (k: string) => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get(k) : null);
@@ -84,6 +85,14 @@ const harnessFirstSync = (): DeviceSetup | undefined => {
   const st = param('state');
   if (st === 'first-sync') return { phase: 'opening', total: 26, opened: 0, at: 1, history: false };
   if (st === 'first-sync-partial') return { phase: 'partial', total: 26, opened: 18, at: 1, history: false };
+  return undefined;
+};
+
+/** &state=new-device | new-device-partial (015): the state right after the first run of a new installation. */
+const harnessNewDevice = (): DeviceSetup | undefined => {
+  const st = param('state');
+  if (st === 'new-device') return { phase: 'ready', total: 26, opened: 26, at: 1, history: true };
+  if (st === 'new-device-partial') return { phase: 'partial', total: 26, opened: 18, at: 1, history: false };
   return undefined;
 };
 
@@ -444,6 +453,8 @@ export default function ChatListHarness({ view }: { view: 'chatlist' | 'conversa
               <div className="hidden min-[900px]:flex flex-1 min-w-0">
                 <ChatPickPane onNewChat={() => setNewChat(true)} onShowShortcuts={() => undefined} setup={harnessFirstSync()} />
               </div>
+              {/* Design 015 (wave 99): &state=new-device | new-device-partial, the sheet after the first run. */}
+              {harnessNewDevice() && <NewDeviceSheet address={HARNESS_ME} fixed={harnessNewDevice()} />}
             </>
           )}
         </div>

@@ -7729,6 +7729,8 @@
  "Read-only": "Только чтение",
  "The call goes through the relay and the connection is slow: the sound may cut out.": "Звонок идёт через ретранслятор, и соединение медленное: звук может прерываться.",
  "Slow relay": "Медленный ретранслятор",
+ "Review my devices": "Проверить мои устройства",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Потеряли другое устройство? Привязанный компьютер отвязывается в Настройки › Привязанные устройства. Телефон со своим ключом доступа отсюда отключить нельзя.",
  "Lock with your passkey": "Блокировка ключом доступа",
  "It covers Ledger Chat until you confirm it is you. Your system asks for your face, your fingerprint or the device code. It is a curtain on this device, not a replacement for your phone's lock.": "Закрывает Ledger Chat, пока вы не подтвердите, что это вы. Система попросит лицо, отпечаток пальца или код устройства. Это занавес на этом устройстве, он не заменяет блокировку телефона.",
  "Ask for my passkey": "Запрашивать мой ключ доступа",

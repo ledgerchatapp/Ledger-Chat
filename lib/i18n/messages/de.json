@@ -7729,6 +7729,8 @@
  "Read-only": "Nur lesen",
  "The call goes through the relay and the connection is slow: the sound may cut out.": "Der Anruf läuft über das Relay und die Verbindung ist langsam: Der Ton kann aussetzen.",
  "Slow relay": "Langsames Relay",
+ "Review my devices": "Meine Geräte prüfen",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Ein anderes Gerät verloren? Ein verknüpfter Computer wird unter Einstellungen › Verknüpfte Geräte getrennt. Ein Telefon mit eigenem Passkey kann von hier aus nicht abgemeldet werden.",
  "Lock with your passkey": "Mit deinem Passkey sperren",
  "It covers Ledger Chat until you confirm it is you. Your system asks for your face, your fingerprint or the device code. It is a curtain on this device, not a replacement for your phone's lock.": "Es verdeckt Ledger Chat, bis du bestätigst, dass du es bist. Dein System fragt nach Gesicht, Fingerabdruck oder Gerätecode. Es ist ein Vorhang auf diesem Gerät und ersetzt nicht die Sperre deines Telefons.",
  "Ask for my passkey": "Nach meinem Passkey fragen",
