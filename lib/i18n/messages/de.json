@@ -7719,5 +7719,7 @@
  "Ledger Chat on your phone": "Ledger Chat auf deinem Handy",
  "Open to everyone soon.": "Bald für alle offen.",
  "After Google Play.": "Nach Google Play.",
- "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Die Android-App ist der Chat: Nachrichten, Anrufe und Communities. Private Zahlungen bleiben im Web."
+ "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Die Android-App ist der Chat: Nachrichten, Anrufe und Communities. Private Zahlungen bleiben im Web.",
+ "Review my devices": "Meine Geräte prüfen",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Ein anderes Gerät verloren? Ein verknüpfter Computer wird unter Einstellungen › Verknüpfte Geräte getrennt. Ein Telefon mit eigenem Passkey kann von hier aus nicht abgemeldet werden."
 }

@@ -7719,5 +7719,7 @@
  "Ledger Chat on your phone": "Ledger Chat на вашем телефоне",
  "Open to everyone soon.": "Скоро откроется для всех.",
  "After Google Play.": "После Google Play.",
- "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Приложение для Android — это чат: сообщения, звонки и сообщества. Приватные платежи остаются в веб-версии."
+ "The Android app is the chat: messages, calls and communities. Private payments stay on the web.": "Приложение для Android — это чат: сообщения, звонки и сообщества. Приватные платежи остаются в веб-версии.",
+ "Review my devices": "Проверить мои устройства",
+ "Lost another device? A linked computer is unlinked in Settings › Linked devices. A phone with its own passkey cannot be signed out from here.": "Потеряли другое устройство? Привязанный компьютер отвязывается в Настройки › Привязанные устройства. Телефон со своим ключом доступа отсюда отключить нельзя."
 }
