@@ -44,3 +44,10 @@ paths = [
 description = "The placeholder of the email service"
 regexTarget = "secret"
 regexes = ['''^re_123456789$''']
+
+[[rules.allowlists]]
+description = "Two package names, one after the other, in the lock file of engine/, which is generated and keeps no comments: 'libcrux-secrets' is read as a key and 'libcrux-sha3' as its value"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^libcrux-sha3$''']
+paths = ['''^engine/Cargo\.lock$''']

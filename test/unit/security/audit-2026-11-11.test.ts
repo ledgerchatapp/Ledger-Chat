@@ -70,6 +70,12 @@ describe('retired list', () => {
     }
   });
 
+  it('answers 410 for the live feed of an earlier product, retired on 2026-12-27, and leaves nothing that would open it', () => {
+    expect(isRetiredApiRoute('/api/ledger-stream')).toBe(true);
+    expect(fs.existsSync('app/api/ledger-stream/route.ts')).toBe(false);
+    expect(fs.readFileSync('components/providers/WalletConnectionBridge.tsx', 'utf8')).not.toMatch(/EventSource|pending_qr_session|document\.cookie\s*=/);
+  });
+
   it('never retires routes called from outside the repository', () => {
     const external = /^\/api\/(webhooks|payments|internal|admin|v1|siwe|auth|chat|aztec|call|user|identity|moderation|geo|golden-ticket|security\/csp-report|notifications\/ingest)\b/;
     // Earlier audits retired some of these on purpose; this audit must add none.

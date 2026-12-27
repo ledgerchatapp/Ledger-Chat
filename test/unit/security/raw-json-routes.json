@@ -11,7 +11,6 @@
  "app/api/calls/preflight/route.ts",
  "app/api/chat/attachments/presign/route.ts",
  "app/api/chat/blocks/route.ts",
- "app/api/chat/onion/register/route.ts",
  "app/api/chat/stories/route.ts",
  "app/api/g8/blocks/route.ts",
  "app/api/g8/challenge/route.ts",

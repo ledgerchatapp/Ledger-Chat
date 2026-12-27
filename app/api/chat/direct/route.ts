@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
 // POST /api/chat/direct — retired 29 October 2026.
 //
 // Nothing in this repository sends here any more (direct messages travel over
-// XMTP; onion deliveries are queued in process by lib/chat/onionQueue.ts). As
+// XMTP). As
 // an open endpoint it let any signed-in account write up to 10 MB per message,
 // 90 times a minute, into anyone's inbox, stored readable in PostgreSQL. The
 // read side stays so rows already stored can still be fetched and cleared.

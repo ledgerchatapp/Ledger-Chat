@@ -1,3 +1,4 @@
+import { access } from 'node:fs/promises';
 import { vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { SignJWT } from 'jose';
@@ -200,30 +201,12 @@ describe('/api/notifications/ingest auth (A-028)', () => {
   });
 });
 
-// --- /api/internal/audit timingSafeEqual ---
-describe('/api/internal/audit timingSafeEqual', () => {
-  it('returns 503 when AUDIT_SECRET is unset or too short', async () => {
-    delete process.env.AUDIT_SECRET;
-    const { POST } = await import('@/app/api/internal/audit/route');
-    const req = new Request('http://localhost/api/internal/audit', {
-      method: 'POST',
-      headers: { 'x-internal-audit': 'test' },
-      body: JSON.stringify({}),
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(503);
-  });
-
-  it('returns 401 when x-internal-audit secret does not match', async () => {
-    process.env.AUDIT_SECRET = 'audit-secret-0123456789abcdef0123456789abcdef';
-    const { POST } = await import('@/app/api/internal/audit/route');
-    const req = new Request('http://localhost/api/internal/audit', {
-      method: 'POST',
-      headers: { 'x-internal-audit': 'wrong-secret-0123456789abcdef0123456789abcdef' },
-      body: JSON.stringify({}),
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(401);
+// --- /api/internal/audit, retired on 27 Dec 2026 ---
+describe('/api/internal/audit', () => {
+  it('is answered 410 at the edge and has no handler left', async () => {
+    const { isRetiredApiRoute } = await import('@/lib/security/retiredRoutes');
+    expect(isRetiredApiRoute('/api/internal/audit')).toBe(true);
+    await expect(access('app/api/internal/audit/route.ts')).rejects.toThrow('ENOENT');
   });
 });
 

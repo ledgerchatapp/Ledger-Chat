@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Accessibility, turns it off. Measured in a laboratory; real phones are not verified yet
   (`docs/audit/VERIFICATION_2026-12-26_LIQUID_GLASS.md`).
 - The close button of the photo viewer can be seen: it was ink on ink.
+- Safari and iPhones keep the glass they had (27 December): there the new one could hold the page for seconds, and a computer
+  waited for ever for its phone. On any other device where its start is slow it goes by itself.
 
 ### A new device no longer waits for ever (25 December 2026)
 

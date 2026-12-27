@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /** The glass kit on every control (26 Dec 2026): which ones, how many, and what is never drawn. */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { choose, HOSTS, isClear, kindOf, MOST, touches, type Candidate, type GlassKind } from '@/lib/ui/glass-hosts';
-import { applyLessGlass, drawnBySoftware, LESS_ATTR } from '@/lib/ui/glass-support';
+import { applyLessGlass, drawnBySoftware, HELD_MS, hidesItsName, LESS_ATTR, watchStart } from '@/lib/ui/glass-support';
 import { glassKit, onGlassKit, setGlassKit, type GlassKit } from '@/lib/ui/glass-kit';
 import { DEFAULT_PXE_SETTINGS } from '@/lib/settings/schema';
 
@@ -99,6 +99,42 @@ describe('when the processor would draw it', () => {
   it('the names of software drawing are known, and no graphics card is taken for one', () => {
     for (const n of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0)', 'Apple Software Renderer']) expect(drawnBySoftware(n), n).toBe(true);
     for (const n of ['Adreno (TM) 740', 'Mali-G78', 'PowerVR Rogue GE8320', 'Apple GPU', 'ANGLE (Samsung Xclipse 920)', 'ANGLE (Intel, Mesa Intel(R) UHD Graphics 620)', '', null]) expect(drawnBySoftware(n), String(n)).toBe(false);
+  });
+});
+
+describe('where nobody has measured it', () => {
+  it('Safari does not say who draws, so it keeps the glass of the stylesheet; Chrome on a Mac does say', () => {
+    expect(hidesItsName('Apple GPU')).toBe(true);
+    for (const n of ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 'Apple M1, or similar', 'Adreno (TM) 740', 'Mali-G78', '', null]) expect(hidesItsName(n), String(n)).toBe(false);
+  });
+
+  /** Plays these moments as frames and says whether it gave up. */
+  const play = (gaps: number[]) => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
+    vi.stubGlobal('cancelAnimationFrame', () => { frames.length = 0; });
+    const from = 1000; let now = from;
+    vi.spyOn(performance, 'now').mockReturnValue(from);
+    const giveUp = vi.fn();
+    const end = watchStart(giveUp);
+    for (const g of gaps) { now += g; frames.shift()?.(now); }
+    end();
+    return { gaveUp: giveUp.mock.calls.length, left: frames.length };
+  };
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear(); sessionStorage.clear(); });
+
+  it('one frame that holds the page while it starts is enough to give it up, once, and is remembered', () => {
+    expect(play([16, 17, HELD_MS + 50, 16, 900])).toEqual({ gaveUp: 1, left: 0 });
+    expect(Number(localStorage.getItem('hl.lg.slow'))).toBeGreaterThan(0);
+  });
+  it('a slow but steady device keeps it, and after the start nobody watches', () => {
+    expect(play(Array(12).fill(HELD_MS - 50)).gaveUp).toBe(0);
+    expect(play([...Array(170).fill(16), 5000]).gaveUp).toBe(0);
+    expect(localStorage.getItem('hl.lg.slow')).toBeNull();
+  });
+  it('who asks for it by hand is not watched', () => {
+    sessionStorage.setItem('hl.lg.kit', 'on');
+    expect(play([900]).gaveUp).toBe(0);
   });
 });
 

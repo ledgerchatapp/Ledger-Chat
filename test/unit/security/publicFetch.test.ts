@@ -86,7 +86,7 @@ describe('fetchPublicUrl', () => {
   });
 });
 
-describe('fetchPublicUrl POST (onion relay forwarding)', () => {
+describe('fetchPublicUrl POST', () => {
   it('refuses private targets for POST as well', async () => {
     await expect(fetchPublicUrl('http://127.0.0.1/', { method: 'POST', body: '{}' })).rejects.toMatchObject({ code: 'BLOCKED' });
     await expect(fetchPublicUrl('http://[::]/relay', { method: 'POST', body: '{}' })).rejects.toMatchObject({ code: 'BLOCKED' });

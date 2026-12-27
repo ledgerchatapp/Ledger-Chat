@@ -392,15 +392,18 @@
 }
 
 /* Status bar */
+/* As iOS lays it out beside the Dynamic Island: the time centred in the left ear, the symbols
+   (components/device/IosStatus.tsx) centred in the right one, both on the island's middle line. */
 .status {
   position: relative;
   z-index: 3;
   flex: none;
   height: 56px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 126px 1fr;
   align-items: center;
-  justify-content: space-between;
-  padding: 4px 30px 0 46px;
+  justify-items: center;
+  padding-top: 4px;
   font-size: 17px;
   font-weight: 600;
   color: #141900;
@@ -411,13 +414,12 @@
 }
 
 .statusTime {
+  grid-column: 1;
   letter-spacing: -0.01em;
 }
 
 .statusIcons {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  grid-column: 3;
 }
 
 /* Chat header */

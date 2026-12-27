@@ -33,7 +33,6 @@
 | `lib/moderation/raidStore.ts` | Caché de 5 s de los interruptores: se propagan en 5 s |
 | `app/api/calls/ice/route.ts` | Caché de credenciales ICE con caducidad |
 | `lib/aztec/node-relay.ts` | Cortacircuitos por instancia: cada una decide por su cuenta, sin error |
-| `lib/sse/ledgerStreamHub.ts` | Caché de recuperación con caducidad |
 | `lib/communities/open-posts.ts` (`lastTold`) | Frena a 1/s los avisos por comunidad e instancia; con N instancias, N/s: inofensivo |
 | `lib/personhood/verifyQueue.ts` (`running`) | Tope de verificaciones a la vez por instancia; el total es N × tope. Aceptable |
 | Constantes (`new Set([...])` de valores permitidos) | No cambian |

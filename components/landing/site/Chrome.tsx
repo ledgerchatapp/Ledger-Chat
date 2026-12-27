@@ -11,6 +11,8 @@ import { HLLogo } from '@/components/shared/HLLogo';
 import { EXTERNAL_LINKS } from '@/lib/constants/links';
 import { LEGAL_ENTITY } from '@/lib/constants/legalEntity';
 import { AztecWordmark } from '@/components/brand/AztecWordmark';
+import { StoreBadges } from '@/components/brand/StoreBadges';
+import { WebOnly } from '@/components/edition/WebOnly';
 import { AZTEC_WALLET_CONFIG } from '@/lib/aztec/wallet/config';
 import { NAV } from '@/lib/landing/chapters';
 import s from './site.module.css';
@@ -137,6 +139,10 @@ export async function SiteFooter() {
             ))}
           </div>
         </div>
+        {/* The app stores (lib/brand/stores.ts). The Android app is the app, so it does not show them. */}
+        <WebOnly>
+          <StoreBadges t={t} className={s.footStores} />
+        </WebOnly>
         <div className={s.fine}>
           <nav aria-label={t("Legal")} className={s.legal}>{LEGAL.map((l) => <Item key={l.label} l={l} t={t} />)}</nav>
           <p>© 2026 {t(LEGAL_ENTITY.tradingName)}</p>

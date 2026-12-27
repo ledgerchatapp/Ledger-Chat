@@ -1,7 +1,7 @@
 /**
  * lib/ui/glass-support.ts: whether this device gets the glass kit, and when (26 Dec 2026).
  *
- * It does if it has WebGL2 on a real GPU, and nobody asked for less: reduced transparency, forced colours, data
+ * It does if it has WebGL2 on a real GPU that says its name, and nobody asked for less: reduced transparency, forced colours, data
  * saver, or Settings › Accessibility › Less glass. The answer is given when the page is idle, never on its way in, and
  * again when one of those changes.
  */
@@ -21,6 +21,13 @@ const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 export const drawnBySoftware = (renderer: unknown): boolean => SOFTWARE.test(String(renderer ?? ''));
 
 /**
+ * Safari, and every browser of an iPhone, says "Apple GPU" whatever draws: also when it is the processor, and there the
+ * kit held the page for nine seconds (27 Dec 2026, WebKitGTK 2.52: a computer waited for ever for its phone). It keeps the
+ * stylesheet's glass until the kit has been measured on a real iPhone; `hl.lg.kit` = 'on' is the way to do that.
+ */
+export const hidesItsName = (renderer: unknown): boolean => String(renderer ?? '').trim() === 'Apple GPU';
+
+/**
  * WebGL2 drawn by a GPU. Drawn by the processor the kit is only slow: its first picture alone held the page for 700 ms. A
  * browser asked not to give such a context gives it all the same now and then, so its name is read too. It stays here.
  */
@@ -32,11 +39,41 @@ export function hasGpu(): boolean {
     // Chrome and Safari say only "WebKit WebGL" until they are asked for the real name.
     const said = gl ? String(gl.getParameter(gl.RENDERER)) : '';
     const more = gl && /^webkit/i.test(said) ? gl.getExtension('WEBGL_debug_renderer_info') : null;
-    gpu = !!gl && !drawnBySoftware(more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : said);
+    const name = more ? gl!.getParameter(more.UNMASKED_RENDERER_WEBGL) : said;
+    gpu = !!gl && !drawnBySoftware(name) && !hidesItsName(name);
     // One context is all the page needs: this one is given back.
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch { gpu = false; }
   return gpu;
+}
+
+/** A device whose page stood still while the kit started does not get it again for this long. */
+const SLOW_KEY = 'hl.lg.slow';
+const SLOW_FOR_MS = 30 * 24 * 60 * 60 * 1000;
+const slowHere = () => { try { return Date.now() - Number(localStorage.getItem(SLOW_KEY) ?? 0) < SLOW_FOR_MS; } catch { return false; } };
+
+/**
+ * Watches the frames in which the first glasses are drawn: the shader is built there, and on a graphics card nobody has
+ * measured that may take long. One frame this late, and `giveUp` is called. Returns the clean-up.
+ */
+export const HELD_MS = 350;
+const WATCH_MS = 2500;
+export function watchStart(giveUp: () => void): () => void {
+  if (forced() === 'on') return () => {};
+  const from = performance.now();
+  let last = from;
+  let raf = requestAnimationFrame(function tick(now) {
+    // In the background there are no frames, and that is nobody's fault.
+    if (document.hidden) return;
+    if (now - last > HELD_MS) {
+      try { localStorage.setItem(SLOW_KEY, String(Date.now())); } catch { /* storage blocked: asked again next time */ }
+      giveUp();
+      return;
+    }
+    last = now;
+    if (now - from < WATCH_MS) raf = requestAnimationFrame(tick);
+  });
+  return () => cancelAnimationFrame(raf);
 }
 
 const forced = () => { try { return sessionStorage.getItem(FORCE_KEY); } catch { return null; } };
@@ -49,7 +86,7 @@ export function wantsKit(answer: (yes: boolean) => void): () => void {
     const f = forced();
     if (less.matches || f === 'off' || root.hasAttribute(LESS_ATTR)) return answer(false);
     if (f === 'on') return answer(true);
-    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return answer(false);
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData || slowHere()) return answer(false);
     answer(hasGpu());
   };
   let idle = 0;

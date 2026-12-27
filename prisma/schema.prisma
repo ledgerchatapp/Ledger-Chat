@@ -1107,25 +1107,21 @@ model AuditLog {
 }
 
 // 
-// SOVEREIGN CRYPTOGRAPHIC AUDIT TRAIL
-// Immutable HMAC-SHA256 chained event log for ENISA / eIDAS 2.0 compliance.
-// Each entry's HMAC includes the previous entry's payloadHash (hash chain).
-// Any deletion or modification of entries is cryptographically detectable.
-// This table must have INSERT-ONLY permissions at the DB role level.
-// Verification: lib/audit/audit-trail.ts  verifyAuditTrailIntegrity()
-// 
+// SIGNED EVENT LOG, UNUSED
+// Nothing writes to this table: the code that was meant to was removed on 27 Dec 2026. Dropping it needs a migration of its own.
+//
 
 model SystemAuditLog {
   id          String   @id @default(uuid())
   createdAt   DateTime @default(now())
   // Event classification
-  event       String // AuditEventType  see lib/audit/audit-trail.ts
+  event       String
   actor       String // Wallet address (0x...) or system identifier
   ip          String
   metadata    String   @db.Text // JSON-serialized, included in payloadHash
   // Cryptographic chain fields
   payloadHash String   @unique // SHA-256(timestamp+event+actor+ip+metadata)
-  hmacSig     String // HMAC-SHA256(payloadHash:prevHash, AUDIT_SECRET)
+  hmacSig     String // HMAC-SHA256(payloadHash:prevHash)
   prevHash    String // payloadHash of the previous entry, or 'GENESIS'
 
   @@index([event, createdAt(sort: Desc)])

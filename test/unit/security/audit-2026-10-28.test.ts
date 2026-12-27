@@ -70,7 +70,7 @@ describe('retired routes', () => {
   });
 
   it('keeps the routes the app uses', () => {
-    for (const p of ['/api/push/send', '/api/chat/onion/relay']) {
+    for (const p of ['/api/push/send', '/api/chat/queue']) {
       expect(isRetiredApiRoute(p)).toBe(false);
     }
     // Email sign-in was removed later (2026-11-11): wallet (SIWE) or a linked phone only.

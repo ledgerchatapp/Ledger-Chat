@@ -604,6 +604,7 @@ a.railItem { text-decoration-thickness: 1px; text-underline-offset: 4px; transit
 .footCol nav { display: grid; gap: 10px; }
 .footCol a { font-size: 14.5px; color: var(--ink-3); }
 .footCol a:hover { color: var(--ink); }
+.footStores { margin-top: 48px; }
 .fine { display: grid; gap: 10px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
 .fine p { margin: 0; max-width: 110ch; font-size: 13px; line-height: 1.6; color: var(--ink-3); }
 .legal { display: flex; flex-wrap: wrap; gap: 6px 20px; }
@@ -669,9 +670,8 @@ a.railItem { text-decoration-thickness: 1px; text-underline-offset: 4px; transit
 .handsetDark { background: #141900; color: #fff9f2; }
 .dStatus { position: relative; flex: none; height: 41px; font-size: 13px; font-weight: 650; letter-spacing: -0.01em; }
 .dClock { position: absolute; left: 0; width: 103px; top: 14px; text-align: center; line-height: 16px; }
-.dIsland { position: absolute; left: 50%; top: 8.2px; width: 94px; height: 27.6px; margin-left: -47px; border-radius: 14px; background: #141900; }
-.dIcons { position: absolute; right: 0; width: 103px; top: 16px; display: flex; justify-content: center; align-items: center; gap: 4px; }
-.dIcons svg { display: block; fill: currentColor; }
+.dIsland { position: absolute; left: 50%; top: 8.2px; width: 94px; height: 27.6px; margin-left: -47px; border-radius: 14px; } /* black, camera and sensor: components/device/IosStatus.tsx */
+.dIcons { position: absolute; right: 0; width: 103px; top: 8.2px; height: 27.6px; display: flex; justify-content: center; align-items: center; } /* centred on the island, like the clock */
 .dHome { position: absolute; left: 50%; bottom: 6px; width: 100px; height: 4px; margin-left: -50px; border-radius: 2px; background: currentColor; opacity: 0.88; pointer-events: none; }
 .handset > .scr, .handset > .conv { flex: 1; min-height: 0; }
 .heroMock { display: grid; justify-items: center; gap: 18px; }

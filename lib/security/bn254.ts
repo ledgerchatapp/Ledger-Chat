@@ -100,10 +100,6 @@ export const BN254_BY_LAYER: Record<string, Bn254Assessment> = {
     exposure: 'not-exposed',
     meaning: 'Sessions and stored secrets use HMAC-SHA-256 and AES-256-GCM. No BN254 is involved.',
   },
-  onion: {
-    exposure: 'not-exposed',
-    meaning: 'The experimental onion layer carries no messages and uses P-256. No BN254 is involved.',
-  },
 };
 
 export const EXPOSURE_TEXT: Record<Bn254Exposure, string> = {

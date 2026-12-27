@@ -166,16 +166,6 @@ export const PQ_LAYERS: PqLayer[] = [
       'Session tokens are signed with HMAC-SHA-256, and the passkey backups we store are AES-256-GCM ciphertext. Grover\'s algorithm halves their strength at most, which leaves a large margin.',
     verified: '`lib/security/verifiedCaller.ts` accepts HS256 only; the passkey backups we store are AES-256-GCM (`lib/aztec/wallet/passkey.ts`).',
   },
-  {
-    id: 'onion',
-    layer: 'Onion relay layer (experimental)',
-    primitives: 'ECDH P-256, HKDF-SHA-256, AES-256-GCM',
-    status: 'classical-harvestable',
-    owner: 'Ledger Chat',
-    today:
-      'Written but carrying no messages: nothing in the app calls it to send. It must move to a hybrid key exchange before it ever carries traffic.',
-    verified: '`sendViaOnion` in `lib/onion/OnionRouter.ts` has no callers.',
-  },
 ];
 
 export interface PqPhase {
@@ -216,7 +206,7 @@ export const PQ_PHASES: PqPhase[] = [
     when: 'December 2026 to January 2027',
     state: 'in progress',
     items: [
-      'No new feature carries messages or payment details over a classical-only key exchange. The onion relay layer stays without traffic until it uses a hybrid KEM whose implementation has been externally reviewed.',
+      'No new feature carries messages or payment details over a classical-only key exchange. The onion relay layer, which never carried a message, was removed on 27 December 2026.',
       'An ML-KEM-768 implementation written from FIPS 203 is in our repository (lib/crypto/ml-kem), matched against OpenSSL in both directions, including implicit rejection. It has had no external review, so it is used only together with older key exchanges and never on its own.',
       'The account key that travels when you add a device, and the channel key of a linked computer, are agreed with X-Wing and P-256 together. The earlier format is refused.',
       'Aztec addresses travel only inside end-to-end encrypted conversations, never on public pages or profiles. Explain to each person that a Fee Juice deposit from Ethereum makes the receiving address public there.',

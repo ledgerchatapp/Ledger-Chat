@@ -5,7 +5,7 @@ Sacado del código el 24-12-2026. **Todo caduca.** Comprobado tras una prueba de
 | Clave | Para qué | Si se pierde |
 |---|---|---|
 | `jwt:revoked:*`, `jwt:ended:*` | Sesiones cerradas antes de tiempo | **Una sesión cerrada vuelve a valer** hasta que caduque |
-| `siwe:used:*`, `g8:nonce:*`, `g8:hg:*`, `onion:replay:*`, `qr-claim:*`, `community-invite:used:*` | Cosas de un solo uso, ya usadas | Se podría usar otra vez dentro de su plazo |
+| `siwe:used:*`, `g8:nonce:*`, `g8:hg:*`, `qr-claim:*`, `community-invite:used:*` | Cosas de un solo uso, ya usadas | Se podría usar otra vez dentro de su plazo |
 | `rl:*`, `ratelimit:*`, `hl:edge_rl:*`, `quota:att:bytes:*` | Límites por persona y por IP | Empiezan de cero |
 | `qr-session:*`, `qr-ephkey:*`, `ldev:*`, `lreq:*`, `lreqs:*`, `agentpair:*` | Vincular un ordenador o un agente, en curso | Hay que empezar otra vez |
 | `hl:wq:*`, `community:join-requests:*`, `welcome:push:*` | Quién espera para entrar en una comunidad | Vuelve a pedirlo |

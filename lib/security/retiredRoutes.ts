@@ -8,9 +8,14 @@
  *
  * To bring one back: delete its line here, then review its handler for
  * authentication before it ships. Webhooks, cron and internal endpoints are
- * never listed (they are called from outside this repository).
+ * never listed (they are called from outside this repository), unless they cannot work, as /api/internal/audit.
  */
 export const RETIRED_API_ROUTES: readonly string[] = [
+  // 27 Dec 2026: wrote a signed log that nothing called, with the columns of another table, so every entry failed (C2-037).
+  '/api/internal/audit',
+  // 27 Dec 2026: the live feed of an earlier product. Its only screen waited for a mark in sessionStorage that nothing sets, so no page
+  // opened it. What a person needs live comes through /api/chat/events, each one their own.
+  '/api/ledger-stream',
   // iPhone app, 15 Dec 2026 (owner decision D-G, docs/audit/IOS/DECISIONES.md): the Google provider of
   // lib/auth.ts, which no screen used. A dormant sign-in breaks App Store 2.5.19, and offering it would
   // bring 4.8. NextAuth's own routes for Google, answered 410 before NextAuth sees them.
@@ -278,7 +283,10 @@ export const RETIRED_API_ROUTES: readonly string[] = [
   '/api/signals/[symbol]',
   '/api/vip/oi-history',
   '/api/vip/liquidations-24h',
-  // The onion exit relay now queues in process (lib/chat/onionQueue.ts);
+  // The onion layer never carried a message: nothing in the app sent through it. Removed on 27 Dec 2026, with its relays.
+  '/api/chat/onion/register',
+  '/api/chat/onion/relay',
+  // Its last step, retired before the rest:
   // over HTTP this let any account write into anyone's inbox.
   '/api/chat/onion/queue',
   // No caller. signup created accounts already marked as verified for any
