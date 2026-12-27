@@ -6,6 +6,8 @@ export const NOT_OURS = [
   /^app\/globals-compiled\.css$/, /^components\/liquid-glass\//, /^lib\/i18n\//, /^lib\/games?\//, /^app\/play\//, /^components\/(games?|play|overlap)\//, /^components\/gifts\/three\//, /^lib\/gifts\/(catalogue|picture)\.ts$/,
   /[Bb]randedQr/, /HumanIdCard/, /ZkPassportQr/, /PhoneLinkQr/, /TokenLogo/, /UserAvatar/, /shared\/(HL|LedgerChat)Logo/, /^lib\/chat\/(themes|bubbleStyles|wallpapers)\.ts$/, /^app\/(icon|apple-icon)\.tsx$/, /^components\/zk\/wallet\/(WalletParticles|particles)/, /sticker-scenes/, /^lib\/chat\/stickers\.ts$/, /identicon/i, /avatarPattern|glyphAvatar/i, /WalletIcon|TokenIcon|tokenLogo|walletLogos/i, /ZkPassport(Logo|Mark)/i,
   /\/legal(Entity)?\.ts$/, /confetti/i, /^lib\/brand\/aztec\.ts$/, /^lib\/chat\/usernames\.ts$/, /^lib\/blockchain\/OmniChainConstants\.ts$/, /^lib\/docs\/pages\/brand\.ts$/, /^components\/brand\//,
+  // The iPhone itself: its status bar, the black of its Dynamic Island and the violet of its lens are Apple's (the operator, 27-12-2026).
+  /^components\/device\//,
 ];
 export function ours(roots = ['app', 'components', 'lib', 'hooks', 'config', 'context', 'styles', 'middleware.ts']) {
   return execSync(`git ls-files -co --exclude-standard -- ${roots.join(' ')}`, { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((f) => /\.(css|tsx?|mjs)$/.test(f) && !NOT_OURS.some((r) => r.test(f)));

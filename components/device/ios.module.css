@@ -1,0 +1,89 @@
+/* The iPhone itself (IosStatus.tsx). Apple's colours, not the brand's: decision of the operator,
+   27-12-2026 (docs/design/BRAND.md §1). This folder is in NOT_OURS (scripts/brand/files.mjs). */
+
+/* ── Status bar: cellular, Wi-Fi, battery ─────────────────────────── */
+
+.icons {
+  /* iOS systemGreen, the colour of a battery that charges, and the ground the bolt is cut from. */
+  --ios-green: #34c759;
+  --ios-knock: #fff9f2;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  line-height: 0;
+}
+
+.dark {
+  --ios-green: #30d158;
+  --ios-knock: #141900;
+}
+
+.icons svg {
+  display: block;
+  flex: none;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.batteryCase {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.35;
+}
+
+.batteryCap {
+  opacity: 0.4;
+}
+
+.batteryLevel {
+  fill: currentColor;
+}
+
+.batteryCharging {
+  fill: var(--ios-green);
+}
+
+/* The bolt in the colour of the symbols, cut out of the green by a thin line of the screen behind it. */
+.bolt {
+  fill: currentColor;
+  stroke: var(--ios-knock);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* ── Dynamic Island ───────────────────────────────────────────────── */
+
+/* The display is off there: true black, not the ink of the brand. */
+.island {
+  background: #000;
+}
+
+/* Face ID: the infrared camera reads as a darker disc only under strong light. */
+.sensor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #050507 0 45%, #0d0c14 70%, #08080b 100%);
+  box-shadow: inset 0 0 0 0.5px rgba(120, 104, 190, 0.12);
+}
+
+/* Front camera: dark glass behind the violet of its anti-reflective coating, a darker pupil in the
+   middle and one specular point, as the lens looks under light. */
+.lens {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(236, 228, 255, 0.9) 0 6%, rgba(236, 228, 255, 0) 15%),
+    radial-gradient(circle at 64% 70%, rgba(170, 130, 255, 0.55) 0 9%, rgba(170, 130, 255, 0) 26%),
+    radial-gradient(circle at 50% 50%, #05040a 0 28%, #1d1446 42%, #4a2fa0 58%, #6c4fd0 66%, #31226f 78%, #0b0914 92%);
+  box-shadow:
+    0 0 0 1px #050507,
+    0 0 0 1.6px rgba(110, 90, 180, 0.22);
+}
