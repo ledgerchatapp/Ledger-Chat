@@ -8,9 +8,11 @@
  *
  * To bring one back: delete its line here, then review its handler for
  * authentication before it ships. Webhooks, cron and internal endpoints are
- * never listed (they are called from outside this repository).
+ * never listed (they are called from outside this repository), unless they cannot work, as /api/internal/audit.
  */
 export const RETIRED_API_ROUTES: readonly string[] = [
+  // 27 Dec 2026: wrote a signed log that nothing called, with the columns of another table, so every entry failed (C2-037).
+  '/api/internal/audit',
   // 27 Dec 2026: the live feed of an earlier product. Its only screen waited for a mark in sessionStorage that nothing sets, so no page
   // opened it. What a person needs live comes through /api/chat/events, each one their own.
   '/api/ledger-stream',

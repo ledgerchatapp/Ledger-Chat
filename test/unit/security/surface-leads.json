@@ -47,7 +47,6 @@
  "POST /api/chat/settings: sin límite propio",
  "POST /api/chat/stories: sin límite propio",
  "POST /api/g8/humangate/verify: escritura sin extractor de identidad",
- "POST /api/internal/audit: sin límite propio",
  "POST /api/internal/cleanup: sin límite propio",
  "POST /api/network/ledger/watch: sin límite propio",
  "POST /api/notifications/inbox: sin límite propio",

@@ -103,7 +103,6 @@ route,methods,is_public,auth_mechanism,tables,file_path
 "/api/gifts/meta/[id]","GET",true,"none","none","app/api/gifts/meta/[id]/route.ts"
 "/api/gifts/relay","POST",false,"requireWallet","none","app/api/gifts/relay/route.ts"
 "/api/health","GET",true,"none","none","app/api/health/route.ts"
-"/api/internal/audit","POST",true,"none","none","app/api/internal/audit/route.ts"
 "/api/internal/cleanup","POST",false,"sharedSecret","none","app/api/internal/cleanup/route.ts"
 "/api/internal/etherscan","GET",false,"getVerifiedCaller","none","app/api/internal/etherscan/route.ts"
 "/api/internal/moonpay/sign","POST",false,"getVerifiedCaller","none","app/api/internal/moonpay/sign/route.ts"

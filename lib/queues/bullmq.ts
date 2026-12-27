@@ -43,11 +43,6 @@ async function endSubscription(dbUser: { id: string; walletAddress: string }) {
   }).catch((e: unknown) => console.error('[WAC] Could not close the subscription row:', e));
   await redisClient.setex(`tier:${dbUser.walletAddress}`, 600, 'FREE');
   await redisClient.del(`human_session:${dbUser.walletAddress}`);
-  await redisClient.publish('system_mesh_auth_bus', JSON.stringify({
-    event: 'LICENSE_REVOKED',
-    wallet: dbUser.walletAddress,
-    tier: 'FREE',
-  }));
 }
 
 // Note: In Next.js, workers should ideally be run in a separate process.
@@ -126,13 +121,8 @@ const stripeWorker = isMockRedis ? null : new Worker('stripe-webhook', async (jo
         });
       });
 
-      // 3. Update Redis cache & emit mesh bus event
+      // 3. Update Redis cache
       await redisClient.setex(`tier:${normalizedWallet}`, 600, tierUpper);
-      await redisClient.publish('system_mesh_auth_bus', JSON.stringify({
-        event: 'LICENSE_UPGRADED',
-        wallet: normalizedWallet,
-        tier: tierUpper
-      }));
 
       // 4. Send Push Notification to User
       try {
