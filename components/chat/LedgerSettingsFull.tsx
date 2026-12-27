@@ -1108,22 +1108,13 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 shieldOn={!!(settings as any).g8_privacy_shield}
                 onShield={v => updateSetting('g8_privacy_shield' as any, v)}
               />
-              <Group title={tr("Who can see")} footer={tr("Last seen and online are only ever shown to contacts who added you back. If you choose Nobody, you won't see theirs either.")}>
+              {/* Design 207 (27 Dec 2026, decided 16-12-2026): who can write to you is the shield above
+                  (strangers wait in Requests); what others see; what our server sees, from
+                  lib/privacy/server-sees.ts, with no IP retention period, because none is published.
+                  Not from the board: «Only your contacts» and «Only verified people» (the code has no
+                  such filter) and the [PLAZO] of the IP address (the operator's, design 207). */}
+              <Group title={tr("What others see")} footer={tr("Last seen and online are only ever shown to contacts who added you back. If you choose Nobody, you won't see theirs either.")}>
                 <Row icon={<Clock size={18} />} label={tr("Last seen and online")} value={tr(({ everybody: 'My contacts', contacts: 'My contacts', nobody: 'Nobody' } as Record<string, string>)[settings.privacy_last_seen || 'contacts'] || 'My contacts')} onTap={() => setModal('privacy_last_seen')} />
-              </Group>
-
-              <Group title={tr("Disappearing messages")} footer={tr("New messages in all chats will auto-delete after the chosen time.")}>
-                <Row icon={<Trash2 size={18} />} label={tr("Default timer")} value={!settings.auto_delete_timer || settings.auto_delete_timer === 'off' ? tr("Off") : tr(settings.auto_delete_timer)} onTap={() => setModal('auto_delete')} />
-                <Row
-                  icon={<EyeOff size={18} />}
-                  label={tr("Burn after reading")}
-                  sublabel={tr("Messages you receive are removed from this device {value} s after you open them", { value: (settings as any).burn_on_read_seconds || 10 })}
-                  toggle={!!settings.burn_on_read}
-                  onToggle={v => updateSetting('burn_on_read', v)}
-                />
-              </Group>
-
-              <Group title={tr("Interactions")}>
                 <Row
                   icon={<Eye size={18} />}
                   label={tr("Read receipts")}
@@ -1138,6 +1129,38 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   toggle={settings.typing_indicators !== false}
                   onToggle={v => updateSetting('typing_indicators', v)}
                 />
+              </Group>
+
+              <Group title={tr("What our server sees")} footer={tr("Retention periods are not published yet.")}>
+                <div className="ld-row" style={{ paddingLeft: 0, paddingRight: 0, alignItems: 'flex-start' }} data-testid="privacy-server-cannot">
+                  <span className="ld-status ld-status--ok" style={{ flex: 'none' }}>
+                    <Lock size={16} aria-hidden="true" />{tr("It cannot read")}
+                  </span>
+                  <p className="ld-meta ld-row__text">{tr("The text of your messages, your files and what is said in calls. The exception is a message that goes through our server when XMTP is unavailable: the chat marks it.")}</p>
+                </div>
+                <div className="ld-row" style={{ paddingLeft: 0, paddingRight: 0, alignItems: 'flex-start' }} data-testid="privacy-server-sees">
+                  <span className="ld-status ld-status--muted" style={{ flex: 'none' }}>
+                    <Eye size={16} aria-hidden="true" />{tr("It can see")}
+                  </span>
+                  <p className="ld-meta ld-row__text">{tr("Your username, when you are online and your IP address, to limit abuse.")}</p>
+                </div>
+                <Row icon={<Server size={18} />} label={tr("See the full list")} onTap={() => setModal('server_sees')} />
+                {/* Design 219, form A (27-12-2026): no cookie notice, nothing to accept; the policy is one tap away. */}
+                <Row icon={<FileText size={18} />} label={tr("Cookie policy")} onTap={() => { window.open('/docs/cookies', '_blank', 'noopener'); }} />
+              </Group>
+
+              <Group title={tr("Disappearing messages")} footer={tr("New messages in all chats will auto-delete after the chosen time.")}>
+                <Row icon={<Trash2 size={18} />} label={tr("Default timer")} value={!settings.auto_delete_timer || settings.auto_delete_timer === 'off' ? tr("Off") : tr(settings.auto_delete_timer)} onTap={() => setModal('auto_delete')} />
+                <Row
+                  icon={<EyeOff size={18} />}
+                  label={tr("Burn after reading")}
+                  sublabel={tr("Messages you receive are removed from this device {value} s after you open them", { value: (settings as any).burn_on_read_seconds || 10 })}
+                  toggle={!!settings.burn_on_read}
+                  onToggle={v => updateSetting('burn_on_read', v)}
+                />
+              </Group>
+
+              <Group title={tr("Interactions")}>
                 <Row
                   icon={<Link size={18} />}
                   label={tr("Link previews")}
