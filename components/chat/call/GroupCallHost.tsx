@@ -20,6 +20,10 @@ type Client = Parameters<typeof readCallMembers>[0];
 export interface GroupCallHostHandle {
   /** Starts a call in this group, or joins the one going on there. */
   start: (groupId: string, media: GroupCallMedia) => void;
+  /** Whether this device is in a group call (one call at a time). */
+  inCall: () => boolean;
+  /** Leaves it: you answered a call from one person. */
+  leave: () => void;
 }
 
 interface Props {
@@ -146,7 +150,25 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
       void readCallMembers(client, gid).then((list) => { if (list) setMembers(list); });
       void s.start();
     },
+    inCall: () => !!session.current && !session.current.ended,
+    leave: () => { void session.current?.leave(); },
   }), [tr, view?.groupId]);
+
+  // The chat closed, or this account went out of it: the call ends here. Without this the microphone
+  // would go on, with no screen left to turn it off.
+  const account = useRef(p.address);
+  useEffect(() => {
+    const before = account.current;
+    if (p.address) account.current = p.address;
+    const another = !!p.address && !!before && before.toLowerCase() !== p.address.toLowerCase();
+    if (another || (!p.address && !p.client)) void session.current?.leave();
+  }, [p.address, p.client]);
+  useEffect(() => () => {
+    void session.current?.leave();
+    session.current = null;
+    callGroup.current = null;
+    setLocalGroupCall(null);
+  }, []);
 
   // The signals of this call's group, live.
   useEffect(() => onGroupCallSignal((gid, sig) => {

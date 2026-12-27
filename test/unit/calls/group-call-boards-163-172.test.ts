@@ -38,6 +38,7 @@ import {
   type GroupCallEffect,
   type GroupCallRoster,
   type GroupCallSignal,
+  relayOnlySdp,
 } from '@/lib/calls/group-call';
 import { GroupCallSession, hasRelay, type GroupCallView } from '@/lib/calls/group-call-session';
 import { hearGroupCallHistory, hearGroupCallPost, ongoingGroupCall, onGroupCallSignal, resetGroupCallBus } from '@/lib/calls/group-call-bus';
@@ -410,6 +411,67 @@ describe('the session', () => {
     expect(video.stopped).toBe(true);
     expect(s.view().me.cam).toBe(false);
   });
+
+  it('a camera allowed after you left goes off at once; leaving before the relay answers asks for nothing', async () => {
+    const tracks: FakeTrack[] = [];
+    let allow: () => void = () => {};
+    let asked = 0;
+    const make = (iceServers: () => Promise<RTCIceServer[]>) => new GroupCallSession({
+      groupId: 'group-1', selfInbox: A, post: async () => 'id', readMembers: async () => [A], iceServers,
+      getMedia: async (c) => {
+        asked++;
+        if (c.video) await new Promise<void>((r) => { allow = r; });
+        const t = new FakeTrack(c.video ? 'video' : 'audio');
+        tracks.push(t);
+        return new FakeStream([t]) as unknown as MediaStream;
+      },
+      makeConnection: (config) => new FakePc(config) as unknown as RTCPeerConnection,
+      onChange: () => {}, setTimer: () => 0, clearTimer: () => {},
+    }, 'audio', CALL);
+    const s = make(async () => RELAY);
+    await s.start();
+    const camera = s.setCam(true);
+    await tick();
+    await s.leave();
+    allow();
+    await camera;
+    expect(tracks.map((t) => t.kind)).toEqual(['audio', 'video']);
+    expect(tracks.every((t) => t.stopped)).toBe(true);
+
+    asked = 0;
+    let relay: (v: RTCIceServer[]) => void = () => {};
+    const early = make(() => new Promise((r) => { relay = r; }));
+    const starting = early.start();
+    await early.leave();
+    relay(RELAY);
+    await starting;
+    expect(asked).toBe(0);
+    expect(early.view()).toMatchObject({ phase: 'ended', end: 'left' });
+  });
+
+  it('one person cannot make this device answer without end', async () => {
+    const { s, posts, pcs } = session();
+    await s.start();
+    for (let i = 0; i < 100; i++) s.hear({ t: 'join', call: CALL, from: B, dev: i.toString(16).padStart(12, '0') });
+    await tick(); await tick(); await tick();
+    expect(posts.filter((p) => p.t === 'here').length).toBe(12);
+    expect(pcs.length).toBeLessThanOrEqual(12);
+    s.hear({ t: 'join', call: CALL, from: C, dev: DC });
+    await tick();
+    expect(posts.filter((p) => p.t === 'here').length).toBe(13);
+  });
+
+  it('an offer tells the group no address of this device, whatever the browser wrote', () => {
+    const relay = 'a=candidate:3 1 udp 41885439 203.0.113.9 50000 typ relay raddr 198.51.100.7 rport 61000 generation 0';
+    const v6 = 'a=candidate:4 1 udp 41885439 2001:db8::9 50001 typ relay raddr 2001:db8:1::7 rport 61001';
+    const out = relayOnlySdp(['v=0', 'a=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host', 'a=candidate:2 1 udp 1686052607 198.51.100.7 61000 typ srflx raddr 192.168.1.20 rport 54321', relay, v6, 'a=end-of-candidates', ''].join('\r\n'));
+    expect(out).not.toMatch(/192\.168|198\.51\.100|2001:db8:1::7|typ host|typ srflx/);
+    expect(out).toContain('203.0.113.9 50000 typ relay raddr 0.0.0.0 rport 0 generation 0');
+    expect(out).toContain('2001:db8::9 50001 typ relay raddr :: rport 0');
+    expect(out.startsWith('v=0\r\n')).toBe(true);
+    expect(out.endsWith('a=end-of-candidates\r\n')).toBe(true);
+    expect(code('lib/calls/group-call-session.ts').match(/sdp: relayOnlySdp\(/g)?.length).toBe(2);
+  });
 });
 
 describe('the bus between the message stream and the call', () => {
@@ -513,6 +575,10 @@ describe('wiring, harness and map', () => {
     expect(v2).toContain("activeGroup ? groupCallRef.current?.start(activePeer!, 'audio') : handleStartCall('audio')");
     expect(v2).toContain("activeGroup ? groupCallRef.current?.start(activePeer!, 'video') : handleStartCall('video')");
     expect(v2.match(/<GroupCallHost\b/g)?.length).toBe(1);
+    // One call at a time: no call to one person while in a group call, and answering one leaves it.
+    const start = v2.slice(v2.indexOf('const startCall = async'), v2.indexOf('const answerCall = async'));
+    expect(start).toMatch(/if \(groupCallRef\.current\?\.inCall\(\)\) \{\s*toast\(tr\("You are already in a call\."\)\);\s*return;/);
+    expect(v2.slice(v2.indexOf('const answerCall = async')).slice(0, 2_500)).toContain('groupCallRef.current?.leave();');
     expect(v2).toMatch(/<GroupCallLine client=\{client\} groupId=\{activePeer\}/);
   });
 
