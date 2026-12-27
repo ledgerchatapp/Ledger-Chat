@@ -26,6 +26,7 @@ import {
   newRoster,
   offersTo,
   randomHex,
+  relayOnlySdp,
   touch,
   type GroupCallEffect,
   type GroupCallMedia,
@@ -89,6 +90,8 @@ const MEMBERS_EVERY_MS = 30_000;
 const STATE_EVERY_MS = 15_000;
 const RETRY_MS = 3_000;
 const MAX_RETRIES = 3;
+/** Joins and offers one person may make this device answer in a minute; the rest are not heard. */
+const ANSWERS_PER_MINUTE = 12;
 
 interface Link {
   pc: RTCPeerConnection;
@@ -103,6 +106,7 @@ interface Link {
 export class GroupCallSession {
   private roster: GroupCallRoster;
   private links = new Map<string, Link>();
+  private answered = new Map<string, number[]>();
   private local: MediaStream | null = null;
   private ice: RTCIceServer[] = [];
   private timers: unknown[] = [];
@@ -140,9 +144,10 @@ export class GroupCallSession {
     } catch {
       this.ice = [];
     }
+    if (this.ended) return; // left before the relay answered: the microphone is never asked for
     if (!hasRelay(this.ice)) return this.finish('no-relay', false);
     this.local = await this.openMedia(this.media === 'video');
-    if (this.phase === 'ended') { this.stopLocal(); return; }
+    if (this.ended) { this.stopLocal(); return; }
     this.phase = 'in';
     this.joinedAt = this.now();
     this.timers.push(
@@ -158,9 +163,20 @@ export class GroupCallSession {
   hear(sig: GroupCallSignal): void {
     if (this.phase !== 'in') return;
     const { roster, effects } = hearSignal(this.roster, sig, this.now());
+    // Each join or offer costs this device a connection and a post: one person cannot ask without end.
+    const costs = sig.from !== this.roster.self.inbox && effects.some((e) => e.kind === 'send' || e.kind === 'offer' || e.kind === 'answer');
+    if (costs && this.askedTooMuch(sig.from)) return;
     this.roster = roster;
     this.run(effects);
     this.emit();
+  }
+
+  private askedTooMuch(inbox: string): boolean {
+    const now = this.now();
+    const recent = (this.answered.get(inbox) ?? []).filter((at) => now - at < 60_000);
+    if (recent.length >= ANSWERS_PER_MINUTE) { this.answered.set(inbox, recent); return true; }
+    this.answered.set(inbox, [...recent, now]);
+    return false;
   }
 
   /** This device's network came back: every connection starts again, as a fresh joining. */
@@ -192,6 +208,9 @@ export class GroupCallSession {
       } catch {
         track = undefined;
       }
+      // The browser can take its time to ask: if you left meanwhile, or the camera is already on, this one goes off.
+      if (track && (this.ended || this.cam)) { track.stop(); return; }
+      if (this.ended) return;
       if (!track) { this.camDenied = true; this.emit(); return; }
       if (!this.local) this.local = new MediaStream();
       this.local.addTrack(track);
@@ -393,7 +412,7 @@ export class GroupCallSession {
       if (this.links.get(to) !== link) return;
       const sdp = pc.localDescription?.sdp;
       if (!sdp) return;
-      const ok = await this.send({ t: 'offer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to, sdp });
+      const ok = await this.send({ t: 'offer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to, sdp: relayOnlySdp(sdp) });
       if (!ok) { link.link = 'lost'; this.emit(); }
     } catch {
       link.link = 'lost';
@@ -415,7 +434,7 @@ export class GroupCallSession {
       if (this.links.get(from) !== link) return;
       const mine = pc.localDescription?.sdp;
       if (!mine) return;
-      await this.send({ t: 'answer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to: from, sdp: mine });
+      await this.send({ t: 'answer', call: this.roster.call, from: this.roster.self.inbox, dev: this.roster.self.dev, to: from, sdp: relayOnlySdp(mine) });
     } catch {
       link.link = 'lost';
       this.emit();

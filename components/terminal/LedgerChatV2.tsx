@@ -4964,6 +4964,11 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       toast(tr("You are already in a call."));
       return;
     }
+    // Designs 163 and 172: also with a group call on, or the microphone would go to both.
+    if (groupCallRef.current?.inCall()) {
+      toast(tr("You are already in a call."));
+      return;
+    }
     // B24: "Hide my IP address in calls" sends every call through a relay; without one no call can
     // connect, so it says so instead of ringing for nothing.
     if ((ledgerSettings as any)?.webrtc_ip_masking && !ownTurnRef.current) {
@@ -5168,6 +5173,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       toast.error(tr("Hiding your IP address in calls needs a relay, and none is available right now. Turn it off in Settings, Calls, to answer."), { duration: 7000 });
       return;
     }
+    // Designs 163 and 172: one call at a time. Answering one person leaves the group call.
+    groupCallRef.current?.leave();
     callMetricsRef.current = startCallMetrics('callee', callTypeRef.current === 'video' ? 'video' : 'audio');
     setCallTiming({});
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
