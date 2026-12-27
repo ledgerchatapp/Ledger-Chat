@@ -71,7 +71,7 @@ describe('the project matches its configuration', () => {
     expect(read(`${src}LauncherActivity.java`)).toContain('LaunchUrls.safe(');
     expect(read(`${src}LaunchUrls.java`)).toBe(read('scripts/android/java/LaunchUrls.java'));
     expect(read('android/app/src/test/java/org/ledgerchat/app/LaunchUrlsTest.java')).toBe(read('scripts/android/java/LaunchUrlsTest.java'));
-    expect(new URL(twa.startUrl, 'https://ledgerchat.org').searchParams.get('source')).toBe('twa');
+    expect(new URL(twa.startUrl, 'https://ledgerchat.org').searchParams.get('source')).toBe('twa-near'); // from 1.1.0: this app has nearby messages (lib/edition/play.ts, appHasNear)
     expect(twa.shareTarget.action).toContain('source=twa');
   });
   it('says nothing about money, and nothing of the machine that wrote it', () => {

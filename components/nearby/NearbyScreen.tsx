@@ -12,7 +12,7 @@ import { useT } from '@/lib/i18n/client';
 import type { Translate } from '@/lib/i18n/runtime';
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
-import { insideApp } from '@/lib/edition/play';
+import { appHasNear } from '@/lib/edition/play';
 import { TURN_ON, bridge, type AppState } from '@/lib/nearby/bridge';
 import type { Contact, NearMessage } from '@/lib/nearby/store';
 import { wordsOf } from '@/lib/nearby/mark';
@@ -69,7 +69,7 @@ export function NearbyView(p: NearbyViewProps) {
             <h2 className="ld-display">{tr('Messages with no internet')}</h2>
             <p className="ld-body" style={{ marginTop: 10 }}>{tr('With no Wi-Fi and no data, your messages go by Bluetooth to your contacts who are close, or from phone to phone until they reach them.')}</p>
             <p className="ld-meta" style={{ marginTop: 10 }}>{tr('They are encrypted. The phones that carry them cannot open them, and neither can we.')}</p>
-            {p.app ? null : <p className="ld-meta" style={{ marginTop: 10 }}>{tr('It works in the Ledger Chat app for Android.')}</p>}
+            {p.app ? null : <p className="ld-meta" style={{ marginTop: 10 }}>{tr('It works in the Ledger Chat app for Android, from version 1.1.')}</p>}
           </LdCard>
         ) : (
           <>
@@ -87,7 +87,7 @@ export function NearbyView(p: NearbyViewProps) {
         )}
       </div>
       {/* A plain link: Android only opens the app's own question from a real tap. */}
-      {!p.state.on && p.app ? <LdBar primary={<a className="ld-btn ld-btn--primary" href={TURN_ON} data-testid="nearby-turn-on">{tr('Turn on')}</a>} help={tr('Android will ask for the Bluetooth permission. If nothing opens, update the app.')} /> : null}
+      {!p.state.on && p.app ? <LdBar primary={<a className="ld-btn ld-btn--primary" href={TURN_ON} data-testid="nearby-turn-on">{tr('Turn on')}</a>} help={tr('Android will ask for the Bluetooth permission.')} /> : null}
     </main>
   );
 }
@@ -171,7 +171,7 @@ export function NearbyScreen() {
   const open = useMemo(() => near.contacts.find((c) => c.peer === peer && c.on) ?? null, [near.contacts, peer]);
   const { settings, isLoaded } = useLedgerSettings(near.account ?? '0x0');
   const [app, setApp] = useState(false);
-  useEffect(() => { setApp(insideApp()); }, []);
+  useEffect(() => { setApp(appHasNear()); }, []);
   // Until the settings of the account say whether the app has a lock, nothing is shown: they are on the phone too.
   if (!near.ready || (near.account && !isLoaded)) return <main style={{ minHeight: '100%', background: 'var(--ld-canvas)' }} />;
   const send = async (text: string): Promise<string | null> => {

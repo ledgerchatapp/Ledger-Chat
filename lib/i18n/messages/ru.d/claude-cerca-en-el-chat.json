@@ -22,7 +22,6 @@
  "Messages with no internet": "Сообщения без интернета",
  "With no Wi-Fi and no data, your messages go by Bluetooth to your contacts who are close, or from phone to phone until they reach them.": "Без Wi-Fi и мобильного интернета ваши сообщения идут по Bluetooth контактам рядом или от телефона к телефону, пока не дойдут.",
  "They are encrypted. The phones that carry them cannot open them, and neither can we.": "Они зашифрованы. Телефоны, которые их переносят, не могут их открыть, и мы тоже.",
- "It works in the Ledger Chat app for Android.": "Работает в приложении Ledger Chat для Android.",
  "Ready with no internet": "Готово без интернета",
  "Waiting for them to turn it on too": "Ждём, пока тоже включит",
  "To add somebody: with internet, open your chat with them, go to their info and turn on «Nearby messages». They do the same.": "Чтобы добавить человека: при наличии интернета откройте чат с ним, перейдите в данные контакта и включите «Сообщения рядом». Он делает то же самое.",
@@ -30,7 +29,6 @@
  "Your phone is carrying {count} sealed messages of other people.": "Ваш телефон переносит чужие запечатанные сообщения: {count}.",
  "A message waits up to 3 days for a phone that brings it closer. How far it gets depends on how many people around you have this on.": "Сообщение ждёт до 3 дней телефон, который его приблизит. Как далеко оно дойдёт, зависит от того, сколько людей вокруг включили эту функцию.",
  "Turn off Nearby": "Выключить «Рядом»",
- "Android will ask for the Bluetooth permission. If nothing opens, update the app.": "Android запросит разрешение на Bluetooth. Если ничего не открылось, обновите приложение.",
  "This chat has a PIN. Open it in Ledger Chat to read it.": "У этого чата есть PIN-код. Откройте его в Ledger Chat, чтобы прочитать.",
  "Write to {name}. The message goes by Bluetooth.": "Напишите {name}. Сообщение уйдёт по Bluetooth.",
  "Waiting for {name} to turn on nearby messages. It needs internet once.": "Ждём, пока {name} включит сообщения рядом. Один раз нужен интернет.",
@@ -45,5 +43,7 @@
  "There is no internet. You can write to your nearby contacts.": "Нет интернета. Вы можете написать контактам рядом.",
  "Who you can write to": "Кому можно написать",
  "Not delivered yet": "Ещё не доставлено",
- "No Bluetooth": "Нет Bluetooth"
+ "No Bluetooth": "Нет Bluetooth",
+ "It works in the Ledger Chat app for Android, from version 1.1.": "Работает в приложении Ledger Chat для Android начиная с версии 1.1.",
+ "Android will ask for the Bluetooth permission.": "Android запросит разрешение на Bluetooth."
 }

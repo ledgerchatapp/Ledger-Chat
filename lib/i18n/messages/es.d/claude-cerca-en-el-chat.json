@@ -22,7 +22,6 @@
  "Messages with no internet": "Mensajes sin internet",
  "With no Wi-Fi and no data, your messages go by Bluetooth to your contacts who are close, or from phone to phone until they reach them.": "Sin wifi y sin datos, tus mensajes van por Bluetooth a tus contactos que están cerca, o de teléfono en teléfono hasta llegar a ellos.",
  "They are encrypted. The phones that carry them cannot open them, and neither can we.": "Van cifrados. Los teléfonos que los llevan no pueden abrirlos, y nosotros tampoco.",
- "It works in the Ledger Chat app for Android.": "Funciona en la aplicación de Ledger Chat para Android.",
  "Ready with no internet": "Listo sin internet",
  "Waiting for them to turn it on too": "Falta que lo encienda también",
  "To add somebody: with internet, open your chat with them, go to their info and turn on «Nearby messages». They do the same.": "Para añadir a alguien: con internet, abre vuestro chat, entra en su información y enciende «Mensajes de cerca». La otra persona hace lo mismo.",
@@ -30,7 +29,6 @@
  "Your phone is carrying {count} sealed messages of other people.": "Tu teléfono lleva {count} mensajes cerrados de otras personas.",
  "A message waits up to 3 days for a phone that brings it closer. How far it gets depends on how many people around you have this on.": "Un mensaje espera hasta 3 días a un teléfono que lo acerque. Lo lejos que llega depende de cuánta gente a tu alrededor lo tenga encendido.",
  "Turn off Nearby": "Apagar Cerca",
- "Android will ask for the Bluetooth permission. If nothing opens, update the app.": "Android te pedirá el permiso de Bluetooth. Si no se abre nada, actualiza la aplicación.",
  "This chat has a PIN. Open it in Ledger Chat to read it.": "Este chat tiene un PIN. Ábrelo en Ledger Chat para leerlo.",
  "Write to {name}. The message goes by Bluetooth.": "Escribe a {name}. El mensaje va por Bluetooth.",
  "Waiting for {name} to turn on nearby messages. It needs internet once.": "Falta que {name} encienda los mensajes de cerca. Hace falta internet una vez.",
@@ -45,5 +43,7 @@
  "There is no internet. You can write to your nearby contacts.": "No hay internet. Puedes escribir a tus contactos que están cerca.",
  "Who you can write to": "A quién puedes escribir",
  "Not delivered yet": "Aún sin entregar",
- "No Bluetooth": "Sin Bluetooth"
+ "No Bluetooth": "Sin Bluetooth",
+ "It works in the Ledger Chat app for Android, from version 1.1.": "Funciona en la aplicación de Ledger Chat para Android, desde la versión 1.1.",
+ "Android will ask for the Bluetooth permission.": "Android te pedirá el permiso de Bluetooth."
 }

@@ -153,6 +153,10 @@ import org.ledgerchat.app.near.Page;
   cpSync(path.join(OWN, 'LaunchUrlsTest.java'), path.join(out, 'app/src/test/java/org/ledgerchat/app/LaunchUrlsTest.java'));
   for (const f of readdirSync(path.join(OWN, 'near'))) cpSync(path.join(OWN, 'near', f), path.join(out, f.endsWith('Test.java') ? 'app/src/test/java/org/ledgerchat/app/near' : `${APP[1]}/near`, f));
   for (const d of readdirSync(RES)) cpSync(path.join(RES, d, 'near.xml'), path.join(res, d, 'near.xml'));
+  // Our words are in five languages; what ties the app to its site is in none.
+  const strings = path.join(res, 'values/strings.xml'), words = readFileSync(strings, 'utf8'), tie = '<string name="assetStatements">';
+  if (!words.includes(tie)) throw new Error('the generator wrote no assetStatements');
+  writeFileSync(strings, words.replace(tie, '<string name="assetStatements" translatable="false">'));
 
   rmSync(path.join(ANDROID, 'app'), { recursive: true, force: true });
   // Not the Gradle wrapper: the template ships an old one that matches no published checksum. Ours is Gradle's own

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppState } from '@/lib/nearby/bridge';
 import type { Contact, NearMessage } from '@/lib/nearby/store';
 import type { NearWith } from '@/lib/nearby/live';
-import { insideApp } from '@/lib/edition/play';
+import { appHasNear } from '@/lib/edition/play';
 import { nearHere } from '@/lib/nearby/mark';
 
 const OFF: AppState = { on: false, why: 'off', near: 0, carried: 0, waiting: 0 };
@@ -46,7 +46,7 @@ export function useNear(account: string | null, peer: string | null): NearView &
 export interface NearContactRow { with: NearWith | 'turn-on'; tap: () => Promise<'ready' | 'asked' | 'off' | 'open' | 'error'> }
 /** The row of a contact's info. Null outside the Android app, in a group, and for whoever has no address. */
 export function useNearContact(client: unknown, account: string, peer: string, name: string, group: boolean): NearContactRow | null {
-  const usable = typeof window !== 'undefined' && insideApp() && !group && /^0x[0-9a-f]{40}$/i.test(peer) && !!account;
+  const usable = typeof window !== 'undefined' && appHasNear() && !group && /^0x[0-9a-f]{40}$/i.test(peer) && !!account;
   const near = useNear(usable ? account : null, null);
   const [state, setState] = useState<NearWith>('off');
   const contact = near.contacts.find((c) => c.peer === peer.toLowerCase());
@@ -75,7 +75,7 @@ export function useNearChat(o: { account: string | null | undefined; client: unk
   latest.current = o;
   const [reaches, setReaches] = useState(false);
   useEffect(() => {
-    if (!account || !insideApp()) return;
+    if (!account || !appHasNear()) return;
     let stop = () => {}, alive = true;
     void live().then((l) => {
       const n = l.startNear(account);

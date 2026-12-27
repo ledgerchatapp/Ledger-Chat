@@ -11594,7 +11594,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {isOffline && (
                 <div className="flex items-center justify-center gap-2 px-4 h-9 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]" role="status">
                   <WifiOff size={15} strokeWidth={1.9} aria-hidden="true" />
-                  {nearChat.reaches ? tr("You are offline. Messages go by Bluetooth, and by the internet when you reconnect.") : tr("You are offline. Messages will be sent when you reconnect.")}
+                  {nearChat.reaches
+                    ? <>{tr("You are offline. Messages go by Bluetooth, and by the internet when you reconnect.")}</>
+                    : <>{tr("You are offline. Messages will be sent when you reconnect.")}</>}
                 </div>
               )}
               {/*  Audio recording indicator  */}
