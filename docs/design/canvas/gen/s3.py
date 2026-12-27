@@ -136,10 +136,12 @@ DRAW(171, f'''<main style="flex: 1 1 100%; background: #15171c; display: flex; f
     <p style="margin: 0; text-align: center; font-size: 13px; color: #c9ced6">Solo se comparte lo que elegiste en el navegador, sin sonido.</p>
     <div style="display: flex; justify-content: center; gap: 16px">{CTRL}</div>
   </main>''')
+# Ola 105 (172): la llamada de grupo no comparte pantalla ni tiene lista de personas; solo micrófono, cámara y salir.
+CTRL_GROUP = ''.join(f'<button type="button" aria-label="{l}" style="width: 56px; height: 56px; border: 0; border-radius: 28px; background: {b}; display: flex; align-items: center; justify-content: center; cursor: pointer">{svg(P[i], "#ffffff", 22, "2")}</button>' for i, l, b in [('mic', 'Silenciar micrófono', '#2b2f38'), ('camoff', 'Activar cámara', '#2b2f38'), ('hang', 'Salir de la llamada', '#b42318')])
 DRAW(172, f'''<main style="flex: 1 1 100%; background: #15171c; display: flex; flex-direction: column; padding: 24px; gap: 16px; box-sizing: border-box">
     <div><h1 class="ttl" style="color: #ffffff">Estudio Arce · llamada de grupo</h1><p class="sub" style="color: #a3a9b4">4 personas · 32:10</p></div>
     <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-height: 0">{''.join(vtile(i, n, True).replace("flex: 1;", "") for i, n in [('PB', 'Pablo · hablando'), ('NU', 'Nuria'), ('MV', 'Marc'), ('LR', 'Tú')])}</div>
-    <div style="display: flex; justify-content: center; gap: 16px">{CTRL}</div>
+    <div style="display: flex; justify-content: center; gap: 16px">{CTRL_GROUP}</div>
   </main>''')
 web('D173.dc.html', 'Sala de espera de una reunión', f'''
   <div class="card" style="padding: 32px; display: flex; flex-direction: column; gap: 16px">

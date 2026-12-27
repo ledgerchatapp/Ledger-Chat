@@ -1,0 +1,232 @@
+'use client';
+/**
+ * The group call of this device (designs 163, 172 and the minimised bar of 168), wave 105. Mounted
+ * once by LedgerChatV2, outside the conversation, so the call goes on while you read another chat.
+ * It holds one GroupCallSession (lib/calls/group-call-session.ts), hands it the signals heard in its
+ * group (lib/calls/group-call-bus.ts), plays the others' sound, and works out who is speaking.
+ *
+ * Nobody's phone rings: the others see «Call in progress · Join» in the group (GroupCallLine).
+ */
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
+import { GroupCallBanner, GroupCallMinBar, GroupCallScreen, type GroupCallTile } from './GroupCallScreen';
+import { GroupCallSession, type GroupCallView } from '@/lib/calls/group-call-session';
+import { pickSpeaker, type GroupCallMedia, type Speaker } from '@/lib/calls/group-call';
+import { groupCallsVersion, localGroupCall, ongoingGroupCall, onGroupCallSignal, setLocalGroupCall, watchGroupCalls } from '@/lib/calls/group-call-bus';
+import { postToGroup, readCallMembers, readRecentCallSignals, relayServersFor, type GroupCallMember } from '@/lib/calls/group-call-client';
+import { useT } from '@/lib/i18n/client';
+
+type Client = Parameters<typeof readCallMembers>[0];
+
+export interface GroupCallHostHandle {
+  /** Starts a call in this group, or joins the one going on there. */
+  start: (groupId: string, media: GroupCallMedia) => void;
+}
+
+interface Props {
+  client: Client | null;
+  /** Your wallet address, for the relay credentials. */
+  address: string | null;
+  groupNameOf: (groupId: string) => string;
+  nameOf: (address: string) => string;
+  /** A call between two people is on (LedgerChatV2): one call at a time. */
+  isBusy: () => boolean;
+  notify: (text: string) => void;
+}
+
+const SPEAKER_EVERY_MS = 250;
+
+/** The loudness (RMS, 0 to 1) of each stream's sound, sampled by one AudioContext. */
+function useSpeaker(streams: Record<string, MediaStream | null>): string | null {
+  const [speaker, setSpeaker] = useState<Speaker>({ key: null, since: 0 });
+  const ids = Object.entries(streams).map(([k, st]) => `${k}=${st?.id ?? ''}:${st?.getAudioTracks().length ?? 0}`).join('|');
+  const streamsRef = useRef(streams);
+  streamsRef.current = streams;
+  useEffect(() => {
+    const AC: typeof AudioContext | undefined = typeof window !== 'undefined'
+      ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
+      : undefined;
+    if (!AC) return;
+    let ctx: AudioContext;
+    try { ctx = new AC(); } catch { return; }
+    const meters: Record<string, { node: AnalyserNode; buf: Float32Array }> = {};
+    for (const [k, st] of Object.entries(streamsRef.current)) {
+      if (!st || !st.getAudioTracks().length) continue;
+      try {
+        const node = ctx.createAnalyser();
+        node.fftSize = 512;
+        ctx.createMediaStreamSource(st).connect(node);
+        meters[k] = { node, buf: new Float32Array(node.fftSize) };
+      } catch { /* a stream without sound yet */ }
+    }
+    let prev: Speaker = { key: null, since: 0 };
+    const t = setInterval(() => {
+      const levels: Record<string, number> = {};
+      for (const [k, m] of Object.entries(meters)) {
+        const track = streamsRef.current[k]?.getAudioTracks()[0];
+        if (!track || !track.enabled) continue;
+        m.node.getFloatTimeDomainData(m.buf as Float32Array<ArrayBuffer>);
+        let sum = 0;
+        for (let i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
+        levels[k] = Math.sqrt(sum / m.buf.length);
+      }
+      const next = pickSpeaker(levels, prev, Date.now());
+      if (next.key !== prev.key) setSpeaker(next);
+      prev = next;
+    }, SPEAKER_EVERY_MS);
+    return () => { clearInterval(t); void ctx.close().catch(() => {}); };
+  }, [ids]);
+  return speaker.key;
+}
+
+/** The others' sound: one audio element each, playing whether the screen is open or minimised. */
+function RemoteAudio({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    const a = ref.current;
+    if (!a) return;
+    if (a.srcObject !== stream) a.srcObject = stream;
+    void a.play?.().catch(() => {});
+  }, [stream]);
+  return <audio ref={ref} autoPlay playsInline />;
+}
+
+export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function GroupCallHost(p, ref) {
+  const tr = useT();
+  const session = useRef<GroupCallSession | null>(null);
+  /** The group of the call, set when it starts: its signals are heard from that moment. */
+  const callGroup = useRef<string | null>(null);
+  const [view, setView] = useState<GroupCallView | null>(null);
+  const [minimised, setMinimised] = useState(false);
+  const [members, setMembers] = useState<GroupCallMember[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const props = useRef(p);
+  props.current = p;
+
+  const close = useCallback(() => {
+    session.current = null;
+    callGroup.current = null;
+    setView(null);
+    setMinimised(false);
+    setLocalGroupCall(null);
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    start(groupId, media) {
+      const { client, address } = props.current;
+      const live = session.current;
+      if (live && !live.ended) {
+        if (view?.groupId === groupId.toLowerCase()) setMinimised(false);
+        else props.current.notify(tr('You are already in a call.'));
+        return;
+      }
+      if (props.current.isBusy()) { props.current.notify(tr('You are already in a call.')); return; }
+      if (!client || !address || !(client as { inboxId?: string }).inboxId) return;
+      const gid = groupId.toLowerCase();
+      const going = ongoingGroupCall(gid);
+      const s = new GroupCallSession({
+        groupId: gid,
+        selfInbox: String((client as { inboxId?: string }).inboxId),
+        post: postToGroup(client, gid),
+        readMembers: async () => {
+          const list = await readCallMembers(client, gid);
+          if (list) setMembers(list);
+          return list ? list.map((m) => m.inbox) : null;
+        },
+        iceServers: relayServersFor(address),
+        getMedia: (c) => navigator.mediaDevices.getUserMedia(c),
+        makeConnection: (config) => new RTCPeerConnection(config),
+        onChange: (v) => { if (session.current === s) setView(v); },
+      }, media, going?.call);
+      session.current = s;
+      callGroup.current = gid;
+      setMinimised(false);
+      setLocalGroupCall(gid);
+      void readCallMembers(client, gid).then((list) => { if (list) setMembers(list); });
+      void s.start();
+    },
+  }), [tr, view?.groupId]);
+
+  // The signals of this call's group, live.
+  useEffect(() => onGroupCallSignal((gid, sig) => {
+    const s = session.current;
+    if (s && !s.ended && callGroup.current === gid) s.hear(sig);
+  }), []);
+
+  // Leaving on purpose ends here; any other end stays on screen until it is read.
+  useEffect(() => { if (view?.phase === 'ended' && view.end === 'left') close(); }, [view?.phase, view?.end, close]);
+
+  // The clock while in a call; this device's network coming back; the page going away.
+  const inCall = view?.phase === 'in';
+  useEffect(() => {
+    if (!inCall) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    const online = () => { void session.current?.rejoin(); };
+    const away = () => { void session.current?.leave(); };
+    window.addEventListener('online', online);
+    window.addEventListener('pagehide', away);
+    return () => { clearInterval(t); window.removeEventListener('online', online); window.removeEventListener('pagehide', away); };
+  }, [inCall]);
+
+  const streams: Record<string, MediaStream | null> = {};
+  if (view) {
+    streams[view.me.key] = view.me.mic ? view.me.stream : null;
+    for (const peer of view.peers) streams[peer.key] = peer.stream;
+  }
+  const speakerKey = useSpeaker(inCall ? streams : {});
+
+  if (!view) return null;
+  const addressOf = (inbox: string) => members.find((m) => m.inbox === inbox)?.address ?? null;
+  const tiles: GroupCallTile[] = [
+    ...view.peers.map((peer) => {
+      const address = addressOf(peer.inbox);
+      return { key: peer.key, name: address ? p.nameOf(address) : tr('Member'), address, me: false, stream: peer.stream, mic: peer.mic, cam: peer.cam, link: peer.link };
+    }),
+    { key: view.me.key, name: tr('You'), address: p.address, me: true, stream: view.me.stream, mic: view.me.mic, cam: view.me.cam, link: 'connected' as const },
+  ];
+  const elapsed = Math.max(0, Math.floor((now - view.joinedAt) / 1000));
+  const groupName = p.groupNameOf(view.groupId);
+  const s = session.current;
+  return (
+    <>
+      {view.peers.map((peer) => (peer.stream ? <RemoteAudio key={`${peer.key}:${peer.stream.id}`} stream={peer.stream} /> : null))}
+      {minimised && inCall ? (
+        <GroupCallMinBar groupName={groupName} elapsed={elapsed} onOpen={() => setMinimised(false)} />
+      ) : (
+        <GroupCallScreen
+          groupName={groupName}
+          elapsed={elapsed}
+          tiles={tiles}
+          speakerKey={speakerKey}
+          mic={view.me.mic}
+          cam={view.me.cam}
+          micDenied={view.me.micDenied}
+          camDenied={view.me.camDenied}
+          end={view.phase === 'ended' ? view.end : null}
+          onMic={() => s?.setMic(!view.me.mic)}
+          onCam={() => { void s?.setCam(!view.me.cam); }}
+          onLeave={() => { void s?.leave(); }}
+          onMinimize={() => setMinimised(true)}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+});
+
+/**
+ * In a group's chat: «Call in progress · Join» while a call is going on there, from the signals
+ * heard live and, when the chat opens, from the last few minutes of its posts on this device.
+ */
+export function GroupCallLine({ client, groupId, busy, onJoin }: { client: Client | null; groupId: string; busy?: boolean; onJoin: () => void }) {
+  useSyncExternalStore(watchGroupCalls, groupCallsVersion, groupCallsVersion);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (client) void readRecentCallSignals(client, groupId);
+    const t = setInterval(() => setTick((n) => n + 1), 30_000); // a call nobody beats for goes away
+    return () => clearInterval(t);
+  }, [client, groupId]);
+  const going = ongoingGroupCall(groupId);
+  const inIt = localGroupCall() === groupId.toLowerCase();
+  if (!going && !inIt) return null;
+  return <GroupCallBanner count={going?.people.length ?? 1} inIt={inIt} busy={busy} onJoin={onJoin} />;
+}

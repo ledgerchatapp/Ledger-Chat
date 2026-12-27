@@ -51,10 +51,11 @@ def tile(ini, name, muted=False, speaking=False):
     m = svg('<rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"></path>', '#b42318', 14, '2', 'Micrófono apagado') if muted else ''
     return f'<div style="aspect-ratio: 3 / 4; border-radius: 16px; background: #ffffff; border: {border}; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">{av(ini, 64)}<span style="display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500">{m}{name}</span></div>'
 
+# Ola 105 (163): malla por relay; sin «Añadir personas» (no se invita a una llamada) ni «Altavoz» (una web no elige el altavoz del teléfono).
 screen('LlamadaGrupo.dc.html', 'Llamada de grupo', header('Estudio Arce', '4 personas · 32:10'), f'''
     <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">{tile('PB', 'Pablo', speaking=True)}{tile('NU', 'Nuria', muted=True)}{tile('MV', 'Marc')}{tile('LR', 'Tú')}</div>
     <p class="t3" style="text-align: center">Habla Pablo</p>
-    <div style="flex: 1"></div>''', f'<div class="bar" style="display: flex; justify-content: space-between; padding-top: 16px; padding-bottom: 28px">{cbtn("mic", "Silenciar micrófono")}{cbtn("camoff", "Activar cámara")}{cbtn("users", "Añadir personas")}{cbtn("spk", "Altavoz")}{cbtn("hang", "Colgar", "#b42318", "#ffffff")}</div>')
+    <div style="flex: 1"></div>''', f'<div class="bar" style="display: flex; justify-content: center; gap: 16px; padding-top: 16px; padding-bottom: 28px">{cbtn("mic", "Silenciar micrófono")}{cbtn("camoff", "Activar cámara")}{cbtn("hang", "Salir de la llamada", "#b42318", "#ffffff")}</div>')
 
 # 41 Llamada que no conecta (ola 53, 164: la llamada se contestó y no hubo camino de red; el código sabe si se ofreció nuestro relay, no su nombre ni los segundos)
 screen('LlamadaFallida.dc.html', 'Llamada que no conecta', '', f'''

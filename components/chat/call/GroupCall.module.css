@@ -1,0 +1,98 @@
+/*
+ * Group call (designs 163 and 172). Tokens only (docs/design/NORMA.md §3): paper, ink and the line.
+ * Nothing moves by itself: who speaks gets an ink outline and a word, without a transition.
+ */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 300001;
+  display: flex;
+  flex-direction: column;
+  background: var(--ld-canvas);
+  color: var(--ld-ink);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.head { padding-top: env(safe-area-inset-top, 0px); height: auto; min-height: 64px; }
+.headText { flex: 1; min-width: 0; padding: 0 4px; }
+.headText h1, .headText p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wide { display: none; }
+.body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.grid { display: grid; gap: 8px; }
+.tile {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  background: var(--ld-surface);
+  border: 1px solid var(--ld-line);
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+.speaking { border: 2px solid var(--ld-ink); }
+.video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--ld-subtle); }
+.mirror { transform: scaleX(-1); }
+.label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  text-align: center;
+}
+.overVideo .label { position: absolute; left: 8px; right: 8px; bottom: 8px; align-items: flex-start; text-align: left; padding: 6px 10px; border-radius: 10px; background: var(--ld-surface); }
+.name { font-size: 13px; line-height: 19px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.speakerLine { text-align: center; margin: 0; }
+.bar { flex: none; display: flex; justify-content: center; gap: 16px; padding: 16px 16px 28px; border-top: 1px solid var(--ld-line); background: var(--ld-surface); }
+.key {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  border: 1px solid var(--ld-line);
+  background: var(--ld-subtle);
+  color: var(--ld-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.keyOff { background: var(--ld-ink); color: var(--ld-on-ink); border-color: var(--ld-ink); }
+.hang { background: var(--ld-danger); color: var(--ld-on-ink); border-color: var(--ld-danger); }
+.key:focus-visible { outline: 2px solid var(--ld-ink); outline-offset: 2px; }
+.ended { margin: auto; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+.minbar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(8px, env(safe-area-inset-top, 8px));
+  z-index: 300000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  min-height: 44px;
+  padding: 0 8px 0 14px;
+  border-radius: 22px;
+  border: 1px solid var(--ld-line);
+  background: var(--ld-surface);
+  color: var(--ld-ink);
+  box-shadow: 0 4px 16px var(--ld-line);
+}
+.minbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.banner { margin: 8px 12px 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.bannerText { flex: 1; min-width: 0; }
+.bannerText p { margin: 0; }
+
+/* Design 172: on a computer, a wider mosaic with the name in the title, in the content column. */
+@media (min-width: 1024px) {
+  .wide { display: inline; }
+  .body { padding: 24px 32px; }
+  .grid { gap: 16px; }
+  .tile { aspect-ratio: 16 / 10; }
+}

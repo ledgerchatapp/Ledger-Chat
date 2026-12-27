@@ -11,6 +11,8 @@
  *   /chat?e2e=group&view=info   the group's info sheet over it
  *   /chat?e2e=group&view=permissions   design 109, the group's permissions (a fixture policy)
  *   /chat?e2e=group&view=add           design 108, «Add people» from the saved contacts
+ *   /chat?e2e=group&view=call          designs 163 and 172, a call of four (fixture tiles, no media)
+ *   /chat?e2e=group&view=call-line     «Call in progress · Join» in the group's chat
  * scripts/ui/screenshots.mjs captures both at 390×844, 412×915 and 1440×900, light and dark.
  */
 import React, { useMemo, useState } from 'react';
@@ -24,6 +26,7 @@ import { ChatDetailsPanel } from '@/components/chat/ChatDetailsPanel';
 import { ContactInfoModal, ContactInfoPanel } from '@/components/chat/ContactInfoPanel';
 import { GroupPermissionsView } from '@/components/chat/group/GroupPermissionsView';
 import { AddPeopleView } from '@/components/chat/group/AddPeopleView';
+import { GroupCallBanner, GroupCallScreen, type GroupCallTile } from '@/components/chat/call/GroupCallScreen';
 import { PERMISSION_POLICY as P, type GroupManage } from '@/lib/chat/group-manage';
 import { groupMembersLine, rosterFromMembers, type GroupSummary } from '@/lib/chat/group-roster';
 import { useT } from '@/lib/i18n/client';
@@ -74,6 +77,12 @@ export const FIXTURE_GROUP_MANAGE: GroupManage = {
   readMembers: () => Promise.resolve(PEOPLE.map((p) => p.peerAddress)),
 };
 
+/** Designs 163 and 172 without media: three people and you, the first one speaking, one muted. */
+const callTiles = (you: string): GroupCallTile[] => [
+  ...PEOPLE.map((p, i) => ({ key: `${inboxOf(i)}:00000000000${i}`, name: p.displayLabel, address: p.peerAddress, me: false, stream: null, mic: i === 1 ? false : true, cam: false, link: 'connected' as const })),
+  { key: `${HARNESS_INBOX_ME}:00000000000f`, name: you, address: HARNESS_ME, me: true, stream: null, mic: true, cam: false, link: 'connected' as const },
+];
+
 export default function GroupHarness() {
   const tr = useT();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -112,6 +121,7 @@ export default function GroupHarness() {
             onToggleMenu={() => setMenuOpen((v) => !v)}
             group
           />
+          {view === 'call-line' && <GroupCallBanner count={3} inIt={false} onJoin={noop} />}
           <div data-chat-theme={THEME.id} className="ledger-chat-container flex-1 overflow-hidden flex flex-col min-h-0 relative lg-recessed" data-wallpaper-tone={canvasTone(THEME, null)} style={{ ...chatThemeStyle(THEME), ...canvasStyle(THEME, null) }}>
             <div className="flex-1 overflow-y-auto px-3 md:px-8 py-4 flex flex-col justify-end gap-1.5" role="log" aria-label={tr("Messages")}>
               {MESSAGES.map((m) => {
@@ -176,6 +186,13 @@ export default function GroupHarness() {
           <GroupPermissionsView groupName={FIXTURE_GROUP_NAME} read={readFixturePermissions} />
         </ContactInfoModal>
       )}
+      {view === 'call' && (() => {
+        const tiles = callTiles(tr('You'));
+        return (
+          <GroupCallScreen groupName={FIXTURE_GROUP_NAME} elapsed={1930} tiles={tiles} speakerKey={tiles[0].key} mic cam={false} micDenied={false} camDenied={false}
+            onMic={noop} onCam={noop} onLeave={noop} onMinimize={noop} onClose={noop} />
+        );
+      })()}
       {view === 'add' && (
         <ContactInfoModal title={tr('Add people')} onClose={noop}>
           <AddPeopleView groupName={FIXTURE_GROUP_NAME} roster={group.roster} self={HARNESS_ME} manage={FIXTURE_GROUP_MANAGE} verifiedName={() => null} onClose={noop} />
