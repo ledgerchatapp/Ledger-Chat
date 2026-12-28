@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Every page downloads less style (28 December 2026)
+
+- 985 lines of the global styles were for parts of an earlier product that no longer exist (a forum, chat themes, glows). Nothing
+  used them and every page downloaded them: 2 KB less, compressed.
+- In the picture of a payment, there is room between the token and the amount.
+
 ### A landing that shows both sides of a conversation (28 December 2026)
 
 - One switch turns the whole page from what the people talking see to what everyone else does, and under each part is written what is

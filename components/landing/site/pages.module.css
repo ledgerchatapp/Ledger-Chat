@@ -1,0 +1,89 @@
+/*
+ * What the pages of reading share and the landing does not: /record, /security, /trust, /status, /dashboard, /how-it-works and
+ * /everything (28 Dec 2026, so that a phone that opens the landing does not download it).
+ */
+.card:hover svg { transform: translateX(3px); }
+
+/* ── Sections and type ────────────────────────────────────────────── */
+.section { padding: clamp(80px, 11vw, 144px) 0; }
+.sectionWash { background: rgba(249, 243, 234, 0.78); }
+.head { max-width: 760px; margin-bottom: clamp(40px, 5vw, 72px); }
+.center { text-align: center; margin-left: auto; margin-right: auto; }
+
+/* A word wider than a phone breaks instead of leaving the screen, and pushing the whole column with it (25 Dec 2026: in Russian the
+   first screen was cut at 360 px). Russian's longest word here, "конфиденциально.", is nine times as wide as its letters are tall. */
+.center > p { margin-left: auto; margin-right: auto; }
+.mono { font-family: var(--mono); font-size: 13px; }
+
+/* ── Tables ───────────────────────────────────────────────────────── */
+.tableWrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tableCard { border: 1px solid var(--line); border-radius: 24px; background: #fff9f2; padding: 8px 28px; }
+.table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.table th, .table td { padding: 18px 20px 18px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.table tr:last-child th, .table tr:last-child td { border-bottom: 0; }
+.table thead th { padding-top: 16px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.table tbody th { font-weight: 600; }
+.table td { color: var(--ink-2); }
+.vis td:nth-child(4) { color: var(--ink-3); font-size: 14.5px; }
+@media (max-width: 860px) {
+  .tableCard { padding: 4px 18px; }
+  .vis thead { display: none; }
+  .vis tr { display: grid; gap: 6px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .vis tr:last-child { border-bottom: 0; }
+  .vis th, .vis td { padding: 0; border: 0; white-space: normal; }
+  .vis td::before { content: attr(data-k); display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+}
+
+/* ── Open and verifiable ──────────────────────────────────────────── */
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.card { display: flex; flex-direction: column; padding: 28px 26px; border-radius: 24px; background: #fff9f2; border: 1px solid var(--line); transition: border-color 0.2s ease, transform 0.2s var(--ease); }
+.card:hover { border-color: #d3d4ce; transform: translateY(-2px); }
+.card h3 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
+.card p { margin: 10px 0 24px; font-size: 15.5px; line-height: 1.55; color: var(--ink-2); flex: 1; }
+.card span { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; color: var(--violet); }
+@media (max-width: 1000px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Reviewer pages: /record, /security, /trust ───────────────────── */
+.pageHead { padding: clamp(56px, 8vw, 104px) 0 clamp(32px, 4vw, 56px); background: radial-gradient(70% 70% at 90% 0%, #faffe6 0%, rgba(250, 255, 230, 0) 70%); }
+.pageHead h1 { font-size: clamp(46px, 6vw, 80px); }
+.hash { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.hash code { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+.copy { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff9f2; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-3); cursor: pointer; }
+.copy:hover { color: var(--ink); border-color: var(--ink); }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.facts > div { padding: 20px 22px; border-radius: 20px; background: #fff9f2; border: 1px solid var(--line); }
+.facts dt { font-size: 11px; font-weight: 560; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.facts dd { margin: 8px 0 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .facts { grid-template-columns: minmax(0, 1fr) 1fr; }
+}
+@media (max-width: 560px) {
+  .facts { grid-template-columns: minmax(0, 1fr); }
+}
+.note { margin: 20px 0 0; max-width: 80ch; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.extLink { color: var(--violet) !important; font-size: 14px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) {
+  .extLink { white-space: normal; }
+}
+.links { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.linkRow { display: grid; grid-template-columns: minmax(160px, 2fr) minmax(0, 5fr) auto; gap: 20px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); transition: background-color 0.15s ease; }
+.linkRow:hover { background: var(--wash); }
+.linkRow b { font-weight: 650; }
+.linkRow span { color: var(--ink-2); }
+@media (max-width: 560px) {
+  .linkRow { grid-template-columns: minmax(0, 1fr) auto; }
+  .linkRow span { grid-column: 1; }
+}
+.prose { max-width: 760px; }
+.prose ul { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 16.5px; line-height: 1.6; color: var(--ink-2); }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+.toc a { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line); background: #fff9f2; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.toc a:hover { border-color: var(--ink); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none !important; }
+}
