@@ -25,6 +25,9 @@ import { describe, it, expect } from 'vitest';
 // J-P0 — Tests pendientes de mayor prioridad (bloquean el score de todos los pilares)
 // ===========================================================================
 
+// J-007, J-009 and J-010 are written: test/unit/security/require-wallet.test.ts, test/unit/security/route-perimeter.test.ts and
+// scripts/audit/matriz-autorizacion.mjs, which GitHub runs in .github/workflows/access-matrix.yml.
+
 describe.skip('J-001 — CI en verde: Gitleaks', () => {
   /**
    * J-001: CI en verde: arreglar Gitleaks (licencia o CLI directa).
@@ -93,89 +96,6 @@ describe.skip('J-005 — Branch protection: main protegido con PR obligatorio', 
    */
   it.skip('J-005: push directo a main rechazado por branch protection', () => {
     expect.fail('J-005: pendiente — configuración del operador en GitHub branch protection');
-  });
-});
-
-describe.skip('J-007 — Tests unitarios de session, jwt y requireWallet', () => {
-  /**
-   * J-007: pruebas unitarias de session, jwt y requireWallet.
-   * Archivos target: tests/unit/auth/**
-   * Prueba de aceptación: cobertura > 90% en esos módulos.
-   *
-   * Los módulos a testear:
-   *   - lib/security/requireWallet.ts (tarea A-001, ya implementada)
-   *   - lib/auth/session.ts o equivalent
-   *   - lib/auth/jwt.ts o equivalent
-   *
-   * Cuando se implemente este test, moverlo a test/unit/auth/session-jwt-requirewallet.test.ts
-   * y quitar el skip.
-   */
-  it.skip('J-007: requireWallet devuelve 403 si no hay wallet vinculada a la sesión', async () => {
-    // Implementar con:
-    // import { requireWallet } from '../../lib/security/requireWallet';
-    // Mockear la sesión con una dirección de email sin wallet vinculada → expect 403
-  });
-
-  it.skip('J-007: requireWallet devuelve 401 si no hay sesión', async () => {
-    // Mockear req sin sesión → expect 401
-  });
-
-  it.skip('J-007: session JWT tiene TTL de 10 minutos para nonces SIWE', async () => {
-    // Verificar que el nonce expira en 10 minutos
-  });
-});
-
-describe.skip('J-009 — Auth matrix: cada ruta no pública devuelve 401 sin sesión', () => {
-  /**
-   * J-009: pruebas generadas desde routes.csv — cada ruta no pública devuelve 401.
-   * Archivo: tests/api/auth-matrix.test.ts (a crear desde docs/security/routes.csv)
-   * Prueba de aceptación: pasa para todas las rutas clasificadas como privadas.
-   *
-   * Implementación:
-   *   1. Leer docs/security/routes.csv (ya existe, 46KB)
-   *   2. Filtrar rutas clasificadas como "privadas" o "auth required"
-   *   3. Para cada ruta, hacer un fetch sin sesión y verificar 401
-   *
-   * Cuando se implemente, crear test/api/auth-matrix.test.ts como archivo separado.
-   */
-  it.skip('J-009: GET /api/chat/direct sin sesión → 401', async () => {
-    // const res = await fetch('/api/chat/direct');
-    // expect(res.status).toBe(401);
-  });
-
-  it.skip('J-009: POST /api/chat/communities/posts sin sesión → 401', async () => {
-    // const res = await fetch('/api/chat/communities/posts', { method: 'POST' });
-    // expect(res.status).toBe(401);
-  });
-
-  it.skip('J-009: todas las rutas privadas en routes.csv devuelven 401 sin sesión', async () => {
-    // Implementar lectura de routes.csv y verificación masiva
-    // Ver: docs/security/routes.csv (46087 bytes, listado completo)
-  });
-});
-
-describe.skip('J-010 — IDOR: sesión A no accede a recursos de sesión B', () => {
-  /**
-   * J-010: IDOR — la sesión A no puede acceder a recursos del usuario B.
-   * Archivo: tests/api/idor.test.ts (a crear)
-   * Prueba de aceptación: pasa en CI para rutas con identificador.
-   *
-   * Rutas a verificar:
-   *   - GET /api/chat/direct?address=<B> con sesión de A → 403
-   *   - GET /api/chat/contacts con sesión de A → solo contactos de A
-   *   - GET /api/chat/communities/[id]/posts con id de comunidad donde A no es miembro → 403
-   *
-   * Cuando se implemente, crear test/api/idor.test.ts como archivo separado.
-   */
-  it.skip('J-010: sesión A no puede leer DMs de B inyectando address de B', async () => {
-    // const res = await fetch('/api/chat/direct?address=<address_B>', {
-    //   headers: { Cookie: sessionCookieA }
-    // });
-    // expect(res.status).toBe(403);
-  });
-
-  it.skip('J-010: sesión A no puede publicar en comunidad como B', async () => {
-    // POST a /api/chat/communities/posts con sesión de A pero body con wallet de B → 403
   });
 });
 
