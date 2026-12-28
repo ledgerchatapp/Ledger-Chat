@@ -4,7 +4,7 @@
  * components/dashboard/parts.tsx — the small pieces every dashboard view uses. Text only: no icons,
  * no colour, nothing that moves (components/dashboard/dashboard.module.css).
  */
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import s from './dashboard.module.css';
 import { useT } from '@/lib/i18n/client';
 import { formatUnits } from '@/lib/aztec/wallet/amounts';
@@ -17,8 +17,9 @@ export const KIND: Record<string, string> = {
 };
 export const STATUS: Record<string, string> = { settled: 'Settled', pending: 'Pending', proving: 'Proving', failed: 'Failed' };
 
-/** Where a value comes from, as a quiet label beside a heading. */
-export const SOURCE: Record<Provenance, string> = { local: 'this device', proof: 'private node', public: 'public chain' };
+/** Where a value comes from, as a quiet label beside a heading. "our server": what Ledger Chat's server already keeps about the account (lib/dashboard/account.ts). */
+export type Source = Provenance | 'server';
+export const SOURCE: Record<Source, string> = { local: 'this device', proof: 'private node', public: 'public chain', server: 'our server' };
 
 export function short(v?: string, n = 6): string {
   if (!v) return '';
@@ -30,12 +31,12 @@ export function amountText(e: Pick<DashEvent, 'amount' | 'decimals' | 'symbol'>,
   return hidden ? `•••• ${e.symbol ?? ''}` : `${formatUnits(e.amount, e.decimals)} ${e.symbol ?? ''}`;
 }
 
-export function Src({ list }: { list: Provenance[] }) {
+export function Src({ list }: { list: Source[] }) {
   const t = useT();
   return <span className={s.src}>{list.map((p) => t(SOURCE[p])).join(' · ')}</span>;
 }
 
-export function H2({ children, src, aside, id }: { children: React.ReactNode; src?: Provenance[]; aside?: React.ReactNode; id?: string }) {
+export function H2({ children, src, aside, id }: { children: React.ReactNode; src?: Source[]; aside?: React.ReactNode; id?: string }) {
   return (
     <h2 className={s.h2} id={id}>
       {children}
@@ -81,11 +82,19 @@ export function Empty({ title, children }: { title?: string; children?: React.Re
   );
 }
 
-/** A full-page state: the way in, opening, errors. */
+/**
+ * Inside the dashboard (the private wallet's way in, under the account), a state is a card with an
+ * h2; on its own (signing in, checking the session) it is the page, with the h1.
+ */
+export const InlineState = createContext(false);
+
+/** A state: the way in, opening, errors. */
 export function State({ title, text, children, live }: { title: string; text?: React.ReactNode; children?: React.ReactNode; live?: boolean }) {
+  const inline = useContext(InlineState);
+  const Heading = inline ? 'h2' : 'h1';
   return (
-    <section className={s.state} role={live ? 'status' : undefined} aria-live={live ? 'polite' : undefined}>
-      <h1 className={s.stateTitle}>{title}</h1>
+    <section className={inline ? `${s.state} ${s.stateInline}` : s.state} role={live ? 'status' : undefined} aria-live={live ? 'polite' : undefined}>
+      <Heading className={s.stateTitle}>{title}</Heading>
       {text ? <p className={s.stateText}>{text}</p> : null}
       {children}
     </section>
