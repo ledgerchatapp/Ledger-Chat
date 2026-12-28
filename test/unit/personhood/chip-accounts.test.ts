@@ -220,7 +220,8 @@ describe('the record of a check', () => {
     expect(await st.recordChipCheck(A, { ...c, level: 'legacy' })).toBe(true);
     expect(mem.t.chip).toHaveLength(1);
     expect((await st.chipCheckOf(A))?.level).toBe('legacy');
-    expect(JSON.stringify(mem.t)).not.toMatch(/ERIKSSON|ANNA|L898902C3|1974|ESP|"ES"/);
+    // Without the tag of the root, which is another each time: 64 hexadecimal digits have a «1974» in them now and then.
+    expect(JSON.stringify(mem.t).replaceAll(c.root, '')).not.toMatch(/ERIKSSON|ANNA|L898902C3|1974|ESP|"ES"/);
   });
   it('a chain with a 256-bit curve is legacy and says so', () => {
     const c = new Country('FR', { key: rsa(4096), hash: 'sha256' }, { key: ec('prime256v1'), hash: 'sha256' });
