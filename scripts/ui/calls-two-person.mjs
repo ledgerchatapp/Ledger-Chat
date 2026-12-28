@@ -93,7 +93,15 @@ function person({ address, friend, mail }) {
   // What the page opens, to look at and to break: connections, and the tracks of the microphone and camera.
   window.__pcs = []; window.__tracks = [];
   const RealPc = window.RTCPeerConnection;
-  window.RTCPeerConnection = class extends RealPc { constructor(...a) { super(...a); window.__pcs.push(this); } };
+  // What each connection agrees on, for a story that fails (`record`).
+  const parts = (d) => (d?.sdp ?? '').split(/^m=/m).slice(1).map((m) => [/^\w+/.exec(m)[0], /^a=(sendrecv|sendonly|recvonly|inactive)/m.exec(m)?.[1], /^a=ptime:\d+/m.exec(m)?.[0], `ssrc ${/^a=ssrc:(\d+)/m.exec(m)?.[1] ?? 'none'}`, /^a=setup:\w+/m.exec(m)?.[0], /^a=rid|^a=simulcast/m.test(m) ? 'layers' : ''].filter(Boolean).join(' ')).join(', ');
+  const wrote = (pc, what, d) => (window.__flow ||= []).push([Date.now(), `#${window.__pcs.indexOf(pc)} ${pc.signalingState}: ${what} ${d?.type ?? 'by itself'} (${parts(d)})`]);
+  window.RTCPeerConnection = class extends RealPc {
+    constructor(...a) { super(...a); window.__pcs.push(this); wrote(this, 'made', null); }
+    setLocalDescription(d) { wrote(this, 'local', d); return super.setLocalDescription(d); }
+    setRemoteDescription(d) { wrote(this, 'remote', d); return super.setRemoteDescription(d); }
+    close() { wrote(this, 'closed', null); return super.close(); }
+  };
   if (navigator.mediaDevices) {
     const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async (c) => { const st = await real(c); window.__tracks.push(...st.getTracks()); return st; };
@@ -642,7 +650,7 @@ const links = (p) => p.evaluate(async () => {
 });
 /** Written down each second, for a story that fails: the packets each connection sends and gets, and what keeps them from going. */
 const record = (p) => p.evaluate(() => {
-  window.__flow = []; const was = new WeakMap();
+  window.__flow = []; const was = new WeakMap(); const last = new Map();
   setInterval(async () => {
     const line = [];
     for (const [i, pc] of window.__pcs.entries()) {
@@ -654,7 +662,10 @@ const record = (p) => p.evaluate(() => {
         if (r.type === 'transport') o.road = r.dtlsState; if (r.type === 'candidate-pair' && r.nominated) o.road += ` ${r.state} ${Math.round((r.availableOutgoingBitrate || 0) / 1000)}k lost on the way out ${r.packetsDiscardedOnSend ?? 0}`;
       });
       const b = was.get(pc) ?? o; was.set(pc, o);
-      line.push(`#${i} ${pc.connectionState} voice ${o.voice - b.voice} (${level}) picture ${o.picture - b.picture} of ${o.frames - b.frames} heard ${o.heard - b.heard} ${o.road}`);
+      const enc = pc.getSenders().map((s) => `${s.track?.kind ?? 'nothing'}:${(s.getParameters().encodings ?? []).map((e) => `${e.active ? '' : 'off '}${e.maxBitrate ?? ''}`).join('+') || 'no encodings'}`).join(' ');
+      // Not said again while nothing changes: a story is long.
+      const now = `${pc.connectionState} ${o.voice > b.voice} ${o.picture > b.picture} ${o.heard > b.heard} ${enc}`; if (last.get(i) === now) continue; last.set(i, now);
+      line.push(`#${i} ${pc.connectionState} sends ${enc}; voice ${o.voice - b.voice} (${level}) picture ${o.picture - b.picture} of ${o.frames - b.frames} heard ${o.heard - b.heard} ${o.road}`);
     }
     if (line.length) window.__flow.push([Date.now(), line.join(' | ')]);
   }, 1000);
@@ -687,7 +698,7 @@ if (process.env.STORM) {
     all.push(r); keep(out, all); console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${seed}: ${r.why}${r.ok ? '' : `\n     ${r.story.join('\n     ')}`}`);
     // What each screen said, and when: the seconds are those of the story.
     const when = (t) => ((t - (r.at ?? 0)) / 1000).toFixed(1);
-    if (!r.ok) for (const n of ['ana', 'bruno']) console.log(`     ${n}: ${[...(r[`${n}Links`] ?? []), ...[...(r[n] ?? []).slice(-14), ...(r[`${n}Said`] ?? []), ...(r[`${n}Flow`] ?? []).slice(-40)].sort((a, b) => a[0] - b[0]).map((x) => `${when(x[0])}s ${x[1].slice(0, 170)}`)].join('\n       ')}`);
+    if (!r.ok) for (const n of ['ana', 'bruno']) console.log(`     ${n}: ${[...(r[`${n}Links`] ?? []), ...[...(r[n] ?? []).slice(-14), ...(r[`${n}Said`] ?? []), ...(r[`${n}Flow`] ?? []).slice(-60)].sort((a, b) => a[0] - b[0]).map((x) => `${when(x[0])}s ${x[1].slice(0, 330)}`)].join('\n       ')}`);
     // Each story starts from nothing: what one leaves is its own fault, not the next one's.
     road.ana.use(null); road.bruno.use(null); deaf.clear(); gate.shut = false; await bench.browser.close(); bench = await open(400);
   }
