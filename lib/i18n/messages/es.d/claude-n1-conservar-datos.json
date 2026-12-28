@@ -1,0 +1,10 @@
+{
+ "This browser has agreed to keep your chats": "Este navegador ha aceptado conservar tus chats",
+ "They are only on your devices. A backup is still a good idea.": "Solo están en tus dispositivos. Hacer una copia de seguridad sigue siendo buena idea.",
+ "This browser may delete your chats": "Este navegador puede borrar tus chats",
+ "Some browsers clear what a website stored when space runs low. Safari also does it after seven days of use without opening Ledger Chat, unless you added it to your Home Screen.": "Algunos navegadores borran lo que guarda una web cuando falta espacio. Safari también lo hace tras siete días de uso sin abrir Ledger Chat, salvo que lo hayas añadido a la pantalla de inicio.",
+ "Ask it to keep them": "Pedir que los conserve",
+ "Make a backup": "Hacer una copia",
+ "The browser said no for now. It may agree when you use Ledger Chat more. Make a backup meanwhile.": "El navegador ha dicho que no por ahora. Puede aceptar cuando uses más Ledger Chat. Mientras tanto, haz una copia.",
+ "Clearing cache removes temporary data only. Your conversations are not touched.": "Borrar la caché solo elimina datos temporales. Tus conversaciones no se tocan."
+}

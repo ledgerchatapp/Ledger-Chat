@@ -45,6 +45,7 @@ import { isCallSignalText } from '@/lib/calls/signals';
 import { isControlKindOrType } from './message-kind';
 import { reportSyncCode } from '@/lib/sync/telemetry-report';
 import { wireConfig } from '@/lib/wire/config';
+import { askToKeep } from '@/lib/storage/keep';
 import { dmHealth, findReadableDuplicate, forgetDmHealth, clearDmHealth, singleFlight, isEphemeralSignal } from './dm-health';
 
 //  Type definitions matching the pinned browser-sdk 
@@ -625,6 +626,9 @@ function began(address: string, client: Client): void {
 
   // Warm up the inboxId → address cache in the background
   warmInboxIdCache(client).catch(() => {});
+  // The messages and their keys are only on this device: the browser is asked not to clear them (lib/storage/keep.ts). The log
+  // counts how many say no, with the family of the browser and nothing about the person.
+  void askToKeep().then((kept) => { if (kept !== 'unknown') reportDelivery(kept === 'kept' ? 'storage_kept' : 'storage_may_clear', ''); });
   // Revoked by another device? Checked now and every 10 minutes while this client is the active one.
   void checkInstallationActive(client);
   if (typeof window !== 'undefined') {

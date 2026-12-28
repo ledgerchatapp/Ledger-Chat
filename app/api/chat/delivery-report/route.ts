@@ -23,7 +23,9 @@ const KINDS = new Set(['installation_revoked', 'installation_reconnected', 'mess
   // files; a part of the screen failed while drawing (lib/errors/report-crash.ts).
   'db_busy', 'db_in_memory', 'render_crash',
   // 26 Dec 2026: a change of the message database cut half way, finished or undone on the next opening (lib/xmtp/db-lock.ts).
-  'db_cut_change']);
+  'db_cut_change',
+  // 28 Dec 2026: whether the browser agreed to keep the messages of this device (lib/storage/keep.ts).
+  'storage_kept', 'storage_may_clear']);
 const BROWSERS = new Set(['chrome', 'safari', 'firefox', 'edge', 'other']);
 
 /** The start of a text without a word cut in half: half an id is not recognised as one, and would be written down. */
