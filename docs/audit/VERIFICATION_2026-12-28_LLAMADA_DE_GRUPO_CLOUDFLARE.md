@@ -40,6 +40,18 @@ Las filas de 4, 6 y 8 persona a persona son las del informe anterior (`VERIFICAT
 | El servidor cae entero | sigue persona a persona, 8 a 20 s después |
 | Una de cuatro con la app de antes | se ven y se oyen todas |
 
+## En los tres motores (máquinas de GitHub, tres personas, cámara dibujada)
+
+| | Chrome | WebKit, el de Safari | Firefox 144 |
+|---|---|---|---|
+| Todos los pasos de la llamada | sí | sí | sí |
+| Fabrica la cámara en tres tamaños | 1280×720 a 30 | 640×360 a 21 a 28; el grande a ratos | 1280×720 a 17 |
+| Voz inventada | 0,00 % | 0,00 % | 0,00 % |
+| Tras un cambio de red no se le oye | 2,1 s | 2,3 s | 1,2 s |
+
+- Es el motor, no un iPhone ni un Firefox instalado. Las imágenes por segundo son las de esas máquinas.
+- En Firefox, en una de tres pasadas, a la tercera persona le llegó la voz de todas y casi ninguna imagen mientras otra compartía la pantalla. No se sabe si es del servidor imitado o del navegador.
+
 ## Mala red (la primera persona; las otras dos, bien)
 
 | Red | Lo que oye esa persona | Las otras dos entre sí |
@@ -57,15 +69,18 @@ En el límite de cobertura dos voces no caben con holgura en lo que baja. No pas
 3. **La mala red de una persona paraba las cámaras de las demás.** El servidor contesta a la voz con la pérdida de quien peor la recibe, y se tomaba por la propia.
 4. **El volumen de cada voz iba a la vista del servidor** en una marca del navegador (`ssrc-audio-level`). Se quita de la oferta.
 
+5. **Firefox no decía que una conexión había terminado** cuando se le preguntaba por ella, y se tardaba 10 s en rehacerla: ahora 1,2 s.
+6. **Safari no deja sonar nada antes de abrir el micrófono**, tampoco el silencio con el que se empieza: ahora se intenta hasta que puede.
+
 ## Tests
 
 - `test/unit/calls/sfu`: 38, del servidor, los tamaños, el worker con sus flujos, las claves entre personas y las dos conexiones.
-- `call-seal.yml` pasa la misma llamada de tres en Chrome, WebKit y Firefox. Solo la de Chrome es obligatoria.
+- `call-seal.yml` pasa la misma llamada de tres en Chrome, WebKit y Firefox, en cada PR que toque estos ficheros. Solo la de Chrome es obligatoria. En Firefox sigue en rojo un paso anterior a este PR («Packets and path of a running call»).
 
 ## No verificado
 
 - **Cloudflare de verdad.** Falta la app del operador. `scripts/calls/check-sfu.mjs` lo comprueba sin gastar nada, y `CLOUD=real` pasa la llamada entera.
-- Un teléfono, una red móvil real, Safari y Firefox con esta vía, y la batería.
+- Un teléfono, una red móvil real, Safari en un iPhone o un Mac, y la batería.
 - Una página en segundo plano más de 30 s con la cámara apagada: el servidor puede olvidar la imagen negra. Está previsto (al encenderla se abre de nuevo), pero no se ha visto pasar.
 - Comparación con otras apps: ninguna. No se afirma que sea la mejor.
 - Revisión externa del cifrado: ninguna.
