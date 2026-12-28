@@ -3,7 +3,7 @@ import { SiteLanding } from '@/components/landing/site/SiteLanding';
 
 /**
  * /how-it-works (11 Dec 2026): the explanations that made the landing long, moved here unchanged
- * (components/landing/site/SiteLanding.tsx, part "deep"). Rendered per request for the CSP nonce,
+ * (components/landing/site/SiteLanding.tsx). Rendered per request for the CSP nonce,
  * like the landing (app/page.tsx).
  */
 export const dynamic = 'force-dynamic';
@@ -19,5 +19,5 @@ export const metadata: Metadata = {
 };
 
 export default function HowItWorks() {
-  return <SiteLanding part="deep" />;
+  return <SiteLanding />;
 }

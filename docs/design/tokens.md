@@ -6,7 +6,7 @@ Extracted from the CSS on 23 December 2026, with the brand of `docs/design/BRAND
 
 | Scope | File | Applies to |
 |---|---|---|
-| Landing | `components/landing/site/site.module.css` (`.site`, lines 14-29) | `/`, `/record`, `/brief`, `/status` and the public site chrome |
+| Landing | `components/landing/site/site.module.css` (`.site`) | `/`, `/record`, `/brief`, `/status` and the public site chrome |
 | App | `app/ledger-tokens.css` (`--hl-*`, with the `--ledger-n-*` neutral palette and `--ledger-*` aliases) | Chat, wallet, settings, docs, everything signed in |
 
 The scopes share values on purpose:

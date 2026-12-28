@@ -116,7 +116,7 @@ for (const [vpName, viewport] of VIEWPORTS) {
       }
     }
     // The landing's static sections, each from its heading.
-    for (const id of name === 'home' ? ['features-title', 'spec-title', 'protects-title', 'open-title', 'devices-title'] : []) {
+    for (const id of name === 'home' ? ['talk-title', 'iphone-duo-title', 'group-title', 'payments-title', 'identity-title', 'work-title', 'visibility-title', 'check-title', 'everything-title', 'start-title'] : []) {
       const h = await page.$(`#${id}`);
       if (!h) continue;
       await page.evaluate(`document.getElementById('${id}').scrollIntoView({ block: 'start' })`);

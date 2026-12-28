@@ -37,7 +37,7 @@ describe('third-party marks', () => {
     it('names the network and claims nothing else, and the record says there is no written permission', () => {
       expect(readme).toMatch(/no written permission from Aztec on file/);
       expect(read('lib/docs/pages/brand.ts')).toMatch(/not made, endorsed or operated by Aztec/);
-      for (const f of ['components/landing/site/SiteLanding.tsx', 'components/landing/site/Chrome.tsx', 'components/landing/v2/SiteFooter.tsx', 'components/connect/ConnectView.tsx', 'components/zk/ZkWalletPanel.tsx', 'components/chat/settings/AboutPanel.tsx']) {
+      for (const f of ['components/landing/site/HomeLanding.tsx', 'components/landing/site/Chrome.tsx', 'components/landing/v2/SiteFooter.tsx', 'components/connect/ConnectView.tsx', 'components/zk/ZkWalletPanel.tsx', 'components/chat/settings/AboutPanel.tsx']) {
         expect(read(f), f).toMatch(/<(AztecWordmark|BuiltOnAztec)/);
         expect(read(f), f).not.toMatch(/official partner|partner of Aztec|backed by Aztec|powered by Aztec Labs/i);
       }

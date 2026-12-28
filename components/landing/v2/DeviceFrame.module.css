@@ -67,8 +67,8 @@
 
 .island {
   position: relative;
-  height: 37.33px;
-  border-radius: 18.67px;
+  height: 35.5px; /* ISLAND_PT, components/device/IosStatus.tsx */
+  border-radius: 17.75px;
   /* black: components/device/ios.module.css */
   color: #fff9f2;
   display: flex;

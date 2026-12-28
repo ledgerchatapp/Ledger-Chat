@@ -15,7 +15,7 @@ const lum = (h: string) => {
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 const tokens = fs.readFileSync('app/ledger-tokens.css', 'utf8');
-const site = fs.readFileSync('components/landing/site/site.module.css', 'utf8');
+const site = ['site', 'phones', 'home'].map((f) => fs.readFileSync(`components/landing/site/${f}.module.css`, 'utf8')).join('\n');
 const im = fs.readFileSync('components/landing/site/immersive.module.css', 'utf8');
 const pick = (src: string, re: RegExp) => { const m = src.match(re); if (!m) throw new Error(`not found: ${re}`); return m[1]; };
 
@@ -24,10 +24,10 @@ describe('AA contrast', () => {
     const ink3 = pick(tokens, /--hl-ink-3:\s*(#[0-9a-f]{6})/i);
     for (const bg of ['#fff9f2', '#f9f3ea', '#f2ede4']) expect(ratio(ink3, bg), bg).toBeGreaterThanOrEqual(4.5);
   });
-  it('landing --ink-3, used by the search hint and the composer field', () => {
+  it('landing --ink-3, used by the notes and the composer field', () => {
     const ink3 = pick(site, /--ink-3:\s*(#[0-9a-f]{6})/i);
     for (const bg of ['#fff9f2', '#f9f3ea', '#f2ede4']) expect(ratio(ink3, bg), bg).toBeGreaterThanOrEqual(4.5);
-    expect(site).toMatch(/\.search \{[^}]*color: var\(--ink-3\);/);
+    expect(site).toMatch(/\.note \{[^}]*color: var\(--ink-3\);/);
     expect(site).toMatch(/\.cField \{[^}]*color: var\(--ink-3\);/);
   });
   it('the done step number and the gold level label', () => {
@@ -40,6 +40,15 @@ describe('AA contrast', () => {
   it('focus is visible on the dark closing panel and keeps the element shape', () => {
     expect(site).toMatch(/\.site :focus-visible \{ outline: 2px solid var\(--violet\); outline-offset: 3px; \}/);
     expect(site).toMatch(/\.closing :focus-visible \{ outline-color: #fff9f2; \}/);
+  });
+  it('on ink: what is sealed, what is seen, and the switch of the page on both of its sides', () => {
+    // Paper at 62 % on ink is the faintest word of the page that turns to ink (home.module.css, .table).
+    const over = (a: number) => '#' + [0xff, 0xf9, 0xf2].map((c, i) => Math.round(c * a + [0x14, 0x19, 0x00][i] * (1 - a)).toString(16).padStart(2, '0')).join('');
+    expect(site).toMatch(/\.table ul::before \{[^}]*rgba\(255, 249, 242, 0\.62\)/);
+    expect(ratio(over(0.62), '#141900')).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('#c8fa00', '#141900')).toBeGreaterThanOrEqual(4.5);
+    expect(site).toMatch(/\.switch input:checked \+ span \{ background: var\(--lime\); color: var\(--ink\); \}/);
+    expect(site).toMatch(/\.ink :focus-visible \{ outline-color: #fff9f2; \}/);
   });
   it('mono text uses the loaded Geist Mono', () => {
     expect(tokens).toMatch(/--hl-font-mono:\s*var\(--font-code\);/);

@@ -9,6 +9,33 @@ Only the document shell differs by device (`lib/landing/device.ts`, `middleware.
 of the app's fixed layers or providers, and links into the app are full page loads. Next 15.5 replaces the page's `Vary` with
 its own, so since 16 December 2026 `/` is `Cache-Control: private` (`next.config.js`): browsers keep it, shared caches do not.
 
+## What it is about
+
+A conversation has two sides: what the people in it see, and what everybody else does. The landing of 28 December 2026
+(`components/landing/site/HomeLanding.tsx`) shows both.
+
+- **One switch for the whole page.** Two radio buttons that stay at the foot of the screen while there are screens to turn. They set one
+  number, `--out`, through `:has()`, so the page turns before any script and without one. Every display holds its two sides
+  (`Phones.tsx`, `TwoSides`).
+- **What is seen from outside is always written**, under each chapter and on both sides of the switch. A limit goes next to the
+  thing it limits, not in a note at the end.
+- **Then the page turns to ink** and says it of everybody. Our own row is the list that the app shows in Settings
+  (`lib/privacy/server-sees.ts`); nobody types it twice.
+- **Everything the app does has a row** in `lib/landing/capabilities.ts`: its state, where it works, the page that explains it and the
+  file that shows it. The map of the landing and `/everything` are drawn from there. A new function gets its row in the pull
+  request that builds it. What has not been tried where people will use it is «In testing», and says what it lacks.
+- **The chapter of the direct link is built and off** (`DIRECT_CHAPTER` in `lib/landing/home.ts`) until its test with two phones.
+
+| File | What it has |
+|---|---|
+| `lib/landing/home.ts` | What the landing says |
+| `lib/landing/capabilities.ts` | What the app does |
+| `lib/landing/chapters.ts` | The Duo, the questions, the closing, and all of `/how-it-works` |
+| `lib/landing/claims.ts` | What may be said, and the five labels |
+| `site.module.css`, `home`, `phones`, `duo`, `deep`, `everything` | What every public page uses, and what each one uses alone |
+
+To look at it without Next.js: `node scripts/design/preview/site.mjs /tmp/site home en,es,de,ru,zh`.
+
 ## Rules, and what holds them
 
 - **Scrolling:** native. Passive listeners only, no fixed body, no nested scroller. What moves is read first and written after.
@@ -16,7 +43,9 @@ its own, so since 16 December 2026 `/` is `Cache-Control: private` (`next.config
 - **Media:** the hero picture is WebP with `fetchpriority="high"`; every other picture is lazy. The frames of the folding phone
   start after the page has loaded, at the size the screen needs, and are decoded in a worker.
 - **Scripts:** an island never brings the app with it (`test/unit/landing/weight.test.ts`).
-- **Copy:** all text comes from `lib/landing/content.ts` and `lib/landing/chapters.ts`.
+- **Copy:** all text comes from `lib/landing/`. `test/unit/landing/{home,capabilities,claims-register,honest-landing}.test.ts` hold it to the code.
+- **Texts of a phone:** the page is drawn on the server, which has the whole dictionary. A phone gets only the texts that its scripts use, a
+  dozen (`scripts/page-strings.mjs`, `DRAWN_ON_THE_SERVER`).
 
 ## Budgets
 

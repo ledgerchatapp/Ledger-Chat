@@ -1,5 +1,5 @@
 /*
- * The landing's immersive layer (29 Nov 2026): the ambient field behind the page (AmbientField), the
+ * The landing's immersive layer (29 Nov 2026): the
  * sign-up told by scrolling (IdentityShowcase) and the sections around it. The material is the verified
  * identity card's: white to cool grey, guilloché hairlines, a cool holographic foil and one gold accent.
  * Every moving value is a CSS variable written once per animation frame; only transform and opacity
@@ -7,10 +7,6 @@
  * prefers-reduced-motion the final state shows and nothing moves.
  */
 
-/* ── Ambient field ── */
-.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict;
-  /* Its own layer: the page moves over it and it is painted once, not on every frame of the scroll. */
-  will-change: transform; }
 
 /* ── Sign-up told by scrolling ── */
 .show { --chip: 0; --chipOut: 0; --face: 0; --faceOut: 0; --proof: 0; --card: 0;

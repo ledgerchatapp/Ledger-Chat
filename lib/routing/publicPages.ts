@@ -24,6 +24,7 @@ export const PUBLIC_CONTENT_PAGES = [
   '/brief',
   '/security',
   '/trust',
+  '/everything', // all that the app does (app/everything)
   '/how-it-works', // the landing's explanations (app/how-it-works), public like the landing
   '/play', // Overlap, the game (app/play)
   '/lab', // the laboratory of the blind mailboxes (app/lab)
@@ -45,6 +46,6 @@ export function isPublicContentPage(pathname: string | null | undefined): boolea
  * started there (lib/wallet/walletWindow.ts). A page that comes to use `useWalletWindow` has to leave this list:
  * test/unit/privacy/wallet-library.test.ts follows its imports.
  */
-export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u'] as const;
+export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/everything', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u'] as const;
 export const isPageWithoutWallet = (pathname: string | null | undefined): boolean =>
   pathname === '/' || PAGES_WITHOUT_WALLET.some((p) => pathname === p || !!pathname?.startsWith(`${p}/`));

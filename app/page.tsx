@@ -1,17 +1,14 @@
 import type { Metadata } from 'next';
 import { AppHome } from '@/components/edition/AppHome';
-import { SiteLanding } from '@/components/landing/site/SiteLanding';
+import { HomeLanding } from '@/components/landing/site/HomeLanding';
 
 /**
  * Rendered per request because the site's CSP gives every response its own script nonce
  * (middleware.ts): a page generated at build time carries no nonce and its scripts would be
  * refused. The render touches no database.
  *
- * One tree for every screen since 21 November 2026 (components/landing/site): a server-rendered
- * page with four small client islands and native scrolling. Phones still get the light document
- * shell from app/layout.tsx (the middleware marks the request), which this page does not need
- * anything from. The previous trees (components/landing/immersive and components/landing/mobile)
- * are no longer rendered and are removed in a follow-up change.
+ * One tree for every screen (components/landing/site/HomeLanding.tsx), drawn on the server. Phones get the light document shell
+ * from app/layout.tsx (the middleware marks the request), which this page does not need anything from.
  */
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +42,7 @@ export default function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <AppHome />
-      <SiteLanding />
+      <HomeLanding />
     </>
   );
 }

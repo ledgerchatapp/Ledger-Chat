@@ -1419,3 +1419,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 ## 28 Dec 2026 — Prompt: opening to the public, and the landing (claude/prompt-produccion-y-portada)
 - `docs/plan/PROMPT_PRODUCCION_Y_PORTADA_2026-12-28.md`: three tasks (landing, audit before opening, the day of opening), with the public texts that are no longer true, each with its line. Nothing of the product changes here.
 - First gate: XMTP Labs closes its network on 1 Feb 2027, some two weeks after Google may say yes, and P1 is red.
+
+## 28 Dec 2026 — The public texts and the new landing (#973, claude/portada-2-los-dos-lados)
+- #973: the help still told of a way for messages through our server (closed on 29 Oct), voice rooms, files of 20 MB and no group calls. `docs/legal/PROPOSAL_2026-12-28_CAMINO_CERRADO.md` has the three legal lines that remain (OD-8).
+- The landing shows both sides of a conversation with one switch, in CSS. `lib/landing/capabilities.ts` is the inventory of what the app does; `/everything` and the map come from it. New label: «In testing».
+- The chapter of the direct link is built and off (`DIRECT_CHAPTER`), until its test with two phones.
+- Open for the operator: whether the timer of a chat should count from when a message is read; five people who do not know the app and one minute.
+- Evidence: docs/audit/VERIFICATION_2026-12-28_PORTADA_DOS_LADOS.md. Not verified: a real phone, native readers of the translations.

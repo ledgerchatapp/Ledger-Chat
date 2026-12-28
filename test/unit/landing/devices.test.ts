@@ -197,14 +197,14 @@ describe('the fold follows the scroll', () => {
 
 describe('the section and the hero', () => {
   const duo = read('components/landing/site/DuoFold.tsx');
-  const css = read('components/landing/site/site.module.css');
+  const css = ['site', 'phones', 'duo'].map((f) => read(`components/landing/site/${f}.module.css`)).join('\n');
 
-  it('sits right after the hero and pins only with JavaScript and motion', () => {
-    const site = read('components/landing/site/SiteLanding.tsx');
-    expect(site.indexOf('<DuoFold copy={K.DUO} />')).toBeGreaterThan(site.indexOf('{/* Hero */}'));
-    expect(site.indexOf('<DuoFold copy={K.DUO} />')).toBeLessThan(site.indexOf('{/* Features, one row each */}'));
+  it('sits after the conversation and pins only with JavaScript and motion', () => {
+    const site = read('components/landing/site/HomeLanding.tsx');
+    expect(site.indexOf('<DuoFold copy={K.DUO} />')).toBeGreaterThan(site.indexOf('id="features"'));
+    expect(site.indexOf('<DuoFold copy={K.DUO} />')).toBeLessThan(site.indexOf('id="group-calls"'));
     expect(duo).toMatch(/prefers-reduced-motion: reduce\)'\)\.matches\) return;/);
-    expect(css).toMatch(/\.duo\[data-ready='true'\] \.duoTrack \{ height: 320vh; \}/);
+    expect(css).toMatch(/\.duo\[data-ready='true'\] \.duoTrack \{ height: 260vh; \}/);
     expect(css).toMatch(/\.duo\[data-ready='true'\] \.duoSticky \{ position: sticky;/);
     // Without the pinned layout there is a real picture with a description.
     expect(duo).toContain('alt={copy.still}');
@@ -259,7 +259,6 @@ describe('the section and the hero', () => {
     expect(hero).toContain('<PhotoMockup id="iphone-18-pro" size="device" priority>');
     expect(hero).toContain('<div data-zoom="">');
     expect(css).toMatch(/@media \(min-width: 981px\) \{\s*\.site\[data-motion='on'\] \[data-zoom\] \{ transform: scale\(var\(--z, 1\)\); transform-origin: 50% 100%;/);
-    expect(css).toContain('.mockDevice .dIsland { display: none; }');
     expect(read('components/landing/site/ScrollMotion.tsx')).toContain("el.style.setProperty('--z', (1 + 0.12 * e).toFixed(4))");
   });
 

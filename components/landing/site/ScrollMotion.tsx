@@ -13,7 +13,23 @@ import { useEffect } from 'react';
 export function ScrollMotion() {
   useEffect(() => {
     const site = document.querySelector<HTMLElement>('[data-site="public"]');
-    if (!site || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!site) return;
+    // «One conversation» (HomeLanding, data-talk): the phone shows the screen of the step that crosses the middle. It is not
+    // decoration, so it happens with reduced motion too, without the transition (phones.module.css).
+    const talk = site.querySelector<HTMLElement>('[data-talk]');
+    const steps = talk ? Array.from(talk.querySelectorAll<HTMLElement>('[data-step]')) : [];
+    const turn = () => {
+      // Beside the phone on a wide screen, over it on a narrow one (home.module.css).
+      const line = window.innerHeight * (window.innerWidth >= 900 ? 0.5 : 0.7);
+      let at = 0;
+      steps.forEach((el, i) => { if (el.getBoundingClientRect().top < line) at = i; });
+      if (talk && talk.dataset.at !== String(at)) talk.dataset.at = String(at);
+    };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      turn();
+      window.addEventListener('scroll', turn, { passive: true });
+      return () => window.removeEventListener('scroll', turn);
+    }
     site.dataset.motion = 'on';
     // Scrolled into, a section crosses the line when 8 % of it is above the bottom 12 % of the
     // screen, and eases in. Reached by a jump (a fast flick, a link to #section, scrolling back up
@@ -44,6 +60,7 @@ export function ScrollMotion() {
     const read = () => {
       raf = 0;
       const vh = window.innerHeight || 800;
+      turn();
       // Every place is read before anything is written: a write between two reads makes the browser
       // work out the styles of the page again for each photo, on every frame of the scroll.
       const moves: [HTMLElement, string][] = [];

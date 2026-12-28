@@ -20,7 +20,7 @@ const CHAT_OPEN = chatWithoutDocument();
 const REPO = EXTERNAL_LINKS.github.repo;
 
 export const NAV = [
-  { href: '#features', label: 'Features' },
+  { href: '/everything', label: 'Features' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/security', label: 'Security' },
   { href: '/trust', label: 'Trust' },

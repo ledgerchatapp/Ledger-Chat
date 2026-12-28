@@ -6,17 +6,17 @@
  * visitor drives it. Under reduced motion it opens on the last step.
  */
 import React from 'react';
-import s from './site.module.css';
+import d from './deep.module.css';
 import { useT } from '@/lib/i18n/client';
 
 interface Step { title: string; text: string }
 
 function Balls({ colours }: { colours: [string, string] }) {
   return (
-    <svg viewBox="0 0 240 112" className={s.anaSvg} aria-hidden="true">
-      <circle className={s.ballA} cx="72" cy="44" r="22" fill={colours[0]} />
-      <circle className={s.ballB} cx="168" cy="44" r="22" fill={colours[1]} />
-      <g className={s.rounds}>
+    <svg viewBox="0 0 240 112" className={d.anaSvg} aria-hidden="true">
+      <circle className={d.ballA} cx="72" cy="44" r="22" fill={colours[0]} />
+      <circle className={d.ballB} cx="168" cy="44" r="22" fill={colours[1]} />
+      <g className={d.rounds}>
         {Array.from({ length: 20 }, (_, i) => (
           <rect key={i} x={20 + i * 10.2} y="86" width="6" height="12" rx="1" fill="#141900" />
         ))}
@@ -55,23 +55,23 @@ export function ZkAnalogy({ steps }: { steps: readonly Step[] }) {
   }, [steps.length]);
 
   return (
-    <div ref={ref} className={s.analogy} data-step={step}>
-      <div className={s.anaStage}>
-        <div className={s.anaView}>
-          <span className={s.anaCaption}>{tr("You see")}</span>
+    <div ref={ref} className={d.analogy} data-step={step}>
+      <div className={d.anaStage}>
+        <div className={d.anaView}>
+          <span className={d.anaCaption}>{tr("You see")}</span>
           <Balls colours={['#c0362c', '#6f9400']} />
         </div>
-        <div className={s.anaView}>
-          <span className={s.anaCaption}>{tr("Your friend sees")}</span>
+        <div className={d.anaView}>
+          <span className={d.anaCaption}>{tr("Your friend sees")}</span>
           <Balls colours={['#93958a', '#93958a']} />
         </div>
       </div>
-      <div className={s.anaSteps} role="group" aria-label={tr("The two-balls example, step by step")}>
+      <div className={d.anaSteps} role="group" aria-label={tr("The two-balls example, step by step")}>
         {steps.map((st, i) => (
           <button
             key={st.title}
             type="button"
-            className={s.anaStep}
+            className={d.anaStep}
             aria-pressed={step === i}
             onClick={() => { driven.current = true; setStep(i); }}
           >

@@ -69,8 +69,8 @@ describe('site and docs on a phone', () => {
     });
   }
   it('the narrow drawing is shown below 640 px and nothing scrolls', () => {
-    const css = fs.readFileSync('components/landing/site/site.module.css', 'utf8');
-    expect(css).toMatch(/@media \(max-width: 639\.98px\) \{ \.archWide \{ display: none; \} \.archNarrow \{ display: block; \} \}/);
+    const css = fs.readFileSync('components/landing/site/deep.module.css', 'utf8');
+    expect(css).toMatch(/@media \(max-width: 639\.98px\) \{\s*\.archWide \{ display: none; \}\s*\.archNarrow \{ display: block; \}\s*\}/);
     expect(css).not.toMatch(/min-width: 760px/);
   });
   it('docs tables become cards, code wraps, flowcharts get a top-to-bottom twin', () => {

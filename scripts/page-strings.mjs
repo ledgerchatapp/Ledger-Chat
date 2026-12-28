@@ -23,6 +23,12 @@ const PAGES = {
   mobile: ['app/page.tsx'],
   bare: ['app/play/page.tsx'],
 };
+/**
+ * Pages whose server components translate on the server (getT) and hand their islands words already translated: only the files
+ * that run in the browser need texts there, that is a «use client» file and what it imports. The landing in Russian carried
+ * 119 KB of texts that its own HTML already said (28 Dec 2026).
+ */
+const DRAWN_ON_THE_SERVER = ['mobile'];
 /** What the Android app 1.0 says instead of a text about money. Every page loads the file; only the page the app opens needs the texts, and only those of its own. */
 const EDITION = 'lib/edition/copy.ts';
 const IN_THE_APP = ['agent'];
@@ -38,8 +44,9 @@ const read = new Map();
 /** The strings and the imports of a file, read by the compiler and not by eye: a quote in a comment changes nothing. */
 function look(file) {
   if (read.has(file)) return read.get(file);
-  const out = { texts: new Set(), imports: [] };
-  const src = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, false, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const code = readFileSync(file, 'utf8');
+  const out = { texts: new Set(), imports: [], client: /^(?:\s|\/\*[\s\S]*?\*\/|\/\/.*\n)*['"]use client['"]/.test(code) };
+  const src = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, false, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const go = (from) => { const p = from.startsWith('@/') ? from.slice(2) : from.startsWith('.') ? normalize(join(dirname(file), from)) : null; const f = p && find(p); if (f && /\.(jsx?|tsx?)$/.test(f)) out.imports.push(f); };
   const walk = (n) => {
     if (ts.isStringLiteralLike(n)) { if (keys.has(n.text)) out.texts.add(n.text); }
@@ -60,14 +67,18 @@ ts.forEachChild(ts.createSourceFile(EDITION, readFileSync(EDITION, 'utf8'), ts.S
 });
 const lists = {}; const say = [];
 for (const [name, entries] of Object.entries(PAGES)) {
-  const seen = new Set(); const todo = [...entries, ...COMMON]; const used = new Set();
+  const split = DRAWN_ON_THE_SERVER.includes(name);
+  // A file can be reached from both sides: once it is reached from the browser's, it counts.
+  const seen = new Set(); const onServer = new Set(); const todo = [...entries, ...COMMON].map((f) => [f, !split]); const used = new Set();
   while (todo.length) {
-    const f = todo.pop();
-    if (seen.has(f) || f === EDITION) continue;
-    seen.add(f);
-    const { texts, imports } = look(f);
-    for (const x of texts) used.add(x);
-    todo.push(...imports);
+    const [f, from] = todo.pop();
+    if (f === EDITION || seen.has(f)) continue;
+    const { texts, imports, client } = look(f);
+    const inBrowser = from || client;
+    if (!inBrowser && onServer.has(f)) continue;
+    (inBrowser ? seen : onServer).add(f);
+    if (inBrowser) for (const x of texts) used.add(x);
+    todo.push(...imports.map((x) => [x, inBrowser]));
   }
   if (IN_THE_APP.includes(name)) for (const [from, to] of instead) if (used.has(from)) used.add(to);
   lists[name] = [...used].sort();

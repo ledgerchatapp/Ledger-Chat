@@ -1,0 +1,18 @@
+/* /everything (Everything.tsx, 28 Dec 2026). */
+.means { display: grid; gap: 12px 40px; margin: 36px 0 0; }
+.means > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 14px; }
+.means dd { margin: 0; font-size: 15.5px; color: var(--ink-2); }
+.group { padding: clamp(36px, 5vw, 64px) 0; scroll-margin-top: 68px; }
+.grid { display: grid; gap: 20px; }
+.grid h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.1; letter-spacing: -0.045em; }
+.grid ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.grid li { padding: 22px 0 20px; border-bottom: 1px solid var(--line); scroll-margin-top: 84px; }
+.grid h3 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+.grid li > p { margin: 6px 0 0; max-width: 44em; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 12px; font-size: 14.5px; color: var(--ink-3); }
+.meta a { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (min-width: 900px) {
+  .means { grid-template-columns: 1fr 1fr; }
+  .grid { grid-template-columns: 260px minmax(0, 1fr); gap: 40px; }
+  .grid h2 { position: sticky; top: 92px; align-self: start; }
+}
