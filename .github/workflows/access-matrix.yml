@@ -6,8 +6,6 @@
 name: Access matrix
 
 on:
-  push:
-    branches: ['claude/n1-permisos-control']
   workflow_dispatch:
   pull_request:
     paths:
