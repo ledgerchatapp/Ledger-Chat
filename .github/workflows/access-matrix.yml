@@ -1,0 +1,88 @@
+# Who can read or change what belongs to somebody else, with the real app and a database made for the run
+# (scripts/audit/matriz-autorizacion.mjs): Ana makes one object of each kind, and a stranger, a suspended person and nobody call every
+# route of app/api with her address and her ids. It fails if a private text of hers comes back or a row of hers changes, and also if
+# Ana herself cannot see it. No secrets.
+
+name: Access matrix
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/api/**'
+      - 'lib/security/**'
+      - 'lib/auth/**'
+      - 'lib/session.ts'
+      - 'lib/communities/**'
+      - 'middleware.ts'
+      - 'prisma/schema.prisma'
+      - 'scripts/audit/matriz-autorizacion.mjs'
+      - '.github/workflows/access-matrix.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: access-matrix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  matrix:
+    name: Nobody reads or changes what is not theirs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: matrix
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/matrix
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/matrix
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: test_secret_key_minimum_32_characters_long_for_ci
+      ENCLAVE_PIN_PEPPER: test_pepper_secret_minimum_32_chars
+      ENCLAVE_PIN_SECRET: test_pin_secret_minimum_32_chars
+      NEXT_PUBLIC_APP_URL: http://localhost:3210
+      # As in production since 18 Dec 2026 (docs/runbooks/acceso-1-enero-2027.md).
+      NEXT_PUBLIC_CHAT_WITHOUT_DOCUMENT: 'on'
+      NEXT_PUBLIC_HUMAN_GATE: '1'
+      MAINTENANCE_MODE: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      # The tables straight from the schema: the migrations do not apply to an empty database (ethereum-access.yml).
+      - run: npx prisma db push --skip-generate
+      - name: Production build
+        run: npm run build
+      # The matrix empties the limits of the test server, so that none hides an answer.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq redis-tools postgresql-client
+      - name: Every route, asked by those who should not
+        run: |
+          npx next start -p 3210 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3210/api/health >/dev/null && break; sleep 2; done
+          set -o pipefail
+          TARGET=http://localhost:3210 node scripts/audit/matriz-autorizacion.mjs | tee matrix.txt || { tail -60 next.log; exit 1; }
+          { echo '```'; tail -20 matrix.txt | cut -c1-400; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: access-matrix
+          path: |
+            matrix.txt
+            next.log
