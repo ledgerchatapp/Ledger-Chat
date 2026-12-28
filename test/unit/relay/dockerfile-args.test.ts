@@ -18,6 +18,7 @@ const declared = new Set([...dockerfile.matchAll(/^(?:ARG|ENV)\s+([A-Z0-9_]+)/gm
 const NOT_PASSED: Record<string, string> = {
   NEXT_PUBLIC_E2E_HARNESS: 'test harness, never on in production',
   NEXT_PUBLIC_BUILD_EPOCH: 'set by next.config.js from HL_BUILD_EPOCH at each build; a fixed build argument would make every later build look old (scripts/env-inventory.mjs)',
+  NEXT_PUBLIC_TEST_COPY: 'set by next.config.js from LEDGER_TEST_COPY, which is a build argument',
   NEXT_PUBLIC_TURN_CREDENTIAL: 'static TURN secret; TURN credentials come from /api/calls/ice',
   NEXT_PUBLIC_TURN_USERNAME: 'static TURN secret; TURN credentials come from /api/calls/ice',
   NEXT_PUBLIC_ALCHEMY_RPC_URL: 'may carry a provider key (P-04)',

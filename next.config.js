@@ -1,5 +1,6 @@
 const path = require('path');
 const isExtension = process.env.EXT_BUILD === 'true';
+const testCopy = require('./scripts/test-copy.js')(process.env.LEDGER_TEST_COPY);
 
 // Build floor (lib/aztec/value-mode.ts, 9 Dec 2026): one epoch per `next build`, inlined below as
 // NEXT_PUBLIC_BUILD_EPOCH into the client and the server. It lives in the environment so that build
@@ -520,7 +521,9 @@ const nextConfig = {
 
     env: {
         // NEXT_PUBLIC_APP_URL: canonical production URL  MUST match WalletConnect Cloud registration.
-        NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || 'https://ledgerchat.org',
+        NEXT_PUBLIC_APP_URL: testCopy || process.env.NEXT_PUBLIC_APP_URL || 'https://ledgerchat.org',
+        // A copy to try things on, at an address of its own (lib/site/test-copy.ts). Empty on ledgerchat.org.
+        NEXT_PUBLIC_TEST_COPY: testCopy,
         NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || '47cce4049225582027fdeeecb2868ead',
         NEXT_PUBLIC_WC_PROJECT_ID: process.env.NEXT_PUBLIC_WC_PROJECT_ID || '47cce4049225582027fdeeecb2868ead',
         
@@ -574,6 +577,7 @@ const nextConfig = {
                     { key: 'Referrer-Policy',                     value: 'strict-origin-when-cross-origin' },
                     { key: 'Permissions-Policy',                  value: 'camera=(self), microphone=(self), display-capture=(self), autoplay=(self), geolocation=(self), interest-cohort=()' }, // same as middleware.ts: chat location sharing uses geolocation
                     { key: 'X-DNS-Prefetch-Control',              value: 'off' },
+                    ...(testCopy ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
                 ]
             },
             // The texts of each language (app/i18n/[file]). Next.js 15.5 adds the Content-Type of a route in a way that its own compressor does

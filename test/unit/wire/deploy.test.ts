@@ -99,6 +99,23 @@ describe('our message server on fly.io, with one order', () => {
     expect(made().slice(-2).map((l: string) => l.split(' ')[0])).toEqual(['deploy', 'scale']);
   });
 
+  it('lets the pages of a test copy in for that deployment, beside ours, and refuses an address that is not one', async () => {
+    put({ apps: ['ledgerchat-wire'], dbs: ['ledgerchat-wire-db'], secrets: ['WIRE_DATABASE_URL', 'WIRE_TOKEN_KEYS'] });
+    const { code, text } = await run('SI', '--test-copy', 'https://copia.up.railway.app/');
+    expect(code).toBe(0);
+    expect(text).toContain('https://copia.up.railway.app');
+    expect(made()[0]).toMatch(/^deploy .*--env WIRE_ORIGINS=https:\/\/ledgerchat\.org,https:\/\/www\.ledgerchat\.org,https:\/\/copia\.up\.railway\.app$/);
+    // The next one, without saying it, is the one of always.
+    put({ apps: ['ledgerchat-wire'], dbs: ['ledgerchat-wire-db'], secrets: ['WIRE_DATABASE_URL', 'WIRE_TOKEN_KEYS'] });
+    await run('SI');
+    expect(made()[0]).not.toContain('--env');
+    for (const bad of ['', 'copia', 'http://copia.app', 'https://copia.app/chat', 'https://a.app,https://b.app']) {
+      put({});
+      expect(await run('SI', '--test-copy', bad)).toMatchObject({ code: 1 });
+      expect(now().asked).toEqual([]);
+    }
+  });
+
   it('only looks with --check, and takes no other server for ours', async () => {
     put({ apps: ['ledgerchat-wire'], dbs: ['ledgerchat-wire-db'] });
     expect((await run('', '--check')).text).toContain('contesta, y es el nuestro');

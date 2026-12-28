@@ -8,11 +8,15 @@
  * The app is built with NEXT_PUBLIC_WIRE=on and NEXT_PUBLIC_WIRE_URL=wss://localhost:3443/wire, and is started with
  * KEYS/private.jwk.json as WIRE_JWT_PRIVATE_JWK (scripts/wire/new-key.mjs). See the job "app" of .github/workflows/wire.yml.
  *
+ * LIVE=wss://ledgerchat-wire.fly.dev/ tries what is deployed: a test copy of the app (docs/wire/COPIA_DE_PRUEBA.md) and the server on
+ * fly.io, over the internet. Nothing is started here, and the people are two new ones with keys made on the spot.
+ *
  * DEV=1 is for working on this without a database nor WebAssembly: `next dev`, the answers of our web server played here, and
  * the same engine as a program (wire-app-host) behind the worker. It proves the screens, and not what is played.
  */
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import path from 'node:path';
@@ -22,7 +26,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { newKey } from './new-key.mjs';
 
 const base = process.argv[2] || 'http://localhost:3100', out = path.resolve(process.argv[3] || 'wire-two-people');
-const DEV = process.env.DEV === '1';
+const DEV = process.env.DEV === '1', LIVE = process.env.LIVE ? new URL(process.env.LIVE) : null;
 const BIN = path.resolve(process.env.WIRE_BIN || 'engine/target/release');
 const TLS_PORT = 3443, PORT = 3444;
 fs.mkdirSync(out, { recursive: true });
@@ -34,39 +38,59 @@ const check = (name, ok, detail = '') => { steps.push({ name, ok, detail }); if 
 const ends = [];
 
 // ---- Our message server, behind TLS as in production ---------------------------------------------------------------------
-const keys = process.env.KEYS;
-const { secret, open } = keys
-  ? { secret: null, open: JSON.parse(fs.readFileSync(path.join(keys, 'public.jwks.json'), 'utf8')) }
-  : await newKey();
-const wire = spawn(path.join(BIN, 'wire-server'), {
-  stdio: ['ignore', 'pipe', 'inherit'],
-  env: { ...process.env, WIRE_TOKEN_KEYS: JSON.stringify(open), WIRE_ORIGINS: new URL(base).origin, WIRE_LISTEN: `127.0.0.1:${PORT}`, WIRE_INSIDE: '127.0.0.1:19464' },
-});
-ends.push(() => wire.kill());
-const log = fs.createWriteStream(path.join(out, 'wire-server.log'));
-wire.stdout.pipe(log);
-await new Promise((ok, no) => { wire.stdout.on('data', (d) => { if (String(d).includes('ready')) ok(); }); wire.on('exit', (c) => no(new Error(`the message server stopped: ${c}`))); });
-const pem = fs.mkdtempSync(path.join(out, 'tls-'));
-execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', `${pem}/k`, '-out', `${pem}/c`], { stdio: 'ignore' });
 const roads = new Set();
-let shut = false;
-const tls = https.createServer({ key: fs.readFileSync(`${pem}/k`), cert: fs.readFileSync(`${pem}/c`) });
-fs.rmSync(pem, { recursive: true });
-tls.on('upgrade', (req, socket, head) => {
-  if (shut) { socket.destroy(); return; }
-  const to = net.connect(PORT, '127.0.0.1', () => {
-    to.write(`GET / HTTP/1.1\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`);
-    to.write(head);
-    socket.pipe(to).pipe(socket);
-  });
-  roads.add(socket);
-  const end = () => { roads.delete(socket); socket.destroy(); to.destroy(); };
-  for (const s of [socket, to]) { s.on('error', end); s.on('close', end); }
-});
-await new Promise((ok) => { tls.listen(TLS_PORT, '127.0.0.1', ok); });
-ends.push(() => tls.close());
+let shut = false, secret = null, proxy;
 /** Nobody can reach the message server, and those who were there are cut off. */
 const network = (up) => { shut = !up; if (shut) for (const s of roads) s.destroy(); };
+const join = (one, other) => {
+  roads.add(one);
+  const end = () => { roads.delete(one); one.destroy(); other.destroy(); };
+  for (const s of [one, other]) { s.on('error', end); s.on('close', end); }
+  one.pipe(other).pipe(one);
+};
+/** The server is far away: the browser goes out through here, and here is where the way to it is cut. The rest stays open. */
+async function aWayOut() {
+  const out = http.createServer((_, r) => r.writeHead(405).end());
+  out.on('connect', (req, socket) => {
+    const [host, port] = req.url.split(':');
+    if (shut && host === LIVE.hostname) { socket.destroy(); return; }
+    const to = net.connect(Number(port), host, () => { socket.write('HTTP/1.1 200 OK\r\n\r\n'); if (host === LIVE.hostname) join(socket, to); else socket.pipe(to).pipe(socket); });
+    for (const s of [socket, to]) s.on('error', () => { socket.destroy(); to.destroy(); });
+  });
+  await new Promise((ok) => { out.listen(0, '127.0.0.1', ok); });
+  ends.push(() => out.close());
+  proxy = { server: `http://127.0.0.1:${out.address().port}` };
+}
+async function ourServer() {
+  const keys = process.env.KEYS;
+  let open;
+  if (keys) open = JSON.parse(fs.readFileSync(path.join(keys, 'public.jwks.json'), 'utf8'));
+  else ({ secret, open } = await newKey());
+  const wire = spawn(path.join(BIN, 'wire-server'), {
+    stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, WIRE_TOKEN_KEYS: JSON.stringify(open), WIRE_ORIGINS: new URL(base).origin, WIRE_LISTEN: `127.0.0.1:${PORT}`, WIRE_INSIDE: '127.0.0.1:19464' },
+  });
+  ends.push(() => wire.kill());
+  const log = fs.createWriteStream(path.join(out, 'wire-server.log'));
+  wire.stdout.pipe(log);
+  await new Promise((ok, no) => { wire.stdout.on('data', (d) => { if (String(d).includes('ready')) ok(); }); wire.on('exit', (c) => no(new Error(`the message server stopped: ${c}`))); });
+  const pem = fs.mkdtempSync(path.join(out, 'tls-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', `${pem}/k`, '-out', `${pem}/c`], { stdio: 'ignore' });
+  const tls = https.createServer({ key: fs.readFileSync(`${pem}/k`), cert: fs.readFileSync(`${pem}/c`) });
+  fs.rmSync(pem, { recursive: true });
+  tls.on('upgrade', (req, socket, head) => {
+    if (shut) { socket.destroy(); return; }
+    const to = net.connect(PORT, '127.0.0.1', () => {
+      to.write(`GET / HTTP/1.1\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`);
+      to.write(head);
+      join(socket, to);
+    });
+    to.on('error', () => socket.destroy());
+  });
+  await new Promise((ok) => { tls.listen(TLS_PORT, '127.0.0.1', ok); });
+  ends.push(() => tls.close());
+}
+await (LIVE ? aWayOut() : ourServer());
 
 // ---- The people --------------------------------------------------------------------------------------------------------------
 class Wallet {
@@ -163,19 +187,20 @@ const sign = async (address) => {
   return new SignJWT({ acc: wireAccount(address) }).setProtectedHeader({ alg: 'ES256', kid: secret.kid }).setIssuer('https://ledgerchat.org').setAudience('wire').setIssuedAt(iat).setExpirationTime(iat + 600).sign(await importJWK(secret, 'ES256'));
 };
 
-const browser = await playwright[process.env.BROWSER || 'chromium'].launch({ executablePath: process.env.CHROMIUM || undefined });
+const browser = await playwright[process.env.BROWSER || 'chromium'].launch({ executablePath: process.env.CHROMIUM || undefined, proxy });
 ends.push(() => browser.close());
 const errors = [];
 
 async function person(name) {
   const wallet = new Wallet(generatePrivateKey());
   const address = wallet.address.toLowerCase();
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US', ignoreHTTPSErrors: true });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US', ignoreHTTPSErrors: !LIVE });
   await ctx.exposeFunction('__wallet', (a) => wallet.ask(a));
   await ctx.addInitScript(injected);
   await ctx.addInitScript(past, { address });
-  // Nothing leaves this computer.
-  await ctx.route((u) => u.protocol.startsWith('http') && !['localhost', '127.0.0.1'].includes(u.hostname), (r) => r.abort());
+  // Nothing leaves this computer, or, when what is tried is far away, nothing goes anywhere else.
+  const near = LIVE ? [new URL(base).hostname, LIVE.hostname] : ['localhost', '127.0.0.1'];
+  await ctx.route((u) => u.protocol.startsWith('http') && !near.includes(u.hostname), (r) => r.abort());
   if (DEV) {
     await ctx.addInitScript(signedIn, { address });
     await ctx.addCookies([{ name: 'system_handshake', value: address, url: base }]);
@@ -246,6 +271,19 @@ try {
   await write(ben, 'and hello from Ben');
   check('and Ana sees the answer', await sees(ana, 'and hello from Ben'));
   await ana.shot('2-talk'); await ben.shot('2-talk');
+
+  // How long a message takes, from the key that sends it until the other person has it in front.
+  const waits = [];
+  for (let i = 0; i < 10; i++) {
+    const text = `message number ${i} on its way`;
+    await box(ana).fill(text);
+    const t = Date.now();
+    await box(ana).press('Enter');
+    if (!(await sees(ben, text, 20_000))) break;
+    waits.push(Date.now() - t);
+  }
+  waits.sort((a, b) => a - b);
+  check('ten messages in a row arrive while they are looked at', waits.length === 10, `half of them in less than ${waits[5]} ms, the slowest ${waits.at(-1)} ms`);
 
   // The network goes away while Ana writes, and comes back.
   network(false);
