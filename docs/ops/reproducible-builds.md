@@ -37,6 +37,8 @@ An app that is installed, or a browser extension that knows the root, closes the
 
 ## When the two builds differ
 
+Until 28 December 2026 they differed often without any reason that matters: Next.js adds the pages in the order in which the disk finishes reading each folder, and `webpack-*.js` (and one style file, since styles are split per page) changed with it. `scripts/repro/entry-order.js` puts the pages in order of their name before webpack groups the code.
+
 `rebuild.mjs` names the files. The usual reasons: another Node.js (the list says which one), or a value that the list does not show. `scripts/repro/hash-build.mjs` still compares the whole of two builds, server included.
 
 `HL_BUILD_ID` and `HL_BUILD_EPOCH` are only for building a release again. Never set them in a deploy.
