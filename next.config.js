@@ -1,4 +1,5 @@
 const path = require('path');
+const { EntryOrderPlugin } = require('./scripts/repro/entry-order.js');
 const isExtension = process.env.EXT_BUILD === 'true';
 const testCopy = require('./scripts/test-copy.js')(process.env.LEDGER_TEST_COPY);
 
@@ -399,6 +400,8 @@ const nextConfig = {
             };
         }
 
+        // What a browser gets does not depend on how fast the disk reads the folders.
+        if (!isServer && !dev) config.plugins.push(new EntryOrderPlugin());
         return config;
     },
     // Metadata (title, description, Open Graph) is a static object in
@@ -490,9 +493,9 @@ const nextConfig = {
 
     experimental: {
         cpus: 1,
-        // Style files in the order they are imported, and each page with its own (28 Dec 2026). The default fills every file up
-        // to 100 KB with the styles of any other page, in an order it guesses: the landing weighed 1.3 KB more on the day the
-        // dashboard grew, and which of two rules won could change with a build. «strict» stops at 30 KB and guesses nothing.
+        // Style files in the order they are imported (28 Dec 2026). The default fills every file up to 100 KB with the styles of
+        // any other page, in an order it guesses: the landing weighed 1.3 KB more on the day the dashboard grew, and which of
+        // two rules won could change with a build. «strict» takes those of another page only while the file is under 30 KB.
         cssChunking: 'strict',
         optimizePackageImports: [
             'lucide-react',

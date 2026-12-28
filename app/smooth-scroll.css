@@ -42,11 +42,9 @@ html::-webkit-scrollbar-thumb:hover {
   display: none;
 }
 
-/* scroll-margin-top for anchor links */
-@media (prefers-reduced-motion: no-preference) {
-  * {
-    scroll-margin-top: 100px;
-  }
+/* A link to a part of a page stops below the header, with motion or without it. */
+* {
+  scroll-margin-top: 100px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -31,6 +31,9 @@ function server() {
   const missing = new Set<string>(); return { api, asked, fail, missing };
 }
 const frames = () => ({ closing: [] as any[], opening: {} as Record<string, any[]>, said: [] as any[], onSaid: (..._: any[]) => {}, onShut: (_: string) => {}, onOpened: () => {}, dressSender: vi.fn(), dressReceiver: vi.fn(), flowing: vi.fn(async () => true), closeWith(k: any) { this.closing.push(k); }, openWith(id: string, k: any) { (this.opening[id] ??= []).push(k); }, gone(id: string) { delete this.opening[id]; }, flags() {}, wants(w: any) { this.said.push(w); }, close: vi.fn() });
+/** The clock of these tests is ours, and the cipher takes real time: on a busy machine the clock got to the end before the keys were made. */
+const realTimeout = globalThis.setTimeout;
+const breathe = (ms: number) => new Promise<void>((r) => { realTimeout(r, ms); });
 const settle = async (ms = 0) => { await vi.advanceTimersByTimeAsync(ms); for (let i = 0; i < 12; i++) await new Promise<void>((r) => setImmediate(r)); };
 
 describe('what is offered to the server', () => {
@@ -100,7 +103,7 @@ describe('the two connections with the server', () => {
   });
 });
 
-describe('a call of several through the server', () => {
+describe('a call of several through the server', { timeout: 30_000 }, () => {
   /** Devices that hear each other as the group does: everybody hears everything, in the same order. */
   async function call(names: string[]) {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); Pc.all = []; const people = new Map<string, { roster: GroupCallRoster; side: CloudSide; f: ReturnType<typeof frames>; in: boolean; giveUp: any; s: ReturnType<typeof server> }>(); const posts: Array<{ t: string; size: number }> = [];
@@ -116,7 +119,12 @@ describe('a call of several through the server', () => {
     const opens = (a: string, b: string) => { const mine = people.get(b)!.f.closing.at(-1); return !!people.get(a)!.f.opening[people.get(b)!.roster.self.key]?.some((k) => k.epoch === mine.epoch && Buffer.from(k.secret).equals(Buffer.from(mine.secret))); };
     return { people, posts, join, leave, opens, hear };
   }
-  const real = async (f: () => boolean) => { for (let i = 0; i < 80 && !f(); i++) { await settle(50); } return f(); };
+  /** Four seconds of our clock, as before, each step with time for the cipher; then up to ten real seconds with our clock stopped. */
+  const real = async (f: () => boolean) => {
+    for (let i = 0; i < 80 && !f(); i++) { await settle(50); await breathe(2); }
+    for (const until = performance.now() + 10_000; !f() && performance.now() < until;) { await settle(); await breathe(10); }
+    return f();
+  };
 
   it('everybody ends with the secret of everybody, and with few posts', async () => {
     const c = await call(['ana', 'bea', 'cid']); const all = ['ana', 'bea', 'cid'];

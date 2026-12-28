@@ -119,8 +119,8 @@ for (const [vpName, viewport] of VIEWPORTS) {
     for (const id of name === 'home' ? ['talk-title', 'iphone-duo-title', 'group-title', 'payments-title', 'identity-title', 'work-title', 'visibility-title', 'check-title', 'everything-title', 'start-title'] : []) {
       const h = await page.$(`#${id}`);
       if (!h) continue;
-      await page.evaluate(`document.getElementById('${id}').scrollIntoView({ block: 'start' })`);
-      await page.waitForTimeout(400);
+      await page.evaluate(`document.getElementById('${id}').scrollIntoView({ block: 'start', behavior: 'instant' })`); // the site scrolls smoothly: without this the picture is taken on the way
+      await page.waitForTimeout(900);
       await page.screenshot({ path: path.join(out, `section-${id.replace('-title', '')}-${vpName}.png`) });
     }
     // The world in dots, centred, then with the pointer on Europe (the hover state).
