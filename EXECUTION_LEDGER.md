@@ -1415,3 +1415,7 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 ## 28 Dec 2026 — Group calls: another tab and another page (claude/llamada-de-grupo-no-se-corta)
 - Found in the operator's production log of 08:02 to 08:34 UTC, with three `multi_tab` during his first test of a group call: a second tab sent the first one to /open-elsewhere, because a group call is not one of the activities it looked at. The same in ChatKeepAlive: another page of the app closed the call.
 - The log now says how the group calls go (lib/calls/sfu/say.ts). Not verified: which of the two the operator met, and Cloudflare itself.
+
+## 28 Dec 2026 — Prompt: opening to the public, and the landing (claude/prompt-produccion-y-portada)
+- `docs/plan/PROMPT_PRODUCCION_Y_PORTADA_2026-12-28.md`: three tasks (landing, audit before opening, the day of opening), with the public texts that are no longer true, each with its line. Nothing of the product changes here.
+- First gate: XMTP Labs closes its network on 1 Feb 2027, some two weeks after Google may say yes, and P1 is red.
