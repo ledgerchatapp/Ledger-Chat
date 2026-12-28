@@ -6,6 +6,7 @@ import { versions } from '@/lib/landing/facts';
 import { VISIBILITY } from '@/lib/landing/chapters';
 import { SiteFooter, SiteHeader, Arrow } from '@/components/landing/site/Chrome';
 import s from '@/components/landing/site/site.module.css';
+import g from '@/components/landing/site/pages.module.css';
 import { getT } from '@/lib/i18n/server';
 import { translateDeep } from '@/lib/i18n/deep';
 import { COMMUNITY_MLS_ON } from '@/lib/landing/claims';
@@ -61,14 +62,14 @@ export default async function SecurityPage() {
     <div className={s.site} data-site="public">
       <SiteHeader home={false} />
       <main id="main-content">
-        <section className={s.pageHead}>
+        <section className={g.pageHead}>
           <div className={s.wrap}>
             <p className={s.eyebrow}>{__t("Security")}</p>
             <h1 className={s.h1}>{__t("How Ledger Chat protects you, part by part.")}</h1>
             <p className={s.lede}>
               {__t("The standard each part uses, where its keys live, what every party can see, and the limits, each next to the part it limits.")}
             </p>
-            <nav className={s.toc} aria-label={__t("On this page")}>
+            <nav className={g.toc} aria-label={__t("On this page")}>
               <a href="#cryptography">{__t("Cryptography")}</a>
               <a href="#visibility">{__t("What each party sees")}</a>
               <a href="#threats">{__t("Threat model")}</a>
@@ -78,14 +79,14 @@ export default async function SecurityPage() {
           </div>
         </section>
 
-        <section id="cryptography" className={s.section} aria-labelledby="cryptography-title">
+        <section id="cryptography" className={g.section} aria-labelledby="cryptography-title">
           <div className={s.wrap}>
-            <header className={s.head}>
+            <header className={g.head}>
               <h2 className={s.h2} id="cryptography-title">{__t("Cryptography and keys")}</h2>
               <p className={s.body}>{__t("No new cryptography of our own: every part uses a published standard or the primitives of the network it runs on.")}</p>
             </header>
-            <div className={`${s.tableWrap} ${s.tableCard}`}>
-              <table className={`${s.table} ${s.vis}`}>
+            <div className={`${g.tableWrap} ${g.tableCard}`}>
+              <table className={`${g.table} ${g.vis}`}>
                 <thead><tr><th scope="col">{__t("Part")}</th><th scope="col">{__t("How")}</th><th scope="col">{__t("Standard")}</th><th scope="col">{__t("Keys")}</th></tr></thead>
                 <tbody>
                   {crypto.map((r) => (
@@ -102,14 +103,14 @@ export default async function SecurityPage() {
           </div>
         </section>
 
-        <section id="visibility" className={`${s.section} ${s.sectionWash}`} aria-labelledby="visibility-title">
+        <section id="visibility" className={`${g.section} ${g.sectionWash}`} aria-labelledby="visibility-title">
           <div className={s.wrap}>
-            <header className={s.head}>
+            <header className={g.head}>
               <h2 className={s.h2} id="visibility-title">{__t("What each party can see")}</h2>
               <p className={s.body}>{__t(VISIBILITY.body)}</p>
             </header>
-            <div className={`${s.tableWrap} ${s.tableCard}`}>
-              <table className={`${s.table} ${s.vis}`}>
+            <div className={`${g.tableWrap} ${g.tableCard}`}>
+              <table className={`${g.table} ${g.vis}`}>
                 <thead><tr>{VISIBILITY.head.map((h) => <th key={h} scope="col">{__t(h)}</th>)}</tr></thead>
                 <tbody>
                   {VISIBILITY.rows.map((r) => (
@@ -126,16 +127,16 @@ export default async function SecurityPage() {
           </div>
         </section>
 
-        <section id="threats" className={s.section} aria-labelledby="threats-title">
+        <section id="threats" className={g.section} aria-labelledby="threats-title">
           <div className={s.wrap}>
-            <header className={s.head}>
+            <header className={g.head}>
               <h2 className={s.h2} id="threats-title">{__t("Threat model, in short")}</h2>
               <p className={s.body}>
                 {__t("Who might attack, what they could do today, what they cannot, and what limits them. The full model, component by component, is in the repository.")}
               </p>
             </header>
-            <div className={`${s.tableWrap} ${s.tableCard}`}>
-              <table className={`${s.table} ${s.vis}`}>
+            <div className={`${g.tableWrap} ${g.tableCard}`}>
+              <table className={`${g.table} ${g.vis}`}>
                 <thead><tr><th scope="col">{__t("Who")}</th><th scope="col">{__t("Can today")}</th><th scope="col">{__t("Cannot")}</th><th scope="col">{__t("What limits it")}</th></tr></thead>
                 <tbody>
                   {threats.map((t) => (
@@ -149,23 +150,23 @@ export default async function SecurityPage() {
                 </tbody>
               </table>
             </div>
-            <p className={s.note}>
-              <a className={s.extLink} href={`${REPO}/blob/main/docs/security/THREAT_MODEL.md`} target="_blank" rel="noopener noreferrer">{__t("The full threat model (STRIDE and LINDDUN)")}</a>
+            <p className={g.note}>
+              <a className={g.extLink} href={`${REPO}/blob/main/docs/security/THREAT_MODEL.md`} target="_blank" rel="noopener noreferrer">{__t("The full threat model (STRIDE and LINDDUN)")}</a>
             </p>
           </div>
         </section>
 
-        <section id="limits" className={`${s.section} ${s.sectionWash}`} aria-labelledby="limits-title">
-          <div className={`${s.wrap} ${s.prose}`}>
+        <section id="limits" className={`${g.section} ${g.sectionWash}`} aria-labelledby="limits-title">
+          <div className={`${s.wrap} ${g.prose}`}>
             <h2 className={s.h2} id="limits-title">{__t("Limits")}</h2>
             <ul>{limits.map((l) => <li key={l}>{l}</li>)}</ul>
             {review ? (
-              <p className={s.note}>{__t("Internal security review of {date}:{value}{0}.", { date: review.date, value: ' ', 0: <a className={s.extLink} href={`${REPO}/blob/main/${review.report}`} target="_blank" rel="noopener noreferrer">{__t("read the report")}</a> })}</p>
+              <p className={g.note}>{__t("Internal security review of {date}:{value}{0}.", { date: review.date, value: ' ', 0: <a className={g.extLink} href={`${REPO}/blob/main/${review.report}`} target="_blank" rel="noopener noreferrer">{__t("read the report")}</a> })}</p>
             ) : null}
           </div>
         </section>
 
-        <section id="report" className={s.section} aria-labelledby="report-title">
+        <section id="report" className={g.section} aria-labelledby="report-title">
           <div className={s.wrap}>
             <div className={`${s.closing} brand-cipher-ink`}>
               <h2 className={s.h2} id="report-title">{__t("Found a vulnerability?")}</h2>
