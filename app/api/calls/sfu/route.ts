@@ -4,6 +4,7 @@ import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter } from '@/lib/security/retryAfter';
 import { readJson } from '@/lib/security/readJson';
 import { handleSfu, sfuApp } from '@/lib/calls/sfu/server';
+import { saySfu } from '@/lib/calls/sfu/say';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -21,12 +22,14 @@ export async function POST(req: NextRequest) {
   const auth = await requireWallet(req);
   if (auth.errorResponse) return auth.errorResponse;
   const app = sfuApp();
-  if (!app) return NextResponse.json({ error: 'off' }, { status: 503, headers });
+  if (!app) { saySfu({ is: 'off' }); return NextResponse.json({ error: 'off' }, { status: 503, headers }); }
   const rl = await checkRateLimit(auth.walletAddress, { max: 600, windowSec: 60, prefix: 'rl:call-sfu' });
   if (!rl.allowed) return NextResponse.json({ error: 'too_many' }, { status: 429, headers: { ...headers, ...retryAfter(rl) } });
   // What a call of a hundred people agrees with the server is some 200 KB.
   const { body, refused } = await readJson(req, { maxBytes: 600_000 });
   if (refused) return refused;
   const { status, body: reply } = await handleSfu(app, auth.walletAddress, body);
+  // Only of opening one: what fails in the middle of a call says nothing of the keys.
+  if ((body as { op?: unknown } | null)?.op === 'open' && (status === 200 || status >= 500)) saySfu(status === 200 ? { is: 'works' } : { is: 'refused', code: String((reply as { error?: unknown }).error ?? status) });
   return NextResponse.json(reply, { status, headers });
 }

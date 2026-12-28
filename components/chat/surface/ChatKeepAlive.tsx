@@ -4,15 +4,17 @@
  *
  *   on /chat                  the chat surface is shown where the page used to be
  *   elsewhere, call live      the same instance stays mounted, hidden and inert; the call is in the
- *                             floating window or the island (the engine leaves the stage by itself)
+ *                             floating window or the island (the engine leaves the stage by itself). A group call
+ *                             shows its bar, with the way back (components/chat/call/GroupCallHost.tsx)
  *   elsewhere, no call        nothing is mounted, as before
  *
  * The wrapper element never changes type or position in the tree, so React never remounts the chat:
  * only its visibility changes. It sits in ClientLayout's <main>, at the same place for every route.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useActivities } from '@/lib/activities/store';
+import { localGroupCall, watchLocalGroupCall } from '@/lib/calls/group-call-here';
 import dynamic from 'next/dynamic';
 import { retryImport } from '@/lib/errors/retry-import';
 import { ChatOpening } from '@/components/layout/ChatOpening';
@@ -28,7 +30,9 @@ export function ChatKeepAlive() {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
   const onChat = pathname === '/chat' || pathname.startsWith('/chat/') || pathname.startsWith('/chat?');
-  const callLive = useActivities((s) => s.activities.some((a) => a.kind === 'call' && a.state.phase !== 'ended'));
+  const withOne = useActivities((s) => s.activities.some((a) => a.kind === 'call' && a.state.phase !== 'ended'));
+  const inGroup = useSyncExternalStore(watchLocalGroupCall, localGroupCall, () => null) !== null;
+  const callLive = withOne || inGroup;
   const [alive, setAlive] = useState(onChat);
 
   useEffect(() => {

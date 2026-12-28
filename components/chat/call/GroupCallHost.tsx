@@ -7,6 +7,7 @@
  *
  * Nobody's phone rings: the others see «Call in progress · Join» in the group (GroupCallLine).
  */
+import { createPortal } from 'react-dom';
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
 import { GroupCallBanner, GroupCallMinBar, GroupCallScreen, stageOf, type AudioOutput, type GroupCallTile } from './GroupCallScreen';
 import { GroupCallSession, type GroupCallView } from '@/lib/calls/group-call-session';
@@ -41,6 +42,9 @@ interface Props {
   /** A call between two people is on (LedgerChatV2): one call at a time. */
   isBusy: () => boolean;
   notify: (text: string) => void;
+  /** False on another page of the app: the chat is there and not shown (components/chat/surface/ChatKeepAlive.tsx). */
+  visible?: boolean;
+  onRequestVisible?: () => void;
 }
 
 const SPEAKER_EVERY_MS = 250;
@@ -162,6 +166,8 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
   const [now, setNow] = useState(() => Date.now());
   const props = useRef(p);
   props.current = p;
+  /** The person is on another page of the app: the call goes on, and its bar is all there is of it. */
+  const away = p.visible === false;
 
   const close = useCallback(() => {
     session.current = null;
@@ -242,15 +248,17 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
 
   // The clock while in a call; this device's network coming back; the page going away.
   const inCall = view?.phase === 'in';
+  // Ended while on another page: nothing is left there to read or to close.
+  useEffect(() => { if (away && view?.phase === 'ended') close(); }, [away, view?.phase, close]);
   useEffect(() => {
     if (!inCall) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     const online = () => { void session.current?.rejoin(); };
-    const away = () => { void session.current?.leave(); };
+    const goes = () => { void session.current?.leave(); };
     const stopWatching = onNetworkChange(() => session.current?.moved());
     window.addEventListener('online', online);
-    window.addEventListener('pagehide', away);
-    return () => { clearInterval(t); stopWatching(); window.removeEventListener('online', online); window.removeEventListener('pagehide', away); };
+    window.addEventListener('pagehide', goes);
+    return () => { clearInterval(t); stopWatching(); window.removeEventListener('online', online); window.removeEventListener('pagehide', goes); };
   }, [inCall]);
 
   const streams: Record<string, MediaStream | null> = {};
@@ -264,7 +272,7 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
   // What this screen shows of each person, so that nobody sends more: nothing while it is closed or hidden, and small
   // under a shared screen. Through the server, each one in the size they are drawn (useTileSizes).
   const seen = useSeen();
-  const looking = seen && !minimised;
+  const looking = seen && !minimised && !away;
   const onStage = view ? stageOf(view.peers.map((x) => ({ ...x, name: '', address: null, me: false })), true)?.key ?? null : null;
   const peerKeys = view?.peers.map((x) => (x.level === undefined ? x.key : `${x.key}!`)).join(' ') ?? '';
   const [sizes, setSizes] = useState<Record<string, number>>({});
@@ -299,7 +307,9 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
   return (
     <>
       {view.peers.map((peer) => { const sound = peer.sound === undefined ? peer.stream : peer.sound; return sound ? <RemoteAudio key={`${peer.key}:${sound.id}`} stream={sound} output={output} /> : null; })}
-      {minimised && inCall ? (
+      {away ? (
+        inCall && typeof document !== 'undefined' ? createPortal(<GroupCallMinBar groupName={groupName} elapsed={elapsed} onOpen={() => { setMinimised(false); p.onRequestVisible?.(); }} />, document.body) : null
+      ) : minimised && inCall ? (
         <GroupCallMinBar groupName={groupName} elapsed={elapsed} onOpen={() => setMinimised(false)} />
       ) : (
         <GroupCallScreen

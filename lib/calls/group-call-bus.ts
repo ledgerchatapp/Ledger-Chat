@@ -8,6 +8,7 @@
  * Memory only: nothing is stored, nothing is sent.
  */
 import { noteOngoing, ongoingNow, parseGroupCallSignal, type GroupCallSignal, type OngoingCall } from './group-call';
+import { setLocalGroupCall, watchLocalGroupCall } from './group-call-here';
 
 type Listener = (groupId: string, sig: GroupCallSignal) => void;
 
@@ -75,19 +76,12 @@ export function watchGroupCalls(w: () => void): () => void {
 }
 export const groupCallsVersion = () => version;
 
-let local: string | null = null;
-/** The group whose call this device is in (GroupCallHost), or null. */
-export const localGroupCall = () => local;
-export function setLocalGroupCall(groupId: string | null) {
-  const next = groupId ? groupId.toLowerCase() : null;
-  if (next === local) return;
-  local = next;
-  changed();
-}
+export { localGroupCall, setLocalGroupCall } from './group-call-here';
+watchLocalGroupCall(changed);
 
 /** Tests only. */
 export function resetGroupCallBus() {
-  local = null;
+  setLocalGroupCall(null);
   ongoing.clear();
   listeners.clear();
   watchers.clear();
