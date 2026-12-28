@@ -22,8 +22,9 @@ Rama `claude/juego-diario`. Qué es y dónde vive: `docs/product/guess.md`. Revi
 | `NEXT_PUBLIC_GUESS=0` quita sus entradas; lo ya enviado se sigue abriendo | `test/unit/guess/chat.dom.test.ts` | Pasa |
 | Peso | `next build`: 13,6 KB propios de la página. `scripts/perf/bundle-budget.mjs --check` | 11 páginas dentro de su límite |
 
-Suite completa sobre `main` en `d4e875f0b`: 8.883 pasan y 1 falla, `test/unit/ci/message-db-workflow.test.ts`. **Falla igual en `main` sin estos cambios**: al flujo de la base
-de mensajes le falta `rollback-browser.mjs`. No se toca aquí. Tipos, lint, marca, textos, patrones y trazabilidad: sin errores.
+Suite completa sobre `main` en `d4e875f0b`: `test/unit/ci/message-db-workflow.test.ts` fallaba ya sin estos cambios. Desde el #989 varios bancos se ejecutan a través de
+`once-more.mjs`, y la prueba buscaba la orden antigua. Los bancos sí se ejecutan. Como esa comprobación es obligatoria para fusionar, va aquí el arreglo, en un commit aparte: la prueba
+admite ese envoltorio y ninguno más, y comprueba que cada banco existe. Tipos, lint, marca, textos, patrones y trazabilidad: sin errores.
 
 ## Qué encontró la prueba antes del pull request
 
@@ -31,6 +32,7 @@ de mensajes le falta `rollback-browser.mjs`. No se toca aquí. Tipos, lint, marc
 - El enlace «Saltar al contenido» no llevaba a ninguna parte en la página nueva.
 - Un nombre acabado en punto («Ana G.») dejaba dos puntos seguidos.
 - Los dibujos de un fallo rozaban el borde de la tarjeta.
+- Ya en el pull request: `.env.example` se había editado a mano, y lo escribe `scripts/env-inventory.mjs`.
 
 ## Límites, dichos
 
