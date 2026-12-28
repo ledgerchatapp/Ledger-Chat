@@ -1,7 +1,8 @@
 // scripts/ui/direct-link.mjs: two people on /direct, with the buttons they would press. Each page's camera sees the other page's
 // screen (its code, at an angle, small and with noise), so the camera, the code, the link, the messages and the calls are the real ones.
 //   node scripts/ui/direct-link.mjs <baseUrl> <outDir> [webkit-webkit,webkit-chromium,chromium-chromium]
-//   OFFLINE=1: the page is opened once with a network, and everything else happens without it (it needs a production build).
+//   SERVER=<pid>: the page is opened once, that server is stopped, and everything else happens without it (it needs a production build).
+//   Not Playwright's setOffline: it cuts the link between the two windows too.
 // WebKit has WebRTC in Playwright only on macOS. What this does not prove: a real iPhone, a real Wi-Fi and a real camera.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,9 +17,8 @@ const PC = { viewport: { width: 1366, height: 768 } };
 /** In the page: a camera that sees `window.__sees`, and a microphone that hums. */
 function eyes() {
   window.__asked = 0;
-  const media = navigator.mediaDevices ?? {};
-  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: media });
-  media.getUserMedia = async (c) => {
+  // On the prototype: WebKit makes the object of the page again, and what was put on it is lost.
+  MediaDevices.prototype.getUserMedia = async (c) => {
     window.__asked++;
     const s = new MediaStream();
     if (c.video) {
@@ -47,7 +47,7 @@ const results = [];
 let failed = 0;
 for (const [x, y] of pairs) {
   const name = `${x}-${y}`, t0 = Date.now(), step = (s) => { console.log(`  ${name} ${String(Date.now() - t0).padStart(6)} ms  ${s}`); };
-  const browsers = [], errors = [];
+  const browsers = [], errors = [], people = [];
   const person = async (engine, screen, who) => {
     const b = await pw[engine].launch({ ...(engine === 'chromium' && process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: engine === 'chromium' ? ['--autoplay-policy=no-user-gesture-required'] : [] });
     browsers.push(b);
@@ -55,21 +55,25 @@ for (const [x, y] of pairs) {
     if (engine === 'chromium') await ctx.grantPermissions(['camera', 'microphone']);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(`${who}: ${e.message.slice(0, 200)}`));
+    p.on('console', (m) => { if (m.text().includes('[Direct]')) errors.push(`${who}: ${m.text().slice(0, 300)}`); });
     await p.addInitScript(eyes);
+    people.push(p);
     await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 240000 });
     await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 });
-    if (process.env.OFFLINE) {
+    if (process.env.SERVER) {
       const kept = () => p.evaluate(async () => !!(await caches.match('/direct')) && !!navigator.serviceWorker.controller);
       for (let n = 0; !(await kept()); n++) { if (n > 120) throw new Error('the page was not kept'); await p.waitForTimeout(500); }
-      await ctx.setOffline(true);
-      if (await p.evaluate(() => fetch('/api/health', { cache: 'no-store' }).then(() => true, () => false))) throw new Error('there is still a network');
-      await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 60000 });
-      await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 });
     }
     return p;
   };
   try {
     const A = await person(x, IPHONE, 'A'), B = await person(y, y === 'webkit' ? IPHONE : PC, 'B');
+    if (process.env.SERVER) {
+      process.kill(Number(process.env.SERVER));
+      for (let n = 0; await fetch(`${base.replace('direct.', '')}/direct`).then(() => true, () => false); n++) { if (n > 60) throw new Error('the server is still there'); await A.waitForTimeout(500); }
+      for (const p of [A, B]) { await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 60000 }); await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 }); }
+      step('the server is off, and the page opened');
+    }
     const shot = async (s) => { await A.screenshot({ path: path.join(out, `${name}-${s}-A.png`) }); await B.screenshot({ path: path.join(out, `${name}-${s}-B.png`) }); };
     await shot('1-start');
     await Promise.all([A, B].map((p) => p.click('[data-testid="direct-begin"]')));
@@ -116,7 +120,25 @@ for (const [x, y] of pairs) {
     await B.screenshot({ path: path.join(out, `${name}-7-left-B.png`) });
     if (errors.length) throw new Error(errors.join(' | '));
     results.push({ name, ok: true });
-  } catch (e) { failed++; results.push({ name, ok: false, why: String(e.message).slice(0, 500), errors }); }
+  } catch (e) {
+    // What each screen said, and how this browser describes itself.
+    for (const [i, p] of people.entries()) {
+      if (p.isClosed()) continue;
+      await p.screenshot({ path: path.join(out, `${name}-failed-${i}.png`) }).catch(() => undefined);
+      console.log(`  screen ${i}: ${await p.evaluate(async () => {
+        const said = [location.pathname, document.querySelector('main')?.innerText.slice(0, 160).replaceAll('\n', ' / '), `asked for media ${window.__asked} times`];
+        const step = async (n, f) => { try { const r = await Promise.race([f(), new Promise((_r, no) => setTimeout(() => no(new Error('no answer in 4 s')), 4000))]); said.push(`${n}: ok ${r ?? ''}`); return r; } catch (e) { said.push(`${n}: ${e?.name} ${e?.message}`); } };
+        await step('camera', async () => (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().length);
+        let key, c;
+        await step('key', async () => { key = await RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' }); });
+        await step('connection', async () => { c = new RTCPeerConnection({ iceServers: [], bundlePolicy: 'max-bundle', ...(key ? { certificates: [key] } : {}) }); c.createDataChannel('x', { negotiated: true, id: 0 }); });
+        await step('offer', async () => { await c.setLocalDescription(await c.createOffer()); });
+        await new Promise((r) => setTimeout(r, 2500));
+        said.push(c?.iceGatheringState, ...(c?.localDescription?.sdp.match(/^a=(candidate|fingerprint|ice-ufrag|mid|setup).*$/gm) ?? ['no description']));
+        return said.join('\n    ');
+      }).catch((x) => String(x))}`);
+    }
+    failed++; results.push({ name, ok: false, why: String(e.message).slice(0, 500), errors }); }
   for (const b of browsers) await b.close().catch(() => undefined);
 }
 console.log(JSON.stringify(results, null, 1));
