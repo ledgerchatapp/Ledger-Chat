@@ -4,6 +4,10 @@
 //   PEOPLE=6 ONLY=measure SECONDS=20 node scripts/calls/group-engines.mjs    only what it costs
 //   ROAD=P5 PEOPLE=3 ...                                     the first person is on that network (scripts/ui/slow-link.mjs)
 //   OLD=/another/checkout PEOPLE=3 ...                       the last person has the app of that folder
+//   CLOUD=1 LAB_MODULES=/folder/with/mediasoup ...           through a server that speaks as Cloudflare does (scripts/calls/sfu-lab.mjs)
+//   CLOUD=off ...                                            the app can, and our server has no keys: one with one
+//   CLOUD=1 LINES=180 PEOPLE=10 ...                          each one drawn that small
+//   BROWSER=webkit CLOUD=1 ...                               in another engine, with a drawn camera
 //   BROWSER_PATH=/usr/bin/google-chrome ...                  that browser and not the one of playwright
 //
 // Real: the session of the app (lib/calls/group-call-session.ts), WebRTC, the relay (coturn on this machine).
@@ -17,7 +21,7 @@ import { spawn, execSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { stories, withAnOlderApp, onAWeakRoad } from './group-stories.mjs';
 import { PROFILES, slowLink } from '../ui/slow-link.mjs';
-const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
+const pw = await import(process.env.PLAYWRIGHT || 'playwright'); const engine = process.env.BROWSER || 'chromium'; const DRAWN = engine !== 'chromium' || !!process.env.DRAWN;
 
 const PEOPLE = Number(process.env.PEOPLE || 4); const DELAY = Number(process.env.DELAY || 60); const SECONDS = Number(process.env.SECONDS || 8);
 const only = (process.env.ONLY || '').split(','); const MEDIA = process.env.MEDIA || 'video';
@@ -27,32 +31,47 @@ let bad = 0; const say = (ok, words) => { if (!ok) bad += 1; console.log(`${ok ?
 const ip = Object.values(os.networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address || '127.0.0.1';
 const PORT = 3689;
 const relay = spawn('turnserver', ['-n', `--listening-port=${PORT}`, `--listening-ip=${ip}`, `--relay-ip=${ip}`, '--user=u:p', '--realm=ledger', '--lt-cred-mech', '--no-tls', '--no-dtls', '--no-cli', '--allow-loopback-peers', '--log-file=stdout', '--simple-log', `--pidfile=${path.join(os.tmpdir(), 'group-turn.pid')}`, `--userdb=${path.join(os.tmpdir(), 'group-turn.db')}`], { stdio: 'ignore' });
-relay.on('error', () => { console.error('The relay did not start. Install coturn.'); process.exit(1); });
+let relayed = true; relay.on('error', () => { relayed = false; if (process.env.CLOUD) return; console.error('The relay did not start. Install coturn.'); process.exit(1); });
 process.on('exit', () => relay.kill());
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** The same page, with the calls of this folder or of another one. */
 const bundle = async (from) => (await build({ entryPoints: [path.join(root, 'scripts/calls/group-page.ts')], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': from }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error' })).outputFiles[0].text;
+const text = async (entry, more = {}) => (await build({ entryPoints: [path.join(root, entry)], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': root }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_CALL_SFU': 'undefined' }, logLevel: 'error', ...more })).outputFiles[0].text;
+/** With CLOUD: the lab, and the app's own side of the server between the pages and it (lib/calls/sfu/server.ts). */
+const cloud = process.env.CLOUD ? await (async () => {
+  const lab = await (await import('./sfu-lab.mjs')).sfuLab({ ip, token: 'lab-token-of-the-bench' });
+  const { handleSfu } = await import(`data:text/javascript;base64,${Buffer.from(await text('lib/calls/sfu/server.ts', { format: 'esm', platform: 'node' })).toString('base64')}`);
+  // CLOUD=real, with the operator's two keys in the environment: the real Cloudflare. The lab goes on, and is not used.
+  const app = process.env.CLOUD === 'real' ? { appId: process.env.CLOUDFLARE_SFU_APP_ID, token: process.env.CLOUDFLARE_SFU_APP_TOKEN } : { appId: 'lab-application', token: lab.token, base: lab.base }; const off = new Set();
+  return { lab, off, part: await text('scripts/calls/cloud-part.ts'), worker: await text('lib/calls/sfu/frames.worker.ts'), ask: async (who, body) => process.env.CLOUD === 'off' ? { status: 503, body: { error: 'off' } } : (off.has(who) || off.has('all') ? { status: 502, body: { error: 'unreachable' } } : handleSfu(app, who, body)) };
+})() : null;
 const pages = { '/': await bundle(root), '/old': process.env.OLD ? await bundle(path.resolve(process.env.OLD)) : '' };
-const server = http.createServer((q, r) => { const [url, js] = q.url.split('?'); r.writeHead(200, { 'content-type': js ? 'text/javascript' : 'text/html' }); r.end(js ? pages[url] : `<!doctype html><meta charset=utf-8><body><script src="${url}?js"></script>`); });
+const server = http.createServer((q, r) => {
+  if (cloud && q.url === '/worker.js') { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(cloud.worker); }
+  if (cloud && q.url === '/part.js') { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(cloud.part); }
+  if (cloud && q.method === 'POST') { let all = ''; q.on('data', (x) => (all += x)); q.on('end', async () => { const a = await cloud.ask(String(q.headers['x-person']), JSON.parse(all)); r.writeHead(a.status, { 'content-type': 'application/json' }); r.end(JSON.stringify(a.body)); }); return; }
+  const [url, js] = q.url.split('?'); r.writeHead(200, { 'content-type': js ? 'text/javascript' : 'text/html' }); r.end(js ? pages[url] : `<!doctype html><meta charset=utf-8><body>${cloud && url === '/' ? '<script src="/part.js"></script>' : ''}<script src="${url}?js"></script>`); });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 
-const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream=fps=30,display-media-type=monitor', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-gpu', '--mute-audio'] });
+const browser = await pw[engine].launch({ executablePath: process.env.BROWSER_PATH || undefined, ...(engine === 'firefox' ? { firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.peerconnection.ice.loopback': true, 'media.peerconnection.ice.obfuscate_host_addresses': false } } : {}), args: engine !== 'chromium' ? [] : ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream=fps=30,display-media-type=monitor', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-gpu', '--mute-audio'] });
 const people = Array.from({ length: PEOPLE }, (_, i) => ({ n: i, inbox: (i + 1).toString(16).padStart(2, '0').repeat(32), page: null, in: false }));
 const post = (from, content) => { for (const p of people) if (p.in && p.inbox !== from) setTimeout(() => p.page.evaluate(([f, c]) => window.person.hear(f, c), [from, content]).catch(() => {}), DELAY); };
 for (const p of people) {
   const ctx = await browser.newContext(); p.page = await ctx.newPage();
   p.page.on('pageerror', (e) => { bad += 1; console.log(`FAIL page error (person ${p.n}):`, String(e).slice(0, 200)); });
+  p.log = []; p.page.on('console', (m) => { p.log.push(m.text().slice(0, 300)); if (process.env.LOG) console.log(`     log ${p.n}: ${m.text().slice(0, 600)}`); });
   await p.page.exposeFunction('postOut', post);
   await p.page.goto(`http://localhost:${server.address().port}/${process.env.OLD && p.n === PEOPLE - 1 ? 'old' : ''}`);
 }
 const road = await slowLink({ host: ip, port: PORT + 1, to: PORT });
 const ice = (p) => [{ urls: [`turn:${ip}:${process.env.ROAD && p.n === 0 ? PORT + 1 : PORT}?transport=udp`], username: 'u', credential: 'p' }];
-const join = async (p, call = '0123456789abcdef') => { p.in = true; await p.page.evaluate((o) => window.person.start(o), { inbox: p.inbox, everyone: people.map((x) => x.inbox), media: MEDIA, ice: ice(p), call }); };
+const join = async (p, call = '0123456789abcdef') => { p.in = true; await p.page.evaluate((o) => window.person.start(o), { inbox: p.inbox, everyone: people.map((x) => x.inbox), media: MEDIA, ice: ice(p), call, relayed: !!process.env.ROAD && p.n === 0, drawn: DRAWN }); };
 const viewOf = (p) => p.page.evaluate(() => window.person.view());
-const until = async (test, ms = 20_000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };
+/** Outside Chrome the played server takes longer to find out what each road carries. */
+const until = async (test, ms = 20_000) => { const end = Date.now() + ms * (engine === 'chromium' ? 1 : 2.5); while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };
 const inCall = () => people.filter((p) => p.in);
-const allConnected = async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => v.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); };
+const allConnected = async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => v?.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); };
 const cpu = () => Number(execSync("ps -eo cputimes,args | grep -E 'chrom' | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim() || 0);
 
 /** What each person sends and gets in SECONDS. */
@@ -66,18 +85,21 @@ async function measure(name) {
   return rows;
 }
 
-for (const p of people) { void join(p); await wait(250); }
+// A tap, as in the app: some engines let nothing sound before it.
+for (const p of people) { await p.page.mouse.click(5, 5); void join(p).catch((e) => p.log.push(String(e))); await wait(250); }
 const joined = await until(allConnected, 30_000);
 const posts = (await Promise.all(people.map((p) => p.page.evaluate(() => window.person.posts())))).flat();
 const longest = Math.max(0, ...posts.filter((x) => x.t === 'offer' || x.t === 'answer').map((x) => x.length));
 say(joined, `${PEOPLE} people, every pair connected; the longest offer or answer is ${longest} characters of 9500`);
+if (!joined && cloud) for (const p of people) console.log(`     person ${p.n}: ${(await p.page.evaluate(() => window.person.asked() ?? []).catch(() => [])).join('; ')} · ${p.log.slice(0, 12).join(' · ')} · ${await p.page.evaluate(() => { const a = new AudioContext(); return `sound ${a.state}, closes frames ${typeof RTCRtpScriptTransform}`; })}`);
 if (!joined) console.log(JSON.stringify(await Promise.all(people.map(viewOf)), null, 1).slice(0, 3000), JSON.stringify(posts.slice(0, 20)));
 if (process.env.WATCH) for (let i = 0; i < Number(process.env.WATCH); i++) { // what each road does, second by second
   await wait(1000); const st = await Promise.all(inCall().map((p) => p.page.evaluate(async () => ({ s: await window.person.stats(), v: window.person.levels() })))); 
   console.log(`     ${i + 1} s: ${st.map(({ s, v }) => s.links.map((l, k) => `${l.out.w}x${l.out.h} room ${l.room} ${l.out.limit} ${v[k]}`).join(', ')).join(' | ')}`);
 }
 await wait(Number(process.env.SETTLE || 6000));
-const rows = await measure(`${PEOPLE} people`);
+const rows = cloud && process.env.CLOUD !== 'off' ? [] : await measure(`${PEOPLE} people`);
+if (cloud && process.env.CLOUD !== 'off') { const { cloudStories } = await import('./cloud-stories.mjs'); await cloudStories({ people, inCall, viewOf, until, say, wait, join, allConnected, cloud, only, SECONDS, MEDIA, cpu, old: !!process.env.OLD, engine, relayed, weaken: () => road.use(PROFILES[process.env.ROAD]), name: PROFILES[process.env.ROAD]?.name, heal: () => road.use(null) }); await browser.close(); server.close(); road.close(); relay.kill(); await cloud.lab.close(); process.exit(bad ? 1 : 0); }
 say(rows.every((r) => r.route.every((x) => x === 'relay')), 'every connection goes through the relay');
 if (MEDIA === 'video') say(rows.every((r) => r.seen.every((f) => f > 1)), 'everybody sees everybody');
 say(rows.every((r) => r.voice.every((v) => v > 10)), 'everybody hears everybody');

@@ -44,6 +44,11 @@ Legend for status: **In place**, **Partial**, **Not yet**.
 | Signalling swaps fingerprints | Tampering, Spoofing | Ringing over XMTP; no fingerprint verification shown to people | Partial |
 | Call metadata at PeerJS cloud | Linkability | Own signalling server or Ledger Relay | Not yet |
 | TURN abuse | Denial of service | Credentials that last six hours. With Cloudflare one set serves every signed-in caller for its first three hours, so one person's use cannot be told from another's (`app/api/calls/ice/route.ts`) | Partial |
+| Group call read by the media server | Information disclosure | Each frame is closed in the app (SFrame) with a secret of its sender, given one by one inside the group's encrypted conversation; without a key nothing leaves (`lib/calls/sfu/frames.worker.ts`) | In place, no external review |
+| Who speaks and when, told from the traffic of a group call | Linkability | The browser's loudness mark is taken out; how much each one sends still tells it | Partial |
+| Somebody in the group listens to a call without being in it | Information disclosure | The secrets go only to those in the call, never to the group | In place |
+| Somebody in the call, with the server's help, sends as another | Spoofing | Whoever can open a sender's frames could also close them: the frames are not signed | Not yet |
+| Our key of the media server is used by others | Denial of service, cost | The token stays in our server; sessions need an account; a ticket ties each to its account; 600 requests a minute. No spending limit, by the operator's decision | Partial |
 
 ## Attachments and large files
 

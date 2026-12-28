@@ -192,7 +192,7 @@ Obligaciones del sistema [fuente]: servicio en primer plano de tipo `mediaProjec
 
 ### F8 · Más de 6 personas: servidor de vídeo que no puede abrir nada (G-11)
 
-**Espera la decisión E-01.** Sin ella, deja escrito el diseño y la medida, y no despliegues nada.
+**E-01 decidida el 28-dic-2026: Cloudflare Realtime.** Construido y medido en el laboratorio (`lib/calls/sfu`, `docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO_CLOUDFLARE.md`). Falta Cloudflare de verdad, teléfonos y, para más de unas cien personas, un árbol de claves: hoy los mensajes de claves crecen con el cuadrado.
 
 1. Una interfaz con dos formas de transporte, la malla y el servidor. La sesión, las pantallas y `want` no saben cuál hay debajo.
 2. Cada persona envía su imagen una vez, en tres tamaños, y recibe solo lo que dibuja. La voz, de las 5 personas más altas.
@@ -236,9 +236,9 @@ Se abre por porcentaje de cuentas (`lib/flags/rollout.ts`): 5 %, 25 %, 100 %, co
 
 | # | Decisión | Recomendación |
 |---|---|---|
-| **E-01** | ¿Servidor de vídeo para más de 6 personas? **A.** Cloudflare Realtime: el mismo precio que su relay y sin máquinas que cuidar. **B.** LiveKit en una máquina propia con UDP; Railway no lo admite. **C.** Quedarse en 6 | A si producción ya usa el relay de Cloudflare: no entra nadie nuevo. B más adelante, dentro de Ledger Relay. En los dos casos con las claves de F8 |
+| **E-01** · decidida: A, sin límite de personas | ¿Servidor de vídeo para más de 6 personas? **A.** Cloudflare Realtime: el mismo precio que su relay y sin máquinas que cuidar. **B.** LiveKit en una máquina propia con UDP; Railway no lo admite. **C.** Quedarse en 6 | A si producción ya usa el relay de Cloudflare: no entra nadie nuevo. B más adelante, dentro de Ledger Relay. En los dos casos con las claves de F8 |
 | **E-02** | Tope de personas que se anuncia | 6 con cámara, cuando lo confirmen los teléfonos. Hasta entonces, ninguno |
-| **E-03** | Tope mensual de gasto (es D-08) | Ponerlo antes de abrir. Cuentas abajo |
+| **E-03** · decidida: sin tope | Tope mensual de gasto (es D-08) | Ponerlo antes de abrir. Cuentas abajo |
 | **E-04** | Quién puede empezar una llamada en una comunidad | Quien administra, y quien esta persona elija |
 | **E-05** | Aviso de llamada con la app cerrada (es D-06) | Sí, sin nombre del grupo |
 | **E-06** | Llamadas sin internet, enseñando la dirección local a la otra persona | Sí, solo entre contactos y preguntando cada vez |

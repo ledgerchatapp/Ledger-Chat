@@ -21,6 +21,7 @@ import { tileColumns } from '@/lib/calls/group-call';
 import type { GroupCallEnd, GroupCallLink } from '@/lib/calls/group-call-session';
 import { UserAvatar } from '@/components/chat/UserAvatar';
 import { useT } from '@/lib/i18n/client';
+import { useTileSizes } from './useTileSizes';
 
 export interface GroupCallTile {
   key: string;
@@ -36,11 +37,14 @@ export interface GroupCallTile {
   screenAt?: number;
   /** Their picture is stopped by a weak connection; the camera is on. */
   held?: boolean;
+  /** Through the server the screen comes apart from the camera, and both go on at once. Undefined one with one. */
+  screenStream?: MediaStream | null;
 }
+const screenOf = (t: GroupCallTile) => (t.screenStream === undefined ? t.stream : t.screenStream);
 
-/** The shared screen to show large: the last one that began. Never your own. */
-export const stageOf = (tiles: readonly GroupCallTile[]): GroupCallTile | null =>
-  tiles.filter((t) => t.screen && !t.me && t.stream).sort((a, b) => (b.screenAt ?? 0) - (a.screenAt ?? 0))[0] ?? null;
+/** The shared screen to show large: the last one that began. Never your own. `soon`: also one whose picture is still to be asked for. */
+export const stageOf = (tiles: readonly GroupCallTile[], soon = false): GroupCallTile | null =>
+  tiles.filter((t) => t.screen && !t.me && (screenOf(t) || (soon && t.screenStream === null))).sort((a, b) => (b.screenAt ?? 0) - (a.screenAt ?? 0))[0] ?? null;
 
 export interface AudioOutput { id: string; label: string }
 
@@ -62,6 +66,9 @@ export interface GroupCallScreenProps {
   outputs?: AudioOutput[];
   output?: string;
   onOutput?: (id: string) => void;
+  /** Through the server, and how large each person is drawn, for it. */
+  cloud?: boolean;
+  onSizes?: (lines: Record<string, number>) => void;
   /** Absent where this browser cannot capture the screen. */
   onScreen?: () => void;
   onMic: () => void;
@@ -83,13 +90,13 @@ function StreamVideo({ stream, mirror }: { stream: MediaStream; mirror: boolean 
 
 /** A picture only when that device says its camera is on: a receiver track exists even with no camera. */
 const showsVideo = (t: GroupCallTile) =>
-  !!t.stream && t.cam === true && !t.screen && t.stream.getVideoTracks().some((v) => v.readyState === 'live' && v.enabled);
+  !!t.stream && t.cam === true && (!t.screen || t.screenStream !== undefined) && t.stream.getVideoTracks().some((v) => v.readyState === 'live' && v.enabled);
 
-function Tile({ tile, speaking, small }: { tile: GroupCallTile; speaking: boolean; small?: boolean }) {
+function Tile({ tile, speaking, small, hold }: { tile: GroupCallTile; speaking: boolean; small?: boolean; hold?: (el: HTMLElement | null) => void }) {
   const tr = useT();
   const video = showsVideo(tile);
   return (
-    <div className={`${s.tile} ${speaking ? s.speaking : ''} ${video ? s.overVideo : ''}`} data-testid="group-call-tile" data-speaking={speaking ? 'true' : undefined}>
+    <div ref={hold} className={`${s.tile} ${speaking ? s.speaking : ''} ${video ? s.overVideo : ''}`} data-testid="group-call-tile" data-speaking={speaking ? 'true' : undefined}>
       {video && tile.stream ? <StreamVideo stream={tile.stream} mirror={tile.me} /> : <UserAvatar address={tile.address} size={small ? 44 : 64} isMe={tile.me} />}
       <span className={s.label}>
         <span className={s.name}>
@@ -126,11 +133,12 @@ export function openLarge(v: PhoneVideo | null): void {
 /** The screen somebody shares: whole, never cut. */
 function Stage({ tile }: { tile: GroupCallTile }) {
   const tr = useT();
+  const shown = screenOf(tile);
   const ref = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
     const v = ref.current;
-    if (v && v.srcObject !== tile.stream) v.srcObject = tile.stream;
-  }, [tile.stream]);
+    if (v && v.srcObject !== shown) v.srcObject = shown;
+  }, [shown]);
   return (
     <section className={s.stage} data-testid="group-call-stage" aria-label={tr('{value} is sharing their screen', { value: tile.name })}>
       <video ref={ref} className={s.stageVideo} autoPlay playsInline muted aria-hidden="true" />
@@ -157,6 +165,7 @@ export function GroupCallScreen(p: GroupCallScreenProps) {
   const ended = p.end && p.end !== 'left' ? p.end : null;
   const stage = stageOf(p.tiles);
   const outputs = p.outputs ?? [];
+  const hold = useTileSizes(p.onSizes);
   return (
     <div className={s.screen} role="dialog" aria-modal="true" aria-label={tr('Group call')} data-testid="group-call-screen">
       <header className={`ld-header ${s.head}`}>
@@ -200,14 +209,14 @@ export function GroupCallScreen(p: GroupCallScreenProps) {
                 <span className="ld-row__icon"><MonitorUp size={18} strokeWidth={2} aria-hidden="true" /></span>
                 <div className={s.bannerText}>
                   <p className="ld-body">{tr('You are sharing your screen')}</p>
-                  <p className="ld-meta">{tr('Everybody in the call sees what is on it, also notifications. It goes instead of your camera.')}</p>
+                  <p className="ld-meta">{p.cloud ? tr('Everybody in the call sees what is on it, also notifications.') : tr('Everybody in the call sees what is on it, also notifications. It goes instead of your camera.')}</p>
                 </div>
                 <button type="button" className="ld-btn ld-btn--secondary ld-btn--compact" onClick={p.onScreen}>{tr('Stop sharing')}</button>
               </div>
             )}
             {stage && <Stage tile={stage} />}
-            <div className={`${s.grid} ${stage ? s.row : ''}`} style={stage ? undefined : { gridTemplateColumns: `repeat(${tileColumns(count)}, minmax(0, 1fr))` }}>
-              {p.tiles.map((t) => <Tile key={t.key} tile={t} speaking={t.key === p.speakerKey} small={!!stage} />)}
+            <div className={`${s.grid} ${stage ? s.row : ''}`} style={stage ? undefined : ({ '--across': tileColumns(count), '--across-phone': Math.min(3, tileColumns(count)) } as React.CSSProperties)}>
+              {p.tiles.map((t) => <Tile key={t.key} tile={t} speaking={t.key === p.speakerKey} small={!!stage} hold={p.onSizes && !t.me ? hold(t.key) : undefined} />)}
             </div>
             <p className={`ld-meta ${s.speakerLine}`}>{speaker ? tr('{name} is speaking', { name: speaker.name }) : '\u00a0'}</p>
             {count === 1 && <p className="ld-meta" style={{ textAlign: 'center', margin: 0 }}>{tr('Only you so far. The others see «Call in progress» in the group and join from there.')}</p>}
@@ -220,7 +229,7 @@ export function GroupCallScreen(p: GroupCallScreenProps) {
                 </select>
               </label>
             )}
-            <p className="ld-note"><Lock size={16} strokeWidth={2} aria-hidden="true" />{tr('Through the relay, so nobody in the call sees your IP address. Sound and picture are encrypted between each two devices. Leaving does not end the call for the others.')}</p>
+            <p className="ld-note"><Lock size={16} strokeWidth={2} aria-hidden="true" />{p.cloud ? tr('Through Cloudflare, so nobody in the call sees your IP address. Your app encrypts sound and picture before they leave, and only the apps in this call can open them. Leaving does not end the call for the others.') : tr('Through the relay, so nobody in the call sees your IP address. Sound and picture are encrypted between each two devices. Leaving does not end the call for the others.')}</p>
           </div>
           <div className={s.bar} role="toolbar" aria-label={tr('Call controls')}>
             <button type="button" className={`${s.key} ${p.mic ? '' : s.keyOff}`} onClick={p.onMic} disabled={p.micDenied} aria-pressed={!p.mic} aria-label={p.mic ? tr('Mute microphone') : tr('Unmute microphone')}>

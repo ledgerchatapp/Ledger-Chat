@@ -1,0 +1,32 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireWallet } from '@/lib/security/requireWallet';
+import { checkRateLimit } from '@/lib/security/rateLimiter';
+import { retryAfter } from '@/lib/security/retryAfter';
+import { readJson } from '@/lib/security/readJson';
+import { handleSfu, sfuApp } from '@/lib/calls/sfu/server';
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+/**
+ * POST /api/calls/sfu { op, … }: group calls through Cloudflare Realtime SFU (lib/calls/sfu/server.ts says what each
+ * op does and what this server sees). Signed-in sessions only. Without CLOUDFLARE_SFU_APP_ID and
+ * CLOUDFLARE_SFU_APP_TOKEN it answers 503 "off", and the app calls person to person through the relay, as before.
+ *
+ * There is no limit on people or on spending (the operator's decision, 28 Dec 2026). The one here is on requests, against
+ * somebody who asks without end: a call of fifty people with a network that comes and goes stays far below it.
+ */
+export async function POST(req: NextRequest) {
+  const headers = { 'cache-control': 'private, no-store' };
+  const auth = await requireWallet(req);
+  if (auth.errorResponse) return auth.errorResponse;
+  const app = sfuApp();
+  if (!app) return NextResponse.json({ error: 'off' }, { status: 503, headers });
+  const rl = await checkRateLimit(auth.walletAddress, { max: 600, windowSec: 60, prefix: 'rl:call-sfu' });
+  if (!rl.allowed) return NextResponse.json({ error: 'too_many' }, { status: 429, headers: { ...headers, ...retryAfter(rl) } });
+  // What a call of a hundred people agrees with the server is some 200 KB.
+  const { body, refused } = await readJson(req, { maxBytes: 600_000 });
+  if (refused) return refused;
+  const { status, body: reply } = await handleSfu(app, auth.walletAddress, body);
+  return NextResponse.json(reply, { status, headers });
+}

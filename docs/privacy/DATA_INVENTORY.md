@@ -26,6 +26,7 @@ Legend: **Server** = our Next.js app, its Postgres, Redis and R2 storage on Rail
 | Locations shared in a chat | The people in the conversation (XMTP). OpenStreetMap sees the place and the IP address of whoever looks at the map. The app reads the position only while the person is sharing it. | `components/chat/MessageBubble.tsx` |
 | GIF searches | The server passes the words to GIPHY, without the account or the IP address. The images load from GIPHY's servers, which see the IP address of whoever looks at them. | `app/api/gifs/route.ts`, `lib/chat/expression-notes.ts` |
 | Calls | The people in the call. The signalling server sees which browsers connect, from the moment the chat opens, each under a name made with the first ten characters of its account's address; the relay sees addresses and times. That server is ours only with `NEXT_PUBLIC_PEERJS_HOST` set: without it, it is the public PeerJS cloud. Without our relay, the STUN servers of Google and Cloudflare. | `lib/calls/media.ts`, `app/api/calls/ice/route.ts` |
+| Group calls through Cloudflare | The people in the call. The app closes sound and picture before they leave. Cloudflare sees addresses, timing, how much each person sends and in which sizes. Our server sees which account opens a session and which sessions it asks to receive, and writes neither down. Only with `CLOUDFLARE_SFU_APP_ID` and `CLOUDFLARE_SFU_APP_TOKEN` set. | `app/api/calls/sfu/route.ts`, `lib/calls/sfu/server.ts` |
 
 ## What a person gives us, and the agent (25 December 2026)
 

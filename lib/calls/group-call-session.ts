@@ -9,10 +9,14 @@
  * on a weak road (lib/calls/adapt.ts). A shared screen takes the place of the camera on the connections that
  * are there: nothing is negotiated again, and an app from before it shows it where the camera was.
  *
+ * Since 28 Dec 2026, two people whose apps can meet at a server (lib/calls/sfu): each sends once, however many they are,
+ * and in better quality. With anybody else in the same call it is as above, one connection with each. Where the server is
+ * not configured, or this browser cannot close each frame by itself, the whole call is as above.
+ *
  * Every browser API comes in through SessionDeps, so the tests run it with fakes.
  *
- * Nothing new reaches our server: it gives the relay credentials it already gives for calls between
- * two people (/api/calls/ice). The relay carries the sound and the picture encrypted (DTLS-SRTP)
+ * Between two connected one with one, nothing new reaches our server: it gives the relay credentials it already gives for
+ * calls between two people (/api/calls/ice). The relay carries the sound and the picture encrypted (DTLS-SRTP)
  * between each pair; it sees which addresses talk to it and how much, as in any relayed call.
  */
 import {
@@ -42,6 +46,8 @@ import type { recoverMicrophone, watchMuted } from './devices';
 import { atFirst, ESTIMATE_COUNTS_FROM, isWant, pictureFor, quietOpus, tuneLink, voiceFor, type Want } from './group-send';
 import { inTurn } from './in-turn';
 import { arrivals, createSilenceMeter, stallLimit } from './network';
+import { CloudSide, type CloudParts } from './sfu/cloud';
+import { CLOUD_CAMERA } from './sfu/layers';
 
 export type GroupCallLink = 'connecting' | 'connected' | 'lost';
 
@@ -50,6 +56,11 @@ export interface GroupCallPeerView {
   inbox: string;
   link: GroupCallLink;
   stream: MediaStream | null;
+  /** Through the server they come apart: their voice, and their screen while the camera goes on in `stream`. */
+  sound?: MediaStream | null;
+  screenStream?: MediaStream | null;
+  /** How loud they speak, 0 to 1, said by their own device. Only through the server. */
+  level?: number;
   /** What their device said over the connection; unknown until it says it. */
   mic: boolean | null;
   cam: boolean | null;
@@ -72,6 +83,8 @@ export interface GroupCallView {
   joinedAt: number;
   me: { inbox: string; key: string; stream: MediaStream | null; mic: boolean; cam: boolean; micDenied: boolean; camDenied: boolean; screen: boolean; /** The microphone stopped and is being opened again. */ micLost: boolean };
   peers: GroupCallPeerView[];
+  /** This device sends through the server, and not to each one. */
+  cloud: boolean;
 }
 
 export interface SessionDeps {
@@ -91,6 +104,8 @@ export interface SessionDeps {
   watchMic?: typeof watchMuted;
   /** Lower what is sent on a weak road (callAdaptOn). */
   adapt?: boolean;
+  /** What a call through the server needs (lib/calls/sfu/media.ts). Null where this device cannot. */
+  cloud?: () => Promise<CloudParts | null>;
   makeConnection: (config: RTCConfiguration) => RTCPeerConnection;
   onChange: (view: GroupCallView) => void;
   now?: () => number;
@@ -123,6 +138,8 @@ const SETTLE_MS = 1_200;
 const AGAIN_MS = [8_000, 16_000, 32_000];
 const RETRY_MS = 3_000;
 const MAX_RETRIES = 3;
+/** The microphone is open and the server has not answered: it is not waited for longer, and the call goes one with one. */
+const CLOUD_WAIT_MS = 5_000;
 /** Joins and offers one person may make this device answer in a minute; the rest are not heard. */
 const ANSWERS_PER_MINUTE = 12;
 
@@ -170,6 +187,8 @@ export class GroupCallSession {
   private micLost = false;
   private stopMicSearch: (() => void) | null = null;
   private wants: Readonly<Record<string, Want>> = {};
+  private screens: Readonly<Record<string, Want>> = {};
+  private cloud: CloudSide | null = null;
   private turn = 0;
   private changedAt = 0;
   private again = { times: 0, notBefore: 0 };
@@ -203,8 +222,14 @@ export class GroupCallSession {
     }
     if (this.ended) return; // left before the relay answered: the microphone is never asked for
     if (!hasRelay(this.ice)) return this.finish('no-relay', false);
+    const cloud = this.openCloud();
     this.local = await this.openMedia(this.media === 'video');
     if (this.ended) { this.stopLocal(); return; }
+    this.cloud = await cloud(CLOUD_WAIT_MS);
+    if (this.ended) { this.cloud?.close(); this.stopLocal(); return; }
+    this.roster = { ...this.roster, cloud: !!this.cloud };
+    if (this.cloud) { this.cloud.look(this.wants, this.screens); this.cloud.sound(this.local?.getAudioTracks()[0] ?? null); this.sendPicture(); this.tickState(); }
+    else for (const t of this.local?.getVideoTracks() ?? []) void t.applyConstraints?.(GROUP_CAMERA)?.catch(() => {});
     this.phase = 'in';
     this.joinedAt = this.now();
     this.timers.push(
@@ -215,6 +240,33 @@ export class GroupCallSession {
     this.timers.push(this.setTimer(() => void this.tickRoads(), ROAD_EVERY_MS));
     this.keepMic(this.local?.getAudioTracks()[0]);
     this.emit();
+    await this.send(joinSignal(this.roster, this.cloud?.place));
+  }
+
+  /** Begins at once, beside the microphone, and gives how to wait for it. Null when the call goes one with one. */
+  private openCloud(): (ms: number) => Promise<CloudSide | null> {
+    if (!this.deps.cloud) return async () => null;
+    let late = false;
+    const side = (async () => {
+      const parts = await this.deps.cloud!(); if (!parts) return null;
+      return CloudSide.start({
+        parts, call: this.roster.call, me: this.roster.self, iceServers: this.ice, makeConnection: this.deps.makeConnection, adapt: this.deps.adapt, now: this.now, later: this.later,
+        send: (sig) => this.send(sig), onChange: () => { if (this.phase === 'in') this.emit(); },
+        onHeard: (key) => { const p = this.roster.peers[key]; if (p && this.now() - p.seenAt > 5_000) this.roster = touch(this.roster, key, this.now()); },
+        askAgain: () => void this.rejoin(), giveUp: () => void this.withoutCloud(),
+      });
+    })().then((c) => { if (c && (late || this.ended)) { c.close(); return null; } return c; }, () => null);
+    return (ms) => Promise.race([side, new Promise<null>((r) => { this.later(() => { late = true; r(null); }, ms); })]);
+  }
+
+  /** The server is not there: out of the call and in again as somebody whose app cannot use it. The others do the same. */
+  private async withoutCloud(): Promise<void> {
+    if (this.phase !== 'in' || !this.cloud) return;
+    const before = this.roster; this.cloud.close(); this.cloud = null;
+    for (const key of [...this.links.keys()]) this.drop(key);
+    this.roster = newRoster(before.call, this.deps.selfInbox, randomHex(12, this.deps.bytes));
+    this.emit();
+    await this.send(leaveSignal(before)); if (this.phase !== 'in') return;
     await this.send(joinSignal(this.roster));
   }
 
@@ -223,7 +275,7 @@ export class GroupCallSession {
     if (this.phase !== 'in') return;
     const { roster, effects } = hearSignal(this.roster, sig, this.now());
     // Each join or offer costs this device a connection and a post: one person cannot ask without end.
-    const costs = sig.from !== this.roster.self.inbox && effects.some((e) => e.kind === 'send' || e.kind === 'offer' || e.kind === 'answer');
+    const costs = sig.from !== this.roster.self.inbox && effects.some((e) => e.kind === 'send' || e.kind === 'offer' || e.kind === 'answer' || e.kind === 'meet');
     if (costs && this.askedTooMuch(sig.from)) return;
     this.roster = roster;
     this.run(effects);
@@ -241,14 +293,16 @@ export class GroupCallSession {
   /** This device's network came back: every connection starts again, as a fresh joining. */
   async rejoin(): Promise<void> {
     if (this.phase !== 'in') return;
-    for (const key of [...this.links.keys()]) this.drop(key);
+    if (this.cloud && !(await this.cloud.awake())) return; // it goes on trying, and tells the others when it is back
+    if (this.phase !== 'in') return;
+    for (const key of Object.keys(this.roster.peers)) { this.drop(key); this.cloud?.run({ kind: 'drop', key }); }
     this.roster = { ...this.roster, peers: {} };
-    await this.send(joinSignal(this.roster));
+    await this.send(joinSignal(this.roster, this.cloud?.place));
     this.emit();
   }
 
   /** This device went from one network to another: a road that goes quiet now is believed lost sooner. */
-  moved(): void { this.changedAt = this.now(); }
+  moved(): void { this.changedAt = this.now(); this.cloud?.moved(); }
 
   setMic(on: boolean): void {
     this.mic = on;
@@ -266,7 +320,7 @@ export class GroupCallSession {
     } else {
       let track: MediaStreamTrack | undefined;
       try {
-        track = (await this.deps.getMedia({ video: GROUP_CAMERA })).getVideoTracks()[0];
+        track = (await this.deps.getMedia({ video: this.cloud ? CLOUD_CAMERA : GROUP_CAMERA })).getVideoTracks()[0];
       } catch {
         track = undefined;
       }
@@ -324,10 +378,15 @@ export class GroupCallSession {
     this.emit();
   }
 
-  /** How this device shows each person now. They send no more than that. */
-  look(wants: Readonly<Record<string, Want>>): void {
+  /** How loud I speak, 0 to 1. Through the server each one says it, and nobody has to measure it for everybody. */
+  loud(level: number): void { this.cloud?.say({ level: this.mic ? level : 0 }); }
+  get levels(): Record<string, number> { return this.cloud?.levels ?? {}; }
+
+  /** How this device shows each person now, and their screens. They send no more than that. */
+  look(wants: Readonly<Record<string, Want>>, screens: Readonly<Record<string, Want>> = {}): void {
     const before = this.wants;
-    this.wants = wants;
+    this.wants = wants; this.screens = screens;
+    this.cloud?.look(wants, screens);
     for (const [key, l] of this.links) if ((before[key] ?? 'big') !== (wants[key] ?? 'big')) this.sayState(key, l);
   }
 
@@ -349,9 +408,12 @@ export class GroupCallSession {
       joinedAt: this.joinedAt,
       me: { inbox: this.roster.self.inbox, key: this.roster.self.key, stream: this.local, mic: this.mic && !this.micDenied, cam: this.cam, micDenied: this.micDenied, camDenied: this.camDenied, screen: !!this.screen, micLost: this.micLost },
       peers: Object.values(this.roster.peers).map((p) => {
+        const c = p.s ? this.cloud?.view(p.key) : null;
+        if (p.s && this.cloud) return { key: p.key, inbox: p.inbox, link: c?.link ?? 'connecting', stream: c?.stream ?? null, sound: c?.sound ?? null, screenStream: c?.screenStream ?? null, level: c?.level ?? 0, mic: c?.mic ?? null, cam: c?.cam ?? null, screen: !!c?.screen, screenAt: c?.screenAt ?? 0, held: !!c?.held };
         const l = this.links.get(p.key);
         return { key: p.key, inbox: p.inbox, link: l?.link ?? 'connecting', stream: l?.stream ?? null, mic: l?.mic ?? null, cam: l?.cam ?? null, screen: !!l?.screen, screenAt: l?.screenAt ?? 0, held: !!l?.held };
       }),
+      cloud: !!this.cloud,
     };
   }
 
@@ -374,7 +436,7 @@ export class GroupCallSession {
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     if (video) {
       try {
-        return await this.deps.getMedia({ audio, video: GROUP_CAMERA });
+        return await this.deps.getMedia({ audio, video: this.deps.cloud ? CLOUD_CAMERA : GROUP_CAMERA });
       } catch {
         this.camDenied = true;
         this.cam = false;
@@ -392,7 +454,8 @@ export class GroupCallSession {
   private run(effects: GroupCallEffect[]) {
     for (const e of effects) {
       if (e.kind === 'send') void this.send(e.signal);
-      else if (e.kind === 'drop') this.drop(e.key);
+      else if (e.kind === 'drop') { this.drop(e.key); this.cloud?.run(e); }
+      else if (e.kind === 'meet' || e.kind === 'met' || e.kind === 'keys' || e.kind === 'moved') this.cloud?.run(e);
       else if (e.kind === 'offer') void this.offer(e.to);
       else if (e.kind === 'answer') void this.answer(e.from, e.sdp);
       else if (e.kind === 'accept') void this.accept(e.from, e.sdp);
@@ -409,6 +472,7 @@ export class GroupCallSession {
     this.stopMicSearch?.();
     this.stopMicSearch = null;
     for (const key of [...this.links.keys()]) this.drop(key);
+    this.cloud?.close();
     if (!keepTracks) this.stopLocal();
     this.emit();
   }
@@ -441,6 +505,7 @@ export class GroupCallSession {
         track.enabled = this.mic;
         this.micLost = false;
         for (const l of this.links.values()) void this.put(l.pc, 'audio', track).then(() => this.tune(l, true));
+        this.cloud?.sound(track);
         this.keepMic(track);
         this.tickState();
         this.emit();
@@ -462,11 +527,15 @@ export class GroupCallSession {
   private sendPicture() {
     const track = this.picture();
     for (const l of this.links.values()) { void this.put(l.pc, 'video', track); void this.tune(l, true); }
+    void this.cloud?.picture({ camera: this.local?.getVideoTracks()[0] ?? null, screen: this.screen });
   }
+
+  /** How many I send to one by one. */
+  private get others(): number { const all = Object.values(this.roster.peers); return Math.max(1, this.cloud ? all.filter((p) => !p.s).length : all.length); }
 
   /** Shares out what goes to each person. Asked again when somebody comes or goes, looks away, or their road changes. */
   private tune(l: Link, again = false): Promise<void> {
-    const others = Math.max(1, Object.keys(this.roster.peers).length);
+    const others = this.others;
     const screen = !!this.screen;
     const whole = pictureFor({ others, want: l.want, level: l.level, screen });
     const o = { picture: l.settled ? whole : atFirst(whole), voice: voiceFor(others, l.level), screen };
@@ -484,7 +553,7 @@ export class GroupCallSession {
    * 3 s, or at 1.2 s after a change of network. When only one is quiet the road lost is theirs, and it is they who ask.
    */
   private lostRoad(quiet: number, read: number, now: number) {
-    if (now < this.again.notBefore) return;
+    if (this.cloud || now < this.again.notBefore) return; // the server says better whether it is my road (lib/calls/sfu/cloud.ts)
     const alone = !Object.keys(this.roster.peers).length;
     if (read ? quiet < read : !(alone && this.again.times)) return;
     if (this.again.times >= AGAIN_MS.length) return;
@@ -495,6 +564,7 @@ export class GroupCallSession {
   /** How each road is, by what the browser reads of it. */
   private async tickRoads() {
     if (this.phase !== 'in') return;
+    void this.cloud?.tick();
     this.turn += 1;
     const now = this.now(); let quiet = 0; let read = 0; let changed = false;
     const links = [...this.links].filter(([, l], i) => l.pc.connectionState !== 'new' && l.pc.connectionState !== 'connecting' && (this.links.size <= MANY_LINKS || i % 2 === this.turn % 2));
@@ -511,7 +581,7 @@ export class GroupCallSession {
       if (l.link === 'lost' && l.pc.connectionState === 'connected') { l.link = 'connected'; changed = true; }
       if (!this.deps.adapt) return;
       const sending = !!this.picture() && l.want !== 'none';
-      const plan = pictureFor({ others: Object.keys(this.roster.peers).length, want: l.want, level: 'full', screen: !!this.screen });
+      const plan = pictureFor({ others: this.others, want: l.want, level: 'full', screen: !!this.screen });
       const r = sendReading(stats);
       if (!plan || plan.bitrate < ESTIMATE_COUNTS_FROM) r.estimateKbps = null;
       const level = l.road.read(this.now(), r, sending);
@@ -595,7 +665,7 @@ export class GroupCallSession {
   private sayState(key: string, l: Link) {
     if (!l.channel || l.channel.readyState !== 'open') return;
     const held = l.level === 'voice' && !!this.picture();
-    const say = { mic: this.mic && !this.micDenied && !this.micLost, cam: !held && (this.cam || !!this.screen), screen: !held && !!this.screen, held, want: this.wants[key] ?? 'big' };
+    const say = { mic: this.mic && !this.micDenied && !this.micLost, cam: !held && (this.cam || !!this.screen), screen: !held && !!this.screen, held, want: this.wants[key] === 'mid' ? 'big' : this.wants[key] ?? 'big' };
     try { l.channel.send(JSON.stringify(say)); } catch { /* closing */ }
   }
 
@@ -711,7 +781,7 @@ export class GroupCallSession {
   }
 
   private async tickBeat() {
-    if (this.phase === 'in' && isAnnouncer(this.roster)) await this.send(beatSignal(this.roster));
+    if (this.phase === 'in' && isAnnouncer(this.roster)) await this.send(beatSignal(this.roster, this.cloud?.place));
   }
 
   private async tickMembers() {
@@ -728,6 +798,7 @@ export class GroupCallSession {
 
   private tickState() {
     for (const [key, l] of this.links) this.sayState(key, l);
+    this.cloud?.say({ mic: this.mic && !this.micDenied && !this.micLost, cam: this.cam, screen: !!this.screen });
   }
 }
 

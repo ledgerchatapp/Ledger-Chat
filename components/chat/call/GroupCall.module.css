@@ -19,7 +19,7 @@
 .body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 /* What does not fit is scrolled, never squeezed. */
 .body > * { flex: none; }
-.grid { display: grid; gap: 8px; }
+.grid { display: grid; gap: 8px; grid-template-columns: repeat(var(--across-phone, 1), minmax(0, 1fr)); }
 .tile {
   position: relative;
   aspect-ratio: 3 / 4;
@@ -110,7 +110,7 @@
 @media (min-width: 1024px) {
   .wide { display: inline; }
   .body { padding: 24px 32px; }
-  .grid { gap: 16px; }
+  .grid { gap: 16px; grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr)); }
   .tile { aspect-ratio: 16 / 10; }
   /* Everybody in sight: two rows of tiles fit in the height of the window. */
   .grid { width: 100%; max-width: max(640px, calc((100vh - 260px) * 1.6)); align-self: center; }

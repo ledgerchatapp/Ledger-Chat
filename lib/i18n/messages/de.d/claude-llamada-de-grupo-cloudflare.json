@@ -1,0 +1,6 @@
+{
+ "Everybody in the call sees what is on it, also notifications.": "Alle im Anruf sehen, was darauf ist, auch Benachrichtigungen.",
+ "Through Cloudflare, so nobody in the call sees your IP address. Your app encrypts sound and picture before they leave, and only the apps in this call can open them. Leaving does not end the call for the others.": "Über Cloudflare, damit niemand im Anruf deine IP-Adresse sieht. Deine App verschlüsselt Ton und Bild, bevor sie das Gerät verlassen, und nur die Apps in diesem Anruf können sie öffnen. Wenn du gehst, läuft der Anruf für die anderen weiter.",
+ "Group calls": "Gruppenanrufe",
+ "They can go through Cloudflare, encrypted by your app before they leave. Our server sees that your account opens one and which connections it asks to receive; Cloudflare sees addresses, timing and how much each one sends.": "Sie können über Cloudflare laufen, von deiner App verschlüsselt, bevor sie das Gerät verlassen. Unser Server sieht, dass dein Konto einen öffnet und welche Verbindungen es empfangen will; Cloudflare sieht Adressen, Zeitpunkte und wie viel jede Person sendet."
+}

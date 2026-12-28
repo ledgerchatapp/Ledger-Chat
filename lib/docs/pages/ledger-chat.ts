@@ -278,7 +278,7 @@ export const calls: DocPage = {
     { t: "h2", text: "Group calls" },
     {
       t: "p",
-      text: "Calls are one to one. Group calls are not available: the server routes for them answer 410.",
+      text: "In a private group, open the call from the top of the chat. Nobody's phone rings: the others see **Call in progress** in the group and join from there. Sound and picture are encrypted by the app before they leave each device. You can share your screen from a computer, and from an iPhone or iPad with iOS 27; Chrome on Android gives pages no way to do it.",
     },
     {
       t: "hint",

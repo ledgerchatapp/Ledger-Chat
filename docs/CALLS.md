@@ -299,6 +299,52 @@ Measured on one machine with two processors (`scripts/load/signalling.mjs`, 26 D
 
 ## Group calls
 
+Two ways, chosen for each pair of people and not for the whole call:
+
+- **Through a server** (`lib/calls/sfu/`, since 28 Dec 2026), when both apps can and the server has its two keys.
+- **One with one**, as described after it, with anybody whose app or browser cannot, and for everybody without the keys.
+
+### Through Cloudflare Realtime SFU
+
+Each person sends once, however many they are, and the server hands it on. What it hands on is closed by the app first.
+
+| Piece | File | What it does |
+| --- | --- | --- |
+| Our server's side | `lib/calls/sfu/server.ts`, `POST /api/calls/sfu` | Holds the token. Five operations. A session is changed only by the account that opened it (HMAC ticket) |
+| The two connections | `lib/calls/sfu/room.ts` | `up` is agreed once; `down` is always offered by the server, one exchange at a time |
+| What closes and opens | `lib/calls/sfu/frames.worker.ts` | Every frame, SFrame format (RFC 9605). Without a key nothing leaves, and what does not open is dropped |
+| Who can open what | `lib/calls/sfu/keys.ts` | A secret for each sender, given to each of the others one by one (P-256 and X-Wing) inside the group's encrypted conversation |
+| What people's apps say | `lib/calls/sfu/said.ts` | Microphone, camera, screen, how loud, how large each one is shown: inside the sealed voice |
+| Sizes | `lib/calls/sfu/layers.ts` | Camera 720/360/180 lines, screen in two; a size nobody shows is not made |
+| This device in the call | `lib/calls/sfu/cloud.ts` | Joins it all and mends it |
+
+- **Who comes in** cannot open what was said before (everybody takes their secret one step on). **Who goes** cannot open what
+  is said after: everybody makes a new one, in use some 3.5 s later. No external review yet.
+- **It starts with silence and black.** The microphone and the camera go in only when the browser has shown, stream by
+  stream, that it passes them through the worker.
+- **What Cloudflare sees**: addresses, timing, how much each one sends and in which sizes, and the first bytes of each picture
+  (whether it is a whole one, its size). When somebody speaks can be told from how much they send. The browser's mark of how loud
+  somebody speaks is taken out of the offer. **What our server sees**: which account opens a session and which it asks to
+  receive; it writes neither down.
+- **It mends itself.** A lost road is opened again and told to the others in one post (`move`). A track the server forgot is
+  found out because the others say that they do not hear. When our server or Cloudflare's API do not answer, what is already
+  going goes on; when the sound stops too, the call goes on one with one.
+- **There is no limit of people or of spending in the code**, by the operator's decision. There is one of requests for each
+  account (600 a minute). What grows with the people is the posts of the keys: 8 people coming in are 44 posts and 75 KB, and it
+  grows with the square, so some hundred people is where a tree of keys would be needed. XMTP groups hold 250.
+
+**To turn it on.** Cloudflare dashboard → Realtime → SFU → Create. Copy the App ID and the App token (it is not the TURN key).
+Try them with `scripts/calls/check-sfu.mjs`. Railway → `CLOUDFLARE_SFU_APP_ID`, `CLOUDFLARE_SFU_APP_TOKEN`, and deploy. To turn it
+off: delete either of them, which works at once, or `NEXT_PUBLIC_CALL_SFU=0` in the next build. Cost: $0.05 for each GB that goes
+out, after 1,000 GB a month shared with TURN (Cloudflare's prices on 28 Dec 2026). One person who watches four in 360 lines gets
+about 1.3 GB an hour.
+
+`CLOUD=1 PEOPLE=3 node scripts/calls/group-engines.mjs` plays it with real browsers and a server that speaks as Cloudflare does
+(`scripts/calls/sfu-lab.mjs`, on mediasoup); `CLOUD=real`, with the two keys in the environment, does it with Cloudflare.
+Results: `docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO_CLOUDFLARE.md`.
+
+### One with one
+
 A mesh: one connection between each two people, always through TURN, with the signal inside the group's own
 end-to-end encrypted conversation (`lib/calls/group-call.ts`, `group-call-session.ts`). Since 27 Dec 2026:
 

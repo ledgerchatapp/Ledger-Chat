@@ -1393,3 +1393,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Open for the operator: the cryptographic provider, the texts that still speak of a server fallback (the legal one is theirs, OD-8), and three variables to delete in Railway once deployed: AUDIT_SECRET, ONION_RELAY_PRIVATE_KEY_JWK, NEXT_PUBLIC_SSE_GATEWAY_URL.
 - Seen and not fixed here: the landing on a phone went from under 4,000 ms to 4,002 to 4,006 ms of LCP in some runs since #919, just over the limit of its check.
 - Evidence: docs/audit/VERIFICATION_2026-12-27_PRIMERA_TANDA.md. Not verified: a real phone, two independent people, a payment, production by hand.
+
+## 28 Dec 2026 — Group calls through Cloudflare Realtime SFU (claude/llamada-de-grupo-cloudflare)
+- Operator's decisions: E-01, Cloudflare; E-03, no spending limit, and no limit of people in the code. A limit of 600 requests a minute for each account stays.
+- lib/calls/sfu: one upload in several sizes, every frame closed by the app (SFrame), a secret for each sender that changes when somebody comes or goes. Chosen for each pair: with an older app it is one with one, in the same call.
+- Inert until the operator puts CLOUDFLARE_SFU_APP_ID and CLOUDFLARE_SFU_APP_TOKEN in Railway. NEXT_PUBLIC_CALL_SFU=0 takes it away.
+- Corrected: the public docs said that there are no group calls.
+- Evidence: docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO_CLOUDFLARE.md. Not verified: Cloudflare itself, real phones, Safari and Firefox this way, more than eight people with a camera. No external review of the encryption.

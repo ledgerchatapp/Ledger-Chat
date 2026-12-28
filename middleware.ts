@@ -538,6 +538,9 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
         // give each its own bucket so neither starves normal chat requests or gets throttled mid-transfer.
         const relay = pathname === '/api/aztec/node';
         const att = pathname === '/api/chat/attachments' || pathname.startsWith('/api/chat/attachments/');
+        // A group call through the server asks for each person who comes, goes or is drawn larger: many people coming in at
+        // once must not leave the chat without requests (app/api/calls/sfu has its own limit too).
+        const sfu = pathname === '/api/calls/sfu';
         const cgnatKey = buildCgnatClientKey(
           clientIp,
           req.headers.get('user-agent'),
@@ -545,7 +548,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
         );
         let rateLimitRes: NextResponse | null = null;
         if (earlySession) {
-          rateLimitRes = applyRateLimit((att ? 'att:' : relay ? 'relay:' : 'u:') + earlySession, att ? 3000 : relay ? 1200 : 600);
+          rateLimitRes = applyRateLimit((att ? 'att:' : relay ? 'relay:' : sfu ? 'sfu:' : 'u:') + earlySession, att ? 3000 : relay ? 1200 : 600);
         } else {
           // Per address, for everybody behind it; those with one same browser and language get a share, so that one program
           // cannot use up what the others need; and the networks of one IPv6 contract, together. The way in has its own:

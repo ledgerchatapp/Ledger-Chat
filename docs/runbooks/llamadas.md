@@ -12,6 +12,7 @@
 ## El servidor de paso
 
 - **Cloudflare**: `CLOUDFLARE_TURN_KEY_ID` y `CLOUDFLARE_TURN_API_TOKEN`. La app guarda las credenciales en Redis, así que un corte corto de Cloudflare no se nota.
+- **Llamadas de grupo por servidor**: `CLOUDFLARE_SFU_APP_ID` y `CLOUDFLARE_SFU_APP_TOKEN` (no son las de TURN). Para quitarlas en el momento, borra una de las dos en Railway: las llamadas nuevas van persona a persona, y las que están en marcha pasan solas. Si Cloudflare cae, también. Comprobación: `scripts/calls/check-sfu.mjs`.
 - **Propio (coturn)**: `TURN_URLS` y `TURN_SECRET`.
 
 Sin ninguno, mucha gente con datos móviles no podrá llamar, y «Ocultar mi IP en las llamadas» no puede funcionar.
