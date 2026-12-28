@@ -14,6 +14,18 @@ export function broughtWhole(mark: string): Set<string> {
   } catch { return new Set(); }
 }
 
+/** The browser lets go of a file a moment after the worker that read it has ended. It is waited for, two seconds at most. */
+async function letGo(remove: () => Promise<void>, tries = 20): Promise<void> {
+  for (;;) {
+    try { return await remove(); } catch (e) {
+      const name = (e as Error)?.name;
+      if (name === 'NotFoundError') return;
+      if (name !== 'NoModificationAllowedError' || --tries <= 0) throw e;
+      await new Promise((r) => { setTimeout(r, 100); });
+    }
+  }
+}
+
 /** Null if there is nothing that can be deleted. */
 export async function oldCopy(mark: string): Promise<OldCopy | null> {
   const whole = broughtWhole(mark);
@@ -33,6 +45,6 @@ export async function oldCopy(mark: string): Promise<OldCopy | null> {
   if (!found.length) return null;
   return {
     bytes: found.reduce((n, f) => n + f.bytes, 0),
-    delete: async () => { for (const { file } of found) await dir.removeEntry(file); },
+    delete: async () => { for (const { file } of found) await letGo(() => dir.removeEntry(file)); },
   };
 }
