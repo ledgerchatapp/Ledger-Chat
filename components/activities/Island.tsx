@@ -189,12 +189,14 @@ export function Island({ quiet = false, callOnly = false }: { quiet?: boolean; c
   };
 
   const isCall = primary?.kind === 'call';
+  // What only passes by leaves the buttons of the open chat free, and among them the one to call (28 Dec 2026).
+  const passing = (primary?.kind === 'notice' || primary?.kind === 'message') && !layout.all.some((a) => a.kind === 'call');
   const radius = open ? 28 : view?.tall ? 22 : 999;
   const auraClass = view ? AURA[view.tone] : '';
   return (
     <div
       ref={wrapRef}
-      className={s.islandWrap}
+      className={`${s.islandWrap} ${passing ? s.underBar : ''}`}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovering(true); }}
       onPointerLeave={() => setHovering(false)}
       onFocusCapture={(e) => { if ((e.target as HTMLElement).matches?.(':focus-visible')) setFocused(true); }}
