@@ -69,6 +69,8 @@ const OVERLAP_MS = 1_500;
 /** A track that sent nothing for this long may have been forgotten by the server (it says 30 s). */
 const FORGOTTEN_MS = 25_000;
 
+const over = (pc: RTCPeerConnection | null) => pc?.connectionState === 'closed' || pc?.connectionState === 'failed';
+
 export class CloudSide {
   private peers = new Map<string, Peer>();
   private room: SfuRoom; private closed = false;
@@ -267,6 +269,9 @@ export class CloudSide {
     if (deaf && (hear > 1 ? deaf * 2 > hear : now - this.deafMend > 60_000)) { this.deafMend = now; for (const p of this.peers.values()) p.deafAt = 0; void this.mend(); return; }
     if (this.peers.size > WANTS_AT_ONCE) { this.wantTurn += 1; this.sayWants(); }
     const pc = this.room.sending; if (!pc) return;
+    // A connection that is over does not say how it is: Firefox refuses to be asked, and nothing would be noticed.
+    if (over(pc)) { void this.mend(true); return; }
+    if (over(this.room.receiving)) { void this.room.downAgain(); return; }
     let stats: RTCStatsReport; try { stats = await pc.getStats(); } catch { return; }
     if (this.closed || this.mending || this.room.sending !== pc) return;
     const limit = stallLimit(now, this.changedAt);

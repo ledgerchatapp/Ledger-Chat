@@ -59,7 +59,7 @@ En el límite de cobertura dos voces no caben con holgura en lo que baja. No pas
 
 ## Tests
 
-- `test/unit/calls/sfu`: 37, del servidor, los tamaños, el worker con sus flujos, las claves entre personas y las dos conexiones.
+- `test/unit/calls/sfu`: 38, del servidor, los tamaños, el worker con sus flujos, las claves entre personas y las dos conexiones.
 - `call-seal.yml` pasa la misma llamada de tres en Chrome, WebKit y Firefox. Solo la de Chrome es obligatoria.
 
 ## No verificado

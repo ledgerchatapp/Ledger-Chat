@@ -55,11 +55,15 @@ w.person = {
   async oneByOne(inbox: string) { const n = view!.peers.findIndex((p) => p.inbox === inbox); return n < 0 ? null : w.person.from(n); },
   asked: () => w.cloudAsked, place: () => session.cloud?.place?.s ?? null,
   /** The longest that nothing was heard of somebody, from now until `ms` later. */
-  quiet: (inbox: string, ms: number) => new Promise<number>((done) => { const end = Date.now() + ms; let most = 0; const t = setInterval(() => { const p = [...(session.cloud?.peers?.values() ?? [])].find((x: any) => x.key.startsWith(inbox)) as any; if (p?.saidAt) most = Math.max(most, Date.now() - p.saidAt); if (Date.now() > end) { clearInterval(t); done(most); } }, 50); }),
+  quiet: (inbox: string, ms: number) => new Promise<number>((done) => { const end = Date.now() + ms; let most = 0; let last = Date.now(); const t = setInterval(() => { const p = [...(session.cloud?.peers?.values() ?? [])].find((x: any) => x.key.startsWith(inbox)) as any; if (p?.saidAt) last = p.saidAt; most = Math.max(most, Date.now() - last); if (Date.now() > end) { clearInterval(t); done(most); } }, 50); }),
   /** The network goes from under every connection: closed without a word to anybody. */
   cut: () => { for (const pc of pcs) if (pc.connectionState !== 'closed') pc.close(); },
   /** What each of the others has given me, played: sizes and frames of their camera and their screen, and their voice. */
-  got() { const q = (e?: HTMLVideoElement) => (e?.srcObject ? { w: e.videoWidth, h: e.videoHeight, n: e.getVideoPlaybackQuality().totalVideoFrames } : null); return view!.peers.map((p: any) => ({ key: p.key, inbox: p.inbox, link: p.link, mic: p.mic, cam: p.cam, screen: p.screen, held: p.held, level: session.levels?.[p.key], camera: q(videos.get(p.key)), shared: q(screens.get(p.key)), sound: !!p.sound })); },
+  async got() {
+    // Counted where they are opened: Firefox with no window counts none as played.
+    const q = async (e?: HTMLVideoElement) => { const track = (e?.srcObject as MediaStream | null)?.getVideoTracks()[0]; if (!e || !track) return null; let n = 0; for (const pc of pcs) if (pc.connectionState !== 'closed') for (const r of pc.getReceivers()) if (r.track === track) (await r.getStats()).forEach((s: any) => { if (s.type === 'inbound-rtp') n = s.framesDecoded ?? 0; }); return { w: e.videoWidth, h: e.videoHeight, n }; };
+    return Promise.all(view!.peers.map(async (p: any) => ({ key: p.key, inbox: p.inbox, link: p.link, mic: p.mic, cam: p.cam, screen: p.screen, held: p.held, level: session.levels?.[p.key], camera: await q(videos.get(p.key)), shared: await q(screens.get(p.key)), sound: !!p.sound })));
+  },
   /** The headset goes: the microphone that was open ends, as the browser does it. */
   loseMic: () => { const t = view!.me.stream!.getAudioTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); },
   /** What has arrived from the person in place `n` of the view. */
@@ -86,6 +90,7 @@ w.person = {
         if (r.type === 'inbound-rtp' && r.kind === 'video') { l.in.frames += r.framesDecoded ?? 0; l.in.w = r.frameWidth ?? l.in.w; l.in.h = r.frameHeight ?? l.in.h; }
         if (r.type === 'inbound-rtp' && r.kind === 'audio') { l.in.voice += r.packetsReceived ?? 0; l.in.heard += r.totalSamplesReceived ?? 0; l.in.invented += r.concealedSamples ?? 0; }
       });
+      if (![...all.values()].some((r: any) => r.type === 'transport' && r.bytesSent !== undefined)) all.forEach((r: any) => { if (r.type === 'candidate-pair') { o.sent += r.bytesSent ?? 0; o.received += r.bytesReceived ?? 0; } });
       o.links.push(l);
     }
     return o;

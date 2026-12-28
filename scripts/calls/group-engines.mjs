@@ -68,7 +68,8 @@ const road = await slowLink({ host: ip, port: PORT + 1, to: PORT });
 const ice = (p) => [{ urls: [`turn:${ip}:${process.env.ROAD && p.n === 0 ? PORT + 1 : PORT}?transport=udp`], username: 'u', credential: 'p' }];
 const join = async (p, call = '0123456789abcdef') => { p.in = true; await p.page.evaluate((o) => window.person.start(o), { inbox: p.inbox, everyone: people.map((x) => x.inbox), media: MEDIA, ice: ice(p), call, relayed: !!process.env.ROAD && p.n === 0, drawn: DRAWN }); };
 const viewOf = (p) => p.page.evaluate(() => window.person.view());
-const until = async (test, ms = 20_000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };
+/** Outside Chrome the played server takes longer to find out what each road carries. */
+const until = async (test, ms = 20_000) => { const end = Date.now() + ms * (engine === 'chromium' ? 1 : 2.5); while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };
 const inCall = () => people.filter((p) => p.in);
 const allConnected = async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => v.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); };
 const cpu = () => Number(execSync("ps -eo cputimes,args | grep -E 'chrom' | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim() || 0);

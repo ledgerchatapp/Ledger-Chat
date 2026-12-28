@@ -133,6 +133,11 @@ describe('a call of several through the server', () => {
     for (const k of had[c.people.get('ana')!.roster.self.key]) { let s: Uint8Array = k.secret; for (let i = 0; i < 6; i++) { expect(Buffer.from(s).equals(now)).toBe(false); s = await stepOn(s); } } vi.useRealTimers();
   });
 
+  it('a connection that is over is opened again, in a browser that refuses to say how it is', async () => {
+    const c = await call(['ana', 'bea']); const ana = c.people.get('ana')!; const before = ana.side.place!.s; const mine = Pc.all.filter((p) => p.transceivers.length)[0]; mine.close(); mine.getStats = async () => { throw new Error('closed'); };
+    await ana.side.tick(); expect(await real(() => ana.side.place?.s !== before && !!ana.side.place)).toBe(true); expect(await real(() => c.posts.some((p) => p.t === 'move'))).toBe(true); vi.useRealTimers();
+  });
+
   it('somebody put out of the group is dropped, and whoever has an older app is called one with one', async () => {
     const c = await call(['ana', 'bea']); const ana = c.people.get('ana')!; const out = applyMembers(ana.roster, [ana.roster.self.inbox]); expect(out.effects).toEqual([{ kind: 'drop', key: c.people.get('bea')!.roster.self.key }]);
     const old = newRoster(ana.roster.call, 'dd'.repeat(32), 'dddddddddddd'); const { effects, roster } = hearSignal(ana.roster, parseGroupCallSignal(encodeGroupCallSignal(joinSignal(old)), old.self.inbox)!, 1); expect(effects.some((e) => e.kind === 'offer' || e.kind === 'send')).toBe(true); expect(effects.some((e) => e.kind === 'meet')).toBe(false); expect(roster.peers[old.self.key].s).toBeUndefined();
