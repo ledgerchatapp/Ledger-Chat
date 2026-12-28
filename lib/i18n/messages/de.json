@@ -4565,7 +4565,6 @@
  "Classic book serif from your device": "Klassische Buchschrift mit Serifen von deinem Gerät",
  "Cleared 1 cached item": "1 zwischengespeichertes Element gelöscht",
  "Cleared {count} cached items": "{count} zwischengespeicherte Elemente gelöscht",
- "Clearing cache removes temporary data only. Your conversations are stored via XMTP and are safe.": "Das Leeren des Caches entfernt nur temporäre Daten. Deine Unterhaltungen liegen in XMTP und bleiben erhalten.",
  "Could not copy. Select and copy it manually.": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn manuell.",
  "Direct messages use XMTP with MLS. Messages marked as sent through the server fallback are not end to end encrypted.": "Direktnachrichten nutzen XMTP mit MLS. Nachrichten, die als über den Server-Fallback gesendet markiert sind, sind nicht Ende-zu-Ende-verschlüsselt.",
  "Easy reading": "Leichtes Lesen",

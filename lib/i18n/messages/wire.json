@@ -230,13 +230,6 @@
   "ru": "{tradingName} является торговым наименованием; кто оказывает услугу, указано в правовом уведомлении. Не банк, не брокер, не биржа и не финансовая организация; ничто на этом сайте не является финансовой рекомендацией. Не связано с Humanity Protocol, Ledger SAS или Aztec Foundation. Aztec и Ethereum являются товарными знаками их владельцев.",
   "zh": "{tradingName} 是商业名称；法律声明中说明了提供者。不是银行、经纪商、交易所或金融机构，本网站内容均不构成财务建议。与 Humanity Protocol、Ledger SAS 或 Aztec Foundation 无关联。Aztec 和 Ethereum 是其各自所有者的商标。"
  },
- "Clearing cache removes temporary data only. Your conversations are stored via XMTP and are safe.": {
-  "en": "Clearing cache removes temporary data only. Your conversations stay on this device.",
-  "es": "Vaciar la caché solo quita datos temporales. Tus conversaciones se quedan en este dispositivo.",
-  "de": "Das Leeren des Caches entfernt nur temporäre Daten. Ihre Unterhaltungen bleiben auf diesem Gerät.",
-  "ru": "Очистка кеша удаляет только временные данные. Ваши переписки остаются на этом устройстве.",
-  "zh": "清除缓存仅删除临时数据。您的对话会保留在此设备上。"
- },
  "Direct messages use XMTP with MLS. Messages marked as sent through the server fallback are not end to end encrypted.": {
   "en": "Direct messages use MLS, end to end. Old messages marked as sent through the server are not end to end encrypted.",
   "es": "Los mensajes directos usan MLS, de extremo a extremo. Los mensajes antiguos marcados como enviados por el servidor no van cifrados de extremo a extremo.",
