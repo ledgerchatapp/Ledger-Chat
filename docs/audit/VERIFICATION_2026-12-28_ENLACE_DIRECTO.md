@@ -1,6 +1,6 @@
 # Verificación, 28 de diciembre de 2026: enlace directo entre dos navegadores
 
-Rama `claude/directo-sin-internet`. Especificación: `docs/protocol/DIRECT_SPEC.md`. Revisión interna; no sustituye a una externa.
+Rama `claude/directo-sin-internet` (#964 y los arreglos que le siguen). Especificación: `docs/protocol/DIRECT_SPEC.md`. Revisión interna; no sustituye a una externa.
 **No se ha probado en un iPhone real, ni con una cámara o un Wi-Fi reales.**
 
 ## Qué se ha comprobado
@@ -12,8 +12,14 @@ Rama `claude/directo-sin-internet`. Especificación: `docs/protocol/DIRECT_SPEC.
 | Un código de fuera de la red local, cortado o cambiado se rechaza | `test/unit/direct/code.test.ts`: 20.000 códigos al azar y todos los cortes | Pasa |
 | Lo escrito sin enlace llega al volver a conectar | Chrome 159, sobre `lib/direct/link.ts` | Pasa |
 | El service worker guarda la página entera o nada | `test/unit/system/sw-build-caches.test.ts` | Pasa |
-| En el motor de Safari, y entre Safari y Chrome | Trabajo «Direct link», macOS | Ver la ejecución del PR |
-| La web real, abierta sin red | Trabajo «Direct link», `OFFLINE=1` | Ver la ejecución del PR |
+| En el motor de Safari (WebKit, macOS), y entre ese y Chromium | Trabajo «Direct link», ejecución 52192130445 | Mensajes, dos videollamadas y una de voz, en las tres parejas. Conectados entre 1 y 1,5 s después de verse los códigos |
+| La web real, con su servidor apagado a mitad de la prueba | La misma ejecución, `SERVER=<pid>` | La página se abre y todo lo anterior funciona sin servidor |
+| Quien no tiene sesión puede abrir `/direct` y `/nearby` | `test/unit/auth/open-pages.test.ts` | Pasa |
+
+## Qué encontró la prueba después de fusionar #964
+
+- `/direct` mandaba a iniciar sesión a quien no tenía: faltaba en la segunda puerta de la app (`components/layout/TitaniumGate.tsx`). A `/nearby` le pasaba lo mismo.
+- Si la otra persona cierra Safari de golpe, este lado tarda unos 16 s en decirlo. En Chrome es inmediato.
 
 ## Qué falta: dispositivos reales
 
