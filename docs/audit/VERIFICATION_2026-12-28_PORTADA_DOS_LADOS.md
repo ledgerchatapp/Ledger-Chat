@@ -13,6 +13,7 @@ hecha: `docs/LANDING.md`. De dónde sale: `docs/plan/PROMPT_PRODUCCION_Y_PORTADA
 | Cinco idiomas, sin nada fuera de la pantalla | A 360, 390, 393, 951, 1440 y 1920 | Correcto. Se acortó un botón en ruso que se salía a 360 |
 | Largo en un iPhone 15 (393 × 659) | Medido con los componentes de verdad, fuera de Next.js | Inglés 17.507 px (antes 18.248), español 17.789, alemán 17.981, ruso 18.017, chino 16.454 |
 | JavaScript de la página | CI, `scripts/ui/mobile-budget.mjs` | 49,5 KB (antes 65,7; el límite es 60) |
+| CSS de la página | CI, y `tailwindcss --minify` antes y después | 69,3 KB en #974, por encima de los 68. Se quitaron de `app/globals.css` 89 reglas cuyas clases no aparecen en ningún fichero del repositorio: 2 KB menos, ninguna regla nueva |
 | El dedo por la página, en un iPhone 15 (WebKit) y un Pixel 7 lento | CI, `scripts/ui/landing-webkit.mjs` | Dentro del límite en las dos: 16,8 ms en el Pixel, ningún fotograma de más de 50 ms |
 | Mayor pintado, teléfono simulado | CI, `lighthouse` | Nota de 0,63 a 0,68 (antes 0,54 a 0,56); rendimiento de 0,89 a 0,90 (antes 0,86 a 0,87) |
 | La isla del iPhone 18 Pro | Contra la imagen que dio el operador, ampliada, y `ios-status-bar.test.ts` | Mismas medidas. Era gris y con una cámara tan ancha como la isla: venía pintada en el render |

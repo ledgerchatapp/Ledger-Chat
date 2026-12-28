@@ -63,5 +63,9 @@ landing gets worse. The ones before were for the phone landing retired in Novemb
 | Scroll on an iPhone 15 (WebKit), 95th percentile between frames | `scripts/ui/landing-webkit.mjs` | 2.5 times the same scroll with the page hidden, 40 ms at least; the middle of five passes | 28.5 ms, one pass |
 | Scroll on a Pixel 7, processor 4 times slower | `scripts/ui/landing-webkit.mjs` | 25 ms and no frame over 50 ms, most of three passes | the same, one pass |
 
+Next.js fills each style file up to 100 KB with those of other pages (`css-chunking-plugin.js`), so to split a module does not by itself
+make the landing lighter; to take out what nobody uses does. On 28 December 2026 that left it under its budget for the first time since
+the budget was set: 49 KB of JavaScript and 67 KB of CSS.
+
 A budget goes down when the page gets lighter. It goes up only with the operator's word and a line here.
 The measures behind them: `docs/audit/VERIFICATION_2026-12-23_PORTADA.md`.
