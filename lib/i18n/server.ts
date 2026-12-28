@@ -6,6 +6,7 @@ import { cache } from 'react';
 import { DEFAULT_LOCALE, FIXED_LOCALE_HEADER, LOCALE_COOKIE, localeFromAcceptLanguage, normalizeLocale, type Locale } from './locales';
 import { translateWith, type Messages, type Translate } from './runtime';
 import { mergeMessages, readFragments, type FragmentLocale } from './fragments';
+import { onOurNetwork } from './network';
 
 /** The language of a page that has only one, else the cookie set by the language picker, else the browser's languages, else English. */
 export const getServerLocale = cache(async (): Promise<Locale> => {
@@ -35,6 +36,8 @@ async function baseMessages(locale: Locale): Promise<Messages | null> {
 // fragment shows without a restart.
 const mergedByLocale = new Map<Locale, Messages>();
 const warned = new Set<string>();
+/** The same object each time: what is made from it is made once. */
+const NONE: Messages = {};
 
 /**
  * The dictionary of a language: its base file plus its fragments (lib/i18n/fragments.ts).
@@ -42,7 +45,7 @@ const warned = new Set<string>();
  * the base dictionary is served, the fault is logged once, and the tests fail on it.
  */
 export async function loadMessages(locale: Locale): Promise<Messages> {
-  const messages = await readMessages(locale);
+  const messages = await onOurNetwork(locale, await readMessages(locale));
   // The page is drawn on the server by another copy of the modules (lib/i18n/client.tsx), in this same process: it finds the
   // texts here, so that they do not have to travel inside the page.
   const g = globalThis as { __HL_I18N_SERVER?: Map<string, Messages> };
@@ -52,7 +55,7 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
 
 async function readMessages(locale: Locale): Promise<Messages> {
   const base = await baseMessages(locale);
-  if (!base) return {};
+  if (!base) return NONE;
   const production = process.env.NODE_ENV === 'production';
   const hit = production ? mergedByLocale.get(locale) : undefined;
   if (hit) return hit;
