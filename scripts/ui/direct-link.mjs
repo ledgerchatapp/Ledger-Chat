@@ -16,9 +16,8 @@ const PC = { viewport: { width: 1366, height: 768 } };
 /** In the page: a camera that sees `window.__sees`, and a microphone that hums. */
 function eyes() {
   window.__asked = 0;
-  const media = navigator.mediaDevices ?? {};
-  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: media });
-  media.getUserMedia = async (c) => {
+  // On the prototype: WebKit makes the object of the page again, and what was put on it is lost.
+  MediaDevices.prototype.getUserMedia = async (c) => {
     window.__asked++;
     const s = new MediaStream();
     if (c.video) {
