@@ -1,7 +1,8 @@
 // scripts/ui/direct-link.mjs: two people on /direct, with the buttons they would press. Each page's camera sees the other page's
 // screen (its code, at an angle, small and with noise), so the camera, the code, the link, the messages and the calls are the real ones.
 //   node scripts/ui/direct-link.mjs <baseUrl> <outDir> [webkit-webkit,webkit-chromium,chromium-chromium]
-//   OFFLINE=1: the page is opened once with a network, and everything else happens without it (it needs a production build).
+//   SERVER=<pid>: the page is opened once, that server is stopped, and everything else happens without it (it needs a production build).
+//   Not Playwright's setOffline: it cuts the link between the two windows too.
 // WebKit has WebRTC in Playwright only on macOS. What this does not prove: a real iPhone, a real Wi-Fi and a real camera.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,18 +60,20 @@ for (const [x, y] of pairs) {
     people.push(p);
     await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 240000 });
     await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 });
-    if (process.env.OFFLINE) {
+    if (process.env.SERVER) {
       const kept = () => p.evaluate(async () => !!(await caches.match('/direct')) && !!navigator.serviceWorker.controller);
       for (let n = 0; !(await kept()); n++) { if (n > 120) throw new Error('the page was not kept'); await p.waitForTimeout(500); }
-      await ctx.setOffline(true);
-      if (await p.evaluate(() => fetch('/api/health', { cache: 'no-store' }).then(() => true, () => false))) throw new Error('there is still a network');
-      await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 60000 });
-      await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 });
     }
     return p;
   };
   try {
     const A = await person(x, IPHONE, 'A'), B = await person(y, y === 'webkit' ? IPHONE : PC, 'B');
+    if (process.env.SERVER) {
+      process.kill(Number(process.env.SERVER));
+      for (let n = 0; await fetch(`${base.replace('direct.', '')}/direct`).then(() => true, () => false); n++) { if (n > 60) throw new Error('the server is still there'); await A.waitForTimeout(500); }
+      for (const p of [A, B]) { await p.goto(`${base}/direct`, { waitUntil: 'load', timeout: 60000 }); await p.waitForSelector('[data-testid="direct-begin"]', { timeout: 60000 }); }
+      step('the server is off, and the page opened');
+    }
     const shot = async (s) => { await A.screenshot({ path: path.join(out, `${name}-${s}-A.png`) }); await B.screenshot({ path: path.join(out, `${name}-${s}-B.png`) }); };
     await shot('1-start');
     await Promise.all([A, B].map((p) => p.click('[data-testid="direct-begin"]')));
