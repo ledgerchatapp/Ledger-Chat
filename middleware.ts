@@ -96,6 +96,8 @@ const PUBLIC_PATHS = new Set([
   '/trust',      // Trust centre (app/trust)
   '/play',       // Overlap, the game (app/play): no account, no API, nothing leaves the device
   '/play/opengraph-image', // its preview image (app/play/opengraph-image.tsx)
+  '/guess',      // Guess me (app/guess): no account, no API; the picks travel after the # of the link, which never reaches the server
+  '/guess/opengraph-image', // its preview image (app/guess/opengraph-image.tsx)
   '/lab',        // Laboratory of the blind mailboxes (app/lab): no account, no API; the two servers run inside the page
   '/lab/opengraph-image', // its preview image (app/lab/opengraph-image.tsx)
   AGENT_CHAT_PATH, // Claude with the person's own key (app/agent/chat): no session, no API of ours, 404 unless the build turns it on
@@ -673,7 +675,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     sanitizedHeaders.delete(LANDING_TREE_HEADER);
     const landing = pathname === '/' ? (isPhoneRequest(req.headers) ? 'mobile' : 'desktop') : null;
     // /play and /lab are drawn without the app's shell on every device, like the phone landing: it must open at once.
-    const tree = landing ?? (pathname === '/play' || pathname === '/lab' ? 'bare' : pathname === AGENT_CHAT_PATH ? 'agent' : null);
+    const tree = landing ?? (pathname === '/play' || pathname === '/guess' || pathname === '/lab' ? 'bare' : pathname === AGENT_CHAT_PATH ? 'agent' : null);
     if (tree) sanitizedHeaders.set(LANDING_TREE_HEADER, tree);
     // /lab has one language for everybody. Never the visitor's own header.
     sanitizedHeaders.delete(FIXED_LOCALE_HEADER);

@@ -69,6 +69,9 @@ import { measureStorage, purgeCachedMedia, purgeProverCrs, purgeOfflineCaches, f
 import { downscaleAvatar, pushPublicProfile } from '@/lib/chat/profileSync';
 import { GiftShelf } from '@/components/gifts/GiftShelf';
 import { PLAY_HREF, ThemePickerSheet, type AppearanceTab } from './ThemePickerSheet';
+import { GuessGlyph } from '@/components/guess/parts';
+import { GUESS_PATH } from '@/lib/guess/game';
+import { guessOn } from '@/lib/guess/open';
 import { CHAT_DENSITIES, chatDensityOf } from '@/lib/chat/density';
 import { LanguagePicker } from '@/components/i18n/LanguagePicker';
 import { findChatTheme } from '@/lib/chat/themes';
@@ -1583,6 +1586,12 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   sublabel={tr("Play it to win wallpapers and themes for your chats")}
                   onTap={() => window.location.assign(PLAY_HREF)}
                 />
+                {guessOn() && <Row
+                  icon={<GuessGlyph size={18} />}
+                  label={tr("Guess me")}
+                  sublabel={tr("Five picks a day: can they guess yours?")}
+                  onTap={() => window.location.assign(GUESS_PATH)}
+                />}
                 <Row
                   icon={<Star size={18} />}
                   label={tr("Sticker effects")}

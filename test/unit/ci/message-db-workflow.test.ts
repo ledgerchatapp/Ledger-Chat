@@ -10,7 +10,11 @@ const text = readFileSync('.github/workflows/message-db.yml', 'utf8');
 
 describe('the check of the message database', () => {
   it('runs every bench, in Chromium and in the engine of Safari', () => {
-    for (const bench of ['rollback-browser', 'cut-writes', 'two-windows', 'refused-start', 'new-device', 'history-migration', 'every-message']) expect(text).toContain(`node scripts/xmtp/${bench}.mjs`);
+    for (const bench of ['rollback-browser', 'cut-writes', 'two-windows', 'refused-start', 'new-device', 'history-migration', 'every-message']) {
+      // Some go through once-more.mjs, which runs them again only when the browser itself went down (#989), and fails when they fail.
+      expect(text).toMatch(new RegExp(`run: node (?:scripts/xmtp/lab/once-more\\.mjs )?scripts/xmtp/${bench}\\.mjs`));
+      expect(existsSync(`scripts/xmtp/${bench}.mjs`), bench).toBe(true);
+    }
     expect(text).toMatch(/browser: chromium/);
     expect(text).toMatch(/browser: webkit/);
   });

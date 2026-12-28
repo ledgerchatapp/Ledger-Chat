@@ -24,6 +24,8 @@
  *                                         &state=first-sync-partial when some could not be opened yet
  *   /chat?e2e=conversation             a conversation with every message kind (and, from 1400 px,
  *                                      the details column, design 061)
+ *   /chat?e2e=conversation&state=guess and /chat?e2e=chatlist&state=guess  Guess me (docs/product/guess.md): its cards, its sheet
+ *                                      and its line in the list. What is sent stays in the thread; scripts/ui/guess-me.mjs plays it
  *   /chat?e2e=conversation&theme=<id>  the same under a chat theme (lib/chat/themes.ts); a dark one
  *                                      also darkens the bar (design 230, chromeTone)
  *   /chat?e2e=conversation&sheet=<n>   with a sheet open over it (ChatSheetsHarness: burn, safety,
@@ -37,6 +39,9 @@ import '@/app/ledger-chat-settings.css';
 import { MediaViewer } from '@/components/chat/MediaViewer';
 import { UserAvatar } from '@/components/chat/UserAvatar';
 import { MessageBubble } from '@/components/chat/MessageBubble';
+import { PrivateNotesRow } from '@/components/chat/PrivateNotesView';
+import { GuessHost } from '@/components/guess/GuessHost';
+import { GuessRow } from '@/components/guess/GuessRow';
 import { StoryReplyBanner } from '@/components/chat/status/StoryQuote';
 import SwipeableConversationRow from '@/components/chat/SwipeableConversationRow';
 import { canvasStyle, canvasTone, chatThemeStyle } from '@/components/chat/ThemePickerSheet';
@@ -75,7 +80,7 @@ import { useT } from '@/lib/i18n/client';
 import { ChatSheetsHarness, isHarnessSheet } from './ChatSheetsHarness';
 import { NewChatSheet } from '@/components/chat/list/NewChatSheet';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
-import { FIXTURE_CHATS, FIXTURE_CONTACTS, FIXTURE_SEARCH_CHATS, FIXTURE_SEARCH_ITEMS, FIXTURE_MEDIA_MESSAGES, FIXTURE_MESSAGES, FIXTURE_PEER, FIXTURE_SEEN_STORIES, FIXTURE_STORIES, FIXTURE_STORY_MESSAGES, HARNESS_INBOX_ME, HARNESS_ME, fixtureDeviceChange, fixtureVerifiedName, type FixtureChat } from './chatFixtures';
+import { fixtureGuess, FIXTURE_CHATS, FIXTURE_CONTACTS, FIXTURE_SEARCH_CHATS, FIXTURE_SEARCH_ITEMS, FIXTURE_MEDIA_MESSAGES, FIXTURE_MESSAGES, FIXTURE_PEER, FIXTURE_SEEN_STORIES, FIXTURE_STORIES, FIXTURE_STORY_MESSAGES, HARNESS_INBOX_ME, HARNESS_ME, fixtureDeviceChange, fixtureVerifiedName, type FixtureChat } from './chatFixtures';
 
 const param = (k: string) => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get(k) : null);
 
@@ -186,6 +191,13 @@ function ChatList({ empty, loading, archived = false, stories = false, select = 
       <div className="flex-1 overflow-y-auto flex flex-col bg-transparent">
         {archived && <ArchivedHeader count={chats.length} onBack={() => undefined} />}
         {stories && filter === 'all' && !query.trim() && <HarnessStories />}
+        {param('state') === 'guess' && param('e2e') === 'chatlist' && (
+          <div className="pb-1">
+            <PrivateNotesRow active={false} onOpen={() => undefined} />
+            <GuessRow />
+            <GuessHost send={async () => true} targets={() => FIXTURE_CHATS.map((c) => ({ id: c.peerAddress, name: c.displayLabel, subtitle: '', verified: false, avatar: <UserAvatar address={c.peerAddress} size={40} /> }))} sendTo={() => undefined} />
+          </div>
+        )}
         {chats.length > 0 && query.trim() ? (
           <LocalSearchResults
             query={query}
@@ -308,7 +320,9 @@ function Conversation() {
   // &state=media: the thread ends with a file sent in encrypted pieces (059).
   // &state=story: replies to stories with their quote (151), and the line over the composer.
   const storyReplies = param('state') === 'story';
-  const messages = storyReplies ? FIXTURE_STORY_MESSAGES : param('state') === 'media' ? FIXTURE_MEDIA_MESSAGES : FIXTURE_MESSAGES;
+  const guess = param('state') === 'guess';
+  const [guesses, setGuesses] = useState(fixtureGuess);
+  const messages = guess ? guesses : storyReplies ? FIXTURE_STORY_MESSAGES : param('state') === 'media' ? FIXTURE_MEDIA_MESSAGES : FIXTURE_MESSAGES;
   // &person=unconfirmed|waiting|denied|same: whether somebody has vouched for that device (docs/design/SAME_PERSON.md);
   // &sheet=pay opens the question before a payment and &sheet=mine the one about a device of your own.
   const person = fixturePerson(param('person'));
@@ -382,6 +396,7 @@ function Conversation() {
       )}
       </div>
       {isHarnessSheet(sheet) && <ChatSheetsHarness sheet={sheet} />}
+      {guess && <GuessHost to={FIXTURE_PEER.displayLabel} send={async (text) => { setGuesses((x) => [...x, { id: `g${x.length}`, content: text, senderInboxId: HARNESS_INBOX_ME, sentAtNs: String(BigInt(Date.now()) * 1_000_000n) }]); return true; }} targets={() => []} sendTo={() => undefined} />}
       {viewer && <MediaViewer url={viewer} title={FIXTURE_PEER.displayLabel} meta={new Date(Date.UTC(2026, 11, 11, 17, 4)).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} onClose={() => setViewer(null)} onReply={() => setViewer(null)} />}
     </div>
   );

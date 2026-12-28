@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Guess me: five picks a day (28 December 2026)
+
+- Pick five things and see who can guess them. The five questions are the same for everybody and change every day. In Spanish, «Adivíname».
+- In the list of chats, under Private Notes, for each day; in the + of every chat and as `/guess`, to send yours; and as a card in the
+  conversation, where it is played without leaving it. The line of the list can be taken off.
+- `/guess` is the same with no account, for whoever comes from a link, with a post for X, a picture, a QR code or the phone in hand. It opens
+  with no internet once it has been opened with it.
+- The message is its link and nothing else: an app that does not have the game yet shows a link that works, and one pasted from X is a card.
+- The picks are inside the link, covered but not encrypted, and the page says so. Who guesses whom stays on the device.
+- In five languages. Tried in a browser with two people (`scripts/ui/guess-me.mjs`); not on real phones yet
+  (`docs/audit/VERIFICATION_2026-12-28_ADIVINAME.md`).
+
 ### Whoever joins an encrypted community writes at once (28 December 2026)
 
 - Only a device already inside an encrypted channel can let another one in. With nobody inside open, whoever joined could write

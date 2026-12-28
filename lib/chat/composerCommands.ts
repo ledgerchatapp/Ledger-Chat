@@ -11,7 +11,9 @@
  * A typed command is never sent to the other person: it opens its sheet instead.
  */
 
-export type ComposerCommandId = 'pay' | 'request' | 'poll' | 'schedule' | 'meet' | 'gif' | 'location';
+import { guessOn } from '@/lib/guess/open';
+
+export type ComposerCommandId = 'pay' | 'request' | 'poll' | 'schedule' | 'meet' | 'guess' | 'gif' | 'location';
 
 export interface ComposerCommand {
   id: ComposerCommandId;
@@ -32,6 +34,7 @@ export const COMPOSER_COMMANDS: readonly ComposerCommand[] = [
   { id: 'poll', cmd: '/poll', label: 'Create a poll' },
   { id: 'schedule', cmd: '/schedule', label: 'Schedule a message' },
   { id: 'meet', cmd: '/meet', label: 'Schedule a call' },
+  { id: 'guess', cmd: '/guess', label: 'Guess me' },
   { id: 'gif', cmd: '/gif', label: 'Search GIFs' },
   { id: 'location', cmd: '/location', label: 'Share your location' },
 ];
@@ -43,7 +46,7 @@ export interface CommandContext {
 
 /** The commands this conversation offers. */
 export function availableCommands(ctx: CommandContext): ComposerCommand[] {
-  return COMPOSER_COMMANDS.filter((c) => (!c.payments || ctx.paymentsEnabled) && (!c.dmOnly || ctx.isDm));
+  return COMPOSER_COMMANDS.filter((c) => (c.id !== 'guess' || guessOn()) && (!c.payments || ctx.paymentsEnabled) && (!c.dmOnly || ctx.isDm));
 }
 
 /**

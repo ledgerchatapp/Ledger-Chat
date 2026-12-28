@@ -99,6 +99,7 @@ const PURPOSE = {
   CLOUDFLARE_TURN_API_TOKEN: 'Cloudflare TURN API token. Secret.',
   CLOUDFLARE_SFU_APP_ID: 'Server only. App ID of the Cloudflare Realtime SFU app for group calls (lib/calls/sfu/server.ts, docs/CALLS.md). Empty: group calls go person to person through the relay.',
   CLOUDFLARE_SFU_APP_TOKEN: 'Server only. Secret. The token of that app.',
+  NEXT_PUBLIC_GUESS: 'Guess me, five picks a day (docs/product/guess.md). Empty: on for everybody. "0": its doors leave the app; /guess and the cards already sent stay.',
   NEXT_PUBLIC_CALL_SFU: 'Group calls through Cloudflare Realtime SFU, once the server has its two keys. Empty: everybody. "0": nobody. "20%": one in five accounts.',
   ALCHEMY_API_KEY: 'SERVER ONLY — never use NEXT_PUBLIC_ prefix. Read through lib/server/provider-keys.ts. Alchemy RPC key (server-side balance, gas and token reads).',
   PIMLICO_API_KEY: 'SERVER ONLY — never use NEXT_PUBLIC_ prefix. Read through lib/server/provider-keys.ts. Pimlico bundler key (server-side account abstraction).',

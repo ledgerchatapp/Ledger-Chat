@@ -8,7 +8,7 @@ import { isPublicPath as serverLets } from '@/middleware';
 import { isPublicPath as appLets } from '@/components/layout/TitaniumGate';
 
 describe('pages for when there is no network', () => {
-  it.each(['/nearby', '/direct'])('%s opens without asking who it is', (page) => {
+  it.each(['/nearby', '/direct', '/guess'])('%s opens without asking who it is', (page) => {
     expect(serverLets(page)).toBe(true);
     expect(appLets(page)).toBe(true);
     expect(appLets(`${page}x`)).toBe(false);

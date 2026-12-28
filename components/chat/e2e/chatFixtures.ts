@@ -3,6 +3,7 @@
  * wallet, no XMTP: plain values in the shapes that ChatListRow, ConversationHeader and MessageBubble
  * take. Addresses are made up and hold nothing.
  */
+import { linkOf, today, writeCode } from '@/lib/guess/game';
 
 export const HARNESS_ME = '0x00000000000000000000000000000000000000e2';
 const INBOX_ME = 'inbox-harness-me';
@@ -129,3 +130,9 @@ export const FIXTURE_SEEN_STORIES = ['story-harness-maria-1'];
  * ago, between two of the fixture messages. The time is relative to the page load.
  */
 export const fixtureDeviceChange = () => ({ at: Date.now() - 5 * 60_000, added: 1, removed: 0 });
+
+/** &state=guess: Ana sends her five of today, as the link that the message is (lib/guess/game.ts). */
+export const fixtureGuess = (): FixtureMessage[] => [
+  { id: 'g0', content: 'Mira a ver si aciertas las mías', senderInboxId: INBOX_ANA, sentAtNs: ns(3) },
+  { id: 'g1', content: linkOf(writeCode({ day: today(), id: 4242, picks: [0, 1, 2, 3, 0] })), senderInboxId: INBOX_ANA, sentAtNs: ns(2) },
+];
