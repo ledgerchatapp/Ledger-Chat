@@ -12,6 +12,13 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 28-Dic-WIRE-ATAQUES (Claude, asked by the operator: everything that is needed to leave XMTP and work with fly.io) | claude/wire-copia-de-prueba
+  - The operator deployed the server (`wss://ledgerchat-wire.fly.dev/`) and put its key on Railway. The app stays on XMTP.
+  - F8 begun: `engine/attack-the-server.sh` tries fifteen attacks on the real server, in GitHub on each change of the engine. Fixed what it found: memory and work taken by strangers or by one person, a group of more than 51 devices that could not write (pg_notify), a phone with the wrong year that could not come into groups (the server says the hour: `Hello.now`, the protocol changes and the server has to be deployed again), devices that asked again at once when told to wait, everybody cut twice a second while the database was away.
+  - F9 prepared: a test copy of the app (`LEDGER_TEST_COPY`, docs/wire/COPIA_DE_PRUEBA.md), `deploy.mjs --test-copy`, and «Two people, live» for GitHub, by hand.
+  - 67 texts of the app that name XMTP have their pair for our network, in five languages, and change with the switch (lib/i18n/network.ts).
+  - Not done: the test copy is not created (Railway, operator); W3, W7, W16, W17, W19 and W22 (docs/wire/ATAQUES.md); the documentation and the legal texts (OD-8); real phones; contract wallets; typing and calls with a key of their own; the external review.
+  - Evidence: docs/audit/VERIFICATION_2026-12-28_SERVIDOR_PROPIO.md.
 - [~] SESSION 28-Dic-WIRE-FLY (Claude, asked by the operator: deploy our own server on fly.io) | claude/wire-desplegar
   - One order for the operator: `node scripts/wire/deploy.mjs` makes the app, the database, the key and two machines, says the cost and waits for a yes; it goes on from where it was cut. The order written in infra/wire/README.md would have failed (relative paths after `fly` changes folder).
   - The server takes the certificates that every system knows (`WIRE_DATABASE_CA=system`), encrypts whatever the address says, refuses a pooler, waits for a database that is not ready and says why.
