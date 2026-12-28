@@ -16,7 +16,7 @@ La versión desplegada es anterior a lo que sigue: hay que volver a lanzar la mi
 |---|---|---|
 | Sesenta desconocidos mandan 23 MB cada uno | 1.362 MB | 0 MB |
 | Una persona, sesenta mensajes a medias | 1.777 MB | 9 MB |
-| Una persona pide y no recoge | 351 MB, y se queda para siempre | 54 MB, y fuera a los 30 s |
+| Una persona pide y no recoge | 351 MB, y se queda para siempre | 12 MB, y fuera a los 30 s |
 | Conexiones de una cuenta | 400 de 400 | 40 |
 | Peticiones atendidas a una cuenta en 6 s | 8.258 | 634. Los demás esperan 18 ms |
 | Cambios malos de un grupo de 151 dispositivos, durante 40 s | No se podía ni formar el grupo | 176 mirados. Los demás esperan 10 ms |
