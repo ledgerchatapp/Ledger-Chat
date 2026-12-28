@@ -202,6 +202,8 @@ export function LdSegmented<T extends string>({ label, options, value, onChange 
 
 // ── Sheet and toast ───────────────────────────────────────────────────────
 /** A bottom sheet. Escape and the scrim close it; focus moves into it when it opens. */
+/** From how near the top of a sheet it is pulled, and how far, in points. */
+const PULL_FROM = 64, PULL_BY = 70;
 export function LdSheet({ open, title, onClose, children }: Children & { open: boolean; title: string; onClose: () => void }) {
   const t = useT();
   const id = useId();
@@ -213,11 +215,16 @@ export function LdSheet({ open, title, onClose, children }: Children & { open: b
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+  // The bar at the top says that it can be pulled down, so it can. Only from there: what is below scrolls.
+  const pull = useRef<{ x: number; y: number } | null>(null);
   if (!open) return null;
   return (
     <>
       <button type="button" className="ld-scrim" aria-label={t('Close')} onClick={onClose} />
-      <div ref={ref} className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
+      <div ref={ref} className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}
+        onTouchStart={(e) => { const t0 = e.touches[0], top = ref.current?.getBoundingClientRect().top ?? 0; pull.current = e.touches.length === 1 && t0.clientY - top < PULL_FROM && !ref.current?.scrollTop ? { x: t0.clientX, y: t0.clientY } : null; }}
+        onTouchEnd={(e) => { const from = pull.current, to = e.changedTouches[0]; pull.current = null; if (from && to.clientY - from.y > PULL_BY && Math.abs(to.clientX - from.x) < to.clientY - from.y) onClose(); }}
+        onTouchCancel={() => { pull.current = null; }}>
         <div className="ld-sheet__handle" aria-hidden="true" />
         <h2 id={id} className="ld-title" style={{ margin: '8px 0 12px' }}>{title}</h2>
         {children}

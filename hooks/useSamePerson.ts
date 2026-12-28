@@ -37,7 +37,13 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
   const names = useRef(nameOf);
   names.current = nameOf;
   const looked = useRef(0);
+  /** Answered or put off here: not asked again in this session, whatever a slower look at the devices says. */
   const closed = useRef(new Set<string>());
+  /** An answer that did not get through: its question stays, to try again. */
+  const failed = useRef(new Map<string, MyDevices['asks'][number]>());
+  const asks = useRef<MyDevices['asks']>([]);
+  asks.current = mine.asks;
+  const open = useCallback((list: MyDevices['asks']) => [...list, ...[...failed.current.values()].filter((f) => !list.some((a) => a.id === f.id))].filter((a) => !closed.current.has(a.id)), []);
 
   const check = useCallback((who: string, devices: Devices, before: { inbox: string; ids: string[] } | null) => {
     if (!on) return;
@@ -52,8 +58,8 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
     if (!on) return;
     looked.current = Date.now();
     const m = await myDevices(client, me).catch(() => NOTHING);
-    setMine({ ...m, asks: m.asks.filter((a) => !closed.current.has(a.id)) });
-  }, [client, me, on]);
+    setMine({ ...m, asks: open(m.asks) });
+  }, [client, me, on, open]);
 
   // Settings has no client of its own: the passport is linked to the device of this chat (lib/same-person/service.ts).
   useEffect(() => { if (on) setCurrent(client, me); return () => setCurrent(null, ''); }, [client, me, on]);
@@ -79,10 +85,22 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
     if (s) setStatus({ peer: who, s });
   }, [client, me]);
   const answer = useCallback(async (id: string, yes: boolean) => {
-    closed.current.add(id);
-    try { await answerFor(client, me, id, yes); } finally { void lookAtMine(); }
-  }, [client, lookAtMine, me]);
-  const later = useCallback((id: string) => { closed.current.add(id); setMine((m) => ({ ...m, asks: m.asks.filter((a) => a.id !== id) })); }, []);
+    const ask = asks.current.find((a) => a.id === id);
+    try {
+      await answerFor(client, me, id, yes);
+      // The question leaves the screen now. It used to stay until all the chats had been read again, after saying «Done» (28 Dec 2026).
+      closed.current.add(id);
+      failed.current.delete(id);
+    } catch (e) {
+      // «It is not mine» and it is still in the account: closing the question here would leave it there without a word.
+      if (ask) failed.current.set(id, ask);
+      throw e;
+    } finally {
+      setMine((m) => ({ ...m, asks: open(m.asks) }));
+      void lookAtMine();
+    }
+  }, [client, lookAtMine, me, open]);
+  const later = useCallback((id: string) => { closed.current.add(id); failed.current.delete(id); setMine((m) => ({ ...m, asks: open(m.asks) })); }, [open]);
 
   return { ready: on, status: status && peer && status.peer.toLowerCase() === peer.toLowerCase() ? status.s : null, mine, check, guard, held, release: useCallback(() => setHeld(null), []), confirm, answer, later };
 }
