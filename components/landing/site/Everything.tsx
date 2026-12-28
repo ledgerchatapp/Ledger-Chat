@@ -10,6 +10,7 @@ import { getT } from '@/lib/i18n/server';
 import { Arrow, SiteFooter, SiteHeader } from './Chrome';
 import { StatusLabel } from './StatusLabel';
 import s from './site.module.css';
+import g from './pages.module.css';
 import e from './everything.module.css';
 
 /** What each label means, in the order a reader meets them. */
@@ -28,11 +29,11 @@ export async function Everything() {
     <div className={s.site} data-site="public">
       <SiteHeader home={false} />
       <main id="main-content">
-        <section className={s.pageHead} aria-labelledby="everything-title">
+        <section className={g.pageHead} aria-labelledby="everything-title">
           <div className={s.wrap}>
             <h1 className={s.h1} id="everything-title">{E.title}</h1>
             <p className={s.lede}>{E.body}</p>
-            <nav className={s.toc} aria-label={t('Contents')}>{GROUPS.map((g) => <a key={g.id} href={`#${g.id}`}>{t(g.name)}</a>)}</nav>
+            <nav className={g.toc} aria-label={t('Contents')}>{GROUPS.map((g) => <a key={g.id} href={`#${g.id}`}>{t(g.name)}</a>)}</nav>
             <dl className={e.means}>
               {LABELS.map((l) => <div key={l}><dt><StatusLabel label={l} /></dt><dd>{t(MEANS[l])}</dd></div>)}
             </dl>

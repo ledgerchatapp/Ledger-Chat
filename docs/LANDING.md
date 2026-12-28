@@ -32,7 +32,7 @@ A conversation has two sides: what the people in it see, and what everybody else
 | `lib/landing/capabilities.ts` | What the app does |
 | `lib/landing/chapters.ts` | The Duo, the questions, the closing, and all of `/how-it-works` |
 | `lib/landing/claims.ts` | What may be said, and the five labels |
-| `site.module.css`, `home`, `phones`, `duo`, `deep`, `everything` | What every public page uses, and what each one uses alone |
+| `site.module.css`, `pages`, `home`, `phones`, `duo`, `deep`, `everything` | What every public page uses, what the pages of reading share, and what each part uses alone |
 
 To look at it without Next.js: `node scripts/design/preview/site.mjs /tmp/site home en,es,de,ru,zh`.
 
