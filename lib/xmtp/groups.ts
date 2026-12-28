@@ -862,6 +862,18 @@ export async function readGroupPermissions(client: Client, groupId: string): Pro
 }
 
 /**
+ * Said to be «not sent», and still not on the network. The engine goes on with what it kept, so a message that failed here can go
+ * out later: everybody read it but the device that wrote it, until the app was opened again (28 Dec 2026).
+ */
+function stillFailed(m: any): boolean {
+  const id = String(m?.id ?? '');
+  if (!failedGroupMsgIds.has(id)) return false;
+  if (m?.deliveryStatus !== 'published' && m?.deliveryStatus !== 1) return true;
+  failedGroupMsgIds.delete(id);
+  return false;
+}
+
+/**
  * `held` reads only what this device already keeps: no sync and no place in the group's queue, so it
  * does not wait for the network or for a member being added.
  */
@@ -870,7 +882,7 @@ export async function getGroupMessages(client: Client, groupId: string, opts: { 
     (m) =>
       m?.deliveryStatus !== 2 &&
       m?.deliveryStatus !== 'failed' &&
-      !failedGroupMsgIds.has(String(m?.id ?? '')) &&
+      !stillFailed(m) &&
       !isXmtpGroupControlMsg(m)
   );
   try {

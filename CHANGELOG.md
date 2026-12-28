@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   again. It waits a moment and goes out by itself.
 - «Your other device answered» could be the same device answering itself. It no longer does.
 - When a channel is recreated, what was waiting to be sent goes on to the new one.
+- In a group, a message said to be «not sent» that went out later was read by everybody but whoever wrote it. They see it now.
 - Tried with the real SDK in a browser and several people (`scripts/xmtp/community-door.mjs`); not on real phones yet
   (`docs/audit/VERIFICATION_2026-12-28_COMUNIDADES_PUERTA.md`).
 
