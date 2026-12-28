@@ -63,9 +63,9 @@ landing gets worse. The ones before were for the phone landing retired in Novemb
 | Scroll on an iPhone 15 (WebKit), 95th percentile between frames | `scripts/ui/landing-webkit.mjs` | 2.5 times the same scroll with the page hidden, 40 ms at least; the middle of five passes | 28.5 ms, one pass |
 | Scroll on a Pixel 7, processor 4 times slower | `scripts/ui/landing-webkit.mjs` | 25 ms and no frame over 50 ms, most of three passes | the same, one pass |
 
-Next.js fills each style file up to 100 KB with those of other pages (`css-chunking-plugin.js`), so to split a module does not by itself
-make the landing lighter; to take out what nobody uses does. On 28 December 2026 that left it under its budget for the first time since
-the budget was set: 49 KB of JavaScript and 67 KB of CSS.
+By default Next.js fills each style file up to 100 KB with those of any other page, so the landing got heavier when the dashboard did, and
+splitting a module did not make it lighter. Since 28 December 2026 the build uses `cssChunking: 'strict'` (`next.config.js`): styles load in
+the order they are imported, and a file takes those of another page only while it is under 30 KB.
 
 A budget goes down when the page gets lighter. It goes up only with the operator's word and a line here.
 The measures behind them: `docs/audit/VERIFICATION_2026-12-23_PORTADA.md`.

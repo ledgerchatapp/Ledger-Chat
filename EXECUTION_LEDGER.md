@@ -1431,5 +1431,6 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - #973: the help still told of a way for messages through our server (closed on 29 Oct), voice rooms, files of 20 MB and no group calls. `docs/legal/PROPOSAL_2026-12-28_CAMINO_CERRADO.md` has the three legal lines that remain (OD-8).
 - The landing shows both sides of a conversation with one switch, in CSS. `lib/landing/capabilities.ts` is the inventory of what the app does; `/everything` and the map come from it. New label: «In testing».
 - The chapter of the direct link is built and off (`DIRECT_CHAPTER`), until its test with two phones.
+- #975: the landing within its budgets for the first time (49.2 KB of JavaScript, 67.2 of CSS). After it, the order of the style files no longer decides anything (test/unit/landing/style-order.test.ts).
 - Open for the operator: whether the timer of a chat should count from when a message is read; five people who do not know the app and one minute.
 - Evidence: docs/audit/VERIFICATION_2026-12-28_PORTADA_DOS_LADOS.md. Not verified: a real phone, native readers of the translations.
