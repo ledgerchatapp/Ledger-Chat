@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Whoever joins an encrypted community writes at once (28 December 2026)
+
+- Only a device already inside an encrypted channel can let another one in. With nobody inside open, whoever joined could write
+  nothing until somebody opened Ledger Chat. Now their posts go out in seconds, end-to-end encrypted, through a group of their own
+  with every member of the community, and everybody reads them in the channel, in their place. Earlier posts still arrive when a
+  device that is inside opens the app.
+- Writing as soon as you came in, before the app had looked for the channel, gave a long error in red and nothing sent the post
+  again. It waits a moment and goes out by itself.
+- «Your other device answered» could be the same device answering itself. It no longer does.
+- When a channel is recreated, what was waiting to be sent goes on to the new one.
+- Tried with the real SDK in a browser and several people (`scripts/xmtp/community-door.mjs`); not on real phones yet
+  (`docs/audit/VERIFICATION_2026-12-28_COMUNIDADES_PUERTA.md`).
+
 ### Every page downloads less style (28 December 2026)
 
 - 985 lines of the global styles were for parts of an earlier product that no longer exist (a forum, chat themes, glows). Nothing

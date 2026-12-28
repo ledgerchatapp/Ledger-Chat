@@ -44,7 +44,7 @@ export interface ChatMember {
   accountIdentifiers: ChatIdentifier[];
   installationIds: string[];
   consentState: ChatConsent;
-  /** 0 member, 1 admin, 2 super admin. */
+  /** 0 member, 1 admin, 2 super admin. SDK 5.2 gives a word in a browser ('SuperAdmin'): read it as lib/communities/door.ts does. */
   permissionLevel: 0 | 1 | 2;
 }
 export interface ChatInstallation { id: string; bytes: Uint8Array; clientTimestampNs?: bigint }

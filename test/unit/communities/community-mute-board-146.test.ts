@@ -236,7 +236,7 @@ describe('146: the screen', () => {
     const tab = code('components/chat/LedgerCommunitiesTab.tsx');
     expect(tab).toContain("{ label: 'Unmute', icon: <Bell size={16} strokeWidth={1.9} />, onSelect: mute.onUnmute }");
     expect(tab).toContain("{ label: 'Mute', icon: <BellOff size={16} strokeWidth={1.9} />, onSelect: mute.onMute }");
-    expect(tab).toContain('readGroupPosts(client, gid, { held: true })');
+    expect(tab).toContain('readChannelPosts(client, gid, { held: true })');
     expect(tab).toContain('{muted ? t(" · Muted") : \'\'}');
     expect(tab).toContain('badge={communityBadge(unread[c.id], mutes[c.id] ?? NOT_MUTED)}');
     expect(tab).toContain('expiredCommunityMutes(list, get)');

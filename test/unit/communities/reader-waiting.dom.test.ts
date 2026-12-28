@@ -19,22 +19,37 @@ const community = {
 // The posts route answers 410 for an encrypted community, as the real one does.
 const fetchImpl = (async (u: string) => (/\/posts(\?|$)/.test(String(u))
   ? new Response(JSON.stringify({ code: 'COMMUNITY_MLS' }), { status: 410 })
-  : new Response(JSON.stringify(String(u).endsWith('/communities/c1') ? { community } : {}), { status: 200 }))) as unknown as typeof fetch;
+  : new Response(JSON.stringify(String(u).endsWith('/communities/c1') ? { community: { ...community, channels: [{ ...community.channels[0], xmtpGroupId: groupNow }] } } : {}), { status: 200 }))) as unknown as typeof fetch;
+/** The group that the server says the channel uses. */
+let groupNow = GID;
 
 type Msg = { id: string; senderInboxId: string; content: string; sentAtNs: bigint };
 function network() {
-  const n = { inGroup: false, answers: true, sent: [] as Msg[], syncs: 0 };
+  const n = { inGroup: false, answers: true, doors: true, sent: [] as Msg[], atDoor: [] as Msg[], made: 0, syncs: 0 };
   const forever = () => new Promise<never>(() => {});
   const reply = async () => { n.syncs++; if (!n.answers) await forever(); };
   const group = {
-    id: GID, consentState: async () => 1, isActive: async () => true, sync: async () => {}, members: async () => [], messages: async () => [...n.sent],
+    get id() { return groupNow; }, consentState: async () => 1, isActive: async () => true, sync: async () => {}, members: async () => [], messages: async () => [...n.sent],
     addMembers: async () => {}, addMembersByIdentifiers: async () => {}, stream: async () => ({ async *[Symbol.asyncIterator]() { await forever(); }, return: async () => {} }),
     sendOptimistic: async (content: string) => { const id = `net-${n.sent.length}`; n.sent.push({ id, senderInboxId: 'me', content, sentAtNs: BigInt(Date.now()) * 1_000_000n }); return id; },
     publishMessages: async () => {},
   };
+  // The group that this person makes to write until somebody lets them in (lib/communities/door.ts).
+  let door: any = null;
+  const people = (level: string | number, ...l: [string, string][]) => l.map(([inboxId, identifier], i) => ({ inboxId, accountIdentifiers: [{ identifier, identifierKind: 'Ethereum' }], installationIds: [], permissionLevel: i ? 'Member' : level }));
+  const newGroupWithIdentifiers = async (_l: unknown, o: { name: string; description: string }) => {
+    if (!n.doors) throw new Error('refused');
+    n.made++;
+    door = {
+      ...group, id: 'd'.repeat(32), name: o.name, description: o.description, createdAtNs: 1n, members: async () => people('SuperAdmin', ['me', ME], ['owner', OWNER]), messages: async () => [...n.atDoor],
+      sendOptimistic: async (content: string) => { const id = `door-${n.atDoor.length}`; n.atDoor.push({ id, senderInboxId: 'me', content, sentAtNs: BigInt(Date.now()) * 1_000_000n }); return id; },
+    };
+    return door;
+  };
+  const groups = () => [...(n.inGroup ? [group] : []), ...(door ? [door] : [])];
   const client = {
     inboxId: 'me', installationId: 'i', preferences: { inboxStateFromInboxIds: async (ids: string[]) => ids.map((inboxId) => ({ inboxId, accountIdentifiers: [{ identifier: ME, identifierKind: 'Ethereum' }], identifiers: [{ identifier: ME, identifierKind: 'Ethereum' }], installations: [] })) },
-    conversations: { getConversationById: async () => (n.inGroup ? group : null), sync: reply, syncAll: reply, listGroups: async () => (n.inGroup ? [group] : []) },
+    conversations: { getConversationById: async (id: string) => groups().find((g) => g.id === id) ?? null, sync: reply, syncAll: reply, listGroups: async () => groups(), newGroupWithIdentifiers, newGroupOptimistic: async (o: { name: string; description: string }) => newGroupWithIdentifiers([], o) },
   };
   return { n, client };
 }
@@ -67,6 +82,7 @@ beforeEach(() => {
   (Element.prototype as { scrollTo?: unknown }).scrollTo ??= () => {};
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   localStorage.clear();
+  groupNow = GID;
   setHistoryStoreForTests(memoryHistoryStore());
 });
 afterEach(async () => { await close(); setHistoryStoreForTests(null); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -108,5 +124,108 @@ describe('waiting for the encrypted channel', () => {
     await open(client);
     await flush(6_000);
     expect(mine(n)).toEqual(['hola a todos']);
+  });
+
+  it('with nobody there to let them in, what they write goes out in seconds, once, and stays when they are let in', async () => {
+    const { n, client } = network();
+    await open(client);
+    await flush(2_000);
+    await write('alo');
+    await flush(1_000);
+    expect(n.atDoor).toEqual([]); // a device that is open lets them in within a second or two
+    await flush(6_000);
+    expect(n.atDoor.map((m) => m.content.split('::').at(-1))).toEqual(['alo']);
+    expect(box.textContent).toContain('alo');
+    expect(box.querySelector('[data-testid="queued-status"]')).toBeNull();
+    expect(box.querySelector('[data-testid="mls-access-text"]')!.textContent).toBe('You can write now. Members read your posts when they open Ledger Chat.');
+    expect(box.querySelector('[data-testid="mls-access-steps"]')).toBeNull();
+    await flush(60_000); // the wait has no end, and it does not matter
+    await write('hay alguien');
+    await flush(2_000);
+    expect(n.atDoor).toHaveLength(2);
+    expect(n.made).toBe(1);
+    await close();
+
+    await open(client); // still outside: what was written is there, and is not sent again
+    await flush(8_000);
+    expect(box.textContent).toContain('hay alguien');
+    expect(n.atDoor).toHaveLength(2);
+    n.inGroup = true;
+    await flush(6_000);
+    expect(box.querySelector('[data-testid="mls-access-card"]')).toBeNull();
+    expect(mine(n)).toEqual([]); // nothing goes out again in the channel
+    expect(box.textContent!.split('hay alguien')).toHaveLength(2);
+    expect(await loadQueuedPosts(ME, 'c1', GID)).toEqual([]);
+    await write('ya dentro');
+    await flush(1_000);
+    expect(mine(n)).toEqual(['ya dentro']);
+    expect(n.atDoor).toHaveLength(2);
+  });
+
+  it('if that way fails too, the post waits here, the card says what it depends on, and it is tried again', async () => {
+    const { n, client } = network();
+    n.doors = false;
+    await open(client);
+    await flush(2_000);
+    await write('alo');
+    await flush(8_000);
+    expect(n.atDoor).toEqual([]);
+    expect(box.querySelector('[data-testid="queued-status"]')).toBeTruthy();
+    expect(box.querySelector('[data-testid="mls-access-steps"]')).toBeTruthy();
+    n.doors = true;
+    await flush(16_000);
+    expect(n.atDoor).toHaveLength(1);
+    expect(box.querySelector('[data-testid="queued-status"]')).toBeNull();
+    expect(box.querySelector('[data-testid="mls-access-steps"]')).toBeNull();
+  });
+
+  it('whoever writes as soon as they come in, before the channel was looked for, gets no error: it goes out too', async () => {
+    const { n, client } = network();
+    n.answers = false; // the network is slow: looking for the channel takes its whole limit
+    await open(client);
+    await write('recién llegado');
+    await flush(1_000);
+    expect(box.querySelector('[role="alert"]')).toBeNull();
+    expect(box.textContent).toContain('Sending…');
+    await flush(25_000);
+    expect(box.querySelector('[role="alert"]')).toBeNull();
+    expect(n.atDoor.map((m) => m.content.split('::').at(-1))).toEqual(['recién llegado']);
+  });
+
+  it('and the same when they turn out to be inside: once, in the channel', async () => {
+    const { n, client } = network();
+    n.inGroup = true;
+    await open(client);
+    await write('rápido');
+    await flush(4_000);
+    expect(mine(n)).toEqual(['rápido']);
+    expect(n.atDoor).toEqual([]);
+    expect(box.querySelector('[data-testid="queued-status"]')).toBeNull();
+  });
+
+  it('without the messaging started, what is written waits for it instead of failing', async () => {
+    const { n, client } = network();
+    n.inGroup = true;
+    await open(null);
+    await write('pronto');
+    await flush(2_000);
+    expect(box.querySelector('[role="alert"]')).toBeNull();
+    await act(async () => { root!.render(React.createElement(CommunityReader, { communityId: 'c1', myAddress: ME, onBack: () => {}, onManage: () => {}, fetchImpl, xmtpClient: client })); });
+    await flush(4_000);
+    expect(mine(n)).toEqual(['pronto']);
+  });
+
+  it('the owner recreates the channel meanwhile: what waited goes to the new one', async () => {
+    const { n, client } = network();
+    n.doors = false;
+    await open(client);
+    await flush(2_000);
+    await write('para el nuevo');
+    await flush(1_000);
+    groupNow = 'f'.repeat(32);
+    n.inGroup = true; // whoever makes the new one adds every member to it
+    await flush(20_000); // the community is read again every 12 s
+    expect(mine(n)).toEqual(['para el nuevo']);
+    expect(box.querySelector('[data-testid="queued-status"]')).toBeNull();
   });
 });

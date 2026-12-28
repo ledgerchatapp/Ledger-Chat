@@ -61,6 +61,9 @@ export function oldNetwork() {
     return Buffer.concat([...rows.map((m) => bytes(1, write(m))), bytes(2, Buffer.concat([number(1, newestFirst ? 2 : 1), number(2, limit), number(3, last)]))]);
   };
 
+  const written = (m) => bytes(1, Buffer.concat([
+    number(1, m.id), number(2, m.at), bytes(3, m.group), bytes(4, m.data), ...(m.hmac ? [bytes(5, m.hmac)] : []), ...(m.push ? [number(6, m.push)] : []),
+  ]));
   const methods = {
     GetInboxIds: (b) => Buffer.concat(all(b, 1).map((r) => {
       const address = one(r, 1).toString();
@@ -89,9 +92,9 @@ export function oldNetwork() {
       for (const m of all(b, 1)) { const v1 = one(m, 1), data = one(v1, 1); push(messages, groupOf(data), { ...next(), group: data.subarray(5, 5 + data[4]), data, hmac: one(v1, 2), push: one(v1, 3) }); }
       return Buffer.alloc(0);
     },
-    QueryGroupMessages: (b) => page(messages.get(one(b, 1).toString('hex')) ?? [], one(b, 2), (m) => bytes(1, Buffer.concat([
-      number(1, m.id), number(2, m.at), bytes(3, m.group), bytes(4, m.data), ...(m.hmac ? [bytes(5, m.hmac)] : []), ...(m.push ? [number(6, m.push)] : []),
-    ]))),
+    QueryGroupMessages: (b) => page(messages.get(one(b, 1).toString('hex')) ?? [], one(b, 2), written),
+    // What syncAll() asks before it goes for the messages of a group. Without an answer it finds nothing new in any.
+    GetNewestGroupMessage: (b) => Buffer.concat(all(b, 1).map((id) => { const last = messages.get(id.toString('hex'))?.at(-1); return bytes(1, last ? bytes(1, written(last)) : Buffer.alloc(0)); })),
     SendWelcomeMessages: (b) => {
       for (const m of all(b, 1)) {
         const [kind, body] = fields(m)[0];

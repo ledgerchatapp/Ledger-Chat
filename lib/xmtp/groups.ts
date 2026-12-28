@@ -286,12 +286,16 @@ export async function createSecureGroup(
   memberAddresses: string[],
   groupName: string,
   description: string = '',
-  /** A community's first channel starts with its creator only; members are added as they join. */
-  opts: { allowCreatorOnly?: boolean } = {},
+  /**
+   * A community's first channel starts with its creator only; members are added as they join.
+   * `adminOnly`: only who makes it adds people or changes its name (lib/communities/door.ts).
+   */
+  opts: { allowCreatorOnly?: boolean; adminOnly?: boolean } = {},
 ): Promise<string> {
   // 1. Sanitize all metadata inputs (XSS prevention)
   const safeName = sanitizeGroupMetadata(groupName);
   const safeDescription = sanitizeGroupMetadata(description);
+  const permissions = opts.adminOnly ? 1 : 0; // GroupPermissionsOptions: 0 every member, 1 admins only
 
   if (!safeName || safeName.length < 1) {
     throw new Error('[GroupChat] Group name cannot be empty.');
@@ -332,7 +336,7 @@ export async function createSecureGroup(
       const group = await conv.newGroupOptimistic({
         name: safeName,
         description: safeDescription,
-        permissions: 0,
+        permissions,
       });
       // Serialize the initial publish per group so an immediate first post waits cleanly in line
       // instead of colliding in the WASM worker.
@@ -356,7 +360,7 @@ export async function createSecureGroup(
       {
         name: safeName,
         description: safeDescription,
-        permissions: 0,
+        permissions,
       }
     );
   } catch (e) {
