@@ -101,6 +101,10 @@ jobs:
           set +e
           said=$(docker run --rm -e WIRE_TOKEN_KEYS='{"keys":[]}' -e WIRE_DATABASE_URL='postgres://a@b/c?sslmode=disable' wire-server 2>&1); code=$?
           echo "$code $said"; [ "$code" -ne 0 ] && docker image ls wire-server
+      # The authorities that every system knows are in the image: it gets as far as looking for the database, and says so.
+      - run: |
+          docker run --network none -e WIRE_TOKEN_KEYS="$(node -e 'import("../scripts/wire/new-key.mjs").then(async (m) => console.log(JSON.stringify((await m.newKey()).open)))')" -e WIRE_DATABASE_CA=system -e WIRE_DATABASE_URL='postgres://a:b@db.invalid/c' --name waits -d wire-server
+          sleep 3; docker logs waits | tee /dev/stderr | grep 'waiting for the database'; docker rm -f waits
 
   # Takes the protections away one at a time. If the simulator does not notice, it is not looking.
   mutants:

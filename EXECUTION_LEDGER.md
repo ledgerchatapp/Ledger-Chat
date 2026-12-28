@@ -12,6 +12,11 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 28-Dic-WIRE-FLY (Claude, asked by the operator: deploy our own server on fly.io) | claude/wire-desplegar
+  - One order for the operator: `node scripts/wire/deploy.mjs` makes the app, the database, the key and two machines, says the cost and waits for a yes; it goes on from where it was cut. The order written in infra/wire/README.md would have failed (relative paths after `fly` changes folder).
+  - The server takes the certificates that every system knows (`WIRE_DATABASE_CA=system`), encrypts whatever the address says, refuses a pooler, waits for a database that is not ready and says why.
+  - Fixed: deleting the old copy could fail while the browser still held a file (red once in Chromium, run of 5ac1ea6c5).
+  - Not done: the deployment itself. This session reaches neither fly.io nor a terminal of the operator.
 - [~] SESSION 28-Dic-DIRECTO (Claude, asked by the operator: messages and calls between two devices with no internet, also on iPhone and PC, and a sheet that could not be left) | #956, #964, #965 merged; #967 and claude/directo-integrado-2
   - Done: range and reconnection of Bluetooth (#956). /direct: messages, voice and video between two browsers of the same Wi-Fi, by reading codes (#964, #965). Browsers cannot do it by Bluetooth: docs/protocol/DIRECT_SPEC.md §1.
   - #967: «Is this new device yours?» stayed after it was answered, and a device that could not be removed was no longer asked about. It also repairs the red unit test of main (crypto-formats), left by #964.
