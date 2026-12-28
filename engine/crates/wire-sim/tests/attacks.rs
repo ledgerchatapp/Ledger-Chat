@@ -634,6 +634,129 @@ fn a_chat_that_was_about_to_be_joined_is_opened_again() {
     assert_eq!(texts(&a, g), ["are you there?"]);
 }
 
+/// The commit with which it was coming in was on its way when the server went back to before the chat (world 361521). It is not
+/// left out of its own chat: it opens it again.
+#[test]
+fn a_chat_that_is_lost_while_coming_in_is_opened_again() {
+    let mut s = Server::default();
+    let (mut a, mut b) = (engine(1), engine(2));
+    s.honest(&mut [&mut a, &mut b]);
+    let copy = s.db.clone();
+    let g = b.open_dm(a.me().account).unwrap();
+    b.send(g, 1, b"are you there?", NOW).unwrap();
+    s.honest(&mut [&mut b]);
+    a.open_dm(b.me().account).unwrap();
+    while state(&a, g) != State::Joining {
+        let r = a.next_request(NOW).unwrap().expect("something to ask");
+        let answer = s.ask(a.me().device, r.clone());
+        a.handle(&r, answer, NOW).unwrap();
+    }
+    s.put_back(&copy);
+    s.honest(&mut [&mut a]);
+    assert_eq!(state(&a, g), State::Active);
+    assert_eq!(troubles(&a), Vec::<String>::new());
+    b.connected();
+    s.honest(&mut [&mut b, &mut a]);
+    assert_eq!(texts(&a, g), ["are you there?"]);
+}
+
+/// Somebody with a good invitation finds that the server has lost the channel (world 501882). They wait for whoever runs it, who
+/// opens it again, and they do not need another invitation.
+#[test]
+fn an_invitation_waits_for_a_channel_that_the_server_lost() {
+    let mut s = Server::default();
+    let (mut a, mut b) = (engine(1), engine(2));
+    s.honest(&mut [&mut a, &mut b]);
+    let copy = s.db.clone();
+    let g = a.open_channel().unwrap();
+    s.honest(&mut [&mut a]);
+    let link = ed25519_dalek::SigningKey::from_bytes(&[7; 32]);
+    let i = a.invite(g, Audience::Link(link.verifying_key().to_bytes()), NOW / 1000 + 86_400).unwrap();
+    s.put_back(&copy);
+    b.accept(&Ticket::for_link(i, &link, b.me().device)).unwrap();
+    s.honest(&mut [&mut b]);
+    assert_eq!(state(&b, g), State::Wanted, "it still wants to come in");
+    assert!(b.next_request(NOW).unwrap().is_none(), "and does not ask without a pause");
+    let later = b.wake_at().unwrap().expect("it asks again by itself");
+    a.connected();
+    s.honest(&mut [&mut a]);
+    for _ in 0..20 {
+        let Some(r) = b.next_request(later).unwrap() else { break };
+        let answer = s.ask(b.me().device, r.clone());
+        b.handle(&r, answer, later).unwrap();
+    }
+    assert_eq!(state(&b, g), State::Active);
+}
+
+/// A device asked for a group while the server did not have it, and was told no. When it hears of the group again, it looks
+/// (world 904896: the owner opened it again a moment later, and that device never came in).
+#[test]
+fn a_group_that_was_not_there_is_looked_for_when_it_is_heard_of() {
+    let mut s = Server::default();
+    let (mut a, mut b) = (engine(1), engine(2));
+    s.honest(&mut [&mut a, &mut b]);
+    let copy = s.db.clone();
+    let g = a.open_channel().unwrap();
+    a.add(g, b.me().account).unwrap();
+    s.honest(&mut [&mut a, &mut b]);
+    assert_eq!(state(&b, g), State::Active);
+    again(&mut s, &copy, &mut [&mut b]);
+    assert_eq!(state(&b, g), State::Out);
+    assert!(b.next_request(NOW).unwrap().is_none());
+    b.heard(&Push::Group(GroupHead { group: g, last_seq: 1 })).unwrap();
+    assert_eq!(b.next_request(NOW).unwrap(), Some(Request::ListGroups));
+}
+
+/// The owner puts somebody out from the phone, with no connection yet, and leaves by mistake from a computer that has not come in
+/// (worlds 520058 and 901539). The computer cannot: whoever was put out goes, and the owner stays.
+#[test]
+fn a_device_that_is_not_in_yet_cannot_leave_for_the_owner() {
+    let mut s = Server::default();
+    let (mut a, mut b) = (engine(1), engine(2));
+    s.honest(&mut [&mut a, &mut b]);
+    let g = a.open_channel().unwrap();
+    a.add(g, b.me().account).unwrap();
+    s.honest(&mut [&mut a, &mut b]);
+    a.put_out(g, b.me().account).unwrap();
+    let setup = Setup::open(Connection::open_in_memory().unwrap(), randomness(78)).unwrap();
+    let st = setup.statement(address_of(account(1).verifying_key()), a.chain(), NOW).unwrap();
+    let mut computer = setup.admit(&[a.chain(), &[sign(&account(1), st)]].concat()).unwrap();
+    while !computer.chats().unwrap().iter().any(|c| c.group == g) {
+        let r = computer.next_request(NOW).unwrap().expect("something to ask");
+        let answer = s.ask(computer.me().device, r.clone());
+        computer.handle(&r, answer, NOW).unwrap();
+    }
+    assert_eq!(state(&computer, g), State::Wanted);
+    assert!(computer.leave(g, NOW).is_err());
+    s.honest(&mut [&mut computer, &mut b, &mut a]);
+    assert_eq!((state(&a, g), state(&computer, g), state(&b, g)), (State::Active, State::Active, State::Out));
+}
+
+/// The one of a channel that is not anywhere ends: after a while it is out, and it says why.
+#[test]
+fn an_invitation_to_nowhere_ends() {
+    let mut s = Server::default();
+    let (mut a, mut b) = (engine(1), engine(2));
+    s.honest(&mut [&mut b]);
+    let g = a.open_channel().unwrap(); // the server never hears of it
+    let link = ed25519_dalek::SigningKey::from_bytes(&[7; 32]);
+    let i = a.invite(g, Audience::Link(link.verifying_key().to_bytes()), NOW / 1000 + 86_400).unwrap();
+    b.accept(&Ticket::for_link(i, &link, b.me().device)).unwrap();
+    let mut now = NOW;
+    let mut asked = 0;
+    while state(&b, g) == State::Wanted && asked < 100 {
+        while let Some(r) = b.next_request(now).unwrap() {
+            asked += u32::from(matches!(r, Request::GetJoinInfo(_)));
+            let answer = s.ask(b.me().device, r.clone());
+            b.handle(&r, answer, now).unwrap();
+        }
+        now = b.wake_at().unwrap().unwrap_or(now + 1);
+    }
+    assert_eq!((state(&b, g), asked), (State::Out, 21));
+    assert_eq!(troubles(&b), ["a group that is not there"]);
+    assert!(now - NOW > 3_600_000, "hours, not seconds");
+}
+
 /// A device that was taken out after the copy was made: the server hears it again from the others.
 #[test]
 fn a_device_taken_out_does_not_come_back_with_the_copy() {

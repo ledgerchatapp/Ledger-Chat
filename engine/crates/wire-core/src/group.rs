@@ -51,6 +51,26 @@ wire_struct! {
         pub asked: bool,
     }
 }
+wire_struct! {
+    /// A group into which this device was invited and that the server does not have: whoever runs it may be about to open it
+    /// again. How many times it was looked for, and when it is looked for the next time.
+    pub struct Absent {
+        pub tries: u64,
+        pub again: u64,
+    }
+}
+fn absent_key(id: GroupId) -> String {
+    format!("absent/{}", hex(&id.0))
+}
+pub(crate) fn absent(db: &Connection, id: GroupId) -> Res<Option<Absent>> {
+    Ok(db::get_meta(db, &absent_key(id))?.and_then(|b| Absent::from_bytes(&b).ok()))
+}
+pub(crate) fn set_absent(db: &Connection, id: GroupId, a: Option<Absent>) -> Res<()> {
+    match a {
+        Some(a) => db::set_meta(db, &absent_key(id), &a.to_bytes()),
+        None => db::drop_meta(db, &absent_key(id)),
+    }
+}
 fn before_key(id: GroupId) -> String {
     format!("before/{}", hex(&id.0))
 }
@@ -238,17 +258,20 @@ impl Tools {
         db::put_pending(db, id, [0; 16], &request, None).map(|()| id)
     }
 
+    /// The invitation with which this device may come in.
+    pub fn ticket(db: &Connection, id: GroupId) -> Res<Option<Vec<u8>>> {
+        let ticket = db::group(db, id)?.and_then(|r| r.ticket);
+        // The one it came in with the first time is good again if the server forgot that it had come in.
+        if ticket.is_none() && Self::before(db, id)?.is_some() {
+            return db::get_meta(db, &ticket_key(id));
+        }
+        Ok(ticket)
+    }
+
     /// Prepares the commit with which this device comes in by itself, or comes back after losing the thread.
     pub fn come_in(&mut self, db: &Connection, info: &JoinInfo) -> Res<()> {
         let id = info.group;
-        let ticket = db::group(db, id)?.and_then(|r| r.ticket);
-        // The one it came in with the first time is good again if the server forgot that it had come in.
-        let ticket = if ticket.is_none() && Self::before(db, id)?.is_some() {
-            db::get_meta(db, &ticket_key(id))?
-        } else {
-            ticket
-        };
-        let ticket = ticket
+        let ticket = Self::ticket(db, id)?
             .map(|t| Ticket::from_bytes(&t))
             .transpose()
             .map_err(|_| Error::No("a ticket that cannot be read"))?;

@@ -1,7 +1,7 @@
 use crate::content::{Content, KIND_LEAVE, MAX_BODY};
 use crate::db::{self, State};
 use crate::extra::{self, Profile, Setting, Settings, KIND_PROFILE, KIND_SETTINGS};
-use crate::group::{has_readers, ticket_key, want, Intent, Live, Me, Random, Tools};
+use crate::group::{absent, has_readers, set_absent, ticket_key, want, Absent, Intent, Live, Me, Random, Tools};
 use crate::{Error, Res};
 use ed25519_dalek::SigningKey;
 use openmls_rust_crypto::RustCrypto;
@@ -16,6 +16,8 @@ const KEY_PACKAGES_MADE: usize = 20;
 const RENEW_KEYS_MS: u64 = 28 * 86_400_000;
 /// A contact who is not here yet is looked for again after this long. They can also come in by themselves.
 const LOOK_AGAIN_MS: u64 = 60_000;
+/// How many times a group that the server does not have is looked for with an invitation: three hours and a half in all.
+const INVITED_TRIES: u64 = 20;
 const RENEW_MS: u64 = 7 * 86_400_000;
 /// No copy of the server older than this is ever put back.
 const NAMES_KEPT_MS: u64 = 30 * 86_400_000;
@@ -343,7 +345,9 @@ impl Engine {
             Push::Account(a) => self.ask.chain(*a),
             Push::Group(h) => {
                 self.saw(h);
-                if db::group(clean(&self.db)?, h.group)?.is_none() {
+                // Also one that it looked for when the server did not have it. It has it now.
+                let row = db::group(clean(&self.db)?, h.group)?;
+                if row.is_none_or(|r| r.state == State::Wanted || r.state == State::Out && r.cursor == 0) {
                     self.ask.groups.raise();
                 }
             }
@@ -427,8 +431,13 @@ impl Engine {
             want(db, group, &Intent::SetRules(p), 0)
         })
     }
-    /// Asks the others to take this person out.
+    /// Asks the others to take this person out. Only from a device that is in: before that it does not know whose the group is.
+    /// An owner who left by mistake from a new device would leave the group with nobody to run it, and with whoever they had just
+    /// put out from another device still inside.
     pub fn leave(&mut self, group: GroupId, now_ms: u64) -> Res<()> {
+        if !db::group(clean(&self.db)?, group)?.is_some_and(|r| r.state == State::Active) {
+            return Err(Error::No("this device has not come into the group yet"));
+        }
         let l = Leave::new(&self.tools.me.key, group);
         self.send(group, KIND_LEAVE, &l.to_bytes(), now_ms).map(|_| ())
     }
@@ -443,6 +452,7 @@ impl Engine {
             if db::group(db, id)?.is_some_and(|r| r.state != State::Out) {
                 return Ok(());
             }
+            set_absent(db, id, None)?;
             db::put_group(db, id, State::Wanted, 0)?;
             db.execute("UPDATE grp SET ticket = ?1 WHERE id = ?2", params![t.to_bytes(), id.0])?;
             Ok(())
@@ -545,7 +555,12 @@ impl Engine {
     pub fn wake_at(&self) -> Res<Option<u64>> {
         let q = "SELECT min(at) FROM (SELECT o.at FROM owed o JOIN grp g ON g.id = o.grp WHERE g.state = 2
                  UNION ALL SELECT i.retry_at FROM intent i JOIN grp g ON g.id = i.grp WHERE g.state = 2)";
-        Ok(clean(&self.db)?.query_row(q, [], |r| r.get(0))?)
+        let mut first: Option<u64> = clean(&self.db)?.query_row(q, [], |r| r.get(0))?;
+        for g in db::groups_in(clean(&self.db)?, State::Wanted)? {
+            let again = absent(clean(&self.db)?, g)?.map(|a| a.again);
+            first = first.into_iter().chain(again).min();
+        }
+        Ok(first)
     }
 
     // ---- How a group is called, and the settings of a person --------------------------------------------------------
@@ -714,8 +729,10 @@ impl Engine {
             w.asked();
             return Ok(Some(Request::GetChain(*a)));
         }
-        if let Some(g) = db::groups_in(clean(&self.db)?, State::Wanted)?.first() {
-            return Ok(Some(Request::GetJoinInfo(*g)));
+        for g in db::groups_in(clean(&self.db)?, State::Wanted)? {
+            if absent(clean(&self.db)?, g)?.is_none_or(|a| a.again <= now_ms) {
+                return Ok(Some(Request::GetJoinInfo(g)));
+            }
         }
         let active = db::groups_in(clean(&self.db)?, State::Active)?;
         for g in &active {
@@ -890,13 +907,7 @@ impl Engine {
             }
             (Request::CreateGroup(c), r) => self.opened(c.group, opening(&c.group_info.0), &r, now_ms),
             (Request::GetJoinInfo(_), Response::JoinInfo(i)) => self.come_in(&i),
-            (Request::GetJoinInfo(g), _) => self.step(|db, t| {
-                if t.open_again(db, *g)? {
-                    return Ok(());
-                }
-                db::trouble(db, *g, 0, "a group that is not there")?;
-                db::put_group(db, *g, State::Out, 0)
-            }),
+            (Request::GetJoinInfo(g), _) => self.not_there(*g, now_ms),
             (Request::Commit(c), r) => self.committed(c.group, &r, now_ms),
             (Request::ClaimKeyPackages(a), r) => self.claimed(*a, r, now_ms),
             (Request::Fetch(f), Response::Entries(e)) => self.entries(f, &e, now_ms),
@@ -1003,6 +1014,7 @@ impl Engine {
                 if row.is_none_or(|r| r.state == State::Out && r.cursor == 0) {
                     db::put_group(db, g.head.group, State::Wanted, 0)?;
                 }
+                set_absent(db, g.head.group, None)?; // it is there: no more waiting
             }
             Ok(())
         })?;
@@ -1110,8 +1122,26 @@ impl Engine {
         })
     }
 
+    /// The server does not have a group that this device wants. Its owner opens it again. Anybody else with an invitation waits
+    /// for the owner to do it, some hours: the server may have gone back to before the group.
+    fn not_there(&mut self, g: GroupId, now_ms: u64) -> Res<()> {
+        self.step(|db, t| {
+            let tries = absent(db, g)?.map_or(0, |a| a.tries) + 1;
+            if t.open_again(db, g)? {
+                return set_absent(db, g, None);
+            }
+            if tries <= INVITED_TRIES && Tools::ticket(db, g)?.is_some() {
+                let again = now_ms + tries * LOOK_AGAIN_MS;
+                return set_absent(db, g, Some(Absent { tries, again }));
+            }
+            set_absent(db, g, None)?;
+            db::trouble(db, g, 0, "a group that is not there")?;
+            db::put_group(db, g, State::Out, 0)
+        })
+    }
     fn come_in(&mut self, i: &JoinInfo) -> Res<()> {
         self.tools.news.push(News::Group(i.group));
+        self.step(|db, _| set_absent(db, i.group, None))?;
         match self.step(|db, t| t.come_in(db, i)) {
             Err(e @ Error::Db(_)) => Err(e),
             Err(Error::Rule(Deny::Banned)) => self.step(|db, _| {
@@ -1154,7 +1184,11 @@ impl Engine {
                         }
                         t.settle(db, g, true)
                     }
-                    Response::Refused(Refusal::EpochMoved | Refusal::WelcomeWaiting | Refusal::WentBack) => {
+                    // Not found: the server had it a moment ago, and went back to before it. It is asked for again, and whoever
+                    // may opens it.
+                    Response::Refused(
+                        Refusal::EpochMoved | Refusal::WelcomeWaiting | Refusal::WentBack | Refusal::NotFound,
+                    ) => {
                         t.forget(db, g)?;
                         db::put_group(db, g, State::Wanted, 0)
                     }
