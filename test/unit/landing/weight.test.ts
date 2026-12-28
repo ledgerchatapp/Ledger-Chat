@@ -50,6 +50,9 @@ describe('the scripts of the landing', () => {
 });
 
 describe('the styles', () => {
+  it('each page loads its styles in the order it imports them, and few of another page', () => {
+    expect(read('next.config.js')).toMatch(/cssChunking: 'strict',/);
+  });
   it('the CSS minimizer runs next to the one for scripts', () => {
     const config = read('next.config.js');
     expect(config).toMatch(/optimization\.minimizer = \[new CssMinimizerPlugin\(\{ postcssOptions: \{\} \}\), new TerserPlugin\(/);

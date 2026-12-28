@@ -489,6 +489,10 @@ const nextConfig = {
 
     experimental: {
         cpus: 1,
+        // Style files in the order they are imported, and each page with its own (28 Dec 2026). The default fills every file up
+        // to 100 KB with the styles of any other page, in an order it guesses: the landing weighed 1.3 KB more on the day the
+        // dashboard grew, and which of two rules won could change with a build. «strict» stops at 30 KB and guesses nothing.
+        cssChunking: 'strict',
         optimizePackageImports: [
             'lucide-react',
             '@radix-ui/react-slot',
