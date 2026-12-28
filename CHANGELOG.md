@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - What was left to say to one device is not sent to another one connected later. The description of a call is taken only from the
   device whose code was read, and it cannot name other addresses.
 - The offline notice does not cover the buttons of `/direct` and `/nearby`.
+- Two devices that are not on the same Wi-Fi are told so. The screen went on asking for a code that had been read.
 - Not tried on real phones yet. How it works and what it does not do: `docs/protocol/DIRECT_SPEC.md`.
 
 ### Group calls: shared screens, and pictures that fit (28 December 2026)

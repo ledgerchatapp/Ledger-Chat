@@ -18,13 +18,18 @@ export type CallPhase = 'none' | 'calling' | 'called' | 'on';
 export interface Call { phase: CallPhase; video: boolean; muted: boolean; camera: boolean; front: boolean; theirCamera: boolean; since: number; mine: MediaStream | null;
   /** Apart: a player with a picture that has not come yet would keep the voice waiting too. */
   voice: MediaStream | null; picture: MediaStream | null }
-/** `other`: the messages there were are gone, because who is at the other end now is not who they were with. */
-export interface DirectView { state: LinkState; code: string | null; messages: DirectMessage[]; call: Call; other?: boolean }
+/**
+ * `apart`: both codes were read and nothing is heard from the other device. Nearly always they are not on the same Wi-Fi: a phone on its
+ * mobile data often has a private address too, so its code is as good as any, and until 28 Dec 2026 the screen went on asking for the code.
+ * `other`: the messages there were are gone, because who is at the other end now is not who they were with. */
+export interface DirectView { state: LinkState; code: string | null; messages: DirectMessage[]; call: Call; other?: boolean; apart?: boolean }
 
 export const MAX_TEXT = 4000;
 const GATHER_MS = 3000, KEPT = 500;
 /** What is listened to in ten seconds, at most. Nobody writes that much: the rest is a program. */
 const HEARD_MAX = 400, HEARD_MS = 10_000;
+/** On the same Wi-Fi they hear each other in some two seconds, with the slowest that has been measured. */
+const UNHEARD_MS = 8_000;
 const QUIET: Call = { phase: 'none', video: false, muted: false, camera: false, front: true, theirCamera: false, since: 0, mine: null, voice: null, picture: null };
 const newId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -81,6 +86,7 @@ export class DirectLink {
   private withWhom = '';
   private heardNow = 0;
   private heardSince = 0;
+  private unheard: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly media: (c: MediaStreamConstraints) => Promise<MediaStream> = (c) => navigator.mediaDevices.getUserMedia(c)) {}
 
@@ -102,7 +108,7 @@ export class DirectLink {
       const id = newId(), end = this.make();
       this.offer = { ...end, id };
       await end.pc.setLocalDescription(await end.pc.createOffer());
-      this.set({ state: 'showing', code: await this.describe('offer', id, end.pc) });
+      this.set({ state: 'showing', apart: false, code: await this.describe('offer', id, end.pc) });
     });
   }
   private make(): End {
@@ -157,6 +163,8 @@ export class DirectLink {
       if (this.offer.pc.signalingState !== 'have-local-offer') return 'same';
       this.theirs = c.print;
       await this.offer.pc.setRemoteDescription({ type: 'answer', sdp: toSdp(c) });
+      clearTimeout(this.unheard);
+      this.unheard = setTimeout(() => { if (!this.live && !this.over) this.set({ apart: true }); }, UNHEARD_MS);
       return 'opening';
     });
   }
@@ -164,6 +172,7 @@ export class DirectLink {
   private opened(end: End): void {
     if (this.live || this.over) return;
     this.live = end;
+    clearTimeout(this.unheard);
     this.first = this.offer?.pc === end.pc;
     if (this.answer?.pc === end.pc) this.theirs = this.answer.print;
     if (this.offer && this.offer.pc !== end.pc) this.offer.pc.close();
@@ -173,7 +182,7 @@ export class DirectLink {
     const other = this.withWhom !== this.theirs;
     this.set(other ? { messages: [], other: this.view.messages.length > 0 } : { other: false });
     this.withWhom = this.theirs;
-    this.set({ state: 'open', code: null });
+    this.set({ state: 'open', code: null, apart: false });
     // Written while there was no link.
     for (const m of this.view.messages) if (m.mine && !m.arrived) this.say({ t: 'm', id: m.id, text: m.text, at: m.at });
   }
@@ -330,6 +339,7 @@ export class DirectLink {
     this.set({ state: how, code: null });
   }
   private drop(): void {
+    clearTimeout(this.unheard);
     for (const e of [this.offer, this.answer, this.live]) e?.pc.close();
     this.offer = null; this.answer = null; this.live = null; this.lanes = null; this.first = false;
   }

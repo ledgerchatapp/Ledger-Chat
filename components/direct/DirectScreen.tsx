@@ -102,7 +102,7 @@ export function DirectView(p: DirectViewProps) {
   if (p.view.call.phase !== 'none') return <CallScreen {...p} />;
   const joined = state === 'open' || state === 'weak' || state === 'away' || p.view.messages.length > 0;
   if (joined && state !== 'showing' && state !== 'answered') return <Talk {...p} />;
-  const pairing = state === 'showing' || state === 'answered';
+  const apart = !!p.view.apart, pairing = !apart && (state === 'showing' || state === 'answered');
   return (
     <main id="main-content" className="ld-screen" data-testid="direct" style={{ minHeight: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
       <LdHeader title={tr('Direct link')} onBack={p.onBack} backLabel={tr('Back')} />
@@ -125,6 +125,13 @@ export function DirectView(p: DirectViewProps) {
           </>
         ) : (
           <>
+            {apart ? (
+              <LdCard padded>
+                <h2 className="ld-title" role="alert" data-testid="direct-apart">{tr('They are not on the same Wi-Fi')}</h2>
+                <p className="ld-body" style={{ marginTop: 10 }}>{tr('Both codes were read, but the two devices do not reach each other. Put both on the same Wi-Fi, even one with no internet, and read the codes again.')}</p>
+                <p className="ld-meta" style={{ marginTop: 10 }}>{tr('If they already are, that Wi-Fi keeps its devices apart, as in many hotels and offices. Try another one.')}</p>
+              </LdCard>
+            ) : null}
             {state === 'left' ? <LdNote>{tr('The other person left.')}</LdNote> : state === 'lost' ? <LdNote>{tr('The link was cut')}</LdNote> : null}
             <LdCard padded>
               <h2 className="ld-display">{tr('Talk with no internet')}</h2>
@@ -136,7 +143,7 @@ export function DirectView(p: DirectViewProps) {
           </>
         )}
       </div>
-      {pairing ? null : <LdBar primary={<LdButton onClick={p.onBegin} disabled={p.busy} data-testid="direct-begin">{tr('Connect two devices')}</LdButton>} help={tr('It asks for the camera, to read the code of the other device.')} />}
+      {pairing ? null : <LdBar primary={<LdButton onClick={p.onBegin} disabled={p.busy} data-testid="direct-begin">{apart ? tr('Connect again') : tr('Connect two devices')}</LdButton>} help={tr('It asks for the camera, to read the code of the other device.')} />}
     </main>
   );
 }

@@ -70,6 +70,13 @@ describe('the screen', () => {
     const then = starts.mock.calls.length; expect(shake).toHaveBeenLastCalledWith(0); vi.advanceTimersByTime(20_000); expect(starts.mock.calls.length).toBe(then);
     Reflect.deleteProperty(navigator, 'vibrate'); vi.unstubAllGlobals(); vi.useRealTimers();
   });
+  it('two devices of different networks are told so, with a way to try again', () => {
+    const p = show(props({ state: 'showing', code: CODE, apart: true }));
+    expect(box.querySelector('[data-testid="direct-apart"]')!.textContent).toBe('They are not on the same Wi-Fi'); expect(box.textContent).toContain('even one with no internet');
+    expect(box.querySelector('[data-testid="direct-code"]')).toBeNull();
+    act(() => button('Connect again').click()); expect(p.onBegin).toHaveBeenCalledOnce();
+    show(props({ state: 'showing', code: CODE, apart: false })); expect(box.querySelector('[data-testid="direct-code"]')).not.toBeNull();
+  });
   it('says what is wrong in words', () => {
     for (const [problem, words] of [['camera', /camera/], ['network', /local network/], ['browser', /browser/], ['microphone', /microphone/]] as const) { show(props({}, { problem })); expect(box.querySelector('[role="alert"]')!.textContent).toMatch(words); }
   });
