@@ -17,6 +17,7 @@ import { NOTICE_CHECK_MS, markLinkedComputerSeen, parseLinkedList, unseenLinkedC
 import { useLocale, useT } from '@/lib/i18n/client';
 import { LdSheet } from '@/components/ledger-ds';
 import { ConfirmDialog } from '@/components/chat/ui/ConfirmDialog';
+import { useSheetTurn } from '@/lib/chat/sheet-turn';
 
 export function NewDeviceNoticeSheet({ device, busy, onItWasMe, onUnlink, onClose }: {
   device: LinkedComputer;
@@ -59,6 +60,7 @@ export function NewDeviceNoticeSheet({ device, busy, onItWasMe, onUnlink, onClos
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <button type="button" className="ld-btn ld-btn--primary" onClick={onItWasMe} disabled={busy}>{t('It was me')}</button>
             <button type="button" className="ld-btn ld-btn--secondary ld-btn--danger" onClick={() => setAsk(true)} disabled={busy}>{busy ? t('Unlinking…') : t('Unlink')}</button>
+            <button type="button" className="ld-btn ld-btn--text" onClick={onClose}>{t('Not now')}</button>
           </div>
         </div>
       </LdSheet>
@@ -136,6 +138,8 @@ export function NewDeviceNotice({ wallet }: { wallet?: string | null }) {
     }
   }, [device, me, next, t]);
 
-  if (!active || !device) return null;
+  // «Is this new device yours?» comes for the same computer: one after the other, never one over the other.
+  const myTurn = useSheetTurn('linked-computer', active && !!device);
+  if (!active || !device || !myTurn) return null;
   return <NewDeviceNoticeSheet key={device.id} device={device} busy={busy} onItWasMe={itWasMe} onUnlink={() => void unlink()} onClose={close} />;
 }

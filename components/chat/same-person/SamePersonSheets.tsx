@@ -7,6 +7,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { LdSheet, LdToggleRow } from '@/components/ledger-ds';
+import { useSheetTurn } from '@/lib/chat/sheet-turn';
 import type { SamePerson } from '@/hooks/useSamePerson';
 import type { Status } from '@/lib/same-person/core';
 
@@ -22,13 +23,14 @@ export function useNames(): (names: readonly string[]) => string {
   return (names) => { try { return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names); } catch { return names.join(', '); } };
 }
 
-export function MyNewDeviceSheet({ at, busy, onYes, onNo, onClose }: { at: number; busy: boolean; onYes: () => void; onNo: () => void; onClose: () => void }) {
+export function MyNewDeviceSheet({ at, waiting = 1, busy, onYes, onNo, onClose }: { at: number; /** How many devices wait for an answer, with this one. */ waiting?: number; busy: boolean; onYes: () => void; onNo: () => void; onClose: () => void }) {
   const t = useT(), moment = useMoment();
   const [sure, setSure] = useState(false);
   return (
     <LdSheet open title={sure ? t('It is not mine') : t('Is this new device yours?')} onClose={onClose}>
       <div data-testid="same-person-mine">
         {sure ? <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey or your wallet.')}</p> : <>
+          {waiting > 1 ? <p className="ld-meta" style={{ margin: '0 0 8px', fontWeight: 600 }}>{t('{count} new devices are waiting for your answer. This is one of them.', { count: waiting })}</p> : null}
           <p className="ld-meta" style={{ margin: '0 0 8px' }}>{t('We noticed it on {date}. It can read what you are sent from now on.', { date: moment(at) })}</p>
           <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('If it is yours, say so from here: your contacts will see that you are still the same person.')}</p>
         </>}
@@ -39,6 +41,7 @@ export function MyNewDeviceSheet({ at, busy, onYes, onNo, onClose }: { at: numbe
           </> : <>
             <button type="button" className="ld-btn ld-btn--primary" onClick={onYes} disabled={busy} data-testid="same-person-yes">{t('Yes, it is mine')}</button>
             <button type="button" className="ld-btn ld-btn--secondary" onClick={() => setSure(true)} disabled={busy} data-testid="same-person-no">{t('It is not mine')}</button>
+            <button type="button" className="ld-btn ld-btn--text" onClick={onClose} data-testid="same-person-later">{t('Not now')}</button>
           </>}
         </div>
       </div>
@@ -122,6 +125,8 @@ export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, un
   const ask = person.mine.asks[0];
   const who = person.held ?? asking;
   const close = () => { person.release(); onAsked(); };
+  const checking = !!who && !!person.status && person.status.state !== 'same';
+  const myTurn = useSheetTurn('is-this-device-mine', !!ask && !checking);
 
   const answer = async (yes: boolean) => {
     if (!ask) return;
@@ -141,5 +146,5 @@ export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, un
     return <>{resume}<CheckPersonSheet name={nameOf(who)} status={person.status} paying={!!person.held} onClose={close} onCompare={() => { close(); onCompare(); }}
       onConfirm={(share) => { void person.confirm(who, share).then(() => { onAsked(); toast.success(t('Noted: {name} is the same person.', { name: nameOf(who) })); }); }} /></>;
   }
-  return <>{resume}{ask ? <MyNewDeviceSheet key={ask.id} at={ask.at} busy={busy} onYes={() => void answer(true)} onNo={() => void answer(false)} onClose={() => person.later(ask.id)} /> : null}</>;
+  return <>{resume}{ask && myTurn ? <MyNewDeviceSheet key={ask.id} at={ask.at} waiting={person.mine.asks.length} busy={busy} onYes={() => void answer(true)} onNo={() => void answer(false)} onClose={() => person.later(ask.id)} /> : null}</>;
 }

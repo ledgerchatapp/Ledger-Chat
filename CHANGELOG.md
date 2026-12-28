@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### «Is this new device yours?» closes when it is answered (28 December 2026)
+
+- The question stayed on the screen after «Done» until every chat had been read again, over a second sheet about the same computer.
+  It leaves with the answer, there is one sheet at a time, and a moment between them so that a double tap does not answer the second.
+- «Not now» in both, and a sheet can be pulled down by its bar.
+- If a device that is not yours could not be removed, the question stays to try again. Before, it went away with the device still in the account.
+
 ### Group calls through a server, closed by the app (28 December 2026)
 
 - Each person sends their voice and picture once, however many they are, through Cloudflare Realtime SFU. In the laboratory, three
