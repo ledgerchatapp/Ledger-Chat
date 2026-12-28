@@ -58,7 +58,7 @@ function connection(o: { refuses?: boolean; local?: string; remote?: string; up?
     createOffer: async () => ({ type: 'offer', sdp: o.local ?? offer }),
     setLocalDescription: async (d: any) => { pc.calls.push(`local ${d.type}`); if (d.type === 'rollback') { pc.signalingState = 'stable'; return; } if (pc.signalingState !== 'stable') throw new Error('InvalidStateError'); pc.signalingState = 'have-local-offer'; pc.pending = d; },
     setRemoteDescription: async (d: any) => { pc.calls.push(`remote ${d.type}`); if (o.refuses) throw new Error('not here'); if (pc.signalingState !== 'have-local-offer') throw new Error('InvalidStateError'); pc.signalingState = 'stable'; pc.localDescription = pc.pending; pc.remoteDescription = d; },
-    getSenders: () => [{ track: { kind: 'audio' }, getParameters: () => ({ encodings: [{}] }), setParameters: async (p: any) => { pc.sent.push(p.encodings[0].maxBitrate); } }],
+    getSenders: () => [{ track: { kind: 'audio' }, replaceTrack: async () => {}, getParameters: () => ({ encodings: [{}] }), setParameters: async (p: any) => { pc.sent.push(p.encodings[0].maxBitrate); } }],
   };
   return pc;
 }

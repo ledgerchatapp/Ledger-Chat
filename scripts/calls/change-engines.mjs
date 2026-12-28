@@ -33,12 +33,12 @@ else {
   }
   say(p.tracks === 0 && /connected\/connected stable\/stable/.test(p.states) && !p.troubles.length, `packets, at the end: ${p.states}, ${p.tracks} new tracks, ${p.troubles[0] ?? 'no trouble'}`);
 }
-for (const who of ['a', 'b', 'both', 'old', 'mixed']) {
+for (const who of ['a', 'b', 'both', 'both, b takes it back', 'old', 'old, asked by b', 'mixed']) {
   const r = await page.evaluate((w) => window.bench.path(w).catch((e) => ({ error: String(e) })), who);
   if (r.error) { say(false, `path, ${who}: ${r.error}`); continue; }
   const moved = r.changed.every(Boolean);
-  say(flows(r.flow) && /connected\/connected stable\/stable/.test(r.states) && !r.troubles.length && r.tracks === 0 && (who === 'old' ? !r.ok[0] : moved && r.ok.some(Boolean)),
-    `path, asked by ${{ a: 'who called', b: 'who answered', both: 'both at once', old: 'one, of an older app', mixed: 'both, with the packets changing' }[who]}: ${r.ok.join(', ')} in ${r.tookMs} ms, new on both sides: ${moved}; ${r.flow.aGets} and ${r.flow.bGets} packets of voice, ${r.flow.aSees} and ${r.flow.bSees} pictures; ${r.states}; ${r.troubles[0] ?? 'no trouble'}`);
+  say(flows(r.flow) && /connected\/connected stable\/stable/.test(r.states) && !r.troubles.length && r.tracks === 0 && (who.startsWith('old') ? !r.ok[0] : moved && r.ok.some(Boolean)),
+    `path, asked by ${{ a: 'who called', b: 'who answered', both: 'both at once', 'both, b takes it back': 'both at once, and who answered takes it back', old: 'who called, of an older app', 'old, asked by b': 'who answered, of an older app', mixed: 'both, with the packets changing' }[who]}: ${r.ok.join(', ')} in ${r.tookMs} ms, new on both sides: ${moved}; ${r.flow.aGets} and ${r.flow.bGets} packets of voice, ${r.flow.aSees} and ${r.flow.bSees} pictures; ${r.states}; ${r.troubles[0] ?? 'no trouble'}`);
 }
 const k = await page.evaluate(() => window.bench.camera().catch((e) => ({ error: String(e) })));
 if (k.error) say(false, `a camera nobody agreed on: ${k.error}`);

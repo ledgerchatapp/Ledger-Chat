@@ -129,7 +129,7 @@ describe.skipIf(!built)('the agent, over our own network', () => {
     const dm = await soon(() => chatOf(ana, a.t.address()!), Boolean);
     // The second device is let in by the devices that are already there.
     await soon(async () => { await dm!.send('do you hear?'); return b.heard; }, (h) => h.length > 0);
-    expect(a.heard.length).toBeGreaterThan(0);
+    expect(await soon(() => a.heard.length, (n) => n > 0)).toBeGreaterThan(0); // each of them hears it in its own time
     expect(b.heard[0]).toMatchObject({ fromOwner: true, text: 'do you hear?' });
   });
 
