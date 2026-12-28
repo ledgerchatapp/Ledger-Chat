@@ -1,7 +1,7 @@
 /**
  * The three reports that pages send (messages, devices, payments) answer 204 to anybody, so the answer says nothing about who may
  * count. Without a session nothing is counted: the figures of /status and the alerts to the operator come from there, and somebody
- * outside could make up failures or hide them. On 28 December 2026 this control could be taken out with every test still passing.
+ * outside could make up failures or hide them. surface.test.ts sees in the source that the control is there; this sees that it works.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
