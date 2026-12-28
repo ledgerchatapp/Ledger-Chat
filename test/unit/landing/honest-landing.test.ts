@@ -45,4 +45,13 @@ describe('the documentation tells what the code does today', () => {
     expect(all).toMatch(/up to 32 GB/);
     expect(fs.existsSync('components/chat/call/GroupCallHost.tsx')).toBe(true);
   });
+  it('the timer of a chat counts from when a message is sent, and that is what is said', () => {
+    // burnAtNs is the time of the message plus the seconds, wherever a message is opened (LedgerChatV2). A text said «after
+    // being read», and somebody who opened the chat later would have waited for a message that was gone.
+    const chat = fs.readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8');
+    expect(chat).toMatch(/burnAtNs = msgMs \+ seconds \* 1000;/);
+    expect(chat).toContain('disappear 15 seconds after they are sent.');
+    for (const f of ['components/terminal/LedgerChatV2.tsx', 'components/chat/BurnTimerSheet.tsx', 'components/landing/site/Phones.tsx', 'lib/landing/chapters.ts'])
+      expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/(?:disappear|vanish|auto-delete)[^'"]{0,30} after (?:they are|being) read/);
+  });
 });

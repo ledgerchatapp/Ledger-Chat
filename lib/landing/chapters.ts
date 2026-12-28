@@ -133,7 +133,7 @@ export const FEATURES_ROWS: { id: string; screen: Screen; title: string; body: s
     id: 'privacy',
     screen: 'timer',
     title: 'Make privacy stick.',
-    body: 'Set messages to disappear after they are read. Lock the app with a PIN. Your keys stay on your device, where no one can reset them for you, including us.',
+    body: 'Set messages to disappear after the time you choose. Lock the app with a PIN. Your keys stay on your device, where no one can reset them for you, including us.',
     claim: 'messages',
   },
 ];

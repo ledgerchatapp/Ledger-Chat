@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2026: no message has gone through our server since. The pages say so, and that messages of before that day may still be there.
 - They also spoke of voice rooms, which do not exist, of files of 20 MB (it is 32 GB) and of group calls that «are not available».
 - An old invite to a group call tells where a group call is started now.
+- The timer of a chat counts from when a message is sent. Four texts said that it counted from when it was read.
 - A test holds each of these sentences against the code.
 
 ### A group call is not cut by another tab or another page (28 December 2026)

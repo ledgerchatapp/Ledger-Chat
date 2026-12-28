@@ -51,7 +51,7 @@ export function BurnTimerSheet({ isOpen, currentTimer, onSelect, onClose, isGrou
       open={isOpen}
       onClose={onClose}
       title={t("Disappearing messages")}
-      subtitle={isGroup ? t("Your new messages in this group") : t("Messages auto-delete after being read")}
+      subtitle={isGroup ? t("Your new messages in this group") : t("New messages are deleted this long after they are sent")}
       footer={<PrimaryButton onClick={save} className="w-full">{t("Save")}</PrimaryButton>}
     >
       <div className="px-5 pb-4 flex flex-col gap-3" data-testid="burn-timer-sheet">
