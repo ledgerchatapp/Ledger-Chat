@@ -60,7 +60,7 @@ too, 20 seconds after it opens, but not on mobile data or with a slow network (`
 
 ## 6. What it does not do
 
-- **It needs the same network.** Many hotels, planes and offices keep the devices of their Wi-Fi apart: there it does not connect.
+- **It needs the same network.** Without it, both codes are read and nothing happens: 8 seconds later the device that read the answer says so. Many hotels, planes and offices keep the devices of their Wi-Fi apart: there it does not connect.
 - **It does not say who the person is.** It says that it is the device in front of you. It is not tied to an account.
 - **The keys are classical** (ECDH and ECDSA P-256 in DTLS). Somebody who records the Wi-Fi today and has a quantum computer one day could read it. The encrypted chat
   does protect from that.

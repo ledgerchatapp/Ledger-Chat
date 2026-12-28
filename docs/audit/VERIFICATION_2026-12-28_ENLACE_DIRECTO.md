@@ -39,6 +39,12 @@ Tres navegadores Chrome 159 sobre `lib/direct/link.ts`. A habla con B, se corta 
 | Las entradas en Ajustes, en el aviso sin conexión y donde el chat no se abre | `test/unit/direct/ways.dom.test.ts` | Pasa |
 | Suena y vibra al recibir una llamada, y se calla al responder | `test/unit/direct/screen.dom.test.ts` | Pasa |
 
+## Tercera pasada: dos redes distintas
+
+El operador lo probó con un dispositivo en el Wi-Fi y otro fuera: los códigos se leían y la pantalla seguía pidiendo el código. Ahora, 8 segundos después, el que
+leyó la respuesta dice que no están en el mismo Wi-Fi y ofrece repetir. Comprobado con dos Chrome 159, uno de ellos con una dirección que no existe en la red: el
+aviso sale, no antes; al repetir en la misma red se conecta, y el aviso no vuelve. Con dos móviles reales, no verificado.
+
 Revisado sin encontrar nada que cambiar: la actividad exportada de Android solo puede preguntar a la persona, el servicio de Bluetooth no está exportado, y los
 mensajes de la página se atienden solo si Chrome dice que son de `ledgerchat.org`. Es una revisión propia, no una auditoría externa.
 

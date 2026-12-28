@@ -1,0 +1,5 @@
+{
+ "They are not on the same Wi-Fi": "它们不在同一个 Wi-Fi 下",
+ "Both codes were read, but the two devices do not reach each other. Put both on the same Wi-Fi, even one with no internet, and read the codes again.": "两个二维码都已读取，但两台设备无法互相连接。请将它们连接到同一个 Wi-Fi（没有互联网也可以），然后重新扫描二维码。",
+ "If they already are, that Wi-Fi keeps its devices apart, as in many hotels and offices. Try another one.": "如果已经在同一网络，说明该 Wi-Fi 会隔离设备，许多酒店和办公室都是如此。请换一个网络。"
+}

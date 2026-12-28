@@ -1,0 +1,5 @@
+{
+ "They are not on the same Wi-Fi": "Они не в одной сети Wi-Fi",
+ "Both codes were read, but the two devices do not reach each other. Put both on the same Wi-Fi, even one with no internet, and read the codes again.": "Оба кода считаны, но устройства не видят друг друга. Подключите оба к одной сети Wi-Fi, можно без интернета, и считайте коды ещё раз.",
+ "If they already are, that Wi-Fi keeps its devices apart, as in many hotels and offices. Try another one.": "Если они уже в одной сети, она разделяет устройства, как во многих гостиницах и офисах. Попробуйте другую."
+}
