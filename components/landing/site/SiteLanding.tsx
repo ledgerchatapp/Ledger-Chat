@@ -24,6 +24,7 @@ import { IdentityShowcase } from './IdentityShowcase';
 import { GoldSeal } from '@/components/personhood/IdentityCard';
 import { Bn254Banner } from './Bn254Banner';
 import s from './site.module.css';
+import g from './pages.module.css';
 import d from './deep.module.css';
 import m from './immersive.module.css';
 import { getT } from '@/lib/i18n/server';
@@ -36,7 +37,7 @@ const Info = () => (
 
 function Head({ id, title, body, center, eyebrow }: { id: string; title: string; body?: string; center?: boolean; eyebrow?: string }) {
   return (
-    <header className={`${s.head} ${center ? s.center : ''}`}>
+    <header className={`${g.head} ${center ? g.center : ''}`}>
       {eyebrow ? <p className={s.eyebrow}>{eyebrow}</p> : null}
       <h2 className={s.h2} id={`${id}-title`}>{title}</h2>
       {body ? <p className={s.body}>{body}</p> : null}
@@ -47,7 +48,7 @@ function Head({ id, title, body, center, eyebrow }: { id: string; title: string;
 function Section({ id, tone, children }: { id: string; tone?: 'wash'; children: React.ReactNode }) {
   // Sections ease in as they reach the screen (ScrollMotion); the sign-up section moves by itself (IdentityShowcase).
   const reveal = id !== 'sign-up';
-  const cls = `${s.section} ${tone === 'wash' ? s.sectionWash : ''}`;
+  const cls = `${g.section} ${tone === 'wash' ? g.sectionWash : ''}`;
   return (
     <section id={id} className={cls} aria-labelledby={`${id}-title`}>
       <div className={s.wrap} {...(reveal ? { 'data-reveal': '' } : {})}>{children}</div>
@@ -186,8 +187,8 @@ export async function SiteLanding() {
         {/* What our server can see */}
         <Section id="visibility">
           <Head id="visibility" eyebrow={__t("Transparency")} title={__t(K.VISIBILITY.title)} body={__t(K.VISIBILITY.body)} center />
-          <div className={`${s.tableWrap} ${s.tableCard}`}>
-            <table className={`${s.table} ${s.vis}`}>
+          <div className={`${g.tableWrap} ${g.tableCard}`}>
+            <table className={`${g.table} ${g.vis}`}>
               <caption className={s.srOnly}>{__t("Who can read each part of Ledger Chat today, and what our server sees")}</caption>
               <thead><tr>{K.VISIBILITY.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
               <tbody>
@@ -214,8 +215,8 @@ export async function SiteLanding() {
           <Head id="architecture" eyebrow={__t("Architecture")} title={__t(K.ARCHITECTURE.title)} body={__t(K.ARCHITECTURE.body)} />
           <Architecture nodes={K.ARCHITECTURE.nodes} states={K.ARCHITECTURE.states} goal={K.ARCHITECTURE.goal} />
           <div style={{ display: 'grid', gap: 20, marginTop: 56 }}>
-            <div className={`${s.tableWrap} ${s.tableCard}`}>
-              <table className={`${s.table} ${d.stack}`}>
+            <div className={`${g.tableWrap} ${g.tableCard}`}>
+              <table className={`${g.table} ${d.stack}`}>
                 <caption className={s.srOnly}>{__t("The stack, layer by layer")}</caption>
                 <thead><tr>{K.ARCHITECTURE.stackHead.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
                 <tbody>
@@ -230,7 +231,7 @@ export async function SiteLanding() {
                 </tbody>
               </table>
             </div>
-            <div className={s.tableCard}>
+            <div className={g.tableCard}>
               <h3 className={d.h3} style={{ fontSize: 22, margin: '18px 0 6px' }}>{__t(K.MESSAGES.title)}</h3>
               <dl className={d.spec}>
                 {K.MESSAGES.spec.map((r) => (
@@ -269,9 +270,9 @@ export async function SiteLanding() {
         {/* Open and verifiable */}
         <Section id="open">
           <Head id="open" eyebrow={__t("Open and verifiable")} title={__t(K.OPEN.title)} body={__t(K.OPEN.body)} center />
-          <div className={s.cards}>
+          <div className={g.cards}>
             {K.OPEN.cards.map((c) => (
-              <a key={c.title} className={s.card} href={c.href} {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+              <a key={c.title} className={g.card} href={c.href} {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                 <h3>{__t(c.title)}</h3>
                 <p>{__t(c.text)}</p>
                 <span>{__t(c.cta)}<Arrow /></span>
@@ -341,7 +342,7 @@ export async function SiteLanding() {
         </Section>
 
         {/* Every screen */}
-        <section id="start" className={s.section} style={{ paddingTop: 0 }} aria-labelledby="start-title">
+        <section id="start" className={g.section} style={{ paddingTop: 0 }} aria-labelledby="start-title">
           <div className={s.wrap}>
             <div className={`${s.closing} brand-cipher-ink`}>
               <h2 className={s.h2} id="start-title">{__t(K.CLOSING.title)}</h2>
