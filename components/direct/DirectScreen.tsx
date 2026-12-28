@@ -9,7 +9,8 @@ import { useRouter } from 'next/navigation';
 import { Mic, MicOff, Phone, PhoneOff, SwitchCamera, Video, VideoOff } from 'lucide-react';
 import { LdBar, LdButton, LdCard, LdHeader, LdNote, LdWarn } from '@/components/ledger-ds';
 import { useT } from '@/lib/i18n/client';
-import { serviceWorkerUrl } from '@/lib/pwa/sw-url';
+import { canLink, keepDirect } from '@/lib/direct/keep';
+import { playRingSound, wakeSound } from '@/lib/utils/sounds';
 import { DirectLink, MAX_TEXT, type Call, type DirectView as View } from '@/lib/direct/link';
 import { Shown, Sight } from './Sight';
 
@@ -34,14 +35,13 @@ export function DirectScreen() {
 
   useEffect(() => {
     // Kept while there is a network, for when there is none.
-    const sw = navigator.serviceWorker;
-    if (sw && navigator.onLine !== false && process.env.NODE_ENV === 'production') void sw.register(serviceWorkerUrl(), { scope: '/' }).then(() => sw.ready).then((r) => r.active?.postMessage({ type: 'NEARBY', page: '/direct' })).catch(() => undefined);
+    if (process.env.NODE_ENV === 'production') void keepDirect(true);
     const leave = () => link.current?.close();
     window.addEventListener('pagehide', leave);
     return () => { window.removeEventListener('pagehide', leave); leave(); stop(eyeNow.current); };
   }, []);
 
-  const open = view.state === 'open' || view.state === 'weak';
+  const open = view.state === 'open' || view.state === 'weak' || view.state === 'away';
   // Connected: the camera that looked for the code goes out.
   useEffect(() => { if (open) look(null); }, [open, look]);
   // A phone that goes to sleep cuts the link.
@@ -58,7 +58,8 @@ export function DirectScreen() {
   const camera = (behind: boolean) => navigator.mediaDevices.getUserMedia({ video: { facingMode: behind ? 'environment' : 'user', width: { ideal: 1280 }, height: { ideal: 720 } } });
   const begin = async () => {
     if (busy) return;
-    if (typeof RTCPeerConnection === 'undefined' || !navigator.mediaDevices?.getUserMedia) { setProblem('browser'); return; }
+    if (!canLink()) { setProblem('browser'); return; }
+    wakeSound();
     setBusy(true); setProblem(null);
     const behind = isPhone();
     try {
@@ -99,7 +100,7 @@ const COLUMN: React.CSSProperties = { width: '100%', maxWidth: 640, margin: '0 a
 export function DirectView(p: DirectViewProps) {
   const tr = useT(), { state } = p.view;
   if (p.view.call.phase !== 'none') return <CallScreen {...p} />;
-  const joined = state === 'open' || state === 'weak' || p.view.messages.length > 0;
+  const joined = state === 'open' || state === 'weak' || state === 'away' || p.view.messages.length > 0;
   if (joined && state !== 'showing' && state !== 'answered') return <Talk {...p} />;
   const pairing = state === 'showing' || state === 'answered';
   return (
@@ -164,13 +165,14 @@ function Talk(p: DirectViewProps) {
   return (
     <main id="main-content" className="ld-screen" data-testid="direct-talk" style={{ height: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
       <LdHeader title={tr('Direct link')} onBack={p.onBack} backLabel={tr('Back')}
-        subtitle={open ? tr('Connected, with no server') : state === 'weak' ? tr('Weak signal. Get closer.') : state === 'lost' ? tr('The link was cut') : tr('The other person left.')}
+        subtitle={open ? tr('Connected, with no server') : state === 'weak' ? tr('Weak signal. Get closer.') : state === 'away' ? tr('Waiting for the other device') : state === 'lost' ? tr('The link was cut') : tr('The other person left.')}
         right={<div style={{ display: 'flex' }}>
           <IconButton label={tr('Voice call')} onClick={() => p.onRing(false)} disabled={!open}><Phone size={20} aria-hidden /></IconButton>
           <IconButton label={tr('Video call')} onClick={() => p.onRing(true)} disabled={!open}><Video size={20} aria-hidden /></IconButton>
         </div>} />
       <Trouble problem={p.problem} />
       <div role="log" aria-label={tr('Messages')} style={{ ...COLUMN, flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {p.view.other ? <LdNote>{tr('This is another device, or the same one with its page opened again. What was said before is not shown to it, so it was deleted here.')}</LdNote> : null}
         {messages.length === 0 ? <LdNote>{tr('You are connected. What you write goes straight to the other device, and is forgotten when you close this.')}</LdNote> : null}
         {messages.map((m) => (
           <div key={`${m.mine}${m.id}`} style={{ alignSelf: m.mine ? 'flex-end' : 'flex-start', maxWidth: '84%', background: m.mine ? 'var(--ld-ink)' : 'var(--ld-surface)', color: m.mine ? 'var(--ld-on-ink)' : 'var(--ld-ink)', border: m.mine ? 0 : '1px solid var(--ld-line)', borderRadius: 16, padding: '9px 13px' }}>
@@ -180,7 +182,7 @@ function Talk(p: DirectViewProps) {
         ))}
         <div ref={end} />
       </div>
-      {gone ? <LdBar primary={<LdButton onClick={p.onBegin} disabled={p.busy} data-testid="direct-again">{tr('Connect again')}</LdButton>} help={tr('What you wrote is still here, and goes when you are connected.')} /> : (
+      {gone || state === 'away' ? <LdBar primary={<LdButton onClick={p.onBegin} disabled={p.busy} data-testid="direct-again">{tr('Connect again')}</LdButton>} help={state === 'away' ? tr('It comes back by itself when both have this page open on the same Wi-Fi. If it does not, read the codes again.') : tr('What you wrote is still here, and goes when you connect with the same device.')} /> : (
         <div className="ld-bar">
           <form onSubmit={(e) => { e.preventDefault(); send(); }} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={MAX_TEXT} enterKeyHint="send" aria-label={tr('Message')} placeholder={tr('Message')} data-testid="direct-text"
@@ -209,8 +211,24 @@ function useClock(since: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** Rings and vibrates while somebody calls: the phone may be on the table. Vibration follows the setting of the chat. */
+function useRing(called: boolean): void {
+  useEffect(() => {
+    if (!called) return;
+    let quiet = () => {};
+    playRingSound((stop) => { quiet = stop; });
+    let shakes = true;
+    try { shakes = Number(localStorage.getItem('ledger_haptics') ?? '1') > 0; } catch { /* as if it had never been changed */ }
+    const shake = () => { try { navigator.vibrate?.([400, 200, 400]); } catch { /* it rings */ } };
+    if (shakes) shake();
+    const t = shakes ? setInterval(shake, 3_500) : undefined;
+    return () => { quiet(); clearInterval(t); try { if (shakes) navigator.vibrate?.(0); } catch { /* nothing to stop */ } };
+  }, [called]);
+}
+
 function CallScreen(p: DirectViewProps) {
   const tr = useT(), c: Call = p.view.call, clock = useClock(c.since), on = c.phase === 'on';
+  useRing(c.phase === 'called');
   const words = c.phase === 'calling' ? tr('Calling…') : c.phase === 'called' ? (c.video ? tr('Video call from the other device') : tr('Call from the other device')) : p.view.state === 'weak' ? tr('Weak signal. Get closer.') : clock;
   const picture = on && c.theirCamera && !!c.picture;
   return (

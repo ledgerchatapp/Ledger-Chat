@@ -1,0 +1,10 @@
+{
+ "Waiting for the other device": "正在等待另一台设备",
+ "It comes back by itself when both have this page open on the same Wi-Fi. If it does not, read the codes again.": "双方在同一 Wi-Fi 下都打开此页面时，连接会自动恢复。如果没有恢复，请重新扫描二维码。",
+ "What you wrote is still here, and goes when you connect with the same device.": "你写的内容仍在这里，与同一台设备连接后会发送。",
+ "This is another device, or the same one with its page opened again. What was said before is not shown to it, so it was deleted here.": "这是另一台设备，或是同一台设备重新打开了页面。之前的内容不会向它显示，因此已在此处删除。",
+ "Talk with somebody next to you": "与身边的人交流",
+ "There is no internet. You can talk with somebody next to you.": "没有网络。你可以与身边的人交流。",
+ "Calls and video do not fit in Bluetooth. On the same Wi-Fi, use a direct link": "蓝牙无法承载通话和视频。在同一 Wi-Fi 下，请使用直接连接",
+ "Messages and video on the same Wi-Fi, with no internet": "在同一 Wi-Fi 下收发消息和视频，无需互联网"
+}

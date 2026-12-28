@@ -25,11 +25,13 @@ const listen = (changed: () => void) => {
 /**
  * Says that there is no network, on every page but the chat, which says it itself and keeps what is written (components/chat/SyncStatusStrip.tsx).
  *
+ * Nor on the two pages that are made to work with none, where it lay over the button to hang up and said that nothing worked (/nearby, /direct).
+ *
  * It takes nobody anywhere. From June until 26 Dec 2026 it disconnected the wallet and went to the home page, which cannot be loaded without
  * a network either: two seconds in a tunnel ended on the browser's error page, in the middle of a chat or a call, and nothing came back.
  */
 export function OfflineDetector() {
   const offline = useSyncExternalStore(listen, () => navigator.onLine === false, () => false);
   const path = usePathname() ?? '';
-  return offline && !/^\/chat(\/|$)/.test(path) ? <OfflineNotice /> : null;
+  return offline && !/^\/(?:chat|nearby|direct)(\/|$)/.test(path) ? <OfflineNotice /> : null;
 }

@@ -21,13 +21,34 @@ Rama `claude/directo-sin-internet` (#964 y los arreglos que le siguen). Especifi
 - `/direct` mandaba a iniciar sesión a quien no tenía: faltaba en la segunda puerta de la app (`components/layout/TitaniumGate.tsx`). A `/nearby` le pasaba lo mismo.
 - Si la otra persona cierra Safari de golpe, este lado tarda unos 16 s en decirlo. En Chrome es inmediato.
 
+## Segunda pasada: seguridad y vuelta sola
+
+Tres navegadores Chrome 159 sobre `lib/direct/link.ts`. A habla con B, se corta y se conecta con C.
+
+| Qué se encontró | Antes | Ahora |
+|---|---|---|
+| Lo que quedó sin entregar a B | Se enviaba a C al conectar | C no recibe nada; en A se borra y se dice |
+| La descripción de una llamada, que llega por el enlace | Se aceptaba con cualquier certificado y cualquier dirección | Solo con el certificado del código leído, y sin direcciones |
+| 3.000 mensajes seguidos | Se atendían todos | Se atienden 400 cada 10 s |
+| Un móvil bloqueado unos 25 s | El enlace se cerraba y había que leer los códigos | Vuelve solo, con lo escrito mientras tanto |
+| Sin red, en `/direct` y `/nearby` | El aviso «You are offline» tapaba el botón de colgar | No sale en esas dos páginas |
+
+| Afirmación | Prueba | Resultado |
+|---|---|---|
+| Bloqueado en plena llamada, vuelve sin leer códigos | `scripts/ui/direct-link.mjs`: se paran todos los programas del segundo navegador unos 40 s | Chrome y Chrome: 0,2 s después de despertar. WebKit: ejecución del trabajo «Direct link» de este PR |
+| Las entradas en Ajustes, en el aviso sin conexión y donde el chat no se abre | `test/unit/direct/ways.dom.test.ts` | Pasa |
+| Suena y vibra al recibir una llamada, y se calla al responder | `test/unit/direct/screen.dom.test.ts` | Pasa |
+
+Revisado sin encontrar nada que cambiar: la actividad exportada de Android solo puede preguntar a la persona, el servicio de Bluetooth no está exportado, y los
+mensajes de la página se atienden solo si Chrome dice que son de `ledgerchat.org`. Es una revisión propia, no una auditoría externa.
+
 ## Qué falta: dispositivos reales
 
 1. En los dos, abrir `https://ledgerchat.org/direct` una vez con internet.
 2. Conectar los dos al mismo Wi-Fi y quitarle el internet al router, o usar el punto de acceso de un Android sin datos.
 3. Abrir `/direct`, pulsar «Conectar dos dispositivos» y leerse los códigos.
 4. Mensajes, llamada de voz y videollamada, en los dos sentidos. Apuntar qué falla y en qué dispositivo.
-5. Alejarse hasta que se corte, volver y «Conectar otra vez»: lo que quedó sin entregar tiene que llegar.
+5. Alejarse hasta que se corte y volver, y también bloquear el iPhone medio minuto: tiene que volver solo. Si no vuelve, «Conectar otra vez».
 
 | Pareja | Mensajes | Voz | Vídeo |
 |---|---|---|---|

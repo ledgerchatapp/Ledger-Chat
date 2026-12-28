@@ -7,11 +7,13 @@ const getCtx = (): AudioContext => {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
   }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
+  // 'interrupted' too: how an iPhone leaves it after it was locked or took a phone call.
+  if (audioCtx.state !== 'running') void audioCtx.resume().catch(() => {});
   return audioCtx;
 };
+
+/** In a tap: from then on this page may make a sound without one, which is how a call has to ring. */
+export const wakeSound = (): void => { try { getCtx(); } catch { /* it rings in silence, and the screen says it */ } };
 
 function tone(
   ctx: AudioContext,

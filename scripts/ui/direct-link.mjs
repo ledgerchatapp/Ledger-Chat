@@ -6,6 +6,7 @@
 // WebKit has WebRTC in Playwright only on macOS. What this does not prove: a real iPhone, a real Wi-Fi and a real camera.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const base = process.argv[2] || 'http://localhost:3100', out = process.argv[3] || 'direct-shots';
 const pairs = (process.argv[4] || 'chromium-chromium').split(',').map((p) => p.split('-'));
@@ -43,11 +44,15 @@ function eyes() {
   };
 }
 
+/** The programs of the browsers. WebKit's are not children of the one that is opened, so the new ones are looked for by name. */
+const programs = () => execFileSync('ps', ['-axo', 'pid=,command=']).toString().split('\n').filter((l) => /webkit|playwright|chrom/i.test(l)).map((l) => Number(l.trim().split(/\s+/)[0])).filter((n) => n && n !== process.pid);
+const signal = (pids, s) => { for (const n of pids) try { process.kill(n, s); } catch { /* it is gone */ } };
 const results = [];
 let failed = 0;
 for (const [x, y] of pairs) {
   const name = `${x}-${y}`, t0 = Date.now(), step = (s) => { console.log(`  ${name} ${String(Date.now() - t0).padStart(6)} ms  ${s}`); };
   const browsers = [], errors = [], people = [];
+  let theirs = [];
   const person = async (engine, screen, who) => {
     const b = await pw[engine].launch({ ...(engine === 'chromium' && process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: engine === 'chromium' ? ['--autoplay-policy=no-user-gesture-required'] : [] });
     browsers.push(b);
@@ -67,7 +72,8 @@ for (const [x, y] of pairs) {
     return p;
   };
   try {
-    const A = await person(x, IPHONE, 'A'), B = await person(y, y === 'webkit' ? IPHONE : PC, 'B');
+    const A = await person(x, IPHONE, 'A'), before = new Set(programs()), B = await person(y, y === 'webkit' ? IPHONE : PC, 'B');
+    theirs = programs().filter((n) => !before.has(n));
     if (process.env.SERVER) {
       process.kill(Number(process.env.SERVER));
       for (let n = 0; await fetch(`${base.replace('direct.', '')}/direct`).then(() => true, () => false); n++) { if (n > 60) throw new Error('the server is still there'); await A.waitForTimeout(500); }
@@ -114,13 +120,25 @@ for (const [x, y] of pairs) {
     if (!(await voice(A)) || !(await voice(B))) throw new Error('voice call: no voice');
     step('voice call'); await shot('6-voice');
     await button(A, 'Colgar', 'Hang up').click(); await B.waitForSelector('[data-testid="direct-talk"]', { timeout: 8000 });
+    // B is locked in the middle of a call: all its programs stop, and nothing of it answers. Then it is opened again.
+    await button(A, 'Llamada de voz', 'Voice call').click(); await phase(B, 'called'); await button(B, 'Responder', 'Answer').click(); await phase(A, 'on');
+    signal(theirs, 'SIGSTOP');
+    await A.waitForSelector('[data-testid="direct-again"]', { timeout: 90000 });
+    step(`B is locked (${theirs.length} programs stopped): A waits, and the call is over`); await A.screenshot({ path: path.join(out, `${name}-7-away-A.png`) });
+    await A.waitForTimeout(20000);
+    signal(theirs, 'SIGCONT');
+    const woke = Date.now();
+    await A.waitForSelector('[data-testid="direct-text"]', { timeout: 30000 }); await B.waitForSelector('[data-testid="direct-text"]', { timeout: 30000 });
+    step(`B is opened: connected by itself in ${Date.now() - woke} ms, with no code read`);
+    await write(A, 'Has vuelto'); await sees(B, 'Has vuelto'); await write(B, 'Aqui estoy'); await sees(A, 'Aqui estoy');
     await A.close({ runBeforeUnload: false });
     await B.waitForSelector('[data-testid="direct-again"]', { timeout: 40000 });
     step('the other person left, and it says so');
-    await B.screenshot({ path: path.join(out, `${name}-7-left-B.png`) });
+    await B.screenshot({ path: path.join(out, `${name}-8-left-B.png`) });
     if (errors.length) throw new Error(errors.join(' | '));
     results.push({ name, ok: true });
   } catch (e) {
+    signal(theirs, 'SIGCONT');
     // What each screen said, and how this browser describes itself.
     for (const [i, p] of people.entries()) {
       if (p.isClosed()) continue;

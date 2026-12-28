@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { DirectView, type DirectViewProps } from '@/components/direct/DirectScreen';
-import { MAX_TEXT, readWire, type Call, type DirectView as View } from '@/lib/direct/link';
+import { MAX_TEXT, readWire, sameDevice, type Call, type DirectView as View } from '@/lib/direct/link';
 import { write } from '@/lib/direct/code';
 
 const quiet: Call = { phase: 'none', video: false, muted: false, camera: false, front: true, theirCamera: false, since: 0, mine: null, voice: null, picture: null };
@@ -47,6 +47,29 @@ describe('the screen', () => {
     act(() => button('Connect again').click());
     expect(p.onBegin).toHaveBeenCalledOnce();
   });
+  it('a device that does not answer is waited for, and the codes can be read again', () => {
+    const p = show(props({ state: 'away', messages: [{ id: '0'.repeat(16), mine: true, text: 'wait for me', at: 0, arrived: false }] }));
+    expect(box.textContent).toContain('Waiting for the other device'); expect(box.textContent).toContain('comes back by itself'); expect(box.textContent).toContain('wait for me');
+    expect(button('Voice call').disabled).toBe(true);
+    act(() => button('Connect again').click()); expect(p.onBegin).toHaveBeenCalledOnce();
+    show(props({ state: 'open' })); expect(box.textContent).not.toContain('Connect again'); expect(button('Voice call').disabled).toBe(false);
+  });
+  it('says that it is another device, where what was said before was deleted', () => {
+    show(props({ state: 'open', other: true })); expect(box.textContent).toContain('This is another device');
+    show(props({ state: 'open', other: false })); expect(box.textContent).not.toContain('This is another device');
+  });
+  it('rings and vibrates while they call, and is quiet from the answer on', () => {
+    vi.useFakeTimers();
+    const starts = vi.fn(), shake = vi.fn(() => true), param = () => ({ setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
+    vi.stubGlobal('AudioContext', class { state = 'running'; currentTime = 0; destination = {}; resume = async () => undefined; createGain = () => ({ gain: param(), connect: vi.fn() }); createOscillator = () => ({ type: '', frequency: param(), connect: vi.fn(), start: starts, stop: vi.fn() }); });
+    Object.defineProperty(navigator, 'vibrate', { value: shake, configurable: true });
+    show(props({ state: 'open', call: { ...quiet, phase: 'called', video: false } }));
+    expect(starts).toHaveBeenCalled(); expect(shake).toHaveBeenCalledWith([400, 200, 400]);
+    const once = starts.mock.calls.length; vi.advanceTimersByTime(3600); expect(starts.mock.calls.length).toBeGreaterThan(once);
+    show(props({ state: 'open', call: { ...quiet, phase: 'on', video: false } }));
+    const then = starts.mock.calls.length; expect(shake).toHaveBeenLastCalledWith(0); vi.advanceTimersByTime(20_000); expect(starts.mock.calls.length).toBe(then);
+    Reflect.deleteProperty(navigator, 'vibrate'); vi.unstubAllGlobals(); vi.useRealTimers();
+  });
   it('says what is wrong in words', () => {
     for (const [problem, words] of [['camera', /camera/], ['network', /local network/], ['browser', /browser/], ['microphone', /microphone/]] as const) { show(props({}, { problem })); expect(box.querySelector('[role="alert"]')!.textContent).toMatch(words); }
   });
@@ -70,5 +93,21 @@ describe('what the other device says', () => {
     expect(readWire(JSON.stringify({ t: 'm', id, text: 'hi', at: 1, extra: 1 }))).toEqual({ t: 'm', id, text: 'hi', at: 1 });
     expect(readWire('{"t":"ring","video":"yes"}')).toEqual({ t: 'ring', video: false });
     for (const x of [null, 5, new ArrayBuffer(4), '', '{', 'null', '[]', '{"t":"x"}', '{"t":"a","id":"1"}', JSON.stringify({ t: 'm', id, text: '  ', at: 1 }), JSON.stringify({ t: 'm', id, text: 'x'.repeat(MAX_TEXT + 1), at: 1 }), JSON.stringify({ t: 'm', id, text: 'x' }), '{"t":"sdp","type":"rollback","sdp":""}', ' '.repeat(100_001)]) expect(readWire(x)).toBeNull();
+  });
+});
+
+describe('a description that comes by the link', () => {
+  const print = 'ab'.repeat(32), line = (p: string) => `a=fingerprint:sha-256 ${p.match(/../g)!.join(':').toUpperCase()}`;
+  it('is only taken from the device whose code was read', () => {
+    expect(sameDevice(`v=0\r\n${line(print)}\r\n`, print)).toContain('a=fingerprint');
+    expect(sameDevice(`v=0\r\n${line('cd'.repeat(32))}\r\n`, print)).toBeNull();
+    // One good key does not let another in, and none at all is not one.
+    expect(sameDevice(`v=0\r\n${line(print)}\r\nm=audio 9\r\n${line('cd'.repeat(32))}\r\n`, print)).toBeNull();
+    expect(sameDevice(`v=0\r\na=fingerprint:sha-1 ${print}\r\n`, print)).toBeNull();
+    expect(sameDevice('v=0\r\n', print)).toBeNull(); expect(sameDevice(`v=0\r\n${line(print)}\r\n`, '')).toBeNull();
+  });
+  it('sends this device nowhere', () => {
+    const s = sameDevice(`v=0\r\n${line(print)}\r\na=candidate:1 1 udp 1 8.8.8.8 53 typ host\r\na=remote-candidates:1 8.8.8.8 53\r\na=mid:0\r\n`, print)!;
+    expect(s).not.toContain('8.8.8.8'); expect(s).toContain('a=mid:0');
   });
 });

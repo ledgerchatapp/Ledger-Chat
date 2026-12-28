@@ -1,0 +1,10 @@
+{
+ "Waiting for the other device": "Ждём другое устройство",
+ "It comes back by itself when both have this page open on the same Wi-Fi. If it does not, read the codes again.": "Связь вернётся сама, когда у обоих открыта эта страница в одной сети Wi-Fi. Если нет, считайте коды ещё раз.",
+ "What you wrote is still here, and goes when you connect with the same device.": "Написанное осталось здесь и уйдёт, когда вы соединитесь с тем же устройством.",
+ "This is another device, or the same one with its page opened again. What was said before is not shown to it, so it was deleted here.": "Это другое устройство или то же, но со страницей, открытой заново. Прежняя переписка ему не показывается и здесь удалена.",
+ "Talk with somebody next to you": "Поговорить с тем, кто рядом",
+ "There is no internet. You can talk with somebody next to you.": "Нет интернета. Можно поговорить с тем, кто рядом.",
+ "Calls and video do not fit in Bluetooth. On the same Wi-Fi, use a direct link": "Звонки и видео не помещаются в Bluetooth. В одной сети Wi-Fi используйте прямую связь",
+ "Messages and video on the same Wi-Fi, with no internet": "Сообщения и видео в одной сети Wi-Fi, без интернета"
+}

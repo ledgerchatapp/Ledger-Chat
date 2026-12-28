@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/direct`: messages, voice and video between two devices of the same Wi-Fi, also one with no internet. In Safari on an iPhone, in
   Chrome on Android and on a computer. Each one reads the code on the other's screen, and no server takes part.
 - It opens with no network once it has been opened with one. Nothing is kept when it is closed.
+- It comes back by itself after a phone is locked or somebody goes out of reach, with what was written meanwhile. An incoming call rings.
+- It is in Settings, and in the chat when there is no internet. The chat keeps the page ready, not on mobile data.
+- What was left to say to one device is not sent to another one connected later. The description of a call is taken only from the
+  device whose code was read, and it cannot name other addresses.
+- The offline notice does not cover the buttons of `/direct` and `/nearby`.
 - Not tried on real phones yet. How it works and what it does not do: `docs/protocol/DIRECT_SPEC.md`.
 
 ### Group calls: shared screens, and pictures that fit (28 December 2026)
