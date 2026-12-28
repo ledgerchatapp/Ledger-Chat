@@ -1,0 +1,6 @@
+{
+ "Everybody in the call sees what is on it, also notifications.": "通话中的所有人都能看到屏幕上的内容，包括通知。",
+ "Through Cloudflare, so nobody in the call sees your IP address. Your app encrypts sound and picture before they leave, and only the apps in this call can open them. Leaving does not end the call for the others.": "经由 Cloudflare 传输，因此通话中没有人能看到你的 IP 地址。你的应用会在声音和画面发出之前将其加密，只有本次通话中的应用才能打开。你离开后，其他人的通话会继续。",
+ "Group calls": "群组通话",
+ "They can go through Cloudflare, encrypted by your app before they leave. Our server sees that your account opens one and which connections it asks to receive; Cloudflare sees addresses, timing and how much each one sends.": "它们可以经由 Cloudflare 传输，并在发出之前由你的应用加密。我们的服务器能看到你的账户发起了通话以及请求接收哪些连接；Cloudflare 能看到地址、时间以及每个人发送的数据量。"
+}

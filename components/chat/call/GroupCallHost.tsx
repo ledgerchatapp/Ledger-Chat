@@ -13,6 +13,8 @@ import { GroupCallSession, type GroupCallView } from '@/lib/calls/group-call-ses
 import { callAdaptOn } from '@/lib/calls/adapt';
 import { recoverMicrophone, watchMuted } from '@/lib/calls/devices';
 import type { Want } from '@/lib/calls/group-send';
+import { BUDGET, shareOut } from '@/lib/calls/sfu/layers';
+import { callSfuOn, cloudParts } from '@/lib/calls/sfu/media';
 import { onNetworkChange } from '@/lib/calls/network';
 import { pickSpeaker, type GroupCallMedia, type Speaker } from '@/lib/calls/group-call';
 import { groupCallsVersion, localGroupCall, ongoingGroupCall, onGroupCallSignal, setLocalGroupCall, watchGroupCalls } from '@/lib/calls/group-call-bus';
@@ -45,12 +47,17 @@ const SPEAKER_EVERY_MS = 250;
 /** Inferred, so the type is right with TypeScript 5.5 (not generic) and 5.7+ (Float32Array<ArrayBuffer>). */
 const floatBuf = (n: number) => new Float32Array(n);
 
-/** The loudness (RMS, 0 to 1) of each stream's sound, sampled by one AudioContext. */
-function useSpeaker(streams: Record<string, MediaStream | null>): string | null {
+/**
+ * The loudness (RMS, 0 to 1) of each stream's sound, sampled by one AudioContext. `said`: of who says it themselves, in a
+ * call through the server; `mine` hands on how loud I am.
+ */
+function useSpeaker(streams: Record<string, MediaStream | null>, me: string, said: () => Record<string, number>, mine: (level: number) => void): string | null {
   const [speaker, setSpeaker] = useState<Speaker>({ key: null, since: 0 });
   const ids = Object.entries(streams).map(([k, st]) => `${k}=${st?.id ?? ''}:${st?.getAudioTracks().length ?? 0}`).join('|');
   const streamsRef = useRef(streams);
   streamsRef.current = streams;
+  const others = useRef({ me, said, mine });
+  others.current = { me, said, mine };
   useEffect(() => {
     const AC: typeof AudioContext | undefined = typeof window !== 'undefined'
       ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
@@ -79,7 +86,8 @@ function useSpeaker(streams: Record<string, MediaStream | null>): string | null 
         for (let i = 0; i < m.buf.length; i++) sum += m.buf[i] * m.buf[i];
         levels[k] = Math.sqrt(sum / m.buf.length);
       }
-      const next = pickSpeaker(levels, prev, Date.now());
+      others.current.mine(levels[others.current.me] ?? 0);
+      const next = pickSpeaker({ ...levels, ...others.current.said() }, prev, Date.now());
       if (next.key !== prev.key) setSpeaker(next);
       prev = next;
     }, SPEAKER_EVERY_MS);
@@ -192,6 +200,7 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
         recoverMic: (o) => recoverMicrophone({ media: navigator.mediaDevices, noiseSuppression: () => true, ...o }),
         watchMic: watchMuted,
         adapt: callAdaptOn(address),
+        cloud: callSfuOn(address) ? cloudParts : undefined,
         makeConnection: (config) => new RTCPeerConnection(config),
         onChange: (v) => { if (session.current === s) setView(v); },
       }, media, going?.call);
@@ -247,22 +256,26 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
   const streams: Record<string, MediaStream | null> = {};
   if (view) {
     streams[view.me.key] = view.me.mic ? view.me.stream : null;
-    for (const peer of view.peers) streams[peer.key] = peer.stream;
+    for (const peer of view.peers) if (peer.level === undefined) streams[peer.key] = peer.stream;
   }
-  const speakerKey = useSpeaker(inCall ? streams : {});
+  const speakerKey = useSpeaker(inCall ? streams : {}, view?.me.key ?? '', () => session.current?.levels ?? {}, (n) => session.current?.loud(n));
   const { outputs, output, choose } = useOutputs(!!inCall);
 
   // What this screen shows of each person, so that nobody sends more: nothing while it is closed or hidden, and small
-  // under a shared screen.
+  // under a shared screen. Through the server, each one in the size they are drawn (useTileSizes).
   const seen = useSeen();
   const looking = seen && !minimised;
-  const onStage = view ? stageOf(view.peers.map((x) => ({ key: x.key, name: '', address: null, me: false, stream: x.stream, mic: null, cam: null, link: x.link, screen: x.screen, screenAt: x.screenAt })))?.key ?? null : null;
-  const peerKeys = view?.peers.map((x) => x.key).join(' ') ?? '';
+  const onStage = view ? stageOf(view.peers.map((x) => ({ ...x, name: '', address: null, me: false })), true)?.key ?? null : null;
+  const peerKeys = view?.peers.map((x) => (x.level === undefined ? x.key : `${x.key}!`)).join(' ') ?? '';
+  const [sizes, setSizes] = useState<Record<string, number>>({});
   useEffect(() => {
-    const wants: Record<string, Want> = {};
-    for (const key of peerKeys.split(' ')) if (key) wants[key] = !looking ? 'none' : !onStage || key === onStage ? 'big' : 'small';
-    session.current?.look(wants);
-  }, [looking, onStage, peerKeys]);
+    const wants: Record<string, Want> = {}; const through: string[] = [];
+    for (const k of peerKeys.split(' ')) if (k.endsWith('!')) through.push(k.slice(0, -1)); else if (k) wants[k] = !looking ? 'none' : !onStage || k === onStage ? 'big' : 'small';
+    const phone = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    // Not measured yet: small, which arrives at once, and right after in its size.
+    const share = shareOut(through.map((key) => ({ key, lines: looking ? sizes[key] ?? 1 : 0, speaking: key === speakerKey })), phone ? BUDGET.phone : BUDGET.computer);
+    session.current?.look({ ...wants, ...share }, looking && onStage ? { [onStage]: 'big' } : {});
+  }, [looking, onStage, peerKeys, sizes, speakerKey]);
 
   if (!view) return null;
   const canShare = typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getDisplayMedia === 'function';
@@ -276,7 +289,7 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
   const tiles: GroupCallTile[] = [
     ...view.peers.map((peer) => {
       const address = addressOf(peer.inbox);
-      return { key: peer.key, name: address ? p.nameOf(address) : tr('Member'), address, me: false, stream: peer.stream, mic: peer.mic, cam: peer.cam, link: peer.link, screen: peer.screen, screenAt: peer.screenAt, held: peer.held };
+      return { key: peer.key, name: address ? p.nameOf(address) : tr('Member'), address, me: false, stream: peer.stream, mic: peer.mic, cam: peer.cam, link: peer.link, screen: peer.screen, screenAt: peer.screenAt, held: peer.held, screenStream: peer.screenStream };
     }),
     { key: view.me.key, name: tr('You'), address: p.address, me: true, stream: view.me.stream, mic: view.me.mic, cam: view.me.cam, link: 'connected' as const },
   ];
@@ -285,7 +298,7 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
   const s = session.current;
   return (
     <>
-      {view.peers.map((peer) => (peer.stream ? <RemoteAudio key={`${peer.key}:${peer.stream.id}`} stream={peer.stream} output={output} /> : null))}
+      {view.peers.map((peer) => { const sound = peer.sound === undefined ? peer.stream : peer.sound; return sound ? <RemoteAudio key={`${peer.key}:${sound.id}`} stream={sound} output={output} /> : null; })}
       {minimised && inCall ? (
         <GroupCallMinBar groupName={groupName} elapsed={elapsed} onOpen={() => setMinimised(false)} />
       ) : (
@@ -304,6 +317,8 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
           outputs={outputs}
           output={output}
           onOutput={choose}
+          cloud={view.cloud}
+          onSizes={view.cloud ? setSizes : undefined}
           onScreen={canShare ? share : undefined}
           onMic={() => s?.setMic(!view.me.mic)}
           onCam={() => { void s?.setCam(!view.me.cam); }}

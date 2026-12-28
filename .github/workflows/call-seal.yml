@@ -10,6 +10,8 @@ on:
   pull_request:
     paths:
       - 'lib/calls/seal/**'
+      - 'lib/calls/sfu/**'
+      - 'lib/calls/group-*.ts'
       - 'lib/crypto/hybrid-seal.ts'
       - 'lib/crypto/pq-envelope/**'
       - 'lib/crypto/ml-kem/**'
@@ -60,3 +62,13 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: node scripts/calls/change-engines.mjs
+      # Three people through a server that speaks as Cloudflare does (mediasoup), 28 Dec 2026: what each engine sends in several
+      # sizes, closed by the app's worker, and what the others see.
+      - name: A group call through a server
+        if: ${{ !cancelled() }}
+        env:
+          BROWSER: ${{ matrix.browser }}
+          CLOUD: '1'
+          DRAWN: '1'
+          PEOPLE: '3'
+        run: npm install --no-save --no-audit --no-fund mediasoup@3.40.0 sdp-transform@3.0.0 && node scripts/calls/group-engines.mjs

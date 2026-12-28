@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Group calls through a server, closed by the app (28 December 2026)
+
+- Each person sends their voice and picture once, however many they are, through Cloudflare Realtime SFU. In the laboratory, three
+  people see each other in 720 lines at 30 pictures a second with 2 Mbps up each. Off until the operator sets its two keys.
+- The app closes every piece of sound and picture before it leaves: neither Cloudflare nor our server can open them. Who comes in
+  cannot open what was said before, and who goes cannot open what is said after. No external review yet.
+- Your camera goes on while you share your screen.
+- Each picture is asked for in the size it is drawn, and a size that nobody shows is not made.
+- Going from one network to another, the others hear you again in some 2 s (5 s one with one).
+- With somebody who has an older app, or a browser that cannot do it, it is one with one as before, in the same call.
+- Measured in a laboratory with a server that speaks as Cloudflare does; Cloudflare itself and real phones are not verified yet
+  (`docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO_CLOUDFLARE.md`).
+
 ### Direct link: two devices with no internet, in the browser (28 December 2026)
 
 - `/direct`: messages, voice and video between two devices of the same Wi-Fi, also one with no internet. In Safari on an iPhone, in

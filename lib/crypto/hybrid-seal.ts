@@ -21,7 +21,8 @@
  * There is one format and no negotiation: nothing here accepts the old P-256-only messages.
  *
  * Third use, 26 Dec 2026: the two devices of a call (lib/calls/seal/agreement.ts), always together with a
- * secret sent in their encrypted chat.
+ * secret sent in their encrypted chat. And 28 Dec 2026, the secret of each person in a group call (lib/calls/sfu/keys.ts),
+ * whose public keys come in the group's encrypted conversation.
  */
 const P256 = { name: 'ECDH', namedCurve: 'P-256' } as const;
 const P256_PUB = 65;

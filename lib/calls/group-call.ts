@@ -4,6 +4,9 @@
  * relay, with the signal carried by the group's own XMTP conversation. No media server, no room on our
  * server, no new route.
  *
+ * Since 28 Dec 2026 two people whose apps can (`sfu` in their signals) meet at a server that hands on what it cannot open
+ * (lib/calls/sfu), and not one with one. With anybody else in the same call it goes on as said above.
+ *
  * This file is pure (no browser API, no SDK): the signal, who calls whom, who is in the call, who is
  * speaking and whether a call is going on in a group. lib/calls/group-call-session.ts runs it with
  * RTCPeerConnection; the screens only draw what it says.
@@ -16,6 +19,9 @@
  * candidates, because a group call always goes through the relay (iceTransportPolicy 'relay'),
  * whatever «Hide my IP address in calls» says: nobody in the group learns anybody's address.
  */
+
+import { HYBRID_ENC_RE, HYBRID_PUB_RE } from '@/lib/crypto/hybrid-seal';
+import { BOX_RE } from '@/lib/calls/sfu/keys';
 
 export const GROUP_CALL_SIGNAL = '__SIGNAL_GCALL_V1__';
 
@@ -35,7 +41,11 @@ const HEX = /^[0-9a-f]+$/;
 const CALL_ID = /^[0-9a-f]{16}$/;
 const DEV_ID = /^[0-9a-f]{12}$/;
 const KEY = /^[0-9a-f]{1,128}:[0-9a-f]{12}$/;
+/** In the list of one beat. A call may have more. */
 const MAX_PEOPLE = 64;
+const PLACE = /^[A-Za-z0-9_-]{8,128}$/;
+/** So many secrets fit in one post. */
+export const KEYS_AT_ONCE = 80;
 
 export type GroupCallMedia = 'audio' | 'video';
 
@@ -47,11 +57,19 @@ interface SignalBase {
   /** This joining of this device: 12 hex characters, new each time someone joins. */
   dev: string;
 }
+/** Where somebody's sound and picture are at the server, and the public key to give them a key with (lib/calls/sfu/keys.ts). */
+export interface CloudPlace { s: string; pub: string }
 export type GroupCallSignal =
-  | (SignalBase & { t: 'join' })
-  | (SignalBase & { t: 'here'; to: string })
-  | (SignalBase & { t: 'beat'; people: string[] })
+  | (SignalBase & { t: 'join'; sfu?: CloudPlace })
+  /** To who joins: I am here. With a server between us, my place at it, and my secret closed for them. */
+  | (SignalBase & { t: 'here'; to: string; sfu?: { s: string; enc: string; box: string } })
+  /** `n`: how many people, when they are more than a list holds. */
+  | (SignalBase & { t: 'beat'; people: string[]; n?: number; sfu?: CloudPlace })
   | (SignalBase & { t: 'leave' })
+  /** My secret for each of these devices, closed with the key of the two. */
+  | (SignalBase & { t: 'keys'; e: Record<string, string> })
+  /** I am at another place of the server: my network changed. */
+  | (SignalBase & { t: 'move'; s: string })
   | (SignalBase & { t: 'offer' | 'answer'; to: string; sdp: string });
 
 export const keyOf = (inbox: string, dev: string) => `${inbox}:${dev}`;
@@ -70,8 +88,11 @@ function defaultBytes(n: number): Uint8Array {
 export function encodeGroupCallSignal(sig: GroupCallSignal): string {
   const base = { t: sig.t, call: sig.call, from: sig.from, dev: sig.dev };
   const body =
-    sig.t === 'here' ? { ...base, to: sig.to }
-    : sig.t === 'beat' ? { ...base, people: sig.people }
+    sig.t === 'join' ? { ...base, ...(sig.sfu ? { sfu: sig.sfu } : {}) }
+    : sig.t === 'here' ? { ...base, to: sig.to, ...(sig.sfu ? { sfu: sig.sfu } : {}) }
+    : sig.t === 'beat' ? { ...base, people: sig.people, ...(sig.n ? { n: sig.n } : {}), ...(sig.sfu ? { sfu: sig.sfu } : {}) }
+    : sig.t === 'keys' ? { ...base, e: sig.e }
+    : sig.t === 'move' ? { ...base, s: sig.s }
     : sig.t === 'offer' || sig.t === 'answer' ? { ...base, to: sig.to, sdp: sig.sdp }
     : base;
   return GROUP_CALL_SIGNAL + JSON.stringify(body);
@@ -114,17 +135,30 @@ export function parseGroupCallSignal(content: unknown, senderInboxId: unknown): 
   if (typeof o.dev !== 'string' || !DEV_ID.test(o.dev)) return null;
   const base = { call: o.call, from, dev: o.dev };
   const to = typeof o.to === 'string' && KEY.test(o.to) ? o.to : null;
+  const at = o.sfu && typeof o.sfu === 'object' ? (o.sfu as Record<string, unknown>) : null;
+  const s = typeof at?.s === 'string' && PLACE.test(at.s) ? at.s : null;
+  // A place that cannot be read is no place: they are called one with one.
+  const place = s && typeof at?.pub === 'string' && HYBRID_PUB_RE.test(at.pub) ? { sfu: { s, pub: at.pub } } : {};
   switch (o.t) {
     case 'join':
+      return { t: 'join', ...base, ...place };
     case 'leave':
-      return { t: o.t, ...base };
+      return { t: 'leave', ...base };
     case 'here':
-      return to ? { t: 'here', ...base, to } : null;
+      return to ? { t: 'here', ...base, to, ...(s && typeof at?.enc === 'string' && HYBRID_ENC_RE.test(at.enc) && typeof at.box === 'string' && BOX_RE.test(at.box) ? { sfu: { s, enc: at.enc, box: at.box } } : {}) } : null;
+    case 'keys': {
+      const e = o.e && typeof o.e === 'object' && !Array.isArray(o.e) ? Object.entries(o.e as Record<string, unknown>) : [];
+      if (!e.length || e.length > KEYS_AT_ONCE || !e.every(([d, b]) => DEV_ID.test(d) && typeof b === 'string' && BOX_RE.test(b))) return null;
+      return { t: 'keys', ...base, e: Object.fromEntries(e) as Record<string, string> };
+    }
+    case 'move':
+      return typeof o.s === 'string' && PLACE.test(o.s) ? { t: 'move', ...base, s: o.s } : null;
     case 'beat': {
       if (!Array.isArray(o.people) || o.people.length < 1 || o.people.length > MAX_PEOPLE) return null;
       const people = [...new Set(o.people.map((p) => String(p).toLowerCase()))];
       if (!people.every((p) => p.length <= 128 && HEX.test(p))) return null;
-      return { t: 'beat', ...base, people };
+      const n = typeof o.n === 'number' && Number.isInteger(o.n) && o.n > people.length && o.n < 10_000 ? { n: o.n } : {};
+      return { t: 'beat', ...base, people, ...n, ...place };
     }
     case 'offer':
     case 'answer':
@@ -147,11 +181,15 @@ export interface GroupCallPeer {
   dev: string;
   /** Last time this person's signal or connection said something (this device's clock). */
   seenAt: number;
+  /** Their place at the server. Without it, or without mine, we are connected one with one. */
+  s?: string;
 }
 
 export interface GroupCallRoster {
   call: string;
   self: { inbox: string; dev: string; key: string };
+  /** This device is at the server. */
+  cloud?: boolean;
   peers: Record<string, GroupCallPeer>;
 }
 
@@ -161,6 +199,13 @@ export type GroupCallEffect =
   | { kind: 'offer'; to: string }
   /** Answer this person's offer. */
   | { kind: 'answer'; from: string; sdp: string }
+  /** Somebody at the server whose public key I have just heard: they get my secret, and I theirs when they answer. */
+  | { kind: 'meet'; key: string; s: string; pub: string }
+  /** Their answer to my joining: their place and their secret. */
+  | { kind: 'met'; key: string; s: string; enc: string; box: string }
+  /** The secret of somebody, new or first. */
+  | { kind: 'keys'; key: string; box: string }
+  | { kind: 'moved'; key: string; s: string }
   /** This person answered our offer. */
   | { kind: 'accept'; from: string; sdp: string }
   /** Close the connection to this person: they left, or their newer joining replaces this one. */
@@ -174,9 +219,12 @@ export function newRoster(call: string, inbox: string, dev: string): GroupCallRo
 }
 
 /** The first signal this device sends: «I am in this call». */
-export const joinSignal = (r: GroupCallRoster): GroupCallSignal => ({ t: 'join', call: r.call, from: r.self.inbox, dev: r.self.dev });
+export const joinSignal = (r: GroupCallRoster, sfu?: CloudPlace): GroupCallSignal => ({ t: 'join', call: r.call, from: r.self.inbox, dev: r.self.dev, ...(sfu ? { sfu } : {}) });
 export const leaveSignal = (r: GroupCallRoster): GroupCallSignal => ({ t: 'leave', call: r.call, from: r.self.inbox, dev: r.self.dev });
-export const beatSignal = (r: GroupCallRoster): GroupCallSignal => ({ t: 'beat', call: r.call, from: r.self.inbox, dev: r.self.dev, people: peopleIn(r) });
+export const beatSignal = (r: GroupCallRoster, sfu?: CloudPlace): GroupCallSignal => {
+  const people = peopleIn(r);
+  return { t: 'beat', call: r.call, from: r.self.inbox, dev: r.self.dev, people: people.slice(0, MAX_PEOPLE), ...(people.length > MAX_PEOPLE ? { n: people.length } : {}), ...(sfu ? { sfu } : {}) };
+};
 
 /** Everyone in the call, you included, one inbox each. */
 export function peopleIn(r: GroupCallRoster): string[] {
@@ -190,7 +238,7 @@ export const isAnnouncer = (r: GroupCallRoster) => Object.keys(r.peers).every((k
  * Adds a person (or refreshes them). One tile per person: a newer joining from another device of the
  * same person replaces the older one. Returns the effects for the replaced device.
  */
-function admit(r: GroupCallRoster, inbox: string, dev: string, now: number): { roster: GroupCallRoster; effects: GroupCallEffect[]; isNew: boolean } {
+function admit(r: GroupCallRoster, inbox: string, dev: string, now: number, s?: string): { roster: GroupCallRoster; effects: GroupCallEffect[]; isNew: boolean } {
   const key = keyOf(inbox, dev);
   const effects: GroupCallEffect[] = [];
   const peers = { ...r.peers };
@@ -201,7 +249,7 @@ function admit(r: GroupCallRoster, inbox: string, dev: string, now: number): { r
     }
   }
   const isNew = !peers[key];
-  peers[key] = { key, inbox, dev, seenAt: now };
+  peers[key] = { key, inbox, dev, seenAt: now, ...(s ? { s } : {}) };
   return { roster: { ...r, peers }, effects, isNew };
 }
 
@@ -223,6 +271,10 @@ export function hearSignal(r: GroupCallRoster, sig: GroupCallSignal, now: number
 
   switch (sig.t) {
     case 'join': {
+      if (r.cloud && sig.sfu) {
+        const a = admit(r, sig.from, sig.dev, now, sig.sfu.s);
+        return { roster: a.roster, effects: [...a.effects, ...(a.isNew ? [] : [{ kind: 'drop', key } as const]), { kind: 'meet', key, ...sig.sfu }] };
+      }
       // A joining we already had means that device came back (its network dropped): connect again.
       const had = !!r.peers[key];
       const a = admit(r, sig.from, sig.dev, now);
@@ -233,12 +285,23 @@ export function hearSignal(r: GroupCallRoster, sig: GroupCallSignal, now: number
       return { roster: a.roster, effects };
     }
     case 'here': {
+      if (r.cloud && sig.sfu) {
+        if (sig.to !== r.self.key) return none; // somebody else's welcome
+        const a = admit(r, sig.from, sig.dev, now, sig.sfu.s);
+        return { roster: a.roster, effects: [...a.effects, { kind: 'met', key, ...sig.sfu }] };
+      }
+      if (r.cloud && r.peers[key]?.s) return none;
       const a = admit(r, sig.from, sig.dev, now);
       const effects: GroupCallEffect[] = [...a.effects];
       if (a.isNew && offersTo(r.self.key, key)) effects.push({ kind: 'offer', to: key });
       return { roster: a.roster, effects };
     }
     case 'beat': {
+      if (r.cloud && (sig.sfu || r.peers[key]?.s)) {
+        if (r.peers[key]) return { roster: touch(r, key, now), effects: [] };
+        const a = admit(r, sig.from, sig.dev, now, sig.sfu!.s); // their welcome never came
+        return { roster: a.roster, effects: [...a.effects, { kind: 'meet', key, ...sig.sfu! }] };
+      }
       const a = admit(r, sig.from, sig.dev, now);
       const effects: GroupCallEffect[] = [...a.effects];
       if (a.isNew && offersTo(r.self.key, key)) effects.push({ kind: 'offer', to: key });
@@ -249,6 +312,14 @@ export function hearSignal(r: GroupCallRoster, sig: GroupCallSignal, now: number
       const peers = { ...r.peers };
       delete peers[key];
       return { roster: { ...r, peers }, effects: [{ kind: 'drop', key }] };
+    }
+    case 'keys': {
+      const box = r.peers[key]?.s ? sig.e[r.self.dev] : undefined;
+      return box ? { roster: touch(r, key, now), effects: [{ kind: 'keys', key, box }] } : none;
+    }
+    case 'move': {
+      const p = r.peers[key]; if (!p?.s || p.s === sig.s) return none;
+      return { roster: { ...r, peers: { ...r.peers, [key]: { ...p, s: sig.s, seenAt: now } } }, effects: [{ kind: 'moved', key, s: sig.s }] };
     }
     case 'offer': {
       if (sig.to !== r.self.key) return none;
@@ -304,6 +375,8 @@ export interface OngoingCall {
   people: string[];
   /** When the newest of those signals was sent (the message's own time). */
   lastAt: number;
+  /** How many there are, when they are more than the list. */
+  n?: number;
 }
 
 /**
@@ -313,7 +386,7 @@ export interface OngoingCall {
  * the same group (two people tapped «Call» together): the one heard last is shown.
  */
 export function noteOngoing(prev: OngoingCall | null, sig: GroupCallSignal, sentAt: number): OngoingCall | null {
-  if (sig.t === 'offer' || sig.t === 'answer') {
+  if (sig.t === 'offer' || sig.t === 'answer' || sig.t === 'keys' || sig.t === 'move') {
     if (prev && prev.call === sig.call) return { ...prev, lastAt: Math.max(prev.lastAt, sentAt) };
     return prev;
   }
@@ -329,7 +402,8 @@ export function noteOngoing(prev: OngoingCall | null, sig: GroupCallSignal, sent
     people.add(sig.from);
   }
   if (!people.size) return null;
-  return { call: sig.call, people: [...people], lastAt: Math.max(same?.lastAt ?? 0, sentAt) };
+  const n = sig.t === 'beat' ? sig.n : same?.n;
+  return { call: sig.call, people: [...people], lastAt: Math.max(same?.lastAt ?? 0, sentAt), ...(n && n > people.size ? { n } : {}) };
 }
 
 /** The call to show in the group, or null when nothing has been heard for GROUP_CALL_STALE_MS. */
@@ -358,5 +432,5 @@ export function pickSpeaker(levels: Readonly<Record<string, number>>, prev: Spea
   return { key: best, since: now };
 }
 
-/** Tiles per row: one person alone, two columns up to four (as the boards), then three. */
-export const tileColumns = (count: number) => (count <= 1 ? 1 : count <= 4 ? 2 : 3);
+/** Tiles per row: one person alone, two columns up to four (as the boards), three up to nine, and then four and five on a computer. */
+export const tileColumns = (count: number) => (count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : count <= 16 ? 4 : 5);

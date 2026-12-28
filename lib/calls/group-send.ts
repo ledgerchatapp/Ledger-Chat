@@ -16,7 +16,8 @@ import type { SendLevel } from '@/lib/calls/adapt';
 import { inTurn } from '@/lib/calls/in-turn';
 
 /** How the other device shows this person: across the screen, in a small tile, or not at all. */
-export type Want = 'big' | 'small' | 'none';
+export type Want = 'big' | 'mid' | 'small' | 'none';
+/** Between two devices of a mesh there is no `mid`: an app from before it does not know the word (lib/calls/sfu/layers.ts). */
 export const isWant = (v: unknown): v is Want => v === 'big' || v === 'small' || v === 'none';
 
 export interface Picture {

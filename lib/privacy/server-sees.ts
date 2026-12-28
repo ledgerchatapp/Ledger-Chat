@@ -42,6 +42,11 @@ export const SERVER_CANNOT_READ: readonly ServerSeesRow[] = [
     note: 'For relayed calls, our TURN server sees addresses and timing; the signalling server sees which peers connect',
     evidence: ['app/api/calls/ice/route.ts'],
   },
+  {
+    label: 'Group calls',
+    note: 'They can go through Cloudflare, encrypted by your app before they leave. Our server sees that your account opens one and which connections it asks to receive; Cloudflare sees addresses, timing and how much each one sends.',
+    evidence: ['app/api/calls/sfu/route.ts', 'lib/calls/sfu/server.ts', 'lib/calls/sfu/frames.worker.ts'],
+  },
 ];
 
 /** What our server can read or keeps, and why. */

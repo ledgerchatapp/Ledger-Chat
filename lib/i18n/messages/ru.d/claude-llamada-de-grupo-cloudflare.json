@@ -1,0 +1,6 @@
+{
+ "Everybody in the call sees what is on it, also notifications.": "Все участники звонка видят, что на нём, в том числе уведомления.",
+ "Through Cloudflare, so nobody in the call sees your IP address. Your app encrypts sound and picture before they leave, and only the apps in this call can open them. Leaving does not end the call for the others.": "Через Cloudflare, поэтому никто в звонке не видит ваш IP-адрес. Приложение шифрует звук и изображение до отправки, и открыть их могут только приложения участников этого звонка. Если вы выйдете, звонок для остальных продолжится.",
+ "Group calls": "Групповые звонки",
+ "They can go through Cloudflare, encrypted by your app before they leave. Our server sees that your account opens one and which connections it asks to receive; Cloudflare sees addresses, timing and how much each one sends.": "Они могут идти через Cloudflare, зашифрованные вашим приложением до отправки. Наш сервер видит, что ваш аккаунт открывает звонок и какие соединения запрашивает; Cloudflare видит адреса, время и сколько отправляет каждый."
+}
