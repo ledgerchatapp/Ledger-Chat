@@ -78,6 +78,8 @@ jobs:
           ./target/release/wire-sim ${{ github.run_number }}0000 200 700 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Two servers, and one of them dies
         run: ./kill-a-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Somebody with bad intentions
+        run: ./attack-the-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
       # On what the step before left in the database.
       # With the tools of the version of the database: those of another refuse it.
       - name: A copy, put back and compared
