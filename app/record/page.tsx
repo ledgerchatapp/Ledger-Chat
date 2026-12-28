@@ -6,6 +6,7 @@ import { EXTERNAL_LINKS } from '@/lib/constants/links';
 import { SiteFooter, SiteHeader } from '@/components/landing/site/Chrome';
 import { CopyText } from '@/components/landing/site/CopyText';
 import s from '@/components/landing/site/site.module.css';
+import g from '@/components/landing/site/pages.module.css';
 import { getT } from '@/lib/i18n/server';
 
 /**
@@ -57,7 +58,7 @@ async function TxCell({ hash }: { hash: string }) {
 }
 async function Explorer({ hash }: { hash: string }) {
   const __t = await getT();
-  return <a className={s.extLink} href={`${EXPLORER}${hash}`} target="_blank" rel="noopener noreferrer">{__t("View on Aztecscan")}</a>;
+  return <a className={g.extLink} href={`${EXPLORER}${hash}`} target="_blank" rel="noopener noreferrer">{__t("View on Aztecscan")}</a>;
 }
 
 export default async function RecordPage() {
@@ -75,7 +76,7 @@ export default async function RecordPage() {
     <div className={s.site} data-site="public">
       <SiteHeader home={false} />
       <main id="main-content">
-        <section className={s.pageHead}>
+        <section className={g.pageHead}>
           <div className={s.wrap}>
             <p className={s.eyebrow}>{__t("Ledger Record")}</p>
             <h1 className={s.h1}>{__t("What we deployed, and what it did.")}</h1>
@@ -85,65 +86,65 @@ export default async function RecordPage() {
           </div>
         </section>
 
-        <section className={s.section} aria-labelledby="network-title">
+        <section className={g.section} aria-labelledby="network-title">
           <div className={s.wrap}>
-            <header className={s.head}>
+            <header className={g.head}>
               <p className={s.eyebrow}>{__t("Network and assurance")}</p>
               <h2 className={s.h2} id="network-title">{__t("Where it runs, and who has reviewed it.")}</h2>
             </header>
-            <dl className={s.facts}>
+            <dl className={g.facts}>
               <div><dt>{__t("Network")}</dt><dd>{R.network.name}</dd></div>
               <div><dt>{__t("Settles on")}</dt><dd>{__t("Ethereum, chain {l1ChainId}", { l1ChainId: R.network.l1ChainId })}</dd></div>
               <div><dt>{__t("Rollup version")}</dt><dd>{R.network.rollupVersion}</dd></div>
               <div><dt>{__t("External audit")}</dt><dd>{R.audit ? __t("See report") : __t("None yet")}</dd></div>
             </dl>
             {R.internalReview ? (
-              <p className={s.note}>{__t("Internal security review of {date}, at commit {0}:{value}{1}. It is not an external audit.", { date: R.internalReview.date, 0: <code className={s.mono}>{R.internalReview.baseCommit}</code>, value: ' ', 1: <a className={s.extLink} href={`${REPO}/blob/main/${R.internalReview.report}`} target="_blank" rel="noopener noreferrer">{__t("read the report")}</a> })}</p>
+              <p className={g.note}>{__t("Internal security review of {date}, at commit {0}:{value}{1}. It is not an external audit.", { date: R.internalReview.date, 0: <code className={g.mono}>{R.internalReview.baseCommit}</code>, value: ' ', 1: <a className={g.extLink} href={`${REPO}/blob/main/${R.internalReview.report}`} target="_blank" rel="noopener noreferrer">{__t("read the report")}</a> })}</p>
             ) : null}
           </div>
         </section>
 
-        <section className={s.section} aria-labelledby="payments-title">
+        <section className={g.section} aria-labelledby="payments-title">
           <div className={s.wrap}>
-            <header className={s.head}>
+            <header className={g.head}>
               <p className={s.eyebrow}>{__t("First private payments")}</p>
               <h2 className={s.h2} id="payments-title">{__t("The first transactions from Ledger Chat on Aztec Alpha.")}</h2>
               <p className={s.body}>
                 {__t("Every private payment recorded here went between two accounts of the operator. Each account pays its own network fee in Fee Juice, and that fee payment is public.")}
               </p>
             </header>
-            <div className={s.tableWrap}>
-              <table className={s.table}>
+            <div className={g.tableWrap}>
+              <table className={g.table}>
                 <caption className={s.srOnly}>{__t("Recorded transactions on Aztec Alpha")}</caption>
                 <thead><tr><th scope="col">{__t("Block")}</th><th scope="col">{__t("What")}</th><th scope="col">{__t("Transaction")}</th><th scope="col">{__t("Fee")}</th><th scope="col"><span className={s.srOnly}>{__t("Explorer")}</span></th></tr></thead>
                 <tbody>
                   {payments.map((p) => (
                     <tr key={p.hash}>
-                      <th scope="row" className={s.mono}>{p.block}</th>
+                      <th scope="row" className={g.mono}>{p.block}</th>
                       <td>{__t(describe(p.what))}</td>
                       <td><TxCell hash={p.hash} /></td>
-                      <td className={s.mono}>{fees.get(p.hash) ? __t("{get} AZTEC", { get: fees.get(p.hash) }) : '—'}</td>
+                      <td className={g.mono}>{fees.get(p.hash) ? __t("{get} AZTEC", { get: fees.get(p.hash) }) : '—'}</td>
                       <td><Explorer hash={p.hash} /></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className={s.note}>{__t("The first three transactions were confirmed by the read-only preflight workflow in our public CI; the others are confirmed on Aztecscan.")}</p>
+            <p className={g.note}>{__t("The first three transactions were confirmed by the read-only preflight workflow in our public CI; the others are confirmed on Aztecscan.")}</p>
           </div>
         </section>
 
         {WAVE1_CLASSES.length ? (
-          <section className={`${s.section} ${s.sectionWash}`} aria-labelledby="classes-title">
+          <section className={`${g.section} ${g.sectionWash}`} aria-labelledby="classes-title">
             <div className={s.wrap}>
-              <header className={s.head}>
+              <header className={g.head}>
                 <p className={s.eyebrow}>{__t("Closed alpha")}</p>
                 <h2 className={s.h2} id="classes-title">{__t("The contract classes of the closed alpha.")}</h2>
                 <p className={s.body}>{__t("Escrow and payment streams are tested on the Aztec test network and refused on Aztec Alpha until their internal release and a recorded deployment.{value}", { value: R.closedAlpha?.maxTesters ? __t(" The closed alpha is limited to {maxTesters} testers.", { maxTesters: R.closedAlpha.maxTesters }) : '' })}
                 </p>
               </header>
-              <div className={s.tableWrap}>
-                <table className={s.table}>
+              <div className={g.tableWrap}>
+                <table className={g.table}>
                   <thead><tr><th scope="col">{__t("Contract")}</th><th scope="col">{__t("Class id")}</th></tr></thead>
                   <tbody>
                     {WAVE1_CLASSES.map((c) => (
@@ -156,20 +157,20 @@ export default async function RecordPage() {
           </section>
         ) : null}
 
-        <section className={s.section} aria-labelledby="source-title">
+        <section className={g.section} aria-labelledby="source-title">
           <div className={s.wrap}>
-            <header className={s.head}>
+            <header className={g.head}>
               <p className={s.eyebrow}>{__t("Source of this page")}</p>
               <h2 className={s.h2} id="source-title">{__t("Check it against the repository.")}</h2>
             </header>
-            <ul className={s.links}>
+            <ul className={g.links}>
               {[
                 { k: 'Alpha record', v: 'deployments/aztec-mainnet.json', href: `${REPO}/blob/main/deployments/aztec-mainnet.json` },
                 { k: 'Test network record', v: 'deployments/aztec-testnet.json', href: `${REPO}/blob/main/deployments/aztec-testnet.json` },
                 { k: 'Preflight runs', v: 'Read-only checks of the record against the network', href: `${REPO}/actions` },
               ].map((it) => (
                 <li key={it.k}>
-                  <a className={s.linkRow} href={it.href} target="_blank" rel="noopener noreferrer"><b>{it.k}</b><span>{it.v}</span><span aria-hidden="true">→</span></a>
+                  <a className={g.linkRow} href={it.href} target="_blank" rel="noopener noreferrer"><b>{it.k}</b><span>{it.v}</span><span aria-hidden="true">→</span></a>
                 </li>
               ))}
             </ul>

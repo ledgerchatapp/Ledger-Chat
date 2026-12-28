@@ -138,8 +138,10 @@ describe('the example stays behind ?example=1', () => {
   it('the page says “example” wherever it draws one', () => {
     const src = code('components/dashboard/DashboardApp.tsx');
     expect(src).toMatch(/example \? \(\s*<p className=\{s\.notice\} role="note">\s*<strong>\{t\('Example data\.'\)\}<\/strong>\{' '\}\s*\{t\('A made-up account[^']*Nothing here is yours, and nothing is read from a network or from your device\.'\)\}/);
-    // No live line for the example: nothing is read, so nothing pretends to be live.
-    expect(src).toMatch(/if \(mode === 'example'\) return null;/);
+    // No status board for the example: nothing is read, so nothing pretends to be live,
+    // and the account is not read from our server either.
+    expect(src).toMatch(/\{example \? null : <StatusBoard /);
+    expect(src).toMatch(/useAccountLive\(!example && /);
     expect(src).toMatch(/t\('Example account with made-up data'\)/);
     // The notice sits above the sections, so every tab shows it.
     expect(src.indexOf('{notices}')).toBeLessThan(src.indexOf('role="tablist"'));

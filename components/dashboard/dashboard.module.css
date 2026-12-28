@@ -1,6 +1,10 @@
 /*
- * The Ledger Chat dashboard: fourth version, 13 December 2026, in the app's corporate language
- * (the credential card of Share, the wallet, the landing).
+ * The Ledger Chat dashboard: fifth version, 28 December 2026 (fourth, 13 December), in the app's
+ * corporate language (the credential card of Share, the wallet, the landing).
+ *
+ * Fifth version: the header card ends in a live status board (one tile per thing that can be up or
+ * down, a word and a sign each); the gold band is drawn only for a verified account; the account's
+ * own facts (identity, beta, service) are a tab and an overview card, there before the private wallet.
  *
  * Rules, checked by test/unit/dashboard/visual-rules.test.ts:
  *   - the brand (docs/design/BRAND.md): ink, greys, lime for what is lit, and one gold for identity (the band on
@@ -70,7 +74,9 @@
   box-shadow: var(--lift);
   overflow: hidden;
 }
-.head::before {
+.head::before { content: none; }
+/* Gold means a verified person (docs/design/BRAND.md): the band is there only for one. */
+.head[data-verified='true']::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
@@ -79,10 +85,16 @@
 }
 .headMain { min-width: 0; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 560; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
-.eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: var(--gold-2); }
+.eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: var(--ink-3); }
 .head .h1 { font-family: var(--display); font-size: clamp(32px, 4.4vw, 46px); font-weight: 400; letter-spacing: -0.05em; line-height: 1.06; margin-top: 8px; }
 .h1 { font-size: 22px; font-weight: 600; }
-.account { margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+.account { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 13px; color: var(--ink-3); }
+.who { font-size: 15px; font-weight: 600; color: var(--ink); }
+.idWord { display: inline-flex; align-items: center; gap: 6px; font-weight: 560; color: var(--ink-2); }
+.idWord::before { content: ''; width: 8px; height: 8px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--ink-3); }
+.idWord[data-gold='true']::before, .fact[data-gold='true'] .factValue::before, .gold::before { background: var(--gold-2); box-shadow: inset 0 0 0 1px var(--gold-3); }
+.fact[data-gold='true'] .factValue, .gold { display: inline-flex; align-items: center; gap: 8px; }
+.fact[data-gold='true'] .factValue::before, .gold::before { content: ''; flex-shrink: 0; width: 9px; height: 9px; border-radius: 999px; }
 .account code { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); background: var(--soft); border-radius: 8px; padding: 2px 6px; }
 .headTools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .pill {
@@ -106,29 +118,35 @@
 .pill:hover { background: var(--soft); border-color: var(--rule-2); }
 .pill[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--card); }
 
-/* The live line: the last row of the header card, one fact per source, in plain words. */
-.live {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 28px;
-  margin: 4px -28px -24px;
-  padding: 12px 28px;
-  border-top: 1px solid var(--rule);
-  background: #f9f3ea;
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-.live > span { display: inline-flex; align-items: baseline; gap: 6px; }
-.live > span::before { content: ''; align-self: center; width: 7px; height: 7px; border-radius: 999px; background: var(--ink-2); }
-.live [data-s='retrying']::before, .live [data-s='offline']::before { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); }
-.live b { font-weight: 600; color: var(--ink); }
-.live [data-s='retrying'], .live [data-s='offline'] { color: var(--ink); }
+/* The live status board: the last part of the header card. One tile per thing, a word and a sign each. */
+.board { grid-column: 1 / -1; margin: 4px -28px -24px; padding: 16px 28px 20px; border-top: 1px solid var(--rule); background: var(--page); }
+.boardHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 12px; }
+.boardTitle { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+/* The one lit thing on the page (BRAND §2): lime is the ground, ink writes on it. */
+.liveChip { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: var(--lit); color: var(--ink); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.boardSum { font-size: 12.5px; color: var(--ink-3); }
+.boardHead .textBtn { margin-left: auto; }
+.tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
+.tile { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 12px; background: var(--card); border: 1px solid var(--rule); border-radius: 16px; }
+.tile[data-tone='bad'] { border-color: var(--ink); }
+.tileLabel { font-size: 11px; font-weight: 560; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.tileState { display: inline-flex; align-items: center; gap: 7px; justify-self: start; max-width: 100%; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: break-word; hyphens: auto; }
+.tileDetail { font-size: 12px; line-height: 1.4; color: var(--ink-3); overflow-wrap: break-word; }
+.sign { flex-shrink: 0; width: 9px; height: 9px; border-radius: 999px; background: var(--ink); }
+.tile[data-tone='wait'] .sign { background: none; box-shadow: inset 0 0 0 2px var(--ink); }
+.tile[data-tone='off'] .sign { width: 10px; height: 2px; border-radius: 1px; background: var(--ink-4); }
+.tile[data-tone='off'] .tileState { color: var(--ink-2); font-weight: 560; }
+.tile[data-tone='id'] .sign { background: var(--gold-2); box-shadow: inset 0 0 0 1px var(--gold-3); }
+/* Down or failed: the word itself turns to ink ground, so it reads without any colour. */
+.tile[data-tone='bad'] .tileState { padding: 2px 10px 2px 8px; border-radius: 10px; background: var(--ink); color: var(--card); }
+.tile[data-tone='bad'] .sign { width: 8px; height: 8px; border-radius: 1px; background: var(--card); }
 
 @media (max-width: 720px) {
   .head { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 20px; border-radius: 24px; }
   .headTools { justify-content: flex-start; }
-  .live { margin: 0 -20px -20px; padding: 12px 20px; }
+  .board { margin: 0 -20px -20px; padding: 14px 20px 18px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tile { padding: 10px 12px; border-radius: 14px; }
 }
 
 .notice { margin-top: 12px; padding: 14px 18px; font-size: 13px; background: var(--card); border: 1px solid var(--rule); border-left: 3px solid var(--ink); border-radius: 16px; }
@@ -204,6 +222,7 @@
 .src { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border: 1px solid var(--rule); border-radius: 999px; font-family: var(--sans); font-size: 10.5px; font-weight: 560; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
 .aside { margin-left: auto; font-size: 13px; font-weight: 400; }
 .note { font-size: 12.5px; color: var(--ink-3); margin-top: 12px; max-width: 64ch; }
+.readAt { font-size: 12px; color: var(--ink-3); margin-top: 14px; }
 .muted { color: var(--ink-3); }
 
 /* ── Layouts ───────────────────────────────────────────────────────── */
@@ -223,6 +242,15 @@
   .overview > .wide { order: 3; }
   .overview > .side { order: 4; }
   .overview > .meta { order: 5; }
+}
+
+/* The account in four facts, on the overview. */
+.facts4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 24px; }
+.facts4 .fact { padding: 0 0 0 16px; border: 0; border-left: 1px solid var(--rule); }
+.facts4 .fact:first-child { padding-left: 0; border-left: 0; }
+@media (max-width: 900px) {
+  .facts4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .facts4 .fact, .facts4 .fact:first-child { padding: 0; border-left: 0; }
 }
 
 /* The other views: a wide reading column and a narrow column of facts. */
@@ -298,7 +326,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr) minmax(96px, auto) 84px;
+  grid-template-columns: 116px minmax(0, 1fr) auto minmax(84px, auto);
   gap: 16px;
   align-items: center;
   width: 100%;
@@ -388,7 +416,12 @@
 /* ── States, and the way in ───────────────────────────────────────── */
 
 .state { position: relative; max-width: 680px; margin: 24px 0; padding: clamp(26px, 5vw, 44px); overflow: hidden; box-shadow: var(--lift); }
-.state::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--lit); }
+.state::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--ink); }
+/* Inside the dashboard (the private wallet's way in): a card of the panel, full width, no band. */
+.panel .stateInline { max-width: none; margin: 0; padding: 26px 28px; }
+.panel .stateInline::before { content: none; }
+.stateInline .stateTitle { font-size: 26px; }
+@media (max-width: 640px) { .panel .stateInline { padding: 20px 16px; } .stateInline .stateTitle { font-size: 24px; } }
 .state .kv { grid-template-columns: 160px minmax(0, 1fr); margin-top: 20px; }
 @media (max-width: 640px) { .state .kv { grid-template-columns: minmax(0, 1fr); gap: 2px 0; } .state .kv dd { margin-bottom: 10px; } }
 .stateTitle { font-family: var(--display); font-size: 32px; font-weight: 400; letter-spacing: -0.05em; line-height: 1.06; }

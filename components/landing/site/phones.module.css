@@ -135,7 +135,7 @@
 .sheet { margin-top: auto; padding: 8px 18px 20px; background: #fff9f2; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 32px -18px rgba(20, 25, 0, 0.25); display: grid; gap: 10px; }
 .grab { justify-self: center; width: 36px; height: 4px; border-radius: 2px; background: #d3d4ce; }
 .sheetTitle { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
-.amount { font-size: 38px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.amount { display: flex; align-items: center; gap: 8px; font-size: 38px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .amount small { font-size: 16px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
 .toRow { display: flex; align-items: center; gap: 10px; }
 .toRow > span { display: grid; }

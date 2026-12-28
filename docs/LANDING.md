@@ -32,7 +32,7 @@ A conversation has two sides: what the people in it see, and what everybody else
 | `lib/landing/capabilities.ts` | What the app does |
 | `lib/landing/chapters.ts` | The Duo, the questions, the closing, and all of `/how-it-works` |
 | `lib/landing/claims.ts` | What may be said, and the five labels |
-| `site.module.css`, `home`, `phones`, `duo`, `deep`, `everything` | What every public page uses, and what each one uses alone |
+| `site.module.css`, `pages`, `home`, `phones`, `duo`, `deep`, `everything` | What every public page uses, what the pages of reading share, and what each part uses alone |
 
 To look at it without Next.js: `node scripts/design/preview/site.mjs /tmp/site home en,es,de,ru,zh`.
 
@@ -62,6 +62,10 @@ landing gets worse. The ones before were for the phone landing retired in Novemb
 | Blocked time, layout shift, contrast, accessibility | `lighthouserc.mobile.json` | 100 ms, 0.02, all, 0.95 | the same |
 | Scroll on an iPhone 15 (WebKit), 95th percentile between frames | `scripts/ui/landing-webkit.mjs` | 2.5 times the same scroll with the page hidden, 40 ms at least; the middle of five passes | 28.5 ms, one pass |
 | Scroll on a Pixel 7, processor 4 times slower | `scripts/ui/landing-webkit.mjs` | 25 ms and no frame over 50 ms, most of three passes | the same, one pass |
+
+By default Next.js fills each style file up to 100 KB with those of any other page, so the landing got heavier when the dashboard did, and
+splitting a module did not make it lighter. Since 28 December 2026 the build uses `cssChunking: 'strict'` (`next.config.js`): styles load in
+the order they are imported, and a file takes those of another page only while it is under 30 KB.
 
 A budget goes down when the page gets lighter. It goes up only with the operator's word and a line here.
 The measures behind them: `docs/audit/VERIFICATION_2026-12-23_PORTADA.md`.

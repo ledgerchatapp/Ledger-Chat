@@ -19,7 +19,8 @@ import { activityCsv } from '@/lib/payments/activity-report';
 import { DAYS, NO_FILTER, filterEvents, type DashAlert, type DashEvent, type DashInputs, type DashModel, type EventFilter, type Provenance } from '@/lib/dashboard/model';
 import { readMessagingStats, type MessagingStats } from '@/lib/dashboard/messaging';
 import { ageText, type LiveState } from '@/lib/dashboard/live';
-import { CopyButton, Empty, H2, KIND, SOURCE, STATUS, amountText, short } from './parts';
+import type { AccountAlert } from '@/lib/dashboard/account';
+import { CopyButton, Empty, H2, KIND, SOURCE, STATUS, amountText, short, type Source } from './parts';
 import { TokenLogo, hasUsdcMark } from '@/components/tokens/TokenLogo';
 
 export interface NetStatus {
@@ -120,9 +121,9 @@ function Chart({ model }: { model: DashModel }) {
   );
 }
 
-function Fact({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
+function Fact({ label, value, sub, gold }: { label: string; value: React.ReactNode; sub?: React.ReactNode; gold?: boolean }) {
   return (
-    <div className={s.fact}>
+    <div className={s.fact} data-gold={gold ? 'true' : undefined}>
       <span className={s.factLabel}>{label}</span>
       <span className={s.factValue}>{value}</span>
       {sub ? <span className={s.factSub}>{sub}</span> : null}
@@ -130,11 +131,19 @@ function Fact({ label, value, sub }: { label: string; value: React.ReactNode; su
   );
 }
 
+/** A fact about the account the page hands in (its identity), shown first beside the balance. */
+export interface SideFact {
+  label: string;
+  value: string;
+  sub?: string;
+  gold?: boolean;
+}
+
 export function Overview({
-  model, state, alerts, hidden, worker, now, mainnet, onAll, onOpen,
+  model, state, alerts, accountAlerts = [], hidden, worker, now, mainnet, facts = [], onAll, onOpen,
 }: {
-  model: DashModel; state: WalletSnapshot; alerts: DashAlert[]; hidden: boolean; worker: boolean; now: number; mainnet: boolean;
-  onAll: () => void; onOpen: (e: DashEvent) => void;
+  model: DashModel; state: WalletSnapshot; alerts: DashAlert[]; accountAlerts?: AccountAlert[]; hidden: boolean; worker: boolean; now: number; mainnet: boolean;
+  facts?: SideFact[]; onAll: () => void; onOpen: (e: DashEvent) => void;
 }) {
   const t = useT();
   const attention = alerts.filter((a) => a.level !== 'info');
@@ -149,10 +158,17 @@ export function Overview({
 
   return (
     <div className={s.overview}>
-      {attention.length || (state.phase === 'needs-fee-juice' && state.step) ? (
+      {accountAlerts.length || attention.length || (state.phase === 'needs-fee-juice' && state.step) ? (
         <section aria-labelledby="ov-att" className={s.alertCard}>
           <H2 id="ov-att">{t('Needs your attention')}</H2>
           <ul className={s.attention}>
+            {accountAlerts.map((a) => (
+              <li key={`account-${a.id}`} data-l={a.level}>
+                <span>
+                  {t(a.text, a.vars)} {a.href && a.link ? <a href={a.href}>{t(a.link)}</a> : null}
+                </span>
+              </li>
+            ))}
             {attention.map((a) => (
               <li key={a.id} data-l={a.level}>
                 {t(a.text, a.vars)}
@@ -197,6 +213,9 @@ export function Overview({
       </section>
 
       <aside aria-label={t('Summary')} className={s.side}>
+        {facts.map((f) => (
+          <Fact key={f.label} label={f.label} value={f.value} sub={f.sub} gold={f.gold} />
+        ))}
         <Fact
           label={t('Fee Juice')}
           value={!mainnet ? t('Sponsored') : fj ? FJ(fj.balance, hidden) : '—'}
@@ -771,7 +790,10 @@ export function MessagingView({ address }: { address: string }) {
 
 /* -------------------------------------------------------------- your data */
 
-const INVENTORY: { what: string; from: string; where: string; prov: Provenance }[] = [
+const INVENTORY: { what: string; from: string; where: string; prov: Source }[] = [
+  { what: 'Name, username and identity', from: 'Our server, which keeps your profile and your verification', where: 'Our server; read with your session', prov: 'server' },
+  { what: 'Closed cUSDC beta membership', from: 'Our server, the same answer /beta uses', where: 'Our server; read with your session', prov: 'server' },
+  { what: 'Ledger Chat service state', from: 'Our server, the same answer /status uses', where: 'Public', prov: 'server' },
   { what: 'Private balances', from: 'Notes decrypted by the PXE in this browser', where: 'Encrypted wallet storage on this device', prov: 'proof' },
   { what: 'Payments sent and received', from: 'Private Transfer events the PXE decrypts, and payments this device proved', where: 'Encrypted wallet storage and the activity record in this browser', prov: 'proof' },
   { what: 'Shield, unshield and test tokens', from: 'Recorded when this device sends them', where: 'Activity record in this browser', prov: 'local' },
@@ -785,6 +807,8 @@ const INVENTORY: { what: string; from: string; where: string; prov: Provenance }
 ];
 
 const LIVE_READS: { what: string; from: string; where: string }[] = [
+  { what: 'Ledger Chat service state', from: 'Our server', where: 'Every 30 seconds' },
+  { what: 'Name, identity and beta', from: 'Our server', where: 'Every 5 minutes, and when you press Refresh' },
   { what: 'Latest and proven block', from: 'The Aztec node', where: 'Every 15 seconds' },
   { what: 'Your notes, balances and activity', from: 'The private node in this browser', where: 'Every minute, and after each payment' },
   { what: 'Fee Juice', from: 'The Aztec node', where: 'Every minute, on Aztec Alpha' },
@@ -798,9 +822,9 @@ const NOT_SHOWN: { what: string; why: string }[] = [
 ];
 
 export function DataView({
-  address, onClose, onWipe, wiping, busy, example, wipeError,
+  address, onClose, onWipe, wiping, busy, example, wipeError, open = true,
 }: {
-  address: string; onClose: () => void; onWipe: () => void; wiping: boolean; busy: boolean; example: boolean; wipeError?: string | null;
+  address: string; onClose: () => void; onWipe: () => void; wiping: boolean; busy: boolean; example: boolean; wipeError?: string | null; open?: boolean;
 }) {
   const t = useT();
   const [confirm, setConfirm] = useState(false);
@@ -815,6 +839,8 @@ export function DataView({
           <dd>{t('found or proven by the private node in this browser')}</dd>
           <dt>{t(SOURCE.public)}</dt>
           <dd>{t('readable by anyone on Aztec or Ethereum')}</dd>
+          <dt>{t(SOURCE.server)}</dt>
+          <dd>{t('what Ledger Chat’s server already keeps about your account, read with your session')}</dd>
         </dl>
         <div className={s.scrollX} style={{ marginTop: 16 }}>
           <table className={s.table}>
@@ -838,7 +864,7 @@ export function DataView({
             </tbody>
           </table>
         </div>
-        <p className={s.note}>{t('This page sends none of it to our server. The wallet talks to the Aztec node, and the messaging client to XMTP, only as they do in the chat.')}</p>
+        <p className={s.note}>{t('This page sends nothing from this device to our server: it only reads what the server already keeps about your account. The wallet talks to the Aztec node, and the messaging client to XMTP, only as they do in the chat.')}</p>
       </section>
 
       <section aria-labelledby="dt-live">
@@ -890,7 +916,7 @@ export function DataView({
               {t('Close the private wallet here, or remove everything it keeps on this device. Removing is safe: nothing on chain is lost, and your notes sync again the next time you open it.')}
             </p>
             <div className={s.actions}>
-              <button type="button" className={`${s.btn} ${s.btnLine}`} onClick={onClose} disabled={wiping}>
+              <button type="button" className={`${s.btn} ${s.btnLine}`} onClick={onClose} disabled={wiping || !open}>
                 {t('Close the private wallet')}
               </button>
               {confirm ? (

@@ -24,7 +24,7 @@
 .step[data-on='true'] .stepNum { background: var(--ink); color: #fff9f2; }
 .step[data-done='true'] .stepNum { background: #faffe6; color: #3d6b00; }
 .ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 8px; }
-.zk { display: inline-flex; align-items: center; gap: 0.35em; font-weight: 650; }
+.zk.zk { display: inline-flex; align-items: center; gap: 0.35em; font-weight: 650; }
 .zk img { width: 1.1em; height: 1.1em; border-radius: 50%; }
 
 .stageCol { position: sticky; top: calc(50vh - 330px); align-self: start; }

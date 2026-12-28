@@ -1,5 +1,7 @@
 /*
  * The landing (HomeLanding.tsx, 28 Dec 2026). Type, buttons, header and footer: site.module.css. Phones: phones.module.css.
+ * Next.js loads the style files in an order of its own, so where an element takes a class from here and another from there and both
+ * say the same thing, the one that has to win carries a second class (test/unit/landing/style-order.test.ts).
  * The colours are those of the brand (docs/design/BRAND.md) and so are the rules: one thing in lime on each screen.
  */
 
@@ -43,7 +45,7 @@
 }
 
 /* ── One conversation ─────────────────────────────────────────────── */
-.lead { text-align: center; max-width: 14em; margin-left: auto; margin-right: auto; }
+.home .lead { text-align: center; max-width: 14em; margin-left: auto; margin-right: auto; }
 .talk { padding: clamp(56px, 10vw, 136px) 0 clamp(32px, 6vw, 80px); }
 .talkGrid { display: grid; }
 .talkPhone { grid-area: 1 / 1; position: sticky; align-self: start; top: 82px; justify-self: center; margin-top: 36px; }
@@ -82,7 +84,7 @@
 .group { padding: clamp(56px, 10vw, 136px) 0; border-top: 1px solid var(--line); overflow: hidden; }
 .centred { text-align: center; }
 .centred > p { margin-left: auto; margin-right: auto; }
-.under { display: grid; gap: 0 clamp(32px, 6vw, 88px); max-width: 1000px; }
+.home .under { display: grid; gap: 0 clamp(32px, 6vw, 88px); max-width: 1000px; }
 .under > p { margin-top: 22px; }
 @media (min-width: 900px) { .under { grid-template-columns: 1fr 1fr; } }
 
@@ -179,7 +181,7 @@
 
 /* ── The end ──────────────────────────────────────────────────────── */
 .plain { padding: clamp(40px, 7vw, 96px) 0 clamp(48px, 8vw, 110px); }
-.plain .lead { margin-bottom: clamp(28px, 4vw, 48px); }
+.home .plain .lead { margin-bottom: clamp(28px, 4vw, 48px); }
 .more { margin: 26px 0 0; text-align: center; }
 .more a { min-height: 44px; }
 .start { padding: 0 0 clamp(72px, 9vw, 120px); }

@@ -460,5 +460,12 @@
   "de": "Ihr Computer bittet um Zugang zu Ihren verschlüsselten Nachrichten, damit Ihre Chats dort funktionieren. Die Signatur gibt ihm keinen Zugriff auf Ihr Guthaben.",
   "ru": "Ваш компьютер просит доступ к вашим зашифрованным сообщениям, чтобы чаты работали и там. Подпись не даёт ему доступа к вашим средствам.",
   "zh": "您的电脑请求访问您的加密消息，以便您的聊天可以在那里使用。签名不会让它访问您的资金。"
+ },
+ "This page sends nothing from this device to our server: it only reads what the server already keeps about your account. The wallet talks to the Aztec node, and the messaging client to XMTP, only as they do in the chat.": {
+  "en": "This page sends nothing from this device to our server: it only reads what the server already keeps about your account. The wallet talks to the Aztec node, and the messages to our message server, only as they do in the chat.",
+  "es": "Esta página no envía nada de este dispositivo a nuestro servidor: solo lee lo que el servidor ya guarda de tu cuenta. La cartera habla con el nodo de Aztec, y los mensajes con nuestro servidor de mensajes, solo como lo hacen en el chat.",
+  "de": "Diese Seite sendet nichts von diesem Gerät an unseren Server: Sie liest nur, was der Server bereits über Ihr Konto speichert. Die Wallet spricht mit dem Aztec-Knoten und die Nachrichten mit unserem Nachrichtenserver, nur so wie im Chat.",
+  "ru": "Эта страница ничего не отправляет с этого устройства на наш сервер: она только читает то, что сервер уже хранит о вашем аккаунте. Кошелёк обращается к узлу Aztec, а сообщения к нашему серверу сообщений, только так же, как в чате.",
+  "zh": "此页面不会从此设备向我们的服务器发送任何内容：它只读取服务器已保存的有关您账户的信息。钱包与 Aztec 节点通信，消息与我们的消息服务器通信，方式与聊天中完全相同。"
  }
 }

@@ -41,16 +41,21 @@ import { loadLimits } from '@/lib/payments/personal-limits';
 import { getLocalContacts } from '@/lib/wallet/localAddressBook';
 import { computeAlerts, type DashInputs } from '@/lib/dashboard/model';
 import { useDashboardModel } from '@/lib/dashboard/useDashboardModel';
-import { ageText, type LiveState } from '@/lib/dashboard/live';
 import { useLive } from '@/lib/dashboard/useLive';
+import { useAccountLive, useOnline } from '@/lib/dashboard/useAccount';
+import { accountAlerts, accountName } from '@/lib/dashboard/account';
+import { statusTiles } from '@/lib/dashboard/status';
 import { accountFor, dataMode, modelInputs, walletIsFor, walletView, type DataMode } from '@/lib/dashboard/sources';
 import { GateChecking, GateError, GateOpen, GateOpening, GateSignIn, GateWallet } from './Gate';
 import { ActivityView, DataView, MessagingView, NetworkView, Overview, PeopleView, type NetStatus } from './Views';
-import { Empty, State, short, useAfter, useNow } from './parts';
+import { AccountAttention, AccountSummary, AccountView, identityWord } from './Account';
+import { StatusBoard } from './Status';
+import { Empty, InlineState, State, short, useAfter, useNow } from './parts';
 
-type Tab = 'overview' | 'activity' | 'people' | 'network' | 'messaging' | 'data';
+type Tab = 'overview' | 'account' | 'activity' | 'people' | 'network' | 'messaging' | 'data';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'account', label: 'Account' },
   { id: 'activity', label: 'Activity' },
   { id: 'people', label: 'People' },
   { id: 'network', label: 'Network' },
@@ -113,59 +118,6 @@ function useOtherDashboardTab(): boolean {
   return other;
 }
 
-/* -------------------------------------------------------------- live line */
-
-function LiveLine({ mode, node, notes, fee, mainnet, busy }: { mode: DataMode; node: LiveState<NetStatus>; notes: LiveState<number>; fee: LiveState<unknown>; mainnet: boolean; busy: boolean }) {
-  const t = useT();
-  const retrying = [node, notes, fee].some((x) => x.status === 'retrying');
-  const now = useNow(retrying ? 1000 : 5000);
-  // The example reads nothing: its notice above says so, and there is no live state to show.
-  if (mode === 'example') return null;
-
-  const age = (at?: number) => {
-    const a = ageText(at, now);
-    return t(a.key, a.vars);
-  };
-  /** One source in plain words: its value and age, or why it has none and when it tries again. */
-  const say = (st: LiveState<unknown>, failed: string, ok: () => string): string => {
-    if (st.status === 'offline') return st.okAt ? `${t('offline')}, ${t('last read {age}', { age: age(st.okAt) })}` : t('offline');
-    if (st.status === 'retrying') {
-      const parts = [failed];
-      if (st.nextAt) parts.push(t('next try in {n} s', { n: Math.max(0, Math.ceil((st.nextAt - now) / 1000)) }));
-      if (st.okAt) parts.push(t('last read {age}', { age: age(st.okAt) }));
-      return parts.join(', ');
-    }
-    if (st.okAt === undefined) return t('reading');
-    return ok();
-  };
-
-  const n = node.value;
-  return (
-    <div className={s.live}>
-      <span data-s={node.status} title={node.error}>
-        <b>{t('Node')}</b>{' '}
-        {say(node, t('not answering'), () =>
-          [
-            n?.blockNumber !== undefined ? t('block {n}', { n: n.blockNumber.toLocaleString() }) : null,
-            n?.provenBlockNumber !== undefined ? t('proven {n}', { n: n.provenBlockNumber.toLocaleString() }) : null,
-            t('read {age}', { age: age(node.okAt) }),
-          ]
-            .filter(Boolean)
-            .join(', '),
-        )}
-      </span>
-      <span data-s={notes.status} title={notes.error}>
-        <b>{t('Private notes')}</b> {busy ? t('waiting for the transaction to finish') : say(notes, t('sync failed'), () => t('synced {age}', { age: age(notes.okAt) }))}
-      </span>
-      {mainnet ? (
-        <span data-s={fee.status} title={fee.error}>
-          <b>{t('Fee Juice')}</b> {busy && fee.okAt === undefined ? t('waiting for the transaction to finish') : say(fee, t('read failed'), () => t('read {age}', { age: age(fee.okAt) }))}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
 /* -------------------------------------------------------------------- app */
 
 export function DashboardApp() {
@@ -184,6 +136,10 @@ export function DashboardApp() {
   const { open: openAppKit } = useWalletWindow();
   const mainnet = AZTEC_WALLET_CONFIG.network === 'mainnet';
   const now = useNow(5000);
+  const online = useOnline();
+  // What our server already keeps about this account: live from the moment the session is known,
+  // before and without the private wallet (lib/dashboard/account.ts).
+  const acct = useAccountLive(!example && !isChecking && !!account, account);
 
   const ready = state.phase === 'ready' || state.phase === 'needs-fee-juice';
   const isFor = walletIsFor(mode, wallet?.openedFor, account);
@@ -216,6 +172,7 @@ export function DashboardApp() {
     canRead: () => !!wallet && !wallet.transacting,
   });
   const refreshAll = () => {
+    acct.refresh();
     kickNode();
     kickNotes();
     kickFee();
@@ -324,17 +281,52 @@ export function DashboardApp() {
 
   /* -------------------------------------------------------------- render */
 
+  // The page itself waits only for the session. Everything after it (the wallet of the account, the
+  // private wallet) is a step shown inside the dashboard, so the account's own state is there at once.
   let gate: React.ReactNode = null;
   if (!example) {
     if (isChecking) gate = <GateChecking />;
     else if (!account) gate = <GateSignIn />;
-    // wagmi reconnects the wallet a moment after load: wait for it rather than flash "connect".
-    else if (!hook.sameAccount && (walletStatus === 'reconnecting' || walletStatus === 'connecting')) gate = <GateChecking />;
-    else if (!hook.sameAccount) gate = <GateWallet account={account} connected={connected} onConnect={() => void openAppKit()} />;
-    else if (state.phase === 'error') gate = <GateError message={state.error} detail={state.errorDetail} onRetry={() => void doOpen()} />;
-    else if (OPENING.has(state.phase)) gate = <GateOpening phase={state.phase} step={state.step} />;
-    else if (!ready || !isFor) gate = <GateOpen account={account} otherAccountOpen={ready && !isFor} onOpen={() => void doOpen()} opening={opening} error={openErr} />;
   }
+  let walletGate: React.ReactNode = null;
+  if (!example && !showing) {
+    // wagmi reconnects the wallet a moment after load: wait for it rather than flash "connect".
+    if (!hook.sameAccount && (walletStatus === 'reconnecting' || walletStatus === 'connecting')) walletGate = <GateChecking />;
+    else if (!hook.sameAccount) walletGate = <GateWallet account={account} connected={connected} onConnect={() => void openAppKit()} />;
+    else if (state.phase === 'error') walletGate = <GateError message={state.error} detail={state.errorDetail} onRetry={() => void doOpen()} />;
+    else if (OPENING.has(state.phase)) walletGate = <GateOpening phase={state.phase} step={state.step} />;
+    else walletGate = <GateOpen account={account} otherAccountOpen={ready && !isFor} onOpen={() => void doOpen()} opening={opening} error={openErr} />;
+    walletGate = <InlineState.Provider value>{walletGate}</InlineState.Provider>;
+  }
+
+  const fastNow = useNow(1000);
+  const fjState = state.feeJuice;
+  const tiles = useMemo(
+    () =>
+      statusTiles({
+        now: fastNow,
+        online,
+        service: acct.service,
+        identity: acct.identity,
+        phase: state.phase,
+        walletOpen: showing,
+        busy: state.busy,
+        step: state.step,
+        node,
+        notes,
+        fee,
+        mainnet,
+        feeEnough: fjState && fjState.minForTx > 0n ? fjState.balance >= fjState.minForTx : undefined,
+      }),
+    [fastNow, online, acct.service, acct.identity, state.phase, showing, state.busy, state.step, node, notes, fee, mainnet, fjState],
+  );
+  const idWord = example ? null : identityWord(acct);
+  const name = example ? null : accountName(acct.identity.value, acct.profile.value);
+  const acctAlerts = useMemo(
+    () => (example ? [] : accountAlerts({ identity: acct.identity.value, beta: acct.beta.value, service: acct.service.value, now: Date.now() })),
+    [example, acct.identity.value, acct.beta.value, acct.service.value],
+  );
+  const walletWord = tiles.find((x) => x.id === 'wallet')?.state.key ?? 'Closed';
 
   const notices = (
     <>
@@ -374,10 +366,16 @@ export function DashboardApp() {
     );
   }
 
+  const needsWallet =
+    walletGate ??
+    (!model ? (
+      <InlineState.Provider value>{waitingForModel ? <State title={t('Reading your records')} text={t('Computed on this device.')} live /> : <div className={s.state} aria-hidden="true" />}</InlineState.Provider>
+    ) : null);
+
   return (
     <div className={s.dash}>
       <div className={s.wrap}>
-        <header className={s.head}>
+        <header className={s.head} data-verified={idWord?.gold ? 'true' : undefined}>
           <div className={s.headMain}>
             <p className={s.eyebrow}>{example ? t('Example') : mainnet ? t('Aztec Alpha') : t('Aztec test network')}</p>
             <h1 className={s.h1}>{t('Dashboard')}</h1>
@@ -386,7 +384,11 @@ export function DashboardApp() {
                 t('Example account with made-up data')
               ) : (
                 <>
-                  {t('Ledger Chat account')} <code>{short(account, 6)}</code>
+                  {name ? <strong className={s.who}>{name}</strong> : null}
+                  {idWord ? <span className={s.idWord} data-gold={idWord.gold ? 'true' : undefined}>{t(idWord.word)}</span> : null}
+                  <span>
+                    {t('Ledger Chat account')} <code>{short(account, 6)}</code>
+                  </span>
                 </>
               )}
             </p>
@@ -401,76 +403,97 @@ export function DashboardApp() {
                 <button type="button" className={s.pill} onClick={refreshAll}>
                   {t('Refresh')}
                 </button>
-                <button type="button" className={s.pill} onClick={() => void closeWallet()}>
-                  {t('Close wallet')}
-                </button>
+                {showing ? (
+                  <button type="button" className={s.pill} onClick={() => void closeWallet()}>
+                    {t('Close wallet')}
+                  </button>
+                ) : null}
               </>
             ) : null}
           </div>
-          <LiveLine mode={mode} node={node} notes={notes} fee={fee} mainnet={mainnet} busy={state.busy} />
+          {example ? null : <StatusBoard tiles={tiles} onRefresh={refreshAll} />}
         </header>
         {notices}
 
-        {!model ? (
-          waitingForModel ? <State title={t('Reading your records')} text={t('Computed on this device.')} live /> : <div className={s.state} aria-hidden="true" />
-        ) : (
-          <>
-            <div className={s.tabs} role="tablist" aria-label={t('Dashboard sections')}>
-              {TABS.map((x, i) => (
-                <button
-                  key={x.id}
-                  ref={(el) => {
-                    tabRefs.current[x.id] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`tab-${x.id}`}
-                  aria-selected={tab === x.id}
-                  aria-controls={`panel-${x.id}`}
-                  tabIndex={tab === x.id ? 0 : -1}
-                  className={s.tab}
-                  onClick={() => {
-                    setOpenEvent(null);
-                    choose(x.id);
-                  }}
-                  onKeyDown={(e) => onTabKey(e, i)}
-                >
-                  {t(x.label)}
-                  {x.id === 'activity' ? <span className={s.count}>{model.events.length}</span> : null}
-                  {x.id === 'people' ? <span className={s.count}>{model.counterparties.length}</span> : null}
-                </button>
-              ))}
-            </div>
-            <div className={s.panel} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-              {tab === 'overview' ? (
+        <div className={s.tabs} role="tablist" aria-label={t('Dashboard sections')}>
+          {TABS.map((x, i) => (
+            <button
+              key={x.id}
+              ref={(el) => {
+                tabRefs.current[x.id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${x.id}`}
+              aria-selected={tab === x.id}
+              aria-controls={`panel-${x.id}`}
+              tabIndex={tab === x.id ? 0 : -1}
+              className={s.tab}
+              onClick={() => {
+                setOpenEvent(null);
+                choose(x.id);
+              }}
+              onKeyDown={(e) => onTabKey(e, i)}
+            >
+              {t(x.label)}
+              {x.id === 'activity' && model ? <span className={s.count}>{model.events.length}</span> : null}
+              {x.id === 'people' && model ? <span className={s.count}>{model.counterparties.length}</span> : null}
+              {x.id === 'account' && acctAlerts.some((a) => a.level === 'action') ? <span className={s.count}>{t('Action')}</span> : null}
+            </button>
+          ))}
+        </div>
+        <div className={s.panel} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          {tab === 'overview' ? (
+            <div className={s.stack}>
+              {model && !needsWallet ? (
                 <Overview
                   model={model}
                   state={state}
                   alerts={alerts}
+                  accountAlerts={acctAlerts}
                   hidden={hidden}
                   worker={worker}
                   now={now}
                   mainnet={mainnet}
+                  facts={
+                    idWord
+                      ? [{ label: t('Identity'), value: t(idWord.word), sub: acct.identity.value?.since ? t('Since {date}', { date: new Date(acct.identity.value.since).toLocaleDateString() }) : undefined, gold: idWord.gold }]
+                      : []
+                  }
                   onAll={() => choose('activity')}
                   onOpen={(e) => {
                     setOpenEvent(e.id);
                     choose('activity');
                   }}
                 />
-              ) : tab === 'activity' ? (
-                <ActivityView model={model} hidden={hidden} tokens={tokens} address={account} now={now} initial={openEvent} />
-              ) : tab === 'people' ? (
-                <PeopleView model={model} hidden={hidden} />
-              ) : tab === 'network' ? (
-                <NetworkView state={state} node={node} notes={notes} fee={fee} now={now} hidden={hidden} mainnet={mainnet} onRefresh={kickNode} example={example} />
-              ) : tab === 'messaging' ? (
-                example ? <Empty title={t('Not in the example')}>{t('Your messaging database is read only from your own account.')}</Empty> : <MessagingView address={account} />
               ) : (
-                <DataView address={account} onClose={() => void closeWallet()} onWipe={() => void wipe()} wiping={wiping} busy={state.busy} example={example} wipeError={wipeErr} />
+                <>
+                  <AccountAttention alerts={acctAlerts} />
+                  {needsWallet}
+                  {example ? null : <AccountSummary acct={acct} account={account} now={now} onMore={() => choose('account')} />}
+                </>
               )}
             </div>
-          </>
-        )}
+          ) : tab === 'account' ? (
+            example ? (
+              <Empty title={t('Not in the example')}>{t('Your account is read only when you are signed in to it.')}</Empty>
+            ) : (
+              <AccountView acct={acct} account={account} connected={connected} linked={hook.linkedComputer} now={now} aztecAddress={showing ? state.aztecAddress : undefined} walletWord={walletWord} mainnet={mainnet} />
+            )
+          ) : tab === 'messaging' ? (
+            example ? <Empty title={t('Not in the example')}>{t('Your messaging database is read only from your own account.')}</Empty> : <MessagingView address={account} />
+          ) : tab === 'data' ? (
+            <DataView address={account} onClose={() => void closeWallet()} onWipe={() => void wipe()} wiping={wiping} busy={state.busy} example={example} wipeError={wipeErr} open={showing} />
+          ) : needsWallet || !model ? (
+            needsWallet
+          ) : tab === 'activity' ? (
+            <ActivityView model={model} hidden={hidden} tokens={tokens} address={account} now={now} initial={openEvent} />
+          ) : tab === 'people' ? (
+            <PeopleView model={model} hidden={hidden} />
+          ) : (
+            <NetworkView state={state} node={node} notes={notes} fee={fee} now={now} hidden={hidden} mainnet={mainnet} onRefresh={kickNode} example={example} />
+          )}
+        </div>
       </div>
     </div>
   );
