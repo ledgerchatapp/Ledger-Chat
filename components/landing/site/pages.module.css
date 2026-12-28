@@ -79,7 +79,7 @@
   .linkRow { grid-template-columns: minmax(0, 1fr) auto; }
   .linkRow span { grid-column: 1; }
 }
-.prose { max-width: 760px; }
+.prose.prose { max-width: 760px; }
 .prose ul { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 16.5px; line-height: 1.6; color: var(--ink-2); }
 .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
 .toc a { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line); background: #fff9f2; font-size: 14px; font-weight: 600; color: var(--ink-2); }

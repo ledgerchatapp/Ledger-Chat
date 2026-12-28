@@ -43,11 +43,11 @@
 .markOn i { background: var(--green); }
 .markOff i { background: var(--red); }
 @media (max-width: 860px) {
-  .stack thead { display: none; }
-  .stack tr { display: grid; gap: 6px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-  .stack tr:last-child { border-bottom: 0; }
-  .stack th, .stack td { padding: 0; border: 0; white-space: normal; }
-  .stack td::before { content: attr(data-k); display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+  .stack.stack thead { display: none; }
+  .stack.stack tr { display: grid; gap: 6px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .stack.stack tr:last-child { border-bottom: 0; }
+  .stack.stack th, .stack.stack td { padding: 0; border: 0; white-space: normal; }
+  .stack.stack td::before { content: attr(data-k); display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 }
 
 /* ── Zero-knowledge ───────────────────────────────────────────────── */
