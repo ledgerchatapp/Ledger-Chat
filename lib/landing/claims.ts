@@ -147,6 +147,15 @@ export const CLAIMS = [
     evidence: ['lib/gifts/free.ts', 'app/play/page.tsx'],
   },
   {
+    id: 'guess',
+    topic: 'Guess me',
+    // Turned to Live by the person who tries it with two phones, in a pull request with the record of it.
+    label: 'In testing',
+    may: 'Five questions a day that somebody else tries to guess, in a chat or with a link, with no account and no server of ours in between.',
+    mustNot: 'That the picks in a link are encrypted: they are covered, and somebody who reads the code can uncover them.',
+    evidence: ['app/guess/page.tsx', 'lib/guess/game.ts', 'docs/product/guess.md'],
+  },
+  {
     id: 'payments',
     topic: 'Private payments',
     label: 'Closed alpha',

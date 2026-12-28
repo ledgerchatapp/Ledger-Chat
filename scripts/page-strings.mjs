@@ -21,7 +21,7 @@ const COMMON = ['app/template.tsx', 'app/error.tsx', 'app/not-found.tsx'];
 const PAGES = {
   agent: ['app/agent/chat/page.tsx'],
   mobile: ['app/page.tsx'],
-  bare: ['app/play/page.tsx'],
+  bare: ['app/play/page.tsx', 'app/guess/page.tsx'],
 };
 /**
  * Pages whose server components translate on the server (getT) and hand their islands words already translated: only the files

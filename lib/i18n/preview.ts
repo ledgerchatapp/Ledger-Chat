@@ -14,7 +14,7 @@ import { CALL_ENTRY_LABELS } from '@/lib/chat/callLog';
 
 export const PREVIEW_LABELS: readonly string[] = [
   'Message', 'This message was deleted', 'Message updated', 'Encrypted message',
-  'Voice message', 'Photo', 'Video', 'File', 'Attachment', 'Location', 'Poll', 'Sticker', 'GIF', 'Article', 'Contact',
+  'Voice message', 'Photo', 'Video', 'File', 'Attachment', 'Location', 'Poll', 'Sticker', 'GIF', 'Article', 'Contact', 'Guess me',
   'Call', 'Video call', 'Voice call', ...CALL_ENTRY_LABELS,
   'Sealed note', 'Sealed file', 'Record',
   'Payment', 'Invoice', 'Gift', 'Private agreement', 'Private payment', 'Private escrow', 'Private payment stream', 'Payment request', 'Payment stream',
