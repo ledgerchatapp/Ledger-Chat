@@ -73,7 +73,7 @@ export function NearbyView(p: NearbyViewProps) {
             <p className="ld-body" style={{ marginTop: 10 }}>{tr('With no Wi-Fi and no data, your messages go by Bluetooth to your contacts who are close, or from phone to phone until they reach them.')}</p>
             <p className="ld-meta" style={{ marginTop: 10 }}>{tr('They are encrypted. The phones that carry them cannot open them, and neither can we.')}</p>
             {p.app ? null : <p className="ld-meta" style={{ marginTop: 10 }}>{tr('It works in the Ledger Chat app for Android, from version 1.1.')}</p>}
-            {p.app ? null : <p className="ld-meta" style={{ marginTop: 10 }}><a href="/direct" style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>{tr('On an iPhone or a computer, talk with somebody next to you with a direct link')}</a></p>}
+            <p className="ld-meta" style={{ marginTop: 10 }}><a href="/direct" style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>{p.app ? tr('Calls and video do not fit in Bluetooth. On the same Wi-Fi, use a direct link') : tr('On an iPhone or a computer, talk with somebody next to you with a direct link')}</a></p>
           </LdCard>
         ) : (
           <>

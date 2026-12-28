@@ -10,17 +10,21 @@
  */
 import { fromSdp, read, toSdp, write, type Kind } from './code';
 
-export type LinkState = 'new' | 'showing' | 'answered' | 'open' | 'weak' | 'lost' | 'left';
+/** `away`: nothing has been heard from the other device for some 20 seconds. It comes back by itself when it is there again. */
+export type LinkState = 'new' | 'showing' | 'answered' | 'open' | 'weak' | 'away' | 'lost' | 'left';
 export type Seen = 'not-ours' | 'mine' | 'other' | 'same' | 'answered' | 'opening';
 export interface DirectMessage { id: string; mine: boolean; text: string; at: number; arrived: boolean }
 export type CallPhase = 'none' | 'calling' | 'called' | 'on';
 export interface Call { phase: CallPhase; video: boolean; muted: boolean; camera: boolean; front: boolean; theirCamera: boolean; since: number; mine: MediaStream | null;
   /** Apart: a player with a picture that has not come yet would keep the voice waiting too. */
   voice: MediaStream | null; picture: MediaStream | null }
-export interface DirectView { state: LinkState; code: string | null; messages: DirectMessage[]; call: Call }
+/** `other`: the messages there were are gone, because who is at the other end now is not who they were with. */
+export interface DirectView { state: LinkState; code: string | null; messages: DirectMessage[]; call: Call; other?: boolean }
 
 export const MAX_TEXT = 4000;
 const GATHER_MS = 3000, KEPT = 500;
+/** What is listened to in ten seconds, at most. Nobody writes that much: the rest is a program. */
+const HEARD_MAX = 400, HEARD_MS = 10_000;
 const QUIET: Call = { phase: 'none', video: false, muted: false, camera: false, front: true, theirCamera: false, since: 0, mine: null, voice: null, picture: null };
 const newId = (): string => Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -47,6 +51,17 @@ export function readWire(data: unknown): Wire | null {
   }
 }
 
+/**
+ * A description that arrives by the link, for a call. It can only be of the same device, and it takes this one nowhere: the call goes by
+ * the connection there already is, so the places it names are not needed. Null: it is not that.
+ */
+export function sameDevice(sdp: string, print: string): string | null {
+  const prints = [...sdp.matchAll(/^a=fingerprint:(.*)$/gim)].map((m) => m[1].trim().toLowerCase());
+  const ours = `sha-256 ${print.match(/../g)?.join(':')}`;
+  if (!prints.length || prints.some((p) => p !== ours)) return null;
+  return sdp.split(/\r?\n/).filter((l) => !/^a=(?:candidate|remote-candidates|end-of-candidates)\b/i.test(l)).join('\r\n');
+}
+
 interface End { pc: RTCPeerConnection; line: RTCDataChannel }
 
 export class DirectLink {
@@ -61,6 +76,11 @@ export class DirectLink {
   private lanes: { audio: RTCRtpTransceiver; video: RTCRtpTransceiver } | null = null;
   private work: Promise<unknown> = Promise.resolve();
   private over = false;
+  /** Whose key is at the other end now, and whose the messages on the screen are. */
+  private theirs = '';
+  private withWhom = '';
+  private heardNow = 0;
+  private heardSince = 0;
 
   constructor(private readonly media: (c: MediaStreamConstraints) => Promise<MediaStream> = (c) => navigator.mediaDevices.getUserMedia(c)) {}
 
@@ -77,8 +97,8 @@ export class DirectLink {
     return this.turn(async () => {
       this.drop();
       this.over = false;
-      // One key for both ends: that is how the same device is recognised in its offer and in its answer.
-      this.certificate = await RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' } as EcKeyGenParams);
+      // One key for as long as the page is open: that is how the same device is recognised, in its offer, in its answer and the next time.
+      this.certificate ??= await RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' } as EcKeyGenParams);
       const id = newId(), end = this.make();
       this.offer = { ...end, id };
       await end.pc.setLocalDescription(await end.pc.createOffer());
@@ -94,9 +114,11 @@ export class DirectLink {
     line.onclose = () => { if (this.live === end) this.ended('lost'); };
     pc.onconnectionstatechange = () => {
       if (this.live !== end) return;
-      if (pc.connectionState === 'connected' && this.view.state === 'weak') this.set({ state: 'open' });
+      if (pc.connectionState === 'connected' && (this.view.state === 'weak' || this.view.state === 'away')) this.back();
       else if (pc.connectionState === 'disconnected' && this.view.state === 'open') this.set({ state: 'weak' });
-      else if (pc.connectionState === 'failed') this.ended('lost');
+      // Not the end: a phone that was locked, or somebody who went out of reach and comes back, picks it up where it was. Closing it
+      // here was throwing that away (28 Dec 2026). The call does end: nobody waits for it in front of a still picture.
+      else if (pc.connectionState === 'failed' && !this.over) { this.stopCall(); this.set({ state: 'away' }); }
     };
     return end;
   }
@@ -133,6 +155,7 @@ export class DirectLink {
       // Both read each other and both answered: the higher number stays, and the other device decides the same.
       if (this.answer && this.answer.print === c.print && this.offer.id < this.answer.id) return 'same';
       if (this.offer.pc.signalingState !== 'have-local-offer') return 'same';
+      this.theirs = c.print;
       await this.offer.pc.setRemoteDescription({ type: 'answer', sdp: toSdp(c) });
       return 'opening';
     });
@@ -142,12 +165,23 @@ export class DirectLink {
     if (this.live || this.over) return;
     this.live = end;
     this.first = this.offer?.pc === end.pc;
+    if (this.answer?.pc === end.pc) this.theirs = this.answer.print;
     if (this.offer && this.offer.pc !== end.pc) this.offer.pc.close();
     if (this.answer && this.answer.pc !== end.pc) this.answer.pc.close();
     this.offer = null; this.answer = null;
+    // Another device: what was said with the first one is not for this one to read, nor what was left to say to them.
+    const other = this.withWhom !== this.theirs;
+    this.set(other ? { messages: [], other: this.view.messages.length > 0 } : { other: false });
+    this.withWhom = this.theirs;
     this.set({ state: 'open', code: null });
     // Written while there was no link.
     for (const m of this.view.messages) if (m.mine && !m.arrived) this.say({ t: 'm', id: m.id, text: m.text, at: m.at });
+  }
+
+  private back(): void {
+    this.set({ state: 'open' });
+    // Here the call ended when the signal did, and there it may be going on.
+    if (this.view.call.phase === 'none') this.say({ t: 'end' });
   }
 
   // ── messages ───────────────────────────────────────────────────────────────
@@ -166,6 +200,8 @@ export class DirectLink {
     return true;
   }
   private heard(data: unknown): void {
+    if (Date.now() - this.heardSince > HEARD_MS) { this.heardSince = Date.now(); this.heardNow = 0; }
+    if (++this.heardNow > HEARD_MAX) return;
     const m = readWire(data);
     if (!m) return;
     if (m.t === 'm') {
@@ -236,7 +272,9 @@ export class DirectLink {
   private async agree(m: { type: 'offer' | 'answer'; sdp: string }): Promise<void> {
     const pc = this.live?.pc;
     if (!pc || (m.type === 'offer') === this.first) return;
-    await pc.setRemoteDescription({ type: m.type, sdp: m.sdp });
+    const sdp = sameDevice(m.sdp, this.theirs);
+    if (!sdp) throw new Error('direct: another device');
+    await pc.setRemoteDescription({ type: m.type, sdp });
     if (m.type === 'offer') {
       const lane = (kind: string) => pc.getTransceivers().find((t) => t.receiver.track.kind === kind);
       const audio = lane('audio'), video = lane('video');

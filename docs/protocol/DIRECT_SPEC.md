@@ -41,12 +41,22 @@ connection, so the two never do it at once; after the first call nothing has to 
 
 It is encrypted by WebRTC: DTLS for the messages, SRTP for voice and picture. No server of ours or of anybody takes part: `iceServers` is empty.
 
-Nothing is kept. Messages live in the page and go when it is closed. If the link is cut they stay on the screen, and the ones that had not arrived go when both read
-their codes again.
+The description of a call travels by the link, and it is not trusted: it is taken only with the certificate of the code that was read, and the addresses in it are
+left out (`sameDevice`), so the other device cannot send this one anywhere. More than 400 things in ten seconds are not listened to.
+
+Nothing is kept. Messages live in the page and go when it is closed.
+
+### When the other device is not heard
+
+- Some 5 seconds: «weak signal». Some 20 more: «waiting for the other device», and the call ends. The connection is not closed: a phone that was locked, or somebody
+  who went away and comes back, picks it up by itself, and what was written meanwhile goes then.
+- If it does not come back, both can read their codes again. Each page has one certificate for as long as it is open, so the same device is recognised: what had not
+  arrived goes. If it is another device, or the same one with its page opened again, the earlier messages are deleted and it says so. They were for somebody else.
 
 ## 5. With no network
 
-The service worker keeps `/direct` and the files it names the first time it is opened with internet, and again in each new version (`public/sw.js`).
+The service worker keeps `/direct` and the files it names the first time it is opened with internet, and again in each new version (`public/sw.js`). The chat asks for it
+too, 20 seconds after it opens, but not on mobile data or with a slow network (`lib/direct/keep.ts`). With no internet the chat offers it only if it is kept.
 
 ## 6. What it does not do
 
@@ -54,4 +64,5 @@ The service worker keeps `/direct` and the files it names the first time it is o
 - **It does not say who the person is.** It says that it is the device in front of you. It is not tied to an account.
 - **The keys are classical** (ECDH and ECDSA P-256 in DTLS). Somebody who records the Wi-Fi today and has a quantum computer one day could read it. The encrypted chat
   does protect from that.
-- **An iPhone that locks, or that goes to another app, cuts it.** The screen is kept awake while there is a link.
+- **An iPhone that locks, or that goes to another app, stops it** until it is opened again, and a call ends. The screen is kept awake while there is a link. If the
+  iPhone throws the page away meanwhile, the codes have to be read again.

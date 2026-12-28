@@ -15,6 +15,7 @@ import React, { useEffect, useState } from 'react';
 import { CloudOff, RefreshCw, Smartphone } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
 import { nearHere } from '@/lib/nearby/mark';
+import { DirectWay, useKeepDirect } from '@/components/direct/DirectWay';
 import { getDeviceSetup, onDeviceSetup, READY_VISIBLE_MS, type DeviceSetup } from '@/lib/sync/device-setup';
 
 export const BACK_ONLINE_MS = 4_000;
@@ -52,6 +53,7 @@ export function SyncStatusStrip() {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); unsub(); };
   }, []);
 
+  useKeepDirect();
   const line = stripLine({ online, backAt, setup, now });
   // Re-render only while a timed line is on screen, so it goes away on time.
   useEffect(() => {
@@ -78,6 +80,7 @@ export function SyncStatusStrip() {
       <span>
         {tr(line.text, line.vars)}
         {line.kind === 'offline' && nearHere() ? <>{' '}<a href="/nearby" style={{ fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>{tr('Write by Bluetooth')}</a></> : null}
+        <DirectWay offline={line.kind === 'offline'} />
       </span>
     </div>
   );

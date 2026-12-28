@@ -28,6 +28,8 @@ describe('the network goes', () => {
   });
   it('a page opened without a network says it from the start', async () => { online = false; await open('/connect'); expect(notice()).not.toBeNull(); expect(h.push).not.toHaveBeenCalled(); });
   it.each(['/chat', '/chat/x'])('%s says it itself', async (path) => { await open(path); await network(false); expect(notice()).toBeNull(); expect(readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8')).toContain('<SyncStatusStrip />'); });
+  // They are made to work with none, and the line lay over the button to hang up (28 Dec 2026).
+  it.each(['/direct', '/nearby'])('%s works without one, and nothing covers it', async (path) => { await open(path); await network(false); expect(notice()).toBeNull(); });
   it.each(['/chatter', '/communities', '/wallet'])('%s does not', async (path) => { await open(path); await network(false); expect(notice()).not.toBeNull(); });
   it('nothing in the app moves to another page because of it', () => {
     const files = spawnSync('git', ['grep', '-l', '-E', "addEventListener\\(['\"]offline['\"]", '--', 'app', 'components', 'hooks', 'lib'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean);

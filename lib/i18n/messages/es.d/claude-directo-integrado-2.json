@@ -1,0 +1,10 @@
+{
+ "Waiting for the other device": "Esperando al otro dispositivo",
+ "It comes back by itself when both have this page open on the same Wi-Fi. If it does not, read the codes again.": "Vuelve sola cuando los dos tengáis esta página abierta en el mismo Wi-Fi. Si no vuelve, leed los códigos otra vez.",
+ "What you wrote is still here, and goes when you connect with the same device.": "Lo que escribiste sigue aquí y saldrá cuando te conectes con el mismo dispositivo.",
+ "This is another device, or the same one with its page opened again. What was said before is not shown to it, so it was deleted here.": "Este es otro dispositivo, o el mismo con la página abierta de nuevo. Lo anterior no se le envía y se ha borrado aquí.",
+ "Talk with somebody next to you": "Hablar con quien tienes al lado",
+ "There is no internet. You can talk with somebody next to you.": "No hay internet. Puedes hablar con quien tienes al lado.",
+ "Calls and video do not fit in Bluetooth. On the same Wi-Fi, use a direct link": "Las llamadas y el vídeo no caben en el Bluetooth. En el mismo Wi-Fi, usa un enlace directo",
+ "Messages and video on the same Wi-Fi, with no internet": "Mensajes y vídeo en el mismo Wi-Fi, sin internet"
+}

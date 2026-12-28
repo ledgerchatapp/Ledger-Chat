@@ -39,7 +39,7 @@ import {
 import { IdentitySettingsPanel, IdentitySummary } from '@/components/personhood/IdentitySettingsPanel';
 import { GoldTick, GoldTickFor } from '@/components/personhood/GoldTick';
 import { type SettingsGlyphName as MedallionGlyph } from '@/components/settings/Medallion';
-type SettingsGlyphName = MedallionGlyph | 'nearby' | 'agent' | 'status' | 'guides' | 'support' | 'about';
+type SettingsGlyphName = MedallionGlyph | 'nearby' | 'direct' | 'agent' | 'status' | 'guides' | 'support' | 'about';
 import { useVerifiedName } from '@/lib/personhood/verified-names';
 import { useAccount, useBalance, useDisconnect, useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
@@ -229,6 +229,8 @@ const SETTINGS_SECTIONS: { title: string; items: SettingsItem[] }[] = [
       { id: 'calls', label: 'Calls', sublabel: 'Hide my IP address, video, vibration', glyph: 'calls' as SettingsGlyphName },
       // By Bluetooth (lib/nearby): only in the Android app that has it.
       { id: 'nearby', label: 'Nearby messages', sublabel: 'By Bluetooth, with no internet', glyph: 'nearby' as SettingsGlyphName, href: '/nearby' },
+      // Two devices face to face (lib/direct): in any browser.
+      { id: 'direct', label: 'Direct link', sublabel: 'Messages and video on the same Wi-Fi, with no internet', glyph: 'direct' as SettingsGlyphName, href: '/direct' },
       { id: 'storage', label: 'Storage and data', sublabel: 'Cache, media, settings export', glyph: 'storage' as SettingsGlyphName },
     ],
   },
@@ -255,7 +257,7 @@ const sectionsFor = (money: boolean) => SETTINGS_SECTIONS
 /** The line icon for each section, on the ld-row icon tile. Gold only for the verified identity. */
 const SECTION_ICON: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties; 'aria-hidden'?: boolean }>> = {
   profile: User, identity: BadgeCheck, security: Lock, privacy: Shield, about: Info,
-  nearby: Bluetooth, agent: Bot, status: Activity, guides: BookOpen, support: LifeBuoy,
+  nearby: Bluetooth, direct: QrCode, agent: Bot, status: Activity, guides: BookOpen, support: LifeBuoy,
   chat: Palette, notifications: Bell, calls: Phone, storage: Database, payments: Wallet,
 };
 
