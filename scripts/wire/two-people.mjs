@@ -275,6 +275,8 @@ try {
   // How long a message takes, from the key that sends it until the other person has it in front.
   const waits = [], missing = [];
   for (let i = 0; i < 10; i++) {
+    // The app itself holds back whoever sends more than five in ten seconds, says so, and leaves the text in the box.
+    await ana.page.waitForTimeout(2_100);
     const text = `message number ${i} on its way`, t = Date.now();
     await box(ana).fill(text);
     await box(ana).press('Enter');
