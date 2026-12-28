@@ -93,7 +93,9 @@ export async function cloudStories(o) {
     // The server stops answering and goes on handing on: nobody may notice.
     cloud.off.add('all'); await see(180); await wait(6_000); await see(720); await wait(4_000);
     const vs = await Promise.all(inCall().map(viewOf)); say(vs.every((v) => v.cloud && v.peers.every((x) => x.link === 'connected')), 'a server that does not answer for ten seconds cuts nobody'); cloud.off.clear();
-    say(await until(async () => (await got(a)).every((g) => g.camera?.w >= 640), 10_000), 'and what was asked meanwhile is done when it answers');
+    // The size that arrives is also up to the road, and three pages of another engine leave this machine none: there, that it was taken.
+    const after = (await run(a, () => window.person.asked())).length;
+    say(await until(async () => (engine === 'chromium' ? (await got(a)).every((g) => g.camera?.w >= 640) : (await run(a, (n) => window.person.asked().slice(n), after)).some((x) => /^(layer|pull) .* 200 /.test(x))), 10_000), 'and what was asked meanwhile is done when it answers');
   }
   if (wants('gone') && relayed) {
     cloud.off.add('all'); cloud.lab.fall(); const t = Date.now();

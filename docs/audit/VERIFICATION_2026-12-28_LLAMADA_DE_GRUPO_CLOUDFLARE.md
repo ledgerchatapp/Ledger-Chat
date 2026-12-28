@@ -44,13 +44,13 @@ Las filas de 4, 6 y 8 persona a persona son las del informe anterior (`VERIFICAT
 
 | | Chrome | WebKit, el de Safari | Firefox 144 |
 |---|---|---|---|
-| Todos los pasos de la llamada | sí | sí | sí |
+| Todos los pasos de la llamada | sí | sí | sí, con lo de abajo sin resolver |
 | Fabrica la cámara en tres tamaños | 1280×720 a 30 | 640×360 a 21 a 28; el grande a ratos | 1280×720 a 17 |
 | Voz inventada | 0,00 % | 0,00 % | 0,00 % |
 | Tras un cambio de red no se le oye | 2,1 s | 2,3 s | 1,2 s |
 
 - Es el motor, no un iPhone ni un Firefox instalado. Las imágenes por segundo son las de esas máquinas.
-- En Firefox, en una de tres pasadas, a la tercera persona le llegó la voz de todas y casi ninguna imagen mientras otra compartía la pantalla. No se sabe si es del servidor imitado o del navegador.
+- **Firefox, sin resolver:** en dos de cuatro pasadas, mientras una persona compartía la pantalla, a la tercera le llegó la voz de todas y ninguna imagen. Puede ser la máquina, que ya no daba para más de 17 imágenes por segundo, el servidor imitado o el navegador: no se sabe. En Chrome y WebKit no ha pasado.
 
 ## Mala red (la primera persona; las otras dos, bien)
 
