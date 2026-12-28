@@ -29,7 +29,7 @@ export async function agreeAlone(pc: Omit<Pc, 'getSenders'>, tune: (sdp: string)
 
 /** Each track in the place where it is. It is what makes Chrome 143 send again, once something is agreed. */
 export async function sendAgain(pc: Pick<RTCPeerConnection, 'getSenders'>): Promise<void> {
-  await Promise.all(pc.getSenders().map((s) => (s.track ? s.replaceTrack(s.track).catch(() => {}) : undefined)));
+  await Promise.all(pc.getSenders().map((s) => (s.track ? s.replaceTrack(s.track).catch((e) => console.warn('[Call] a track could not be put again in its place:', String((e as Error)?.message ?? e).slice(0, 160))) : undefined)));
 }
 
 /** Leaves the connection as it was before the question on its way, if there is one, and sending. For `inTurn`. */

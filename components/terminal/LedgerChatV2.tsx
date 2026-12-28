@@ -518,7 +518,7 @@ import { moveStored } from '@/lib/chat/moved-message';
 import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
 import { CLEAN_CLOSE_GRACE_MS, closeWithBye, closedWhileUp, idleVideoSender, listenControl, mediaStateOf, sendControl, trackPath, type MediaState } from '@/lib/calls/control';
 import { callAdaptOn, createLossMeter, createSendController, sendReading, type SendLevel } from '@/lib/calls/adapt';
-import { RECLAIM_ID_MS, UNANSWERED_MS, arrivals, createSilenceMeter, createSteadyMeter, createVoiceWatch, onNetworkChange, signallingToken, stallLimit, voiceArrivals, whenUp } from '@/lib/calls/network';
+import { OWN_VOICE_GONE_MS, RECLAIM_ID_MS, UNANSWERED_MS, arrivals, createSilenceMeter, createSteadyMeter, createVoiceWatch, neverQuiet, onNetworkChange, signallingToken, stallLimit, voiceArrivals, voiceDepartures, whenUp } from '@/lib/calls/network';
 import { answerAgain, noteOpening, noteServer, serverHears, stuckOpening } from '@/lib/calls/signalling-alive';
 import { REPLY_MS, askForPath, cameFromThem, callRepathOn, canSay, dropAsk, hearPathWord, onPathWords, repathHeadStartMs } from '@/lib/calls/repath';
 import { callPacketsOn, sendAs } from '@/lib/calls/send';
@@ -4696,7 +4696,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useEffect(() => {
     if (callState !== 'active') return;
     let meter = createSilenceMeter(); let losses = createLossMeter(); let steady = createSteadyMeter(); let of: any = null; let changedAt = 0; let reading = false; let heard = 0;
-    const sending = callAdaptOn(address) ? createSendController(Date.now()) : null; let turn = 0; const watch = createVoiceWatch();
+    const sending = callAdaptOn(address) ? createSendController(Date.now()) : null; let turn = 0; const watch = createVoiceWatch(); const own = createVoiceWatch(OWN_VOICE_GONE_MS);
     const id = setInterval(async () => {
       const conn = activeConnectionRef.current;
       const pc: RTCPeerConnection | undefined = conn?.peerConnection;
@@ -4723,6 +4723,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         const found = !!repath && voice - repath.from! >= 3;
         // The path is there and their voice is not (createVoiceWatch).
         if (watch.read(now, voice, silent, !reconnectRef.current && !pendingResumeRef.current && peerMicRef.current) && callRepathOn(address)) dialResumeRef.current('network');
+        // Nor does our own voice leave: the other side may have been told that our microphone is off, and will not look (29 Dec 2026, call-storm, SEED=38028).
+        else if (own.read(now, voiceDepartures(stats), silent, !reconnectRef.current && !pendingResumeRef.current && neverQuiet(localStreamRef.current?.getAudioTracks()[0])) && callRepathOn(address)) dialResumeRef.current('network');
         if (!reconnectRef.current) { if (silent >= stallLimit(now, changedAt, steady.read(voice, silent))) beginReconnectRef.current(); }
         // Heard again for two seconds before a new connection was ready: the old way is back, keep it.
         else if ((found || heard >= 4) && pendingResumeRef.current?.peerConnection?.connectionState !== 'connected') {

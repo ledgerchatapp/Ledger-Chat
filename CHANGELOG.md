@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Calls: the voice stays when both lose the network, and a "no" is a no (29 December 2026)
+
+- After losing the network, whoever had answered the call could stop being heard and seen while the screen said "connected". It
+  happened in Chrome when both phones looked for another path at once, or when the other one did not answer.
+- If two people called each other at once and one declined, their own call went out anyway. Declining now stops it too.
+- Calling just as the connection to the server was lost said "Please try again". Now it waits for the new connection.
+- On phones, notices stand under the bar of the open chat. They covered the button to call.
+- Our own message engine, still off in the app: the owner of a channel cannot leave it by mistake, and nobody is left out of a
+  group after the server goes back to an older copy.
+- Tried in browsers with two people (`docs/audit/VERIFICATION_2026-12-29_LLAMADAS_Y_MOTOR.md`); not on real phones yet.
+
 ### Guess me: five picks a day (28 December 2026)
 
 - Pick five things and see who can guess them. The five questions are the same for everybody and change every day. In Spanish, «Adivíname».

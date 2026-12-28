@@ -38,6 +38,21 @@ export function voiceArrivals(stats: StatsLike | null | undefined): number {
   return n;
 }
 
+/** Packets of our own voice that left. */
+export function voiceDepartures(stats: StatsLike | null | undefined): number {
+  let n = 0;
+  stats?.forEach((r) => { if (r?.type === 'outbound-rtp' && r.kind === 'audio') n += r.packetsSent || 0; });
+  return n;
+}
+
+/**
+ * Whether packets of this microphone leave all the time: it is on, and no other app has it. Turned off by the person, Chrome
+ * goes on sending silence; the other browsers may not.
+ */
+export function neverQuiet(mic: Pick<MediaStreamTrack, 'readyState' | 'muted' | 'enabled'> | null | undefined, ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  return mic?.readyState === 'live' && !mic.muted && (mic.enabled || /Chrom(e|ium)\//.test(ua));
+}
+
 /**
  * How long the path has been silent. A page that was frozen starts to count again: it could not hear. A count that goes
  * down is not something that arrived: the browser forgot a pair of candidates.
@@ -72,6 +87,8 @@ export function createSteadyMeter(readings = 8) {
 
 /** The path is alive and no voice comes by it for this long: another connection is made, without a word on the screen. */
 export const VOICE_GONE_MS = 6_000;
+/** The same with our own voice: this side knows it for certain, without waiting for what the road may bring. */
+export const OWN_VOICE_GONE_MS = 3_000;
 const VOICE_GONE_AGAIN_MS = 20_000; const VOICE_GONE_TIMES = 3;
 
 /**
@@ -79,13 +96,13 @@ const VOICE_GONE_AGAIN_MS = 20_000; const VOICE_GONE_TIMES = 3;
  * microphone is off, or another app has it). Whatever broke it there, a new connection takes their microphone again.
  * Three times in a call at most: what that does not cure, it never will.
  */
-export function createVoiceWatch() {
+export function createVoiceWatch(goneMs = VOICE_GONE_MS) {
   let count = -1; let since = 0; let readAt = 0; let times = 0; let last = 0;
   return {
     read(now: number, voice: number, silentMs: number, expected: boolean): boolean {
       if (voice !== count || !expected || silentMs >= STALL_MS || now - readAt > 2_500) since = now;
       count = voice; readAt = now;
-      if (now - since < VOICE_GONE_MS || times >= VOICE_GONE_TIMES || (times && now - last < VOICE_GONE_AGAIN_MS)) return false;
+      if (now - since < goneMs || times >= VOICE_GONE_TIMES || (times && now - last < VOICE_GONE_AGAIN_MS)) return false;
       times += 1; last = now; since = now;
       return true;
     },

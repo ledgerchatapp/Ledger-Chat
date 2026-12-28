@@ -2,7 +2,7 @@
 // (lib/calls/metrics.ts), and when a path that was asked for gives sound (lib/calls/network.ts). 26 Dec 2026.
 import { describe, expect, it } from 'vitest';
 import { callQualityFromStats, finishCallMetrics, noteVoice, startCallMetrics, type LossCounters } from '@/lib/calls/metrics';
-import { arrivals, createSilenceMeter, createSteadyMeter, createVoiceWatch, stallLimit, STALL_AFTER_CHANGE_MS, STALL_MS, STALL_VOICE_MS, VOICE_GONE_MS, voiceArrivals } from '@/lib/calls/network';
+import { arrivals, createSilenceMeter, createSteadyMeter, createVoiceWatch, neverQuiet, OWN_VOICE_GONE_MS, stallLimit, STALL_AFTER_CHANGE_MS, STALL_MS, STALL_VOICE_MS, VOICE_GONE_MS, voiceArrivals, voiceDepartures } from '@/lib/calls/network';
 
 const sound = (o: Partial<Record<string, number>> = {}) => ({ type: 'inbound-rtp', kind: 'audio', id: 'a', packetsLost: 0, packetsReceived: 100, totalSamplesReceived: 96_000, concealedSamples: 0, silentConcealedSamples: 0, fecPacketsReceived: 0, jitterBufferDelay: 9_600, jitterBufferEmittedCount: 96_000, ...o });
 const none: LossCounters = new Map();
@@ -63,6 +63,13 @@ describe('a voice that stops on a path that works', () => {
     expect(run(createVoiceWatch(), 0, 30_000, { voice: (t) => t / 60 })).toEqual([]);
     expect(run(createVoiceWatch(), 0, 30_000, { expected: false })).toEqual([]);
     expect(run(createVoiceWatch(), 0, 30_000, { silent: STALL_MS })).toEqual([]);
+  });
+  it('our own voice is known to be gone in half the time, and only while something should leave', () => {
+    expect(run(createVoiceWatch(OWN_VOICE_GONE_MS), 0, 12_000)).toEqual([OWN_VOICE_GONE_MS]);
+    expect(voiceDepartures([{ type: 'outbound-rtp', kind: 'audio', packetsSent: 7 }, { type: 'outbound-rtp', kind: 'video', packetsSent: 9 }, { type: 'inbound-rtp', kind: 'audio', packetsReceived: 5 }])).toBe(7); expect(voiceDepartures(null)).toBe(0);
+    const mic = { readyState: 'live' as const, muted: false, enabled: true }; const chrome = 'Mozilla/5.0 Chrome/159.0 Safari/537.36'; const safari = 'Mozilla/5.0 Version/26.0 Safari/605.1.15';
+    expect([neverQuiet(mic, safari), neverQuiet({ ...mic, enabled: false }, chrome), neverQuiet({ ...mic, enabled: false }, safari)]).toEqual([true, true, false]);
+    for (const off of [null, undefined, { ...mic, muted: true }, { ...mic, readyState: 'ended' as const }]) expect(neverQuiet(off, chrome)).toBe(false); // another app has it, or there is none
   });
   it('a page that slept starts to count again, and a call is cured three times at most', () => {
     const w = createVoiceWatch(); run(w, 0, 4_000); expect(run(w, 60_000, 4_000)).toEqual([]);

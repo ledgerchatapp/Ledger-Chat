@@ -46,6 +46,11 @@ steadily, 1.6 s without any is a lost path (`createSteadyMeter`). And when the p
 whatever the reason in the other browser, a new connection is dialled after 6 s, without a word on the screen and three
 times in a call at most (`createVoiceWatch`).
 
+**A question that is taken back** (`lib/calls/take-back.ts`, 29 Dec 2026). When both ask for a path at once, or nobody
+answers, one side takes its question back. In Chrome that silenced the voice and the picture of whoever had answered the
+call, with the connection still "connected". Now that side agrees again by itself on what there was, and puts its tracks
+back in their place. Read in Chrome 143 and 159, and in Firefox 144 (`scripts/calls/change-engines.mjs`).
+
 **A connection that was not agreed whole is not touched.** Somebody who turns the camera on while the other dials a call
 of voice has a camera in that connection that nobody agreed on. Neither the packets nor the path are changed there
 (`answerable`, `lib/calls/sdp.ts`): trying cut the voice for good.

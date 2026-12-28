@@ -102,6 +102,7 @@ function person({ address, friend, mail }) {
     setRemoteDescription(d) { wrote(this, 'remote', d); return super.setRemoteDescription(d); }
     close() { wrote(this, 'closed', null); return super.close(); }
   };
+  const put = RTCRtpSender.prototype.replaceTrack; RTCRtpSender.prototype.replaceTrack = function (t) { const i = window.__pcs.findIndex((pc) => pc.getSenders().includes(this)); (window.__flow ||= []).push([Date.now(), `#${i} puts ${t ? `${t.kind}, ${t.readyState}${t === this.track ? ', the same' : ''}` : 'nothing'}`]); return put.call(this, t); };
   if (navigator.mediaDevices) {
     const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async (c) => { const st = await real(c); window.__tracks.push(...st.getTracks()); return st; };
@@ -200,8 +201,12 @@ async function settled(page) {
   {
     await page.getByRole('button', { name: 'Voice call', exact: true }).first().waitFor({ timeout: 180000 });
     await page.addStyleTag({ content: 'nextjs-portal{display:none!important}' });
-    await page.getByRole('button', { name: /using Ledger Chat/i }).first().click({ timeout: 15000 }).catch(() => {});
-    await page.waitForTimeout(600);
+    // The welcome of a new account is over everything until it is closed, and on a busy machine it comes late.
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: /using Ledger Chat/i }).first().click({ timeout: i ? 5_000 : 45_000 }).catch(() => {});
+      await page.waitForTimeout(600);
+      if (!(await page.locator('[role="presentation"][class*="IdentityWelcome"]').count())) break;
+    }
     await page.evaluate(watch);
   }
 }
