@@ -1,7 +1,9 @@
 /**
- * The dashboard sends nothing private anywhere (docs/DASHBOARD.md). Its own code has no network
- * call at all: the only traffic on the page is the wallet talking to the Aztec node and, when the
- * person reads it, the messaging client talking to XMTP, both unchanged from the chat.
+ * The dashboard sends nothing private anywhere (docs/DASHBOARD.md). Its own code has one network
+ * call, in lib/dashboard/account.ts: a GET to four answers our server already gives the chat about
+ * the signed-in account (the operator's decision of 28 Dec 2026). Everything else on the page is the
+ * wallet talking to the Aztec node and, when the person reads it, the messaging client talking to
+ * XMTP, both unchanged from the chat.
  */
 import { describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
@@ -12,7 +14,10 @@ function files(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(path.join(dir, d.name)) : [path.join(dir, d.name)]));
 }
 
-const SOURCES = [...files('lib/dashboard'), ...files('components/dashboard'), 'app/dashboard/page.tsx'].filter((f) => /\.(ts|tsx)$/.test(f));
+const ALL = [...files('lib/dashboard'), ...files('components/dashboard'), 'app/dashboard/page.tsx'].filter((f) => /\.(ts|tsx)$/.test(f));
+/** The one file allowed to read from our server, and only as the tests at the end of this file say. */
+const SERVER_READER = path.join('lib', 'dashboard', 'account.ts');
+const SOURCES = ALL.filter((f) => path.normalize(f) !== SERVER_READER);
 const NETWORK = /\bfetch\s*\(|XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource|\/api\/|axios|navigator\.share\s*\(|postMessage\s*\(\s*[^,)]*,\s*['"]\*['"]/;
 
 describe('dashboard privacy', () => {
@@ -26,7 +31,7 @@ describe('dashboard privacy', () => {
   }
 
   it('imports nothing that reports or logs to a server', () => {
-    for (const f of SOURCES) {
+    for (const f of ALL) {
       const src = fs.readFileSync(f, 'utf8');
       expect(src, f).not.toMatch(/from ['"]@\/lib\/(analytics|telemetry|monitoring|sentry|logger)/);
       expect(src, f).not.toMatch(/reportDelivery|reportError\(/);
@@ -71,5 +76,19 @@ describe('dashboard privacy', () => {
     const src = fs.readFileSync('components/dashboard/DashboardApp.tsx', 'utf8');
     const wipe = src.slice(src.indexOf('const wipe = async'));
     expect(wipe.indexOf('disconnect()')).toBeLessThan(wipe.indexOf('wipeLocalAztecStores()'));
+  });
+
+  it('only lib/dashboard/account.ts reads from our server, and only the account’s own answers', () => {
+    expect(ALL.map(path.normalize)).toContain(SERVER_READER);
+    const src = fs.readFileSync(SERVER_READER, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '');
+    // One fetch, a GET with the session cookie and nothing else: no body, no headers of its own.
+    expect(src.match(/\bfetch\s*\(/g)).toHaveLength(1);
+    expect(src).toMatch(/fetch\(url, \{ method: 'GET', credentials: 'include', cache: 'no-store' \}\)/);
+    expect(src).not.toMatch(/\bbody\s*:|headers\s*:|method:\s*'(POST|PUT|PATCH|DELETE)'|XMLHttpRequest|sendBeacon|WebSocket|EventSource/);
+    // Only these four paths, which the chat, Settings, /beta and /status already ask.
+    const paths = [...src.matchAll(/'(\/api\/[^']*)'/g)].map((m) => m[1]).sort();
+    expect(paths).toEqual(['/api/beta/cusdc/status', '/api/personhood/status', '/api/status/summary?lite=1', '/api/user/profile?walletAddress=']);
+    // It imports nothing that holds what the browser computed.
+    expect(src).not.toMatch(/from ['"]\.\/(model|sources|example|messaging)['"]|@\/lib\/aztec\/wallet\/(client|history)/);
   });
 });
