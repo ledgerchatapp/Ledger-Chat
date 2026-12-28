@@ -2,14 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const site = readFileSync('components/landing/site/site.module.css', 'utf8'), docs = readFileSync('components/docs/v2/Docs.module.css', 'utf8');
+const site = ['site', 'deep', 'home'].map((f) => readFileSync(`components/landing/site/${f}.module.css`, 'utf8')).join('\n'), docs = readFileSync('components/docs/v2/Docs.module.css', 'utf8');
 
 describe('a word wider than a phone', () => {
   it('does not widen the only column of the landing: a bare 1fr is never narrower than its longest word', () => {
     expect(site.match(/grid-template-columns: 1fr\s*[;}]/g) ?? []).toEqual([]);
   });
   it('breaks in a title instead of being cut', () => {
-    expect(site).toMatch(/\.h1, \.h2, \.h3 \{ overflow-wrap: break-word; \}/);
+    expect(site).toMatch(/\.h1, \.h2 \{ overflow-wrap: break-word; \}/);
     expect(docs.slice(docs.indexOf('.title {'), docs.indexOf('}', docs.indexOf('.title {')))).toContain('overflow-wrap: break-word');
   });
 });

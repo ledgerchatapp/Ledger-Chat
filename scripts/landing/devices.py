@@ -8,7 +8,9 @@ IPHONE_DUO.md, "Renders"):
   iPhone 18 Pro, Black, 3/4 view, 4096 px tall, once with a pure white screen and once with a pure
   black one (scripts/landing/devices-src/p18white.webp, p18black.webp). Where the two differ is
   the display: the difference is the mask the hero conversation is drawn through, so the render's
-  own Dynamic Island and edges stay in front of the app.
+  own edges stay in front of the app. Its Dynamic Island does not: it is grey, with a camera as wide as
+  the island, and the one of the phone is black. The mask is filled there and the page draws it
+  (components/device/IosStatus.tsx, ISLAND_PT; 28 December 2026).
 
   iPhone Duo, Night Sky, front view, with the app's inner and cover screens
   (scripts/landing/devices-src/duo-inner.png, duo-cover.png), one export every degree (or every
@@ -133,6 +135,12 @@ def build_hero():
     # A phone at 1.75 to 2 pixels per point draws it 508 to 580 pixels wide.
     webp(f'{OUT_DEV}/iphone-18-pro-s.webp', np.asarray(Image.fromarray(out).resize((580, round(H2 * 580 / W2)), Image.LANCZOS)), 88)
 
+    # Everything inside the outline of the display, its island included.
+    cnt, _ = cv2.findContours((mask > 0.5).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    inside = np.zeros(mask.shape, np.uint8)
+    cv2.drawContours(inside, [max(cnt, key=cv2.contourArea)], -1, 1, cv2.FILLED)
+    inside = cv2.erode(inside, np.ones((9, 9), np.uint8))  # the edge keeps its own smooth mask
+    mask = np.maximum(mask, inside)
     mk = np.clip(mask * 255 + 0.5, 0, 255).astype(np.uint8)[y0:y1, x0:x1]
     my, mx = np.nonzero(mk)
     bx0, by0, bx1, by1 = mx.min(), my.min(), mx.max() + 1, my.max() + 1

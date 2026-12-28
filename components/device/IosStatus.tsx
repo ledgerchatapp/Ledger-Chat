@@ -1,6 +1,6 @@
 /**
  * The iPhone itself, as iOS draws it: the right side of the status bar (cellular, Wi-Fi, battery) and
- * the two things you can see inside the Dynamic Island (the front camera and the Face ID sensor).
+ * what can be seen inside the Dynamic Island (the front camera).
  * Used by every phone the site draws: the photos and the render of the landing (PhotoMockup) and the
  * vector iPhone of /connect and the showcase (DeviceFrame, phoneScreens).
  *
@@ -9,7 +9,7 @@
  *
  * The colours are Apple's, not the brand's (docs/design/BRAND.md §1, decision of the operator,
  * 27-12-2026): the battery charges in iOS green with its bolt, the island is black, and the lens shows
- * the violet of its coating. That is why this folder is in NOT_OURS (scripts/brand/files.mjs).
+ * the blue and the violet of its coating. That is why this folder is in NOT_OURS (scripts/brand/files.mjs).
  *
  * No hooks: it renders the same on the server and in the browser.
  */
@@ -76,26 +76,22 @@ export function IosStatusIcons({
 }
 
 /**
- * The front camera and the Face ID sensor, where they sit on the glass: around the centre of the
- * resting island (126 pt), whatever width the island takes, because the hardware does not move when a
- * Live Activity widens it. Put it inside an element with the `iosIsland` class.
+ * The Dynamic Island of iPhone 18 Pro, in points. Measured on Apple's picture of it that the operator gave on 28 December 2026:
+ * 224 x 81 pixels on a display 914 wide, which is 402 points. The render of the landing agrees within a point.
+ */
+export const ISLAND_PT = { width: 98.5, height: 35.5, top: 14.3, lens: 10.9, lensX: 31.9 } as const;
+
+/**
+ * What can be seen inside the island: the front camera, a small dark lens with a blue light above and a violet one below. The
+ * Face ID sensor is on the left and cannot be seen: black on black. The lens is placed from the centre of the island at rest,
+ * whatever width it takes, because the glass does not move when a Live Activity widens it. Put it inside an element with the
+ * `iosIsland` class.
  */
 export function IosIslandSensors({ scale = 1 }: { scale?: number }) {
   const px = (pt: number) => +(pt * scale).toFixed(2);
-  const lens = 12;
-  const sensor = 8;
-  return (
-    <>
-      <span
-        className={s.sensor}
-        style={{ width: px(sensor), height: px(sensor), marginLeft: px(-29 - sensor / 2), marginTop: px(-sensor / 2) }}
-      />
-      <span
-        className={s.lens}
-        style={{ width: px(lens), height: px(lens), marginLeft: px(44.5 - lens / 2), marginTop: px(-lens / 2) }}
-      />
-    </>
-  );
+  const { lens, lensX } = ISLAND_PT;
+  // One em is one point: the halo and the rim of ios.module.css grow with it.
+  return <span className={s.lens} data-ios-lens="" style={{ fontSize: px(1), width: px(lens), height: px(lens), marginLeft: px(lensX - lens / 2), marginTop: px(-lens / 2) }} />;
 }
 
 /** The black of the island (the display is off there: no tint of the brand). */

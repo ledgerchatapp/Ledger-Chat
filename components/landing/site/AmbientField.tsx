@@ -6,8 +6,8 @@
  * Until 23 Dec 2026 it was the guilloche of the identity card, which now stays on the card.
  */
 import React from 'react';
-import m from './immersive.module.css';
+import s from './site.module.css';
 
 export function AmbientField() {
-  return <div className={`${m.ambient} brand-cipher`} aria-hidden="true" />;
+  return <div className={`${s.ambient} brand-cipher`} aria-hidden="true" />;
 }

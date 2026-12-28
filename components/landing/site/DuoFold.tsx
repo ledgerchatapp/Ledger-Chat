@@ -29,6 +29,7 @@
  */
 import React from 'react';
 import s from './site.module.css';
+import u from './duo.module.css';
 import { DUO_FOLD, duoFrameUrl, duoStillUrl } from '@/lib/landing/devices';
 import { frameDecoder } from '@/lib/landing/frameDecoder';
 import { boxAt, EAGER_FRAMES, decodeBudget, decodeScale, fetchEveryFrame, fetchLanes, foldAngle, glide, loadOrder, memoryCap, nearestFrame, postureOf, stageScale, type PostureId } from '@/lib/landing/duoFold';
@@ -311,31 +312,31 @@ export function DuoFold({ copy }: { copy: Copy }) {
 
   const { l, s: sm } = DUO_FOLD.sizes;
   return (
-    <section id="iphone-duo" ref={root} className={s.duo} aria-labelledby="iphone-duo-title" data-ready={ready ? 'true' : undefined}>
-      <div className={s.duoTrack} ref={track}>
-        <div className={s.duoSticky}>
-          <div className={`${s.wrap} ${s.duoGrid}`}>
-            <div className={s.duoText}>
-              <p className={s.eyebrow}>{copy.eyebrow}</p>
+    <section id="iphone-duo" ref={root} className={u.duo} aria-labelledby="iphone-duo-title" data-ready={ready ? 'true' : undefined}>
+      <div className={u.duoTrack} ref={track}>
+        <div className={u.duoSticky}>
+          <div className={`${s.wrap} ${u.duoGrid}`}>
+            <div className={u.duoText}>
+              <p className={`${s.eyebrow} ${u.duoEyebrow}`}>{copy.eyebrow}</p>
               <h2 className={s.h2} id="iphone-duo-title">{copy.title}</h2>
-              <p className={s.body}>{copy.body}</p>
-              <ol className={s.duoPostures}>
+              <p className={`${s.body} ${u.duoBody}`}>{copy.body}</p>
+              <ol className={u.duoPostures}>
                 {copy.postures.map((p) => (
                   <li key={p.id} data-on={ready && posture === p.id ? '' : undefined}>
-                    <span className={s.duoLabel}>{p.label}</span>
+                    <span className={u.duoLabel}>{p.label}</span>
                     <b>{p.title}</b>
                     <span>{p.body}</span>
                   </li>
                 ))}
               </ol>
-              <p className={s.duoAngle} aria-hidden="true">
+              <p className={u.duoAngle} aria-hidden="true">
                 {copy.angle} <span ref={readout}>{DUO_FOLD.still}°</span>
               </p>
             </div>
-            <div className={s.duoStage} ref={stage} style={{ '--duo-ar': `${l.w} / ${l.h}` } as React.CSSProperties}>
+            <div className={u.duoStage} ref={stage} style={{ '--duo-ar': `${l.w} / ${l.h}` } as React.CSSProperties}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                className={s.duoStill}
+                className={u.duoStill}
                 src={duoStillUrl('s')}
                 srcSet={`${duoStillUrl('s')} ${sm.w}w, ${duoStillUrl('l')} ${l.w}w`}
                 sizes="(min-width: 900px) 58vw, 100vw"
@@ -345,20 +346,20 @@ export function DuoFold({ copy }: { copy: Copy }) {
                 loading="lazy"
                 decoding="async"
               />
-              <canvas className={s.duoCanvas} ref={canvas} aria-hidden="true" />
+              <canvas className={u.duoCanvas} ref={canvas} aria-hidden="true" />
             </div>
           </div>
         </div>
       </div>
-      <div className={`${s.wrap} ${s.duoAfter}`}>
-        <figure className={s.duoFilm}>
-          <video ref={film} className={s.duoVideo} controls playsInline preload="none" poster={poster} width={FILM.w} height={FILM.h} aria-label={copy.filmLabel}>
+      <div className={`${s.wrap} ${u.duoAfter}`}>
+        <figure className={u.duoFilm}>
+          <video ref={film} className={u.duoVideo} controls playsInline preload="none" poster={poster} width={FILM.w} height={FILM.h} aria-label={copy.filmLabel}>
             <source src={FILM.src} type="video/mp4" />
           </video>
-          <figcaption className={s.duoNote}>{copy.film}</figcaption>
+          <figcaption className={u.duoNote}>{copy.film}</figcaption>
         </figure>
-        <p className={s.duoNote}>{copy.note}</p>
-        <p className={s.duoCredit}>{copy.credit}</p>
+        <p className={u.duoNote}>{copy.note}</p>
+        <p className={u.duoCredit}>{copy.credit}</p>
       </div>
     </section>
   );

@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { IosIslandSensors, IosStatusIcons, LANDING_PT } from '@/components/device/IosStatus';
+import { ISLAND_PT, IosIslandSensors, IosStatusIcons, LANDING_PT } from '@/components/device/IosStatus';
 import { NOT_OURS } from '@/scripts/brand/files.mjs';
 import { lch } from '@/scripts/brand/palette.mjs';
 
@@ -53,18 +53,36 @@ describe('the status bar symbols', () => {
 });
 
 describe('the Dynamic Island', () => {
-  it('is black, with a violet lens and a Face ID sensor', () => {
-    expect(rule('island')).toMatch(/background:\s*#000\b/);
-    const violets = [...rule('lens').matchAll(/#([0-9a-f]{6})/gi)].map((m) => lch(`#${m[1]}`)).filter(([, c]) => c > 0.08);
-    expect(violets.length).toBeGreaterThan(0);
-    for (const [, , h] of violets) expect(h).toBeGreaterThan(270), expect(h).toBeLessThan(310);
-    expect(rule('lens')).not.toMatch(/#(6f9400|3d6b00|34c759|30d158)/i);
+  // The picture of iPhone 18 Pro that the operator gave on 28 December 2026: 224 x 81 px on a display 914 px (402 pt) wide.
+  const seen = { island: [224, 81], display: 914, top: 32.6, lens: 24.7, lensX: (1215 - 107) / 1345 - 0.5 };
+  const pt = (px: number) => (px * 402) / seen.display;
+
+  it('has the measures of the picture: narrower than before, with a small lens near its right end', () => {
+    expect(ISLAND_PT.width).toBeCloseTo(pt(seen.island[0]), 0);
+    expect(ISLAND_PT.height).toBeCloseTo(pt(seen.island[1]), 0);
+    expect(ISLAND_PT.top).toBeCloseTo(pt(seen.top), 0);
+    expect(ISLAND_PT.lens).toBeCloseTo(pt(seen.lens), 0);
+    expect(ISLAND_PT.lensX).toBeCloseTo(seen.lensX * ISLAND_PT.width, 0);
   });
 
-  it('keeps the camera and the sensor where the glass has them, whatever the scale', () => {
+  it('is black, and the lens goes from blue to violet; the Face ID sensor cannot be seen', () => {
+    expect(rule('island')).toMatch(/background:\s*#000\b/);
+    const lit = [...rule('lens').matchAll(/#([0-9a-f]{6})/gi)].map((m) => lch(`#${m[1]}`)).filter(([, c]) => c > 0.05);
+    expect(lit.length).toBeGreaterThan(2);
+    for (const [l, , h] of lit) expect(l).toBeLessThan(0.45), expect(h).toBeGreaterThan(200), expect(h).toBeLessThan(310);
+    expect(rule('lens')).not.toMatch(/#(6f9400|3d6b00|34c759|30d158)/i);
+    expect(css).not.toContain('.sensor');
+  });
+
+  it('keeps the camera where the glass has it, whatever the scale and however wide the island is', () => {
     const html = renderToStaticMarkup(React.createElement(IosIslandSensors, { scale: 1 }));
-    expect(html).toContain('margin-left:38.5px'); // lens centre 44.5 pt right of the middle
-    expect(html).toContain('margin-left:-33px'); // sensor centre 29 pt left of it
+    expect(html).toContain(`margin-left:${+(ISLAND_PT.lensX - ISLAND_PT.lens / 2).toFixed(2)}px`);
+    expect(html.match(/data-ios-lens/g)).toHaveLength(1);
+  });
+
+  it('the island painted in the render of the phone is under the screen, and the page draws its own', () => {
+    expect(read('components/landing/site/phones.module.css')).not.toMatch(/dIsland \{ display: none/);
+    expect(read('components/landing/site/PhotoMockup.tsx')).toContain('style={ISLAND}');
   });
 
   it('has no green dot on the secure island of /connect: on iOS green means the camera is on', () => {

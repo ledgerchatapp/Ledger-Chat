@@ -60,19 +60,8 @@
   background: #000;
 }
 
-/* Face ID: the infrared camera reads as a darker disc only under strong light. */
-.sensor {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, #050507 0 45%, #0d0c14 70%, #08080b 100%);
-  box-shadow: inset 0 0 0 0.5px rgba(120, 104, 190, 0.12);
-}
-
-/* Front camera: dark glass behind the violet of its anti-reflective coating, a darker pupil in the
-   middle and one specular point, as the lens looks under light. */
+/* Front camera of iPhone 18 Pro, from Apple's picture of it (28-12-2026): a black pupil, a rim that catches a teal light above
+   and a violet one below, two short reflections inside it, and a halo that is hardly there. 1em is one iOS point. */
 .lens {
   position: absolute;
   left: 50%;
@@ -80,10 +69,9 @@
   border-radius: 50%;
   pointer-events: none;
   background:
-    radial-gradient(circle at 34% 30%, rgba(236, 228, 255, 0.9) 0 6%, rgba(236, 228, 255, 0) 15%),
-    radial-gradient(circle at 64% 70%, rgba(170, 130, 255, 0.55) 0 9%, rgba(170, 130, 255, 0) 26%),
-    radial-gradient(circle at 50% 50%, #05040a 0 28%, #1d1446 42%, #4a2fa0 58%, #6c4fd0 66%, #31226f 78%, #0b0914 92%);
-  box-shadow:
-    0 0 0 1px #050507,
-    0 0 0 1.6px rgba(110, 90, 180, 0.22);
+    radial-gradient(ellipse 34% 14% at 50% 27%, #383c94 0, rgba(38, 38, 116, 0.85) 45%, rgba(24, 22, 84, 0) 100%),
+    radial-gradient(ellipse 34% 12% at 50% 71%, #2a3a74 0, rgba(30, 30, 92, 0) 100%),
+    radial-gradient(closest-side, #060a23 0 34%, #030618 62%, rgba(3, 5, 20, 0.9) 74%, rgba(3, 5, 20, 0) 86%),
+    linear-gradient(180deg, #285a70 0, #183648 18%, #15151f 44%, #1a1526 60%, #2c0f5a 84%, #33125f 100%);
+  box-shadow: 0 0 0 0.35em #0a0b13, 0 0 2.4em 2.4em rgba(9, 9, 18, 0.7);
 }

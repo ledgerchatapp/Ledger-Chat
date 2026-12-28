@@ -3,7 +3,7 @@
  *
  * Every sentence on the landing, the brief and the record page falls under one row of this table.
  * A sentence that fits no row is not published. The labels are the only status words allowed:
- * Live, Closed alpha, Not enabled yet, In design.
+ * Live, Closed alpha, In testing, Not enabled yet, In design.
  *
  * Rules enforced by test/unit/landing/claims-register.test.ts:
  *  - every evidence path exists in the repository;
@@ -21,9 +21,10 @@ import { chatWithoutDocument } from '@/lib/access/chat-without-document';
 import { ethereumAccessOpen } from '@/lib/access/ethereum-wallet';
 import { legacyReadOnlyOn } from '@/lib/communities/legacy';
 
-export type ClaimLabel = 'Live' | 'Closed alpha' | 'Not enabled yet' | 'In design';
+/** «In testing» (28 Dec 2026): built and within reach, and not yet proved where people will use it. What it lacks is in the row. */
+export type ClaimLabel = 'Live' | 'Closed alpha' | 'In testing' | 'Not enabled yet' | 'In design';
 
-export const LABELS: readonly ClaimLabel[] = ['Live', 'Closed alpha', 'Not enabled yet', 'In design'];
+export const LABELS: readonly ClaimLabel[] = ['Live', 'Closed alpha', 'In testing', 'Not enabled yet', 'In design'];
 
 export interface ClaimSwitch {
   /** The name the operator uses for it (verdict prompt, "Switches only the operator changes"). */
@@ -95,6 +96,55 @@ export const CLAIMS = [
     may: 'Peer to peer, encrypted in transit (DTLS-SRTP), with a relay when networks block a direct path. A call moves to a new connection when the network changes, before the old one is closed.',
     mustNot: 'End-to-end encrypted calls; that calls never fail.',
     evidence: ['lib/calls/media.ts', 'lib/calls/resume.ts', 'app/api/calls/ice', 'docs/CALLS.md'],
+  },
+  {
+    id: 'groupCalls',
+    topic: 'Group calls',
+    label: 'Live',
+    may: 'In private groups. Each device encrypts its sound and picture before they leave it, so the server that passes them on cannot open them; it sees addresses, timing and how much each one sends. A group call never shows anybody the address of another.',
+    mustNot: 'A maximum number of people, or that there is none; an external review of the encryption; that every phone can share its screen.',
+    evidence: ['components/chat/call/GroupCallHost.tsx', 'lib/calls/sfu/frames.worker.ts', 'lib/calls/group-call.ts', 'docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO_CLOUDFLARE.md'],
+  },
+  {
+    id: 'screenShare',
+    topic: 'Sharing a screen',
+    label: 'Live',
+    may: 'From a computer. On iPhone and iPad it needs iOS 27 and has not been tried on a real one yet. Chrome on Android gives no page the screen.',
+    mustNot: 'That any phone or tablet can share its screen.',
+    evidence: ['lib/calls/group-call-session.ts', 'docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO.md'],
+  },
+  {
+    id: 'direct',
+    topic: 'Direct link',
+    // Turned to Live by the person who tries it with two phones, in a pull request with the record of it.
+    label: 'In testing',
+    may: 'Messages, voice and video between two devices on the same Wi-Fi or hotspot, with no internet and no server. Both have the page open, and opened it once before with internet.',
+    mustNot: 'That it is a chat without internet at any distance, or that it has been proved on real phones.',
+    evidence: ['app/direct/page.tsx', 'docs/protocol/DIRECT_SPEC.md', 'docs/audit/VERIFICATION_2026-12-28_ENLACE_DIRECTO.md'],
+  },
+  {
+    id: 'nearby',
+    topic: 'Messages by Bluetooth',
+    label: 'In testing',
+    may: 'Only in the Android app from version 1.1.0, between people who are close, words only.',
+    mustNot: 'That it works on iPhone or in a browser, or that it has been proved on real phones.',
+    evidence: ['app/nearby/page.tsx', 'docs/protocol/NEARBY_SPEC.md', 'docs/audit/VERIFICATION_2026-12-28_CERCA.md'],
+  },
+  {
+    id: 'agent',
+    topic: 'An AI agent that asks you',
+    label: 'In testing',
+    may: 'An open-source MCP server with which an AI agent asks you a question in Ledger Chat and waits for the answer.',
+    mustNot: 'That what you write to it stays between you and Ledger Chat: the AI service that runs the agent reads it.',
+    evidence: ['packages/ledgerchat-agent/README.md', 'app/agent/page.tsx'],
+  },
+  {
+    id: 'gifts',
+    topic: 'Numbered gifts and Overlap',
+    label: 'Live',
+    may: 'Numbered gifts to give in a chat, and a game anyone can play at /play. Our server knows who has each gift.',
+    mustNot: 'That a gift has a value, can be sold, or is on a blockchain.',
+    evidence: ['lib/gifts/free.ts', 'app/play/page.tsx'],
   },
   {
     id: 'payments',

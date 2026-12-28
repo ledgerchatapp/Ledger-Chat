@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### A landing that shows both sides of a conversation (28 December 2026)
+
+- One switch turns the whole page from what the people talking see to what everyone else does, and under each part is written what is
+  seen from outside. It works without a script. Then the page says it of the networks, of our own server and of whoever carries a call.
+- It shows what it did not: voice notes, polls, group calls with a shared screen, and what it is like for a team. The iPhone Duo, the
+  iPhone 18 Pro and the hands stay. The sign-up with ZKPassport is told whole in «How it works».
+- A new page, `/everything`: each thing that Ledger Chat does, with its state today, where it works and the file that shows it. What
+  has not been proved on real phones, such as the direct link and the messages by Bluetooth, says so.
+- The Dynamic Island on every phone is that of iPhone 18 Pro: black, narrower, with a small blue lens. It was grey, with a wide camera.
+- In five languages. A phone in another language than English downloads some 35 KB less, compressed: texts that the page already had.
+
 ### The public pages say what the app does today (28 December 2026)
 
 - The help and the whitepaper still told of a way for messages through our server, readable by us. It was closed on 29 October

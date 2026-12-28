@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { ECOSYSTEM } from '@/lib/landing/chapters';
 
 const site = readFileSync('components/landing/site/SiteLanding.tsx', 'utf8');
-const css = readFileSync('components/landing/site/site.module.css', 'utf8');
+const css = readFileSync('components/landing/site/deep.module.css', 'utf8');
 
 describe('Aztec ecosystem on the landing', () => {
   it('lists the thirteen apps of aztec.network/apps, once each', () => {

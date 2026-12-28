@@ -4,7 +4,7 @@
  *   node scripts/brand/cipher.mjs
  *
  * One tile of hexadecimal characters, 960 by 720, that repeats without a seam, in three inks: for Paper, for Ink and for
- * Lime. An SVG with positions for every character, so it is sharp on every screen and weighs a few kilobytes; the letters
+ * Lime, and bright on Ink for the screens of the landing. An SVG with positions for every character, so it is sharp on every screen and weighs a few kilobytes; the letters
  * are the device's own monospaced ones. It is made from a fixed seed: the same command gives the same file.
  */
 import { writeFileSync } from 'node:fs';
@@ -19,8 +19,8 @@ function row() {
   return { xs, cs };
 }
 const rows = Array.from({ length: H / ROW }, (_, r) => ({ y: r * ROW + 20, o: [1, 0.72, 0.5][Math.floor(rnd() * 3)], ...row() }));
-for (const [name, fill, alpha] of [['paper', INK, 0.075], ['ink', LIME, 0.2], ['lime', INK, 0.14]]) {
+for (const [name, fill, alpha] of [['paper', INK, 0.075], ['ink', LIME, 0.2], ['lime', INK, 0.14], ['screen', LIME, 0.9]]) {
   const body = rows.map((r) => `<text y="${r.y}" fill-opacity="${r.o}" x="${r.xs.join(' ')}">${r.cs.join('')}</text>`).join('');
   writeFileSync(`public/brand/ledger-chat/cipher-${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g fill="${fill}" opacity="${alpha}" font-family="ui-monospace,Menlo,Consolas,'Liberation Mono',monospace" font-size="17">${body}</g></svg>\n`);
 }
-console.log('public/brand/ledger-chat/cipher-{paper,ink,lime}.svg');
+console.log('public/brand/ledger-chat/cipher-{paper,ink,lime,screen}.svg');

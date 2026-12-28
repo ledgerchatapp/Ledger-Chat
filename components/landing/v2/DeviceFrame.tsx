@@ -115,7 +115,7 @@ const BUTTONS = [
  */
 export type IslandState = "idle" | "secure" | "call" | "video";
 
-const ISLAND_W: Record<IslandState, number> = { idle: 126, secure: 166, call: 212, video: 176 };
+const ISLAND_W: Record<IslandState, number> = { idle: 98.5, secure: 150, call: 204, video: 164 };
 
 function Island({ state, seconds }: { state: IslandState; seconds: number }) {
   const mm = String(Math.floor(seconds / 60)).padStart(1, "0");

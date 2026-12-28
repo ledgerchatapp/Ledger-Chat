@@ -11,14 +11,16 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { BANNED, CLAIMS, LABELS } from '@/lib/landing/claims';
 import * as K from '@/lib/landing/chapters';
+import { HOME_COPY } from '@/lib/landing/home';
+import { CAPABILITIES } from '@/lib/landing/capabilities';
 
 const root = process.cwd();
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const SITE = 'components/landing/site';
 const siteFiles = readdirSync(join(root, SITE)).filter((f) => f.endsWith('.tsx')).map((f) => `${SITE}/${f}`);
 /** Everything a visitor of "/" and "/brief" reads. /record is the reviewer page and may hold hashes. */
-const landingSources = [...siteFiles, 'lib/landing/chapters.ts', 'app/page.tsx', 'app/brief/page.tsx'];
-const copy = JSON.stringify(K.ALL_COPY);
+const landingSources = [...siteFiles, 'lib/landing/chapters.ts', 'lib/landing/home.ts', 'lib/landing/capabilities.ts', 'app/page.tsx', 'app/everything/page.tsx', 'app/brief/page.tsx'];
+const copy = JSON.stringify([K.ALL_COPY, HOME_COPY, CAPABILITIES]);
 
 describe('claims register', () => {
   it('every evidence path exists in the repository', () => {
@@ -32,7 +34,7 @@ describe('claims register', () => {
     }
   });
 
-  it('uses only the four status words', () => {
+  it('uses only the five status words', () => {
     for (const c of CLAIMS) expect(LABELS).toContain(c.label);
     for (const f of K.FEATURES) expect(CLAIMS.map((c) => c.id)).toContain(f.claim);
   });
@@ -80,11 +82,12 @@ describe('the landing says only what the register allows', () => {
 describe('the site tree stays light', () => {
   // 29 Nov 2026: the landing gained its scroll story (AmbientField, IdentityShowcase, ScrollMotion).
   // 21 Dec 2026: AmbientField is static (no frame loop), so it runs on the server.
+  // 28 Dec 2026: the conversation at the top is turned by the page's own switch, in CSS, so it runs on the server too.
   // 9 Dec 2026: the iPhone Duo fold follows the scroll too (DuoFold, docs/design/IPHONE_DUO.md).
   const SCROLL_DRIVEN = ['DuoFold.tsx', 'IdentityShowcase.tsx', 'ScrollMotion.tsx'];
   it('only the moments, the scroll story and the copy button run in the browser', () => {
     const clients = siteFiles.filter((f) => /^'use client'/.test(read(f))).map((f) => f.split('/').pop());
-    expect(clients.sort()).toEqual(['Architecture.tsx', 'CopyText.tsx', 'DuoFold.tsx', 'HeroConversation.tsx', 'IdentityShowcase.tsx', 'ProofSequence.tsx', 'ScrollMotion.tsx', 'ZkAnalogy.tsx']);
+    expect(clients.sort()).toEqual(['Architecture.tsx', 'CopyText.tsx', 'DuoFold.tsx', 'IdentityShowcase.tsx', 'ProofSequence.tsx', 'ScrollMotion.tsx', 'ZkAnalogy.tsx']);
   });
 
   it('never imports the previous trees, a scroll library or a tracker', () => {

@@ -65,7 +65,8 @@ const COLUMNS: { title: string; links: L[] }[] = [
   { title: 'Product', links: [
     { label: 'Ledger Chat', href: '/chat' },
     { label: 'How it works', href: '/docs/guide' },
-    { label: 'Private payments', href: '/#payment' },
+    { label: 'Everything it does', href: '/everything' },
+    { label: 'Private payments', href: '/#payments' },
     { label: 'Network status', href: '/docs/status' },
     { label: 'Protocol metrics', href: '/protocol' },
     { label: 'Ledger Record', href: '/record' },

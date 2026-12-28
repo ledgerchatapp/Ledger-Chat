@@ -91,6 +91,7 @@ const PUBLIC_PATHS = new Set([
   '/fees',       // Add AZTEC to an Aztec account from any Ethereum wallet, often opened in a wallet app's own browser where nobody is signed in (3 Dec 2026). Public RPC only; no session read.
   '/brief',      // One-page printable brief for events
   '/security',   // Security architecture (app/security)
+  '/everything', // All that the app does, thing by thing (app/everything)
   '/how-it-works', // How Ledger Chat works (app/how-it-works): the landing's explanations, public like the landing
   '/trust',      // Trust centre (app/trust)
   '/play',       // Overlap, the game (app/play): no account, no API, nothing leaves the device

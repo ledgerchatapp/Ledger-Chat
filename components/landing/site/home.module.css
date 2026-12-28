@@ -1,0 +1,189 @@
+/*
+ * The landing (HomeLanding.tsx, 28 Dec 2026). Type, buttons, header and footer: site.module.css. Phones: phones.module.css.
+ * The colours are those of the brand (docs/design/BRAND.md) and so are the rules: one thing in lime on each screen.
+ */
+
+/* ── The two sides of the page ────────────────────────────────────────
+   The switch is two radio buttons. :has() carries the answer to the whole page, so it needs no script. */
+.home { --out: 0; }
+.home:has(input[value='outside']:checked) { --out: 1; --in-is: hidden; --out-is: visible; }
+.sides { position: relative; }
+
+.switch { position: sticky; z-index: 40; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; width: max-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 5px; border: 0; border-radius: 999px; background: var(--ink); box-shadow: 0 10px 30px -10px rgba(20, 25, 0, 0.5), 0 0 0 1px rgba(255, 249, 242, 0.16); pointer-events: auto; }
+.switch label { position: relative; display: grid; cursor: pointer; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch span { display: grid; place-items: center; min-height: 44px; padding: 6px 20px; border-radius: 999px; font-size: 14.5px; line-height: 1.2; font-weight: 600; text-align: center; color: rgba(255, 249, 242, 0.86); transition: background-color 0.25s var(--ease), color 0.25s var(--ease); }
+.switch input:checked + span { background: var(--lime); color: var(--ink); }
+.switch input:focus-visible + span { outline: 2px solid var(--lime); outline-offset: 3px; }
+@media (max-width: 420px) { .switch span { padding: 6px 15px; font-size: 13.5px; } }
+@media print { .switch { display: none; } }
+
+/* What is seen from outside, under each text: always there, and forward on the other side of the page. */
+.seen { position: relative; margin: 22px 0 0; padding: 0 0 0 18px; max-width: 36em; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
+.seen::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; border-radius: 2px; background: var(--ink); opacity: calc(0.18 + 0.82 * var(--out)); transition: opacity 0.45s var(--ease); }
+.seen span { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.note { margin: 16px 0 0; max-width: 40em; font-size: 14.5px; line-height: 1.55; color: var(--ink-3); }
+
+/* ── Hero ─────────────────────────────────────────────────────────── */
+.hero { position: relative; overflow: hidden; padding: clamp(36px, 6vw, 84px) 0 clamp(56px, 8vw, 104px); }
+.heroGrid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+.heroPhone { display: grid; justify-items: center; }
+.points { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 30px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--ink-3); }
+.points li + li::before { content: '·'; margin: 0 0.6em; }
+@media (min-width: 981px) {
+  /* The phone fits the first screen of a laptop with the switch under it. 780 px is the header, the phone and its room. */
+  .hero { padding-top: min(clamp(36px, 6vw, 84px), max(28px, calc(100svh - 800px))); }
+}
+@media (max-width: 980px) {
+  .heroGrid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  /* The phone comes into the first screen of a small one, so that the switch has something to turn. */
+  .heroGrid h1 + p { margin-top: 18px; }
+  .heroGrid h1 + p + div { margin-top: 24px; gap: 6px 22px; }
+  .points { margin-top: 14px; font-size: 14.5px; }
+}
+
+/* ── One conversation ─────────────────────────────────────────────── */
+.lead { text-align: center; max-width: 14em; margin-left: auto; margin-right: auto; }
+.talk { padding: clamp(56px, 10vw, 136px) 0 clamp(32px, 6vw, 80px); }
+.talkGrid { display: grid; }
+.talkPhone { grid-area: 1 / 1; position: sticky; align-self: start; top: 82px; justify-self: center; margin-top: 36px; }
+/* On a phone each text is a card that comes up from below and stays, over the one before: the screen it talks about is always
+   above it. All are as tall as the longest one, so that they stop at the same place, clear of the switch. */
+.steps { --card: 306px; grid-area: 1 / 1; position: relative; z-index: 2; margin: 0; padding: 0 0 84px; list-style: none; }
+.steps:lang(de), .steps:lang(ru) { --card: 342px; }
+.steps li { position: sticky; top: calc(100vh - 84px - var(--card)); top: calc(100svh - 84px - var(--card)); min-height: var(--card); margin-top: calc(60vh - var(--card)); display: grid; }
+.steps li:first-child { margin-top: 62vh; }
+.stepCard { width: 100%; padding: 22px 22px 24px; border-radius: 24px; background: var(--hl-paper, #fff9f2); border: 1px solid var(--line); box-shadow: 0 14px 30px -26px rgba(20, 25, 0, 0.5); }
+.stepCard h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(27px, 3.2vw, 42px); line-height: 1.1; letter-spacing: -0.045em; text-wrap: balance; }
+.stepCard > p:not(.seen) { margin: 10px 0 0; font-size: clamp(16px, 1.35vw, 18.5px); line-height: 1.55; color: var(--ink-2); }
+.stepCard .seen { margin-top: 14px; font-size: 14.5px; }
+/* A phone with the bars of its browser is short (659 px on an iPhone 15): the render goes up under the header, where only its
+   frame is lost, and the cards are smaller. */
+@media (max-width: 899px) and (max-height: 760px) {
+  .talkPhone { top: 18px; }
+  .steps { --card: 262px; padding-bottom: 76px; }
+  .steps:lang(de), .steps:lang(ru) { --card: 300px; }
+  .steps li { top: calc(100vh - 76px - var(--card)); top: calc(100svh - 76px - var(--card)); }
+  .stepCard { padding: 16px 18px 16px; border-radius: 20px; }
+  .stepCard h3 { font-size: 24px; }
+  .stepCard > p:not(.seen) { margin-top: 6px; font-size: 15px; line-height: 1.5; }
+  .stepCard .seen { margin-top: 10px; font-size: 13.5px; line-height: 1.45; }
+}
+@media (min-width: 900px) {
+  .talkGrid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(40px, 7vw, 112px); }
+  .talkPhone { grid-area: 1 / 2; top: max(84px, calc(50vh - 340px)); margin-top: 0; }
+  .steps { padding: 0; }
+  .steps li, .steps li:first-child { position: static; margin: 0; min-height: 72vh; align-items: center; }
+  .stepCard { max-width: 480px; padding: 0; border: 0; background: none; box-shadow: none; transition: opacity 0.4s var(--ease); }
+  .home [data-at='0'] .steps li:not(:nth-child(1)) .stepCard, .home [data-at='1'] .steps li:not(:nth-child(2)) .stepCard, .home [data-at='2'] .steps li:not(:nth-child(3)) .stepCard, .home [data-at='3'] .steps li:not(:nth-child(4)) .stepCard { opacity: 0.8; } /* 4.5:1 on paper for its smallest text */
+}
+
+/* ── Everyone in the call ─────────────────────────────────────────── */
+.group { padding: clamp(56px, 10vw, 136px) 0; border-top: 1px solid var(--line); overflow: hidden; }
+.centred { text-align: center; }
+.centred > p { margin-left: auto; margin-right: auto; }
+.under { display: grid; gap: 0 clamp(32px, 6vw, 88px); max-width: 1000px; }
+.under > p { margin-top: 22px; }
+@media (min-width: 900px) { .under { grid-template-columns: 1fr 1fr; } }
+
+/* ── In a hand ────────────────────────────────────────────────────── */
+.split { padding: clamp(36px, 7vw, 96px) 0; }
+.splitGrid { display: grid; gap: clamp(32px, 5vw, 48px); align-items: center; }
+.splitText h2 { font-size: clamp(36px, 4.3vw, 58px); }
+.splitText .note + a { margin-top: 24px; }
+.splitText > a { margin-top: 24px; min-height: 44px; }
+.hand { display: grid; justify-items: center; }
+.label { margin-bottom: 18px; }
+@media (min-width: 900px) {
+  .splitGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 112px); }
+  .splitGrid[data-turned] .splitText { order: 2; }
+}
+
+/* ── For work ─────────────────────────────────────────────────────── */
+.work { padding: clamp(56px, 10vw, 136px) 0 clamp(64px, 10vw, 150px); }
+.workHead { display: grid; gap: 0 clamp(32px, 6vw, 88px); align-items: end; }
+.cases { display: grid; margin: clamp(32px, 5vw, 64px) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.cases li { padding: 18px 0 20px; border-bottom: 1px solid var(--line); }
+.cases h3 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+.cases p { margin: 6px 0 0; font-size: 16.5px; line-height: 1.55; color: var(--ink-2); max-width: 34em; }
+.workFoot { display: grid; gap: 8px 40px; margin-top: 10px; }
+.workFoot > div { display: flex; flex-wrap: wrap; gap: 4px 26px; margin-top: 16px; }
+.workFoot a { min-height: 44px; }
+@media (min-width: 900px) {
+  .workHead { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+  .cases { grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 6vw, 88px); }
+  .workFoot { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: start; }
+}
+
+/* ── The page turns to ink ────────────────────────────────────────── */
+.ink { position: relative; padding: clamp(64px, 11vw, 160px) 0; color: #fff9f2; isolation: isolate; }
+.ink::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--ink); border-radius: clamp(28px, 4vw, 56px) clamp(28px, 4vw, 56px) 0 0; transform-origin: 50% 0; }
+/* It opens to the width of the screen as it comes in. Where a browser has no scroll timelines, it is already open. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ink::before { animation: widen linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  }
+}
+@keyframes widen { from { transform: scaleX(0.86); } to { transform: none; } }
+.ink h2 { color: #fff9f2; }
+.ink :focus-visible { outline-color: #fff9f2; }
+.inkHead > p { color: rgba(255, 249, 242, 0.8); }
+.table { margin-top: clamp(36px, 5vw, 72px); border-top: 1px solid rgba(255, 249, 242, 0.5); }
+.table > div { display: grid; gap: 10px; padding: 20px 0 22px; border-bottom: 1px solid rgba(255, 249, 242, 0.16); }
+.table .tableHead { display: none; padding: 14px 0; font-size: 13.5px; font-weight: 600; color: rgba(255, 249, 242, 0.7); }
+.table h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(22px, 2.1vw, 28px); line-height: 1.2; letter-spacing: -0.035em; text-wrap: balance; }
+.table ul { margin: 0; padding: 0; list-style: none; font-size: 15.5px; line-height: 1.5; color: rgba(255, 249, 242, 0.86); }
+.table li { display: inline; }
+.table li:not(:last-child)::after { content: ' · '; opacity: 0.6; }
+.table ul::before { content: attr(data-k); display: block; margin-bottom: 2px; font-size: 13px; font-weight: 600; color: rgba(255, 249, 242, 0.62); }
+.table ul[data-not] li { color: var(--lime); } /* on ink */
+.onInk { color: #fff9f2 !important; margin-top: 32px; min-height: 44px; }
+@media (min-width: 900px) {
+  .inkHead { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 0 clamp(32px, 6vw, 88px); align-items: end; }
+  .table > div, .table .tableHead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.85fr); gap: 32px; }
+  .table ul::before { content: none; }
+  .table ul { display: grid; gap: 5px; align-content: start; }
+  .table li { display: block; }
+  .table li:not(:last-child)::after { content: none; }
+}
+
+/* ── Do not take our word for it ──────────────────────────────────── */
+.check { padding: clamp(64px, 11vw, 150px) 0 clamp(40px, 7vw, 96px); }
+.review { margin: 24px 0 0; max-width: 27em; font-size: clamp(20px, 2.1vw, 28px); line-height: 1.42; letter-spacing: -0.012em; color: var(--ink); text-wrap: pretty; }
+.doors { margin: clamp(36px, 5vw, 64px) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.doors a { display: grid; gap: 4px 24px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.doors h3 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+.doors p { margin: 0; font-size: 16.5px; line-height: 1.5; color: var(--ink-2); }
+.doors span { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 15.5px; font-weight: 600; }
+@media (hover: hover) { .doors a:hover h3 { background: linear-gradient(var(--lime), var(--lime)) 0 60% / 100% 0.86em no-repeat; width: max-content; max-width: 100%; } }
+.nets { margin-top: clamp(40px, 5vw, 64px); }
+.nets p { margin: 0 0 14px; font-size: 14.5px; color: var(--ink-3); }
+.nets ul { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 34px; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 650; }
+.nets li { display: inline-flex; align-items: center; gap: 0.4em; min-height: 26px; }
+.nets a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (min-width: 900px) {
+  .doors a { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) 210px; align-items: baseline; }
+  .doors span { margin: 0; justify-self: end; }
+}
+
+/* ── Everything ───────────────────────────────────────────────────── */
+.all { padding: clamp(40px, 8vw, 110px) 0; }
+.index { margin: clamp(32px, 4vw, 56px) 0 clamp(32px, 4vw, 48px); border-top: 1px solid var(--ink); }
+.index > div { display: grid; gap: 4px; padding: 16px 0 18px; border-bottom: 1px solid var(--line); }
+.all .btnWide { height: auto; min-height: 50px; padding-block: 10px; white-space: normal; text-align: center; }
+.index dt { font-size: 15px; font-weight: 650; }
+.index dd { margin: 0; font-family: var(--display); font-size: clamp(19px, 2.25vw, 30px); line-height: 1.38; letter-spacing: -0.035em; }
+.index span:not(:last-child)::after { content: '·'; margin: 0 0.34em; color: var(--ink-3); }
+.index small { margin-left: 0.4em; padding: 0.12em 0.5em; border: 1px solid #d3d4ce; border-radius: 999px; font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; vertical-align: 0.28em; }
+@media (min-width: 900px) { .index > div { grid-template-columns: 220px minmax(0, 1fr); align-items: baseline; } .index span { white-space: nowrap; } }
+
+/* ── The end ──────────────────────────────────────────────────────── */
+.plain { padding: clamp(40px, 7vw, 96px) 0 clamp(48px, 8vw, 110px); }
+.plain .lead { margin-bottom: clamp(28px, 4vw, 48px); }
+.more { margin: 26px 0 0; text-align: center; }
+.more a { min-height: 44px; }
+.start { padding: 0 0 clamp(72px, 9vw, 120px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .switch span, .seen::before, .stepCard { transition: none; }
+}

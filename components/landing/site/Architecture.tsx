@@ -16,7 +16,7 @@
  * sentence about it and what it can see. Hand-built SVG; motion is opacity and transform only.
  */
 import React from 'react';
-import s from './site.module.css';
+import d from './deep.module.css';
 import { useT } from '@/lib/i18n/client';
 import { chatWithoutDocument } from '@/lib/access/chat-without-document';
 
@@ -133,20 +133,20 @@ function Box({
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, [w, name, lines]);
-  const cls = [s.node, kind === 'device' ? s.nodeDevice : '', kind === 'server' ? s.nodeServer : '', kind === 'relay' ? s.nodeRelay : '', kind === 'gold' ? s.nodeGold : ''].join(' ');
+  const cls = [d.node, kind === 'device' ? d.nodeDevice : '', kind === 'server' ? d.nodeServer : '', kind === 'relay' ? d.nodeRelay : '', kind === 'gold' ? d.nodeGold : ''].join(' ');
   return (
     <g ref={ref} className={cls} data-active={active === id} onMouseEnter={() => onPick(id)} onClick={() => onPick(id)}>
-      <rect className={s.nodeBox} x={x} y={y} width={w} height={h} rx="10" />
-      <text className={s.nodeName} x={x + 16} y={y + 28}>{name}</text>
+      <rect className={d.nodeBox} x={x} y={y} width={w} height={h} rx="10" />
+      <text className={d.nodeName} x={x + 16} y={y + 28}>{name}</text>
       {sub.map((line, i) => (
-        <text key={i} className={s.nodeSub} x={x + 16} y={y + 48 + i * 17}>{line}</text>
+        <text key={i} className={d.nodeSub} x={x + 16} y={y + 48 + i * 17}>{line}</text>
       ))}
     </g>
   );
 }
 
 const edgeClass = (k: Edge['kind']) =>
-  [s.edge, k === 'strong' ? s.edgeStrong : '', k === 'dash' ? s.edgeDash : '', k === 'gold' ? s.edgeGold : ''].join(' ');
+  [d.edge, k === 'strong' ? d.edgeStrong : '', k === 'dash' ? d.edgeDash : '', k === 'gold' ? d.edgeGold : ''].join(' ');
 
 const goalText = (g: string) => {
   const t = g.replace(/^The goal: /, '');
@@ -179,39 +179,39 @@ export function Architecture({
       : 'Diagram, with Ledger Relay, in design: contacts, communities and Status move to your devices as MLS messages, and calls, encrypted files and notifications go through relays anyone can run. Messages and payments are unchanged.';
 
   return (
-    <div className={s.arch} data-state={state}>
-      <div className={s.archBar}>
-        <div className={s.toggle} role="group" aria-label={tr("Architecture state")}>
-          <button type="button" className={s.toggleBtn} aria-pressed={state === 'today'} onClick={() => switchTo('today')}>{states.today}</button>
-          <button type="button" className={s.toggleBtn} aria-pressed={state === 'relay'} onClick={() => switchTo('relay')}>{states.relay}</button>
+    <div className={d.arch} data-state={state}>
+      <div className={d.archBar}>
+        <div className={d.toggle} role="group" aria-label={tr("Architecture state")}>
+          <button type="button" className={d.toggleBtn} aria-pressed={state === 'today'} onClick={() => switchTo('today')}>{states.today}</button>
+          <button type="button" className={d.toggleBtn} aria-pressed={state === 'relay'} onClick={() => switchTo('relay')}>{states.relay}</button>
         </div>
-        <p className={s.goal} aria-hidden={state !== 'relay'}><b>{tr("Goal.")}</b> {tr(goalText(goal))}</p>
+        <p className={d.goal} aria-hidden={state !== 'relay'}><b>{tr("Goal.")}</b> {tr(goalText(goal))}</p>
       </div>
 
       {/* 4 Dec 2026: on a phone the wide diagram was cut at the right edge. Each width now gets its
           own drawing of the same diagram (CSS picks one; no JavaScript, nothing scrolls or is cut). */}
-      <div className={s.archCanvas}>
+      <div className={d.archCanvas}>
         {(['wide', 'narrow'] as const).map((k) => {
           const L = LAYOUTS[k];
           const box = (id: NodeId, kind?: 'device' | 'server' | 'relay' | 'gold') => (
             <Box id={id} kind={kind} {...L.nodes[id]} name={nodes[id].name} sub={SUB[id].map((x) => tr(x))} active={current} onPick={setActive} />
           );
           return (
-            <svg key={k} className={`${s.archSvg} ${k === 'wide' ? s.archWide : s.archNarrow}`} viewBox={L.viewBox} role="img" aria-label={summary}>
+            <svg key={k} className={`${d.archSvg} ${k === 'wide' ? d.archWide : d.archNarrow}`} viewBox={L.viewBox} role="img" aria-label={summary}>
               {L.edges.filter((e) => !e.only).map((e, i) => <path key={i} className={edgeClass(e.kind)} d={e.d} />)}
-              {L.labels.filter((l) => !l.only).map((l, i) => <text key={i} className={s.edgeLabel} x={l.x} y={l.y} textAnchor={l.anchor}>{tr(l.text)}</text>)}
+              {L.labels.filter((l) => !l.only).map((l, i) => <text key={i} className={d.edgeLabel} x={l.x} y={l.y} textAnchor={l.anchor}>{tr(l.text)}</text>)}
               {box('zkpassport', 'gold')}
               {box('device', 'device')}
               {box('xmtp')}
               {box('peer')}
               {box('aztec')}
               {box('ethereum')}
-              <g className={s.gToday}>
+              <g className={d.gToday}>
                 {L.edges.filter((e) => e.only === 'today').map((e, i) => <path key={i} className={edgeClass(e.kind)} d={e.d} />)}
                 {box('server', 'server')}
                 {box('turn')}
               </g>
-              <g className={s.gRelay}>
+              <g className={d.gRelay}>
                 {box('onDevice', 'device')}
                 {box('relays', 'relay')}
               </g>
@@ -220,13 +220,13 @@ export function Architecture({
         })}
       </div>
 
-      <div className={s.archFoot}>
-        <div className={s.legend} role="group" aria-label={tr("Parts of the diagram")}>
+      <div className={d.archFoot}>
+        <div className={d.legend} role="group" aria-label={tr("Parts of the diagram")}>
           {(['zkpassport', 'device', 'xmtp', 'peer', 'turn', 'relays', 'aztec', 'ethereum', 'server', 'onDevice'] as NodeId[]).map((id) => (
             <button
               key={id}
               type="button"
-              className={s.legendBtn}
+              className={d.legendBtn}
               hidden={!visible.includes(id)}
               aria-pressed={current === id}
               onClick={() => setActive(id)}
@@ -235,7 +235,7 @@ export function Architecture({
             </button>
           ))}
         </div>
-        <div className={s.detail} aria-live="polite">
+        <div className={d.detail} aria-live="polite">
           <h3>{node.name}</h3>
           <p>{tr(node.text)}</p>
           <dl>
