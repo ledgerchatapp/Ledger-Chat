@@ -353,7 +353,7 @@ jobs:
           node scripts/wire/new-key.mjs "$RUNNER_TEMP/keys"
           WIRE_JWT_PRIVATE_JWK="$(cat "$RUNNER_TEMP/keys/private.jwk.json")" npx next start -p 3100 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3100/ >/dev/null && break; sleep 2; done
-          KEYS="$RUNNER_TEMP/keys" npx tsx scripts/wire/two-people.mjs http://localhost:3100 two-people | tee -a "$GITHUB_STEP_SUMMARY" || { grep -v GetBlock next.log | tail -40; exit 1; }
+          KEYS="$RUNNER_TEMP/keys" npx tsx scripts/wire/two-people.mjs http://localhost:3100 two-people | tee -a "$GITHUB_STEP_SUMMARY" || { grep -v GetBlock next.log | tail -40; node -e 'for (const s of JSON.parse(require("fs").readFileSync("two-people/steps.json"))) if (!s.ok) console.log("FAIL", s.name, s.detail)'; exit 1; }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
