@@ -16,6 +16,13 @@ on:
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
+    inputs:
+      seeds:
+        description: 'Stories to see again, by their number, with commas'
+        default: ''
+      times:
+        description: 'How many times each of them (without numbers: how many stories)'
+        default: '6'
 
 permissions:
   contents: read
@@ -27,7 +34,7 @@ concurrency:
 jobs:
   calls:
     runs-on: ubuntu-22.04
-    timeout-minutes: ${{ github.event_name == 'schedule' && 120 || 60 }}
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 120 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -39,6 +46,8 @@ jobs:
         run: npm install --no-save --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps chromium && sudo apt-get install -y --no-install-recommends coturn
       - name: Two people, one call
         env:
+          SEEDS: ${{ inputs.seeds }}
+          TIMES: ${{ inputs.times }}
           NEXT_PUBLIC_E2E_HARNESS: '1'
           NEXT_PUBLIC_ZK_MODE: testnet
           NEXT_TELEMETRY_DISABLED: '1'
@@ -49,9 +58,9 @@ jobs:
         run: |
           npx next dev -p 3100 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -m 300 -o /dev/null http://localhost:3100/chat && break; sleep 3; done
-          if [ "$GITHUB_EVENT_NAME" != schedule ]; then node scripts/ui/calls-two-person.mjs http://localhost:3100 calls-two-person || { tail -40 next.log; exit 1; }; fi
+          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ -z "$SEEDS" ]; then node scripts/ui/calls-two-person.mjs http://localhost:3100 calls-two-person || { tail -40 next.log; exit 1; }; fi
           # The seed is the number of the run: a story that fails is played again with it.
-          STORM=$([ "$GITHUB_EVENT_NAME" = schedule ] && echo 120 || echo 6) SEED=$((GITHUB_RUN_NUMBER * 1000)) node scripts/ui/calls-two-person.mjs http://localhost:3100 calls-two-person || { tail -40 next.log; exit 1; }
+          STORM=$([ "$GITHUB_EVENT_NAME" = schedule ] && echo 120 || echo "${TIMES:-6}") SEED=$((GITHUB_RUN_NUMBER * 1000)) node scripts/ui/calls-two-person.mjs http://localhost:3100 calls-two-person || { tail -40 next.log; exit 1; }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

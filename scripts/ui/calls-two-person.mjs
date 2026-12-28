@@ -658,12 +658,16 @@ if (process.env.STORM) {
   if (!mailNow) { await bench.browser.close(); bench = await open(400); }
   const dropLine = async (n) => { await lines[n]?.close({ code: 1006 }).catch(() => lines[n].close()); }; const deafen = (n) => { if (sockets[n]) deaf.add(sockets[n]); };
   const hands = { last, arrives, press, dial, connected, showControls, losePath, dropLine, deafen, road, PROFILES, clean: tidyFast }; const all = []; const first = Number(process.env.SEED || 1);
-  for (let seed = first; seed < first + Number(process.env.STORM); seed++) {
+  // SEEDS=38019,38085: these stories, and each of them as many times as STORM says.
+  const seeds = process.env.SEEDS ? Array(Number(process.env.STORM)).fill(process.env.SEEDS.split(',').map(Number)).flat() : Array.from({ length: Number(process.env.STORM) }, (_, i) => first + i);
+  for (const seed of seeds) {
     let r; try { r = await storm(hands, seed, bench.pages); } catch (e) { r = { ok: false, seed, why: `the bench: ${String(e).split('\n')[0].slice(0, 200)}`, story: [] }; }
     if (bench.errors.length) { r.ok = false; r.why += `; page errors: ${bench.errors.join(' | ')}`; }
     if (!r.ok) for (const [n, p] of Object.entries(bench.pages)) { r[n] = (await since(p, 0).catch(() => [])).slice(-25); r[`${n}Said`] = p.__said.slice(-12); r[`${n}Links`] = await links(p).catch(() => []); }
     all.push(r); keep(out, all); console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${seed}: ${r.why}${r.ok ? '' : `\n     ${r.story.join('\n     ')}`}`);
-    if (!r.ok) for (const n of ['ana', 'bruno']) console.log(`     ${n}: ${[...(r[`${n}Links`] ?? []), ...(r[`${n}Said`] ?? []).map((x) => x[1])].join('\n       ')}`);
+    // What each screen said, and when: the seconds are those of the story.
+    const when = (t) => ((t - (r.at ?? 0)) / 1000).toFixed(1);
+    if (!r.ok) for (const n of ['ana', 'bruno']) console.log(`     ${n}: ${[...(r[`${n}Links`] ?? []), ...[...(r[n] ?? []).slice(-14), ...(r[`${n}Said`] ?? [])].sort((a, b) => a[0] - b[0]).map((x) => `${when(x[0])}s ${x[1].slice(0, 170)}`)].join('\n       ')}`);
     // Each story starts from nothing: what one leaves is its own fault, not the next one's.
     road.ana.use(null); road.bruno.use(null); deaf.clear(); gate.shut = false; await bench.browser.close(); bench = await open(400);
   }
