@@ -111,10 +111,11 @@ describe('wiring', () => {
     expect(route.slice(at, at + 2500)).toContain("status: 409");
   });
 
-  it('the reader offers the restore to the owner or an admin only', () => {
+  it('the reader offers it to the owner or an admin only, from the card and not from a post that failed (28 Dec 2026)', () => {
     const reader = untranslated(fs.readFileSync('components/communities/CommunityReader.tsx', 'utf8'));
-    expect(reader).toContain("const canRestore = myRank === 'OWNER' || myRank === 'ADMIN';");
-    expect(reader).toMatch(/p\.unreachable && canRestore &&/);
-    expect(reader).toContain('Restore the channel');
+    expect(reader).toContain("canManage: myRank === 'OWNER' || myRank === 'ADMIN'");
+    expect(reader).toMatch(/\{answer\.canRecreate && \(\s*<div className="mt-2\.5" data-testid="mls-recreate">/);
+    expect(reader).toContain('Recreate the encrypted channel');
+    expect(reader).not.toMatch(/restoreAndSend|unreachable/);
   });
 });

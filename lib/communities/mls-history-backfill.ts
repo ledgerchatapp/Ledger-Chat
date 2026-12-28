@@ -334,11 +334,13 @@ export async function absorbHistory(
   ctx: { wallet: string; communityId: string; groupId: string; selfInbox: string },
   all: readonly RawGroupMsg[],
   store: HistoryStore = getHistoryStore(),
+  /** Posts written at a door (door.ts): shown and kept as the rest, but they do not say since when this device reads the channel. */
+  doors: readonly RawGroupMsg[] = [],
 ): Promise<{ history: RawGroupMsg[]; toAnswer: ReturnType<typeof requestsToAnswer>; hadCache: boolean; nativeCount: number }> {
   const key = historyKey(ctx.wallet, ctx.communityId, ctx.groupId);
   const split = splitHistory(all);
   const cached = await store.load(key);
-  const history = mergeHistory(split.native, split.relayed, cached);
+  const history = mergeHistory(split.native, split.relayed, doors.length ? [...doors, ...cached] : cached);
   if (history.length !== cached.length || split.relayed.length || split.native.length) await store.save(key, history);
   return { history, toAnswer: requestsToAnswer(split, ctx.selfInbox), hadCache: cached.length > 0, nativeCount: split.native.length };
 }

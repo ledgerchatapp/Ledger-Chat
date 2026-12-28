@@ -1441,3 +1441,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - #975: the landing within its budgets for the first time (49.2 KB of JavaScript, 67.2 of CSS). After it, the order of the style files no longer decides anything (test/unit/landing/style-order.test.ts).
 - Open for the operator: whether the timer of a chat should count from when a message is read; five people who do not know the app and one minute.
 - Evidence: docs/audit/VERIFICATION_2026-12-28_PORTADA_DOS_LADOS.md. Not verified: a real phone, native readers of the translations.
+
+## 28 Dec 2026 — Whoever joins an encrypted community writes at once (claude/comunidades-puerta)
+- Reported by the operator with a photograph: a person joins, writes «alo», and it stays on «Waiting to send». Reproduced with the real SDK: with nobody inside open, nobody can let them in (R2 of SIMULTANEITY_CLOSURE_PLAN.md).
+- lib/communities/door.ts and door-send.ts: until a device lets them in, a member writes in an MLS group of their own with every member of the server's list. Admin-only, in line with that list before each post, and read only from its maker. Nothing new on our server.
+- Found on the way and fixed: writing before the channel had been looked for failed in red and was not tried again; a device that waits reported itself as «your other device»; what waited to be sent was lost when the channel was recreated.
+- Found and not touched: SDK 5.2 gives `permissionLevel` as a word in a browser, not as the number of its types.
+- Telemetry: join_door, join_door_failed.
+- Evidence: docs/audit/VERIFICATION_2026-12-28_COMUNIDADES_PUERTA.md. Not verified: real phones, the network of XMTP Labs, our own engine. No external review.

@@ -16,7 +16,7 @@ Integra el documento "Communities → MLS Groups Migration" del paquete de cierr
 ## Diseño
 
 1. **Un grupo XMTP por canal.** Al crear un canal, el cliente del propietario crea el grupo con `createSecureGroup` y envía al servidor solo su `groupId`, que se guarda en `CommunityChannel` (campo nuevo `xmtpGroupId`).
-2. **Unirse.** Al aceptar un miembro (código de invitación o aprobación), un administrador conectado lo añade al grupo con `addGroupMember`. El servidor marca la membresía, pero no puede añadirlo él: no es miembro del grupo. Si no hay administrador conectado, la membresía queda pendiente y el cliente lo muestra.
+2. **Unirse.** Al aceptar un miembro (código de invitación o aprobación), un administrador conectado lo añade al grupo con `addGroupMember`. El servidor marca la membresía, pero no puede añadirlo él: no es miembro del grupo. Si no hay administrador conectado, la membresía queda pendiente y el cliente lo muestra. Desde el 28-dic-2026, mientras tanto esa persona ya escribe: `lib/communities/door.ts`.
 3. **Salir o expulsar.** `removeGroupMember` cambia de época; el expulsado deja de poder leer lo nuevo.
 4. **Publicar y leer.** `sendGroupMessage` y la lectura en streaming de XMTP. El servidor ya no recibe `POST /api/chat/communities/[id]/posts` con contenido.
 5. **Transición.** Bandera `COMMUNITY_MLS` por comunidad. Mientras esté apagada, el flujo actual sigue con el aviso de que el servidor puede leer. Al encenderla, la comunidad deja de aceptar publicaciones en claro. Las publicaciones antiguas se exportan para los miembros y se borran del servidor; no se "cifran después".

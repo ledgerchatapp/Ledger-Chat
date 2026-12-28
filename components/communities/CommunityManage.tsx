@@ -33,7 +33,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import { textFace } from '@/lib/ui/canvasFont';
 import { communityInviteUrl } from '@/lib/ui/format';
 import { authorLabel, postText, MLS_VISIBILITY_SENTENCE, VISIBILITY_SENTENCE, type ReaderPost } from './CommunityReader';
-import { createChannelGroup, groupMemberAddresses, isMlsCommunity, mlsGroupOf, readGroupPosts, postToGroup, serverMembers, syncGroupMembers } from '@/lib/communities/mls';
+import { createChannelGroup, groupMemberAddresses, isMlsCommunity, mlsGroupOf, readChannelPosts, postToGroup, serverMembers, syncGroupMembers } from '@/lib/communities/mls';
 import { restoreChannel, restoreChannelGroup } from '@/lib/communities/mls';
 import { isOpenCommunity, OPEN_MODERATION_SETTINGS, OPEN_STAYS_OPEN, OPEN_VISIBILITY_SENTENCE } from '@/lib/communities/open';
 import { toast } from 'sonner';
@@ -739,7 +739,7 @@ function MlsPinnedPosts({ community, xmtpClient, me, nameFor, allowed }: {
   const refresh = useCallback(async () => {
     if (!group || !xmtpClient) { setError(t('Encrypted messaging is not connected on this device yet. Try again in a moment.')); return; }
     try {
-      const msgs = await readGroupPosts(xmtpClient, group);
+      const msgs = await readChannelPosts(xmtpClient, group);
       const addr = new Map<string, string>();
       const withAuthors = [] as { id: string; content: string; authorAddress?: string; createdAt: number }[];
       for (const m of msgs) {

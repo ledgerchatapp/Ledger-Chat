@@ -18,6 +18,8 @@
  */
 
 import { COMMUNITY_GROUP_MARK, isCommunityGroup } from './group-marker';
+import { noteChannels, readDoors } from './door';
+import { isWaitingHere } from './waiting-here';
 import { channelState, inboxesOf, isOwnChannel, noteMade, noteOwner, ownerOf } from './own-channel';
 import { isSyncWaitError } from '@/lib/xmtp/syncErrors';
 import {
@@ -89,6 +91,13 @@ export async function readGroupPosts(client: any, groupId: string, opts: { held?
       };
     })
     .sort((a: GroupPost, b: GroupPost) => a.createdAt - b.createdAt);
+}
+
+/** The posts of a channel with those written at its doors (door.ts), oldest first. */
+export async function readChannelPosts(client: any, groupId: string, opts: { held?: boolean } = {}): Promise<GroupPost[]> {
+  const posts = await readGroupPosts(client, groupId, opts);
+  const doors = await readDoors(client, groupId);
+  return doors.length ? [...posts, ...doors].sort((a, b) => a.createdAt - b.createdAt) : posts;
 }
 
 export async function postToGroup(client: any, groupId: string, text: string): Promise<string | undefined> {
@@ -205,7 +214,7 @@ async function scanMemberInstallations(client: any, groupId: string, group: any,
  * member's app added them one by one, and with several waiting the last one waited for all the
  * others. When the group refuses the batch (someone has no XMTP inbox yet), one by one.
  */
-async function addPeople(client: any, groupId: string, group: any, list: readonly string[]): Promise<{ added: number; failed: number }> {
+export async function addPeople(client: any, groupId: string, group: any, list: readonly string[]): Promise<{ added: number; failed: number }> {
   if (!list.length) return { added: 0, failed: 0 };
   if (list.length > 1 && typeof group?.addMembersByIdentifiers === 'function') {
     const ids = await checksumIdentifiers(list);
@@ -234,6 +243,7 @@ async function addPeople(client: any, groupId: string, group: any, list: readonl
  */
 export async function syncGroupMembers(client: any, groupId: string, c: CommunityLike, self: string): Promise<{ added: number; removed: number; reachable?: boolean; /** It is here, and it is not run by the owner of the community. */ apart?: boolean } & Partial<Welcomed>> {
   noteOwner(c, groupId);
+  noteChannels(c);
   const group = await resolveGroupForClient(client, groupId);
   if (!group) return { added: 0, removed: 0, reachable: false };
 
@@ -300,6 +310,7 @@ export async function addMissingMembers(client: any, groupId: string, c: Communi
 
 async function addMissingMembersDetailed(client: any, groupId: string, c: CommunityLike, self: string): Promise<{ added: number; reachable: boolean } & Welcomed> {
   noteOwner(c, groupId);
+  noteChannels(c);
   const group = await resolveGroupForClient(client, groupId);
   if (!group) return { added: 0, reachable: false, ...NONE };
   const server = serverMembers(c);
@@ -363,8 +374,9 @@ export async function sendHistoryCapsule(
   const slot = forRid ? `hl:hist:ans:${groupId}:${forRid}` : `hl:hist:cap:${groupId}`;
   if (!takeSlot(slot, forRid ? 24 * 3600_000 : 5 * 60_000)) return 0;
   const all = await readGroupRaw(client, groupId).catch(() => [] as RawGroupMsg[]);
+  // With what people wrote before they were let in: whoever comes later was not at those doors.
   const { history } = communityId
-    ? await absorbHistory({ wallet, communityId, groupId, selfInbox: String(client?.inboxId ?? '') }, all)
+    ? await absorbHistory({ wallet, communityId, groupId, selfInbox: String(client?.inboxId ?? '') }, all, undefined, await readDoors(client, groupId))
     : { history: all.filter((m) => !m.content.startsWith('__HL_HIST_')) };
   if (!history.length) return 0;
   const chunks = buildCapsuleChunks(history, { forRid });
@@ -505,7 +517,10 @@ export async function syncCommunitiesMlsMembership(
             if (capsuleFor?.has(String(summary.id))) {
               // Someone waits here: do it, then tell the waiting device what this device could do.
               const outcomes = await welcomeIntoChannels(client, full, me, isAdmin);
-              if (Object.keys(outcomes).length) void fetchImpl('/api/chat/communities/welcome-queue', {
+              // The one that waits is outside: saying so as if it were an answer hid the real ones, and told the person
+              // that "another device" of theirs had looked (28 Dec 2026).
+              const onlyWaits = isWaitingHere(String(summary.id)) && Object.values(outcomes).every((o) => o === 'outside');
+              if (Object.keys(outcomes).length && !onlyWaits) void fetchImpl('/api/chat/communities/welcome-queue', {
                 method: 'POST', credentials: 'include',
                 headers: { ...headers, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ communityId: String(summary.id), report: outcomes }),

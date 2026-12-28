@@ -103,7 +103,7 @@ describe('history capsules', () => {
 
   it('the reader merges capsules before showing posts, answers requests and asks once when empty', () => {
     const src = fs.readFileSync('components/communities/CommunityReader.tsx', 'utf8');
-    expect(src).toContain('absorbHistory({ wallet: me, communityId, groupId: mlsGroup, selfInbox }, native)');
+    expect(src).toContain('absorbHistory({ wallet: me, communityId, groupId: mlsGroup, selfInbox }, native, undefined, doors)');
     expect(src).toContain('sendHistoryCapsule(xmtpClient, me, communityId, gid, r.rid)');
     expect(src).toContain('requestHistory(xmtpClient, me, mlsGroup)');
     // While the device waits for the channel's key, members still write: posts are queued and sent

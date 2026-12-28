@@ -57,6 +57,8 @@ import { tintFor, initials } from '@/components/chat/ui/kit';
 import { addMissingMembers, mlsGroupOf, postToGroup, readGroupPosts, syncAllCommunityChannels, syncGroupMembers, type CommunityLike } from '@/lib/communities/mls';
 import { createCommunityGroup, requestHistory, restoreChannelGroup, sendHistoryCapsule } from '@/lib/communities/mls';
 import { markWaitingHere } from '@/lib/communities/waiting-here';
+import { noteChannels, readDoors } from '@/lib/communities/door';
+import { postThroughDoor } from '@/lib/communities/door-send';
 import { absorbHistory } from '@/lib/communities/mls-history-backfill';
 import { checkPost, effectivePermissions, formatWait, slowModeLeft, encodePin, isPrivileged, mayPinFor, pinnedIds, rankIn, spamIds, type CommunityPermissions, type PostKind, type Rank } from '@/lib/communities/settings';
 import { followSuccessor, recreateOnMls } from '@/lib/communities/recreate';
@@ -108,6 +110,9 @@ export interface ReaderPost {
 /** Waiting for the channel: poll every 3 s for a minute, then 8 s; explain after 45 s; report after 2 min. */
 export const JOIN_POLL_FAST_MS = 3_000;
 export const JOIN_POLL_SLOW_MS = 8_000;
+/** A device that is open lets this one in within a second or two. After this long, posts go out through a door (lib/communities/door.ts). */
+export const DOOR_AFTER_MS = 5_000;
+export const DOOR_RETRY_MS = 15_000;
 export { JOIN_HINT_MS };
 export const JOIN_STUCK_MS = 120_000;
 /** The longest "Loading the posts…" stays without posts: then it says so, with a button to try again. */
@@ -126,7 +131,7 @@ function within<T>(p: Promise<T>, ms: number, other: T): Promise<T> {
   ]).finally(() => { if (timer) clearTimeout(timer); });
 }
 
-type Shown = ReaderPost & { state?: 'sending' | 'failed' | 'queued'; error?: string; unreachable?: boolean };
+type Shown = ReaderPost & { state?: 'sending' | 'failed' | 'queued'; error?: string };
 
 export interface CommunityReaderProps {
   /** Opens a private conversation and its Pay sheet (the member profile's "Pay"). */
@@ -348,12 +353,16 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   const [recSecs, setRecSecs] = useState(0);
   const reactions = useMemo(() => tallyReactions(rawMsgs, me), [rawMsgs, me]);
   const openControl = useRef<(msg: string) => Promise<void>>(async () => {});
+  /** This device is not in the channel yet, and how it writes until then (lib/communities/door.ts). */
+  const outsideNow = useRef(false);
+  const throughDoor = useRef<(text: string) => Promise<string | undefined>>(async () => undefined);
   const sendControl = useCallback(async (msg: string) => {
     if (archived) return;
     if (openOn) { await openControl.current(msg); return; }
     if (!mlsGroup || !xmtpClient) return;
     try {
-      await postToGroup(xmtpClient, mlsGroup, msg);
+      if (outsideNow.current) await throughDoor.current(msg);
+      else await postToGroup(xmtpClient, mlsGroup, msg);
     } catch (e) {
       const m = e instanceof Error ? e.message : typeof (e as any)?.message === 'string' ? (e as any).message : '';
       toast.error(tr(m.startsWith('Not sent.') ? m : 'Not sent. Check your connection and try again.'));
@@ -412,6 +421,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
       const effectiveCommunity = memberRowsList.length !== (c?.members?.length ?? 0) ? { ...c, members: memberRowsList } : c;
       setMlsAdmin(group && isOwnerOrAdmin ? (effectiveCommunity as CommunityLike) : null);
       setMlsMember(group && (mine || c?.isMember === true) && !isOwnerOrAdmin ? (effectiveCommunity as CommunityLike) : null);
+      if (group && c?.isMember !== false) noteChannels(effectiveCommunity);
     } catch { /* the header falls back to "Community" */ }
   }, [communityId, f, headers, me, initialChannelId]);
 
@@ -535,6 +545,14 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           setCheckedAt(Date.now());
           signalWaiting();
           pullAnswers();
+          // What this person and others who also wait have written meanwhile (resolveGroupForClient has just asked the network).
+          const doors = await within(readDoors(xmtpClient, mlsGroup), 5_000, []);
+          if (!doors.length || openGroup.current !== mlsGroup) return;
+          for (const m of doors) if (m.authorAddress) senders.current.set(m.senderInboxId, m.authorAddress);
+          setRawMsgs(doors);
+          const seen = doors.filter((m) => !isControlMessage(m.content));
+          const ids = new Set(seen.map((m) => m.id));
+          setPosts((prev) => [...seen, ...prev.filter((p) => p.state && !ids.has(p.id))].sort((a, b) => time(a) - time(b)));
           return;
         }
         signalDone();
@@ -547,10 +565,13 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         let hadCache: boolean | null = null;
         /** Shows what was read; true while this channel is still the open one. */
         const show = async (native: Awaited<ReturnType<typeof readGroupPosts>>, synced: boolean): Promise<boolean> => {
+        // Posts of people who were not let in yet when they wrote them (lib/communities/door.ts).
+        const doors = await within(readDoors(xmtpClient, mlsGroup), 5_000, []);
+        for (const m of doors) if (m.authorAddress) senders.current.set(m.senderInboxId, m.authorAddress);
         // History from before this device joined arrives in members' capsules (mls-history-backfill.ts)
         // and is kept encrypted on this device, so the whole channel shows at once, also after a reload.
-        const absorbed = await within(absorbHistory({ wallet: me, communityId, groupId: mlsGroup, selfInbox }, native), 5_000, null);
-        const list = absorbed ? absorbed.history : native;
+        const absorbed = await within(absorbHistory({ wallet: me, communityId, groupId: mlsGroup, selfInbox }, native, undefined, doors), 5_000, null);
+        const list = absorbed ? absorbed.history : [...native, ...doors];
         if (!synced && list.length === 0) return true; // nothing kept here yet: the network decides
         if (absorbed && hadCache === null) hadCache = absorbed.hadCache;
         if (absorbed && synced) {
@@ -563,7 +584,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
             // Asked once (every 6 h at most): say for a minute that earlier posts are on their way.
             void requestHistory(xmtpClient, me, mlsGroup).then((asked) => { if (asked) setHistoryPendingUntil(Date.now() + 60_000); }).catch(() => false);
           }
-          if (absorbed.history.length > native.length) setHistoryPendingUntil(0);
+          if (absorbed.history.length > native.length + doors.length) setHistoryPendingUntil(0);
         }
         const rows = list as Array<{ id: string; senderInboxId: string; content: string; createdAt: number; authorAddress?: string; relayed?: boolean }>;
         // Who wrote each post: asked for everyone at the same time and for a moment only. Until
@@ -630,6 +651,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           const held = await within(readGroupPosts(xmtpClient, mlsGroup, { held: true }), 3_000, []);
           if (!(await show(held, false))) return;
           shownGroup.current = mlsGroup;
+          await readDoors(xmtpClient, mlsGroup, { sync: true }); // once for each opening; the app keeps them up to date from there
         }
         await show(await readGroupPosts(xmtpClient, mlsGroup), true);
       } catch {
@@ -928,8 +950,10 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   }, [nothingYet, communityId, mlsGroup]);
 
   const prevChannelGroupRef = useRef<string | null>(null);
+  const prevChannelId = useRef<string | null>(null);
   useEffect(() => {
     prevChannelGroupRef.current = null;
+    prevChannelId.current = null;
     shownGroup.current = null;
     setCommunityLoaded(false);
     setLoad('loading');
@@ -950,12 +974,15 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     const here = mlsGroup ?? (openOn ? queueKey : null);
     if (prevGroup && here && prevGroup !== here) {
       setLoad('loading');
-      setPosts([]);
+      // The same channel with a new group (it was recreated): what waited to be sent goes on waiting, for the new one.
+      const same = !!mlsGroup && prevChannelId.current === (activeChannel?.id ?? null);
+      setPosts((prev) => (same ? prev.filter((p) => p.state === 'queued') : []));
       shownGroup.current = null;
       setEarlier({ more: false, busy: false });
       readEarlier.current = false;
     }
     prevChannelGroupRef.current = here;
+    if (here) prevChannelId.current = activeChannel?.id ?? null;
     void fetchPosts();
     const t = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
@@ -963,7 +990,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
       }
     }, 15_000);
     return () => clearInterval(t);
-  }, [communityId, mlsGroup, openOn, queueKey, communityLoaded, xmtpClient, fetchPosts]);
+  }, [communityId, mlsGroup, activeChannel?.id, openOn, queueKey, communityLoaded, xmtpClient, fetchPosts]);
 
   // Reading (lib/communities/reading.ts). The list follows new posts only while you are at the
   // bottom; reading higher up, they are counted on the "go to the latest" button instead. A channel
@@ -1155,8 +1182,21 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   // device as 'queued' and sent the moment a member's device adds this one (1 Dec 2026: members of a
   // new community could not say anything until someone else came online).
   const awaitingAccess = !!mlsGroup && load === 'waiting';
+  // Until a device lets this one in, what is written goes out through a door, with the members as the server lists them now.
+  outsideNow.current = awaitingAccess;
+  /** The last attempt to write from outside failed: the card goes back to saying what the wait depends on. */
+  const [doorShut, setDoorShut] = useState(false);
+  throughDoor.current = async (text) => {
+    if (!xmtpClient || !activeChannel) throw new Error('Not sent. Encrypted messaging is not connected on this device yet. Try again in a moment.');
+    const res = await f(`/api/chat/communities/${encodeURIComponent(communityId)}`, { headers, credentials: 'include', cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    const c = d?.community ?? d;
+    if (!res.ok || c?.isMember === false) throw new Error('Not sent. Check your connection and try again.');
+    noteChannels(c);
+    return postThroughDoor(xmtpClient, { ...c, id: communityId }, activeChannel.id, me, text);
+  };
   // What the access card and waiting posts say: only facts this device has (lib/communities/join-status.ts).
-  const access = joinStatus({ online, xmtpReady: !!xmtpClient, waitingSince: waitingSince.current, askedAt, askFailure, checkedAt, now: Date.now() });
+  const access = joinStatus({ online, xmtpReady: !!xmtpClient, waitingSince: waitingSince.current, askedAt, askFailure, checkedAt, now: Date.now(), canWrite: !doorShut });
   const answer = joinAnswer({ reports: answers, groupId: mlsGroup ?? '', waitingSince: waitingSince.current, now: Date.now(), canManage: myRank === 'OWNER' || myRank === 'ADMIN' });
   // A new channel or a new wait starts without the previous answers.
   useEffect(() => { setAnswers([]); lastAnswers.current = 0; }, [mlsGroup]);
@@ -1191,13 +1231,14 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     if (body && !retryId && replyTo && live) { body = encodeReply(replyTo.id, replyTo.snippet, body); setReplyTo(null); }
     if (!body) return;
     const localId = retryId ?? `local-${Date.now()}`;
-    if ((mlsGroup && awaitingAccess) || (openOn && (!online || cut))) {
-      // Kept on this device and sent when access arrives (the flush effect below).
+    if ((mlsGroup && load !== 'ready') || (openOn && (!online || cut))) {
+      // Kept on this device and sent when access arrives (the flush effects below). Also while the channel is still being
+      // looked for: until 28 Dec 2026 whoever wrote as soon as they came in got an error in red, and nothing sent it again.
       const queued: Shown = { id: localId, authorAddress: me, content: body, createdAt: Date.now(), state: 'queued' };
       queuedIds.current.add(localId);
       setPosts((prev) => [...prev.filter((p) => p.id !== localId), queued]);
       if (!retryId) setDraft('');
-      if (!mlsGroup) return; // open community, offline: it goes out when the connection is back
+      if (!mlsGroup || !awaitingAccess) return; // it goes out when the connection is back, or the channel is found
       lastSignal.current = 0;
       signalWaiting();
       return;
@@ -1221,11 +1262,16 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         fetchPosts();
       } catch (e) {
         const msg = e instanceof Error ? e.message : typeof (e as any)?.message === 'string' ? (e as any).message : typeof e === 'string' ? e : '';
-        const unreachable = (e as { code?: unknown } | null)?.code === GROUP_NOT_REACHABLE;
-        let text = msg.startsWith('Not sent.') ? tr(msg) : tr('Not sent. The encrypted group did not accept it. Check your connection and try again.');
-        // No device may hold this channel's group any more: only the owner or an admin can restore it.
-        if (unreachable && !canRestore) text = `${text} ${tr('If it keeps happening, ask the owner or an admin of the community to open it and restore the channel.')}`;
-        setPosts((prev) => prev.map((p) => (p.id === localId ? { ...p, state: 'failed', error: text, unreachable } : p)));
+        if ((e as { code?: unknown } | null)?.code === GROUP_NOT_REACHABLE) {
+          // This device is not in the channel after all: the post waits as the others do, and the card says what happens.
+          queuedIds.current.add(localId);
+          setPosts((prev) => prev.map((p) => (p.id === localId ? { ...p, state: 'queued', error: undefined } : p)));
+          setLoad('waiting');
+          signalWaiting();
+          return;
+        }
+        const text = msg.startsWith('Not sent.') ? tr(msg) : tr('Not sent. The encrypted group did not accept it. Check your connection and try again.');
+        setPosts((prev) => prev.map((p) => (p.id === localId ? { ...p, state: 'failed', error: text } : p)));
       }
       return;
     }
@@ -1245,6 +1291,12 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         return;
       }
       serverError = typeof d?.error === 'string' ? d.error : undefined;
+      if (res.status === 410 && d?.code === 'COMMUNITY_MLS') {
+        // Written before the details of the community arrived: its posts go to its encrypted channel, as soon as it is known.
+        queuedIds.current.add(localId);
+        setPosts((prev) => prev.map((p) => (p.id === localId ? { ...p, state: 'queued', error: undefined } : p)));
+        return;
+      }
       if (res.status === 410 && d?.code === 'COMMUNITY_LEGACY_READ_ONLY') {
         // The screen was out of date: show the notice, and keep the text so nothing is lost.
         setReadOnly(true);
@@ -1282,6 +1334,44 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, mlsGroup, openOn, online, cut, xmtpClient, posts]);
+
+  // Nobody let this device in within a few seconds: what is written goes out through its door, oldest first.
+  const [nowTick, setNowTick] = useState(0);
+  const doorAt = useRef(0);
+  useEffect(() => { doorAt.current = 0; setDoorShut(false); }, [mlsGroup]);
+  useEffect(() => {
+    if (!awaitingAccess || !mlsGroup || !xmtpClient || !online || !communityLoaded || flushing.current) return;
+    const since = waitingSince.current;
+    if (since === null || Date.now() - since < DOOR_AFTER_MS || Date.now() < doorAt.current) return;
+    if (restoredFor.current !== queueKey) return;
+    const queued = posts.filter((p) => p.state === 'queued').sort((a, b) => time(a) - time(b));
+    if (!queued.length) return;
+    flushing.current = true;
+    void (async () => {
+      try {
+        // Sent and not written down, because the app was closed in between: not sent twice.
+        const self = String(xmtpClient.inboxId ?? '');
+        const sent = alreadySent(queued, (await readDoors(xmtpClient, mlsGroup)).filter((m) => m.senderInboxId === self));
+        if (sent.size) setPosts((prev) => prev.filter((p) => !sent.has(p.id)));
+        for (const q of queued) {
+          if (sent.has(q.id)) continue;
+          if (openGroup.current !== mlsGroup || !outsideNow.current) break; // let in meanwhile: the rest goes to the channel
+          const id = await throughDoor.current(q.content ?? '');
+          setPosts((prev) => (id && prev.some((p) => p.id === id) ? prev.filter((p) => p.id !== q.id) : prev.map((p) => (p.id === q.id ? { ...p, id: id || p.id, state: undefined } : p))));
+        }
+        setDoorShut(false);
+        reportSyncCode('join_door');
+      } catch {
+        doorAt.current = Date.now() + DOOR_RETRY_MS;
+        setDoorShut(true);
+        reportSyncCode('join_door_failed');
+      } finally {
+        flushing.current = false;
+        void fetchPosts();
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingAccess, mlsGroup, xmtpClient, online, communityLoaded, posts, queueKey, nowTick]);
 
   // Posts waiting to send are kept encrypted on this device (lib/communities/queued-posts.ts), so a
   // reload or a closed app does not lose them. Restored once per channel, before anything is saved.
@@ -1321,7 +1411,6 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     return () => window.removeEventListener('beforeunload', warn);
   }, [hasQueued]);
   // While waiting, the access card counts the seconds since the last check (one render a second).
-  const [, setNowTick] = useState(0);
   useEffect(() => {
     if (!awaitingAccess) return;
     const t = setInterval(() => {
@@ -1441,33 +1530,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
 
   const dismiss = (id: string) => setPosts((prev) => prev.filter((p) => p.id !== id));
 
-  // Restore a channel whose encrypted group no device can reach (lib/communities/mls.ts
-  // restoreChannelGroup), then send the post that failed into the new group.
-  const canRestore = myRank === 'OWNER' || myRank === 'ADMIN';
   const [restoring, setRestoring] = useState(false);
-  const restoreAndSend = async (postId: string, body: string) => {
-    if (!mlsGroup || !xmtpClient || restoring) return;
-    setRestoring(true);
-    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, state: 'sending', error: undefined } : p)));
-    const r = await restoreChannelGroup({ client: xmtpClient, communityId, oldGroupId: mlsGroup, me, headers, fetchImpl: f });
-    if (!r.ok) {
-      setRestoring(false);
-      setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, state: 'failed', error: tr(r.error), unreachable: true } : p)));
-      return;
-    }
-    try {
-      const sentId = await postToGroup(xmtpClient, r.groupId, body);
-      setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, id: sentId || p.id, state: undefined } : p)));
-      if (r.restored) toast.success(tr('The channel was restored. Every member can post again.'));
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : '';
-      setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, state: 'failed', error: msg.startsWith('Not sent.') ? tr(msg) : tr('Not sent. The encrypted group did not accept it. Check your connection and try again.') } : p)));
-    } finally {
-      setRestoring(false);
-      await fetchCommunity();
-    }
-  };
-
   // From the access card (2 Dec 2026): the owner or an admin recreates a channel that no device can
   // reach. restoreChannelGroup first checks once more that this device cannot reach the old group.
   const [recreateError, setRecreateError] = useState<string | null>(null);
@@ -1873,7 +1936,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                   <button type="button" onClick={() => jumpTo(p.id)} className="mt-2 text-[15px] font-semibold underline underline-offset-2" style={{ color: INK }}>{tr("Show in the conversation")}</button>
                 )}
                 {p.state === 'sending' && <p className="text-[16px] mt-2" style={{ color: INK_SOFT }} role="status">{tr("Sending…")}</p>}
-                {p.state === 'queued' && <p className="text-[16px] mt-2" style={{ color: INK_SOFT }} role="status" data-testid="queued-status">{openOn ? tr("Waiting for a connection. It is sent when you are back online.") : tr(access.queued)} {typeof indexedDB === 'undefined' ? tr("Keep this tab open until it is sent.") : tr("It is kept on this device until then.")}</p>}
+                {p.state === 'queued' && <p className="text-[16px] mt-2" style={{ color: INK_SOFT }} role="status" data-testid="queued-status">{openOn ? tr("Waiting for a connection. It is sent when you are back online.") : tr(access.queued)} {!openOn && access.phase === 'writing' ? null : typeof indexedDB === 'undefined' ? tr("Keep this tab open until it is sent.") : tr("It is kept on this device until then.")}</p>}
                 {p.state === 'failed' && (
                   <div className="mt-2" role="alert">
                     <p className="text-[17px] font-semibold leading-snug" style={{ color: DANGER }}>{p.error ? tr(p.error) : null}</p>
@@ -1881,12 +1944,6 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                       <button type="button" onClick={() => submit(text, p.id)} className={`${btn} bg-[#141900] lg-ink text-white hover:bg-[#292e17]`}>{tr("Try again")}</button>
                       <button type="button" onClick={() => dismiss(p.id)} className={`${btn} lg-pill rounded-full`} style={{ color: INK }}>{tr("Remove")}</button>
                     </div>
-                    {p.unreachable && canRestore && (
-                      <div className="mt-3">
-                        <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{tr("No device can reach this channel's encrypted group. Restoring it creates a new encrypted group with every member, and sends this post. Earlier posts stay on the devices that have them.")}</p>
-                        <button type="button" disabled={restoring} onClick={() => restoreAndSend(p.id, text)} className={`${btn} mt-2 rounded-full bg-[#141900] lg-ink text-white hover:bg-[#292e17] disabled:opacity-60`}>{restoring ? tr("Restoring…") : tr("Restore the channel")}</button>
-                      </div>
-                    )}
                   </div>
                 )}
               </PostItem></React.Fragment>
@@ -2011,21 +2068,21 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                   {checking ? tr("Checking…") : tr("Check access now")}
                 </button>
               </div>
-              {/* Progress as measured here: no guess about other devices, no animation. */}
-              <ol className="mt-2.5 grid gap-1.5 text-[13.5px] leading-snug" data-testid="mls-access-steps">
+              {/* Progress as measured here: no guess about other devices, no animation. Only when it cannot write either. */}
+              {access.phase !== 'writing' && <ol className="mt-2.5 grid gap-1.5 text-[13.5px] leading-snug" data-testid="mls-access-steps">
                 <AccessStep done label={tr("Member of this community")} />
                 <AccessStep done={access.steps.asked} label={tr("Your other devices and members' devices asked to add this one")} />
                 <AccessStep done={false} label={access.checkedS !== null ? tr("Encrypted channel: not added yet, checked {seconds} s ago", { seconds: access.checkedS }) : tr("Encrypted channel: not added yet")} />
-              </ol>
+              </ol>}
               {/* What members' devices answered: the newest fact, never a guess. */}
-              {answer.text && (
+              {answer.text && access.phase !== 'writing' && (
                 <p className="mt-2 text-[13.5px] leading-snug font-medium" style={{ color: INK }} data-testid="mls-access-answer" data-outside={answer.outside ? '1' : '0'}>
                   {tr(answer.text, { seconds: answer.seconds, count: answer.count })}
                 </p>
               )}
               {/* What decides the wait (R2): a device already in the channel has to be open. Said plainly. */}
               <p className="mt-2 text-[13.5px] leading-snug" style={{ color: INK_SOFT }} data-testid="mls-access-why">
-                {tr(answer.outside && !answer.canRecreate ? "The owner or an admin can recreate this channel from this screen. Ask them to open it." : access.hint)}
+                {tr(access.phase !== 'writing' && answer.outside && !answer.canRecreate ? "The owner or an admin can recreate this channel from this screen. Ask them to open it." : access.hint)}
               </p>
               {answer.canRecreate && (
                 <div className="mt-2.5" data-testid="mls-recreate">

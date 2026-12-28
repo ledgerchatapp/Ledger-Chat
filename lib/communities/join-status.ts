@@ -15,13 +15,15 @@
  *   retrying  — the server did not take the request (rate limit, error, no answer); retried
  *   waiting   — the request was taken; usually seconds when one of those devices is open
  *   blocked   — waited JOIN_HINT_MS: nobody who can add this device seems to be open (R2)
+ *   writing   — 28 Dec 2026: still outside, but what is written goes out through a door (door.ts), so
+ *               there is nothing to wait for in order to write; only the earlier posts are missing
  *
  * Pure and deterministic; the reader renders it (components/communities/CommunityReader.tsx).
  */
 
 export const JOIN_HINT_MS = 45_000;
 
-export type JoinPhase = 'starting' | 'offline' | 'asking' | 'retrying' | 'waiting' | 'blocked';
+export type JoinPhase = 'starting' | 'offline' | 'asking' | 'retrying' | 'waiting' | 'blocked' | 'writing';
 export type AskFailure = 'rate' | 'server' | 'network' | 'forbidden' | null;
 
 export interface JoinInput {
@@ -36,6 +38,8 @@ export interface JoinInput {
   /** When this device last looked for the channel. */
   checkedAt: number | null;
   now: number;
+  /** Posts go out through a door meanwhile (door.ts); false once an attempt failed. */
+  canWrite?: boolean;
 }
 
 export interface JoinStatus {
@@ -75,6 +79,15 @@ export function joinStatus(i: JoinInput): JoinStatus {
       text: 'Encrypted messaging is starting on this device.',
       hint: 'It usually takes a few seconds after you open Ledger Chat.',
       queued: 'Waiting to send: encrypted messaging is starting on this device.',
+    };
+  }
+  // Somebody whom the server does not list has no door either: they are told to join again, below.
+  if (i.canWrite && i.askFailure !== 'forbidden') {
+    return {
+      ...base, phase: 'writing',
+      text: 'You can write now. Members read your posts when they open Ledger Chat.',
+      hint: 'Posts from before you joined appear when another of your devices or a member opens Ledger Chat.',
+      queued: 'Sending…',
     };
   }
   if (i.waitingSince !== null && i.now - i.waitingSince >= JOIN_HINT_MS) {

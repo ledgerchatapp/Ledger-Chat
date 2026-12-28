@@ -16,7 +16,7 @@ import { ReceivedInvitesSheet } from '@/components/communities/ReceivedInvitesSh
 import { RECEIVED_INVITES_EVENT, forgetReceivedInvite, loadReceivedInvites, pendingInvites, type ReceivedInvitesState } from '@/lib/communities/received-invites';
 import { CommunityMuteSheet } from '@/components/communities/CommunityMuteSheet';
 import { DEVICE_SYNC_EVENT, getSynced, setSynced } from '@/lib/sync/runtime';
-import { readGroupPosts } from '@/lib/communities/mls';
+import { readChannelPosts } from '@/lib/communities/mls';
 import { COMMUNITY_READ_EVENT, readLastRead } from '@/lib/communities/reading';
 import { NOT_MUTED, badgeText, communityBadge, communityMuteChanges, communityUnmuteChanges, expiredCommunityMutes, isCommunityMuteKey, readCommunityMute, type CommunityBadge, type CommunityMute, type CommunityUnread } from '@/lib/communities/community-mute';
 import { unreadByCommunity } from '@/lib/communities/community-unread';
@@ -243,7 +243,7 @@ export const LedgerCommunitiesTab: React.FC<LedgerCommunitiesTabProps> = ({ myAd
     const count = () => {
       const client = xmtpClient ?? getOpenXmtpClient(myAddress);
       if (!client || !communities.length) return;
-      void unreadByCommunity(communities, (gid) => readGroupPosts(client, gid, { held: true }), readLastRead, String(client?.inboxId ?? ''), myAddress)
+      void unreadByCommunity(communities, (gid) => readChannelPosts(client, gid, { held: true }), readLastRead, String(client?.inboxId ?? ''), myAddress)
         .then((r) => { if (live) setUnread(r); })
         .catch(() => { /* no number is shown */ });
     };
