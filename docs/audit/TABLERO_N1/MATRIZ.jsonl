@@ -1,0 +1,52 @@
+{"id":"N-01","bloque":"Bloque 0 · Arranque","que":"Qué ha cambiado desde `bda16a4` y qué datos de este documento ya no valen","g":"A","estado":"pendiente"}
+{"id":"N-02","bloque":"Bloque 0 · Arranque","que":"Qué PR hay abiertos y qué ficheros tocan. No edites nada que otro tenga entre manos","g":"A","estado":"pendiente"}
+{"id":"N-03","bloque":"Bloque 0 · Arranque","que":"Qué puertas siguen en rojo o sin verificar","g":"A","estado":"pendiente"}
+{"id":"N-04","bloque":"Bloque 0 · Arranque","que":"La batería de pruebas, antes de tocar nada. El 28-dic, en Linux y sin el cliente de Prisma: 8.683 pasan, 97 se saltan y 15 ficheros fallan, los 15 porque falta ese cliente. En nueve minutos","g":"M","estado":"pendiente"}
+{"id":"M-01","bloque":"Bloque 1 · El marcador","que":"El chat funciona sin la red de XMTP Labs, que cierra el 1-feb-2027","g":"C","estado":"pendiente"}
+{"id":"M-02","bloque":"Bloque 1 · El marcador","que":"Mensajes perdidos o repetidos entre dos móviles reales","g":"C","estado":"pendiente"}
+{"id":"M-03","bloque":"Bloque 1 · El marcador","que":"Qué queda tras una semana sin abrir la app, en un iPhone sin instalarla","g":"C","estado":"pendiente"}
+{"id":"M-04","bloque":"Bloque 1 · El marcador","que":"Una copia real de producción, restaurada y comparada","g":"C","estado":"pendiente"}
+{"id":"M-05","bloque":"Bloque 1 · El marcador","que":"Minutos hasta que el operador se entera de una caída","g":"C","estado":"pendiente"}
+{"id":"M-06","bloque":"Bloque 1 · El marcador","que":"Del enlace al primer mensaje enviado, con una persona nueva","g":"A","estado":"pendiente"}
+{"id":"M-07","bloque":"Bloque 1 · El marcador","que":"De la tecla a la pantalla de la otra persona: mediana y peor 5 %","g":"A","estado":"pendiente"}
+{"id":"M-08","bloque":"Bloque 1 · El marcador","que":"Personas nuevas que reciben una respuesta en 24 horas","g":"A","estado":"pendiente"}
+{"id":"M-09","bloque":"Bloque 1 · El marcador","que":"Personas que vuelven al día 1, 7 y 30","g":"A","estado":"pendiente"}
+{"id":"M-10","bloque":"Bloque 1 · El marcador","que":"Llamadas que conectan entre dos móviles en redes distintas","g":"A","estado":"pendiente"}
+{"id":"M-11","bloque":"Bloque 1 · El marcador","que":"Cambios que llegan a `main` sin toda la CI en verde","g":"A","estado":"pendiente"}
+{"id":"M-12","bloque":"Bloque 1 · El marcador","que":"Minutos hasta tener en verde las comprobaciones obligatorias","g":"M","estado":"pendiente"}
+{"id":"M-13","bloque":"Bloque 1 · El marcador","que":"Redibujados de la pantalla del chat al escribir 20 letras","g":"M","estado":"pendiente"}
+{"id":"M-14","bloque":"Bloque 1 · El marcador","que":"Sabotajes que nota la batería de pruebas: 30 controles de `app/api` y `lib/security` quitados de uno en uno","g":"A","estado":"pendiente"}
+{"id":"P-01","bloque":"Bloque 2 · La caza","que":"**El chat nunca pide al navegador que conserve sus datos.** `git grep -nE \"storage\\??\\.persist\" -- app lib components hooks` da un solo sitio: la pantalla del asistente de IA. Safari borra el almacén ","g":"C","estado":"pendiente"}
+{"id":"P-02","bloque":"Bloque 2 · La caza","que":"**El plan B llega tarde.** `docs/wire/DIA_DEL_PASO.md`: con un «no» el 15-ene, «se prepara» el servidor de XMTP. Su propio plan pide F3 y F4 en verde el 8-ene, y el del motor dice que no está listo","g":"C","estado":"pendiente"}
+{"id":"P-03","bloque":"Bloque 2 · La caza","que":"**La puerta del 15-ene pide una semana de pruebas sin perder un mensaje.** La copia de prueba no está creada, así que tiene que funcionar el 8-ene como tarde, con una pausa de fusiones el 31-dic desde","g":"C","estado":"pendiente"}
+{"id":"P-04","bloque":"Bloque 2 · La caza","que":"**Los avisos de caída no llegan.** `docs/ops/alerts.md:24`. Puede ser que falte encender las notificaciones, o que los avisos fallen también para el resto de la gente","g":"C","estado":"pendiente"}
+{"id":"P-05","bloque":"Bloque 2 · La caza","que":"**El servidor desplegado es más viejo que el código**, y desde entonces cambió el protocolo (`Hello.now`)","g":"A","estado":"pendiente"}
+{"id":"P-06","bloque":"Bloque 2 · La caza","que":"**Quien no abra la app antes del 1-feb** se queda en la red antigua. Lo que le hayan escrito y no haya descargado puede perderse **[deducido]**","g":"A","estado":"pendiente"}
+{"id":"P-07","bloque":"Bloque 2 · La caza","que":"**Las carteras que son un contrato (ERC-1271) no pueden entrar** en el motor nuevo, y nadie las ha contado","g":"A","estado":"pendiente"}
+{"id":"P-08","bloque":"Bloque 2 · La caza","que":"**Las estadísticas se borran a las 48 horas** (`lib/ops/counters.ts`, `TTL_S`). No puede haber una mejor marca sin historia. `docs/GO_TO_MARKET.md` §8 da las cifras semanales por pendientes","g":"A","estado":"pendiente"}
+{"id":"P-09","bloque":"Bloque 2 · La caza","que":"**Se puede publicar código que no compila bien.** `next.config.js` ignora los errores de tipos y de estilo; la CI sí los mira, pero se fusiona sin esperarla","g":"A","estado":"pendiente"}
+{"id":"P-10","bloque":"Bloque 2 · La caza","que":"**Dos pruebas de permisos no prueban la app.** `test/api/auth-matrix.test.ts` recorre ocho rutas y no llama a ninguna: repite ocho veces la misma función. `test/api/idor.test.ts` compara dos constante","g":"A","estado":"pendiente"}
+{"id":"P-11","bloque":"Bloque 2 · La caza","que":"**Todo cuelga de un dominio y de un nombre.** Las llaves de acceso solo abren en `ledgerchat.org`, y LEDGER es marca de otra empresa. El segundo dominio está construido y apagado desde el 13-dic, por ","g":"C","estado":"pendiente"}
+{"id":"P-12","bloque":"Bloque 2 · La caza","que":"**La pantalla del chat crece.** `LedgerChatV2.tsx` pasó de 11.390 líneas el 3-dic a 13.890, y de 96 a 125 `useEffect`. Es el fichero más tocado: 156 cambios en dos semanas","g":"M","estado":"pendiente"}
+{"id":"P-13","bloque":"Bloque 2 · La caza","que":"**Los documentos públicos cuentan otro plan.** `README.md`, `docs/TRUST.md` y `docs/audit/START_HERE.md` hablan del servidor de XMTP y no nombran el motor propio","g":"M","estado":"pendiente"}
+{"id":"P-14","bloque":"Bloque 2 · La caza","que":"**El objetivo de envíos admite un 5 % de fallos** (`docs/ops/slo.md`): uno de cada veinte mensajes","g":"M","estado":"pendiente"}
+{"id":"P-15","bloque":"Bloque 2 · La caza","que":"**EE. UU. está cerrado por defecto** (`lib/security/geoPolicy.ts`), y X tiene allí a mucha de su gente","g":"M","estado":"pendiente"}
+{"id":"P-16","bloque":"Bloque 2 · La caza","que":"**48 de 185 dependencias parecen sin uso.** `node scripts/perf/deps-audit.mjs`","g":"B","estado":"pendiente"}
+{"id":"Q-01","bloque":"Bloque 2 · La caza","que":"¿Por qué invitaría alguien a otra persona mañana, y no a WhatsApp?","g":"A","estado":"pendiente"}
+{"id":"Q-02","bloque":"Bloque 2 · La caza","que":"Si el operador desaparece 72 horas, ¿qué se para primero?","g":"A","estado":"pendiente"}
+{"id":"Q-03","bloque":"Bloque 2 · La caza","que":"¿Qué fallo tardaríamos más en ver?","g":"A","estado":"pendiente"}
+{"id":"Q-04","bloque":"Bloque 2 · La caza","que":"¿Qué se puede esconder sin que nadie lo eche de menos?","g":"M","estado":"pendiente"}
+{"id":"Q-05","bloque":"Bloque 2 · La caza","que":"¿Qué frase pública no se puede comprobar desde fuera?","g":"M","estado":"pendiente"}
+{"id":"D-01","bloque":"Bloque 3 · Elegir","que":"La lista ordenada, de diez como mucho","g":"C","estado":"pendiente"}
+{"id":"D-02","bloque":"Bloque 3 · Elegir","que":"**Lo que se para.** Al menos tres cosas en marcha que no se tocan hasta el 1-feb, con su motivo","g":"A","estado":"pendiente"}
+{"id":"D-03","bloque":"Bloque 3 · Elegir","que":"La cadena de la Parte 2 con un número en cada eslabón, o «sin medir»","g":"A","estado":"pendiente"}
+{"id":"X-01","bloque":"Bloque 4 · Intentar tumbarlo","que":"Las tres primeras prioridades","g":"C","estado":"pendiente"}
+{"id":"X-02","bloque":"Bloque 4 · Intentar tumbarlo","que":"Las predicciones: aciertos en cada grupo de 50, 70 y 90 %","g":"A","estado":"pendiente"}
+{"id":"X-03","bloque":"Bloque 4 · Intentar tumbarlo","que":"Las cifras del marcador: otra persona repite tres con la misma orden","g":"A","estado":"pendiente"}
+{"id":"E-01","bloque":"Bloque 5 · Arreglar, tres como mucho","que":"Primer arreglo: prueba en rojo, cambio, prueba en verde, y el número antes y después con la misma orden","g":"A","estado":"pendiente"}
+{"id":"E-02","bloque":"Bloque 5 · Arreglar, tres como mucho","que":"Segundo arreglo, igual","g":"A","estado":"pendiente"}
+{"id":"E-03","bloque":"Bloque 5 · Arreglar, tres como mucho","que":"Tercer arreglo, igual","g":"M","estado":"pendiente"}
+{"id":"E-04","bloque":"Bloque 5 · Arreglar, tres como mucho","que":"**Una sola tarde con dos móviles.** Una hoja para el operador, de 45 minutos, que cierre de una vez el mayor número de filas: P3, P9, `/direct`, mensajes por Bluetooth, llamadas en grupo, M-02, M-03 y","g":"C","estado":"pendiente"}
+{"id":"R-01","bloque":"Bloque 6 · Ser el número uno en algo que se pueda comprobar","que":"**Hablar sin dar ningún dato.** Segundos desde el enlace hasta el primer mensaje entregado, y qué datos personales se piden","g":"M","estado":"pendiente"}
+{"id":"R-02","bloque":"Bloque 6 · Ser el número uno en algo que se pueda comprobar","que":"**Llegar cuando la red es mala.** Mensajes entregados con 64 kbps y un 20 % de pérdidas, y sin internet entre dos móviles juntos","g":"M","estado":"pendiente"}
+{"id":"R-03","bloque":"Bloque 6 · Ser el número uno en algo que se pueda comprobar","que":"**Saber menos de ti.** Qué guarda el servidor de un mensaje, campo por campo, y durante cuánto tiempo","g":"M","estado":"pendiente"}
