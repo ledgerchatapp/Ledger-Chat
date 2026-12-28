@@ -5,6 +5,7 @@ import chrome from '../../fixtures/calls/chrome-159-descriptions.json';
 import { askForPath, callRepathOn, hearPathWord, onPathWords, readPathWord, repathHeadStartMs, REPLY_MS, withCredentials, type PathConn } from '@/lib/calls/repath';
 import { setPacketMs, packetMsOf } from '@/lib/calls/packets';
 import { inTurn } from '@/lib/calls/in-turn';
+import { takeBack } from '@/lib/calls/take-back';
 import { encodeControl, parseControl } from '@/lib/calls/control';
 
 const TRIP = 50; let serial = 0;
@@ -12,21 +13,25 @@ const nameIn = (sdp: string) => /a=ice-ufrag:(\S+)/.exec(sdp)![1];
 function pcOf(first: 'offer' | 'answer') {
   const other = first === 'offer' ? 'answer' : 'offer'; const listeners = new Set<(e: any) => void>(); let name = `name${++serial}`;
   const fresh = (sdp: string) => withCredentials(sdp, name, `password${name}`.padEnd(24, 'x'));
+  const microphone = { kind: 'audio' };
+  // As Chrome 143: a question taken back takes what is sent with it, until something is agreed and the track is put in its place.
+  const undo = () => { pc.signalingState = 'stable'; pc.sends = false; pc.since = false; name = nameIn(pc.localDescription.sdp); };
   const pc: any = {
+    sends: true, since: true, getSenders: () => [{ track: microphone, replaceTrack: async (t: unknown) => { expect(t).toBe(microphone); if (pc.since) pc.sends = true; } }, { track: null, replaceTrack: async () => { throw new Error('there was no track here'); } }],
     signalingState: 'stable', connectionState: 'connected', localDescription: { type: first, sdp: fresh(chrome[first]) }, remoteDescription: { type: other, sdp: chrome[other] }, got: [] as string[], errors: [] as string[], onicecandidate: () => {},
     addEventListener: (_: string, f: any) => listeners.add(f), removeEventListener: (_: string, f: any) => listeners.delete(f), getConfiguration: () => ({ iceServers: [] }), setConfiguration: (c: any) => { pc.config = c; },
     createOffer: async (o?: any) => { if (o?.iceRestart) name = `name${++serial}`; return { type: 'offer', sdp: fresh(chrome.offer) }; },
     createAnswer: async () => { name = `name${++serial}`; return { type: 'answer', sdp: fresh(chrome.answer) }; },
     setLocalDescription: async (d: any) => {
-      if (d.type === 'rollback') { if (pc.signalingState === 'stable') throw new Error('InvalidStateError: rollback'); pc.signalingState = 'stable'; return; }
+      if (d.type === 'rollback') { if (pc.signalingState === 'stable') throw new Error('InvalidStateError: rollback'); undo(); return; }
       if (pc.signalingState !== (d.type === 'offer' ? 'stable' : 'have-remote-offer')) throw new Error(`InvalidStateError: local ${d.type} in ${pc.signalingState}`);
-      if (d.type === 'offer') { pc.signalingState = 'have-local-offer'; pc.pending = d; } else { pc.signalingState = 'stable'; pc.localDescription = d; pc.remoteDescription = pc.theirs; }
+      if (d.type === 'offer') { pc.signalingState = 'have-local-offer'; pc.pending = d; } else { pc.signalingState = 'stable'; pc.since = true; pc.localDescription = d; pc.remoteDescription = pc.theirs; }
       setTimeout(() => { for (const f of [...listeners]) f({ candidate: { candidate: `candidate:1 1 udp 1 10.0.0.${serial} 9 typ relay ufrag ${nameIn(d.sdp)}`, sdpMid: '0', sdpMLineIndex: 0 } }); }, 5);
     },
     setRemoteDescription: async (d: any) => {
-      if (d.type === 'rollback') { pc.signalingState = 'stable'; return; }
+      if (d.type === 'rollback') { undo(); return; }
       if (pc.signalingState !== (d.type === 'offer' ? 'stable' : 'have-local-offer')) throw new Error(`InvalidStateError: remote ${d.type} in ${pc.signalingState}`);
-      if (d.type === 'offer') { pc.signalingState = 'have-remote-offer'; pc.theirs = d; } else { pc.signalingState = 'stable'; pc.localDescription = pc.pending; pc.remoteDescription = d; }
+      if (d.type === 'offer') { pc.signalingState = 'have-remote-offer'; pc.theirs = d; } else { pc.signalingState = 'stable'; pc.since = true; pc.localDescription = pc.pending; pc.remoteDescription = d; }
     },
     // The browser drops a candidate of a name that it does not know.
     addIceCandidate: async (c: any) => { if (!c.candidate) return; const n = /ufrag (\S+)/.exec(c.candidate)![1]; const now = pc.signalingState === 'have-remote-offer' ? pc.theirs : pc.remoteDescription; if (nameIn(now.sdp) !== n) { pc.errors.push(`unknown ${n}`); return; } pc.got.push(n); },
@@ -60,12 +65,19 @@ describe('a new path on the same connection', () => {
   });
   it('asked by both at once, one question stays', async () => {
     const t = two(); const done = Promise.all([askForPath(t.a, t.opt('a')), askForPath(t.b, t.opt('b'))]); await run(); expect(await done).toEqual([true, true]);
-    expect(t.agree()).toBe(true); expect([t.pa.signalingState, t.pb.signalingState]).toEqual(['stable', 'stable']);
+    expect(t.agree()).toBe(true); expect([t.pa.signalingState, t.pb.signalingState]).toEqual(['stable', 'stable']); expect([t.pa.sends, t.pb.sends]).toEqual([true, true]);
   });
   it('of an app that does not answer, it is given up and the connection stays as it was', async () => {
-    const t = two({ old: true }); const was = t.pa.localDescription; const done = askForPath(t.a, t.opt('a')); await run(REPLY_MS + 10); expect(await done).toBe(false);
-    expect(t.pa.signalingState).toBe('stable'); expect(t.pa.localDescription).toBe(was);
+    const t = two({ old: true }); const was = [t.pa.localDescription.sdp, t.pa.remoteDescription.sdp].map(nameIn); const done = askForPath(t.a, t.opt('a')); await run(REPLY_MS + 10); expect(await done).toBe(false);
+    expect(t.pa.signalingState).toBe('stable'); expect([t.pa.localDescription.sdp, t.pa.remoteDescription.sdp].map(nameIn)).toEqual(was); expect(t.pa.sends).toBe(true);
     expect(await setPacketMs(t.pa, 60)).toBe(true); expect(packetMsOf(t.pa)).toBe(60);
+  });
+  it.each(['have-local-offer', 'have-remote-offer'])('a question taken back (%s) leaves the voice going out', async (state) => {
+    const pc = pcOf('answer'); const was = nameIn(pc.localDescription.sdp);
+    if (state === 'have-local-offer') await pc.setLocalDescription(await pc.createOffer({ iceRestart: true })); else await pc.setRemoteDescription({ type: 'offer', sdp: withCredentials(chrome.offer, 'theirs', 'passwordpasswordpassword') });
+    expect(pc.signalingState).toBe(state);
+    await takeBack(pc, (s) => s); await run();
+    expect([pc.signalingState, pc.sends, nameIn(pc.localDescription.sdp)]).toEqual(['stable', true, was]);
   });
   it('a second question on the same connection waits for nothing and does nothing', async () => {
     const t = two({ lost: true }); const first = askForPath(t.a, t.opt('a')); await run(0); expect(await askForPath(t.a, t.opt('a'))).toBe(false); await run(REPLY_MS + 10); expect(await first).toBe(false);
@@ -104,7 +116,7 @@ describe('a new path on the same connection', () => {
       const asked = story.some((s) => s.endsWith('?'));
       // A candidate of a question that another one replaced may come late and is of no use; those of the last one are all needed.
       const has = (pc: any, other: any) => !asked || pc.got.includes(nameIn(other.localDescription.sdp));
-      expect({ i, story, a: t.pa.signalingState, b: t.pb.signalingState, agree: !asked || t.agree(), paths: [has(t.pa, t.pb), has(t.pb, t.pa)] }).toEqual({ i, story, a: 'stable', b: 'stable', agree: true, paths: [true, true] });
+      expect({ i, story, a: t.pa.signalingState, b: t.pb.signalingState, agree: !asked || t.agree(), sends: [t.pa.sends, t.pb.sends], paths: [has(t.pa, t.pb), has(t.pb, t.pa)] }).toEqual({ i, story, a: 'stable', b: 'stable', agree: true, sends: [true, true], paths: [true, true] });
     }
   }, 60_000);
 });

@@ -11,8 +11,9 @@
  * as the answer, the description of the other side that it already has, with another ptime. Nothing travels, the
  * other app does not notice, and an older one hears it the same.
  */
-import { agreedOnly, answerable, sections } from '@/lib/calls/sdp';
+import { sections } from '@/lib/calls/sdp';
 import { inTurn } from '@/lib/calls/in-turn';
+import { agreeAlone, takeBack } from '@/lib/calls/take-back';
 
 export type PacketMs = 20 | 40 | 60;
 
@@ -31,7 +32,7 @@ export function withPacketMs(sdp: string, ms: PacketMs): string {
   });
 }
 
-type Pc = Pick<RTCPeerConnection, 'signalingState' | 'connectionState' | 'remoteDescription' | 'localDescription' | 'createOffer' | 'setLocalDescription' | 'setRemoteDescription'>;
+type Pc = Pick<RTCPeerConnection, 'signalingState' | 'connectionState' | 'remoteDescription' | 'localDescription' | 'createOffer' | 'setLocalDescription' | 'setRemoteDescription' | 'getSenders'>;
 
 /**
  * From now on this side sends its voice in packets of `ms`. True when it does. `tune`: what every offer of
@@ -41,19 +42,14 @@ export function setPacketMs(pc: Pc | null | undefined, ms: PacketMs, tune: (sdp:
   if (!pc) return Promise.resolve(false);
   return inTurn(pc, async () => {
     if (packetMsOf(pc) === ms) return true;
-    const theirs = pc.remoteDescription; const ours = pc.localDescription;
-    if (pc.signalingState !== 'stable' || pc.connectionState !== 'connected' || !theirs?.sdp || !ours?.sdp) return false;
-    const offer = await pc.createOffer();
-    if (!answerable(offer.sdp ?? '', theirs.sdp)) return false;
-    const answer = withPacketMs(agreedOnly(theirs.sdp, ours.sdp, { as: 'answer', to: offer.sdp ?? '' }), ms);
+    if (pc.connectionState !== 'connected') return false;
     try {
-      await pc.setLocalDescription({ type: 'offer', sdp: tune(offer.sdp ?? '') });
-      await pc.setRemoteDescription({ type: 'answer', sdp: answer });
+      if (!(await agreeAlone(pc, tune, (sdp) => withPacketMs(sdp, ms)))) return false;
       now.set(pc, ms);
       return true;
     } catch (e) {
       console.warn('[Call] the length of the voice packets stays as it was:', String((e as Error)?.message ?? e).slice(0, 160));
-      if ((pc.signalingState as string) === 'have-local-offer') await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
+      if ((pc.signalingState as string) === 'have-local-offer') await takeBack(pc, tune);
       return false;
     }
   });
