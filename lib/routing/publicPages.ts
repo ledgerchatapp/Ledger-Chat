@@ -27,6 +27,7 @@ export const PUBLIC_CONTENT_PAGES = [
   '/everything', // all that the app does (app/everything)
   '/how-it-works', // the landing's explanations (app/how-it-works), public like the landing
   '/play', // Overlap, the game (app/play)
+  '/guess', // Guess me (app/guess)
   '/lab', // the laboratory of the blind mailboxes (app/lab)
   '/child-safety', // published child safety standards (Google Play)
   '/account/delete', // how to delete an account; it asks for sign-in itself (Google Play)

@@ -247,7 +247,7 @@ export default async function RootLayout({
   // plain HTML: none of the app's fixed layers or providers, which cost frames while scrolling and
   // which it does not use. Its links into the app are full page loads, so the app arrives with
   // this whole shell. Every other request gets the shell below, unchanged.
-  // 'mobile' is the phone landing and 'bare' is /play and /lab: none of them draws the app's shell.
+  // 'mobile' is the phone landing and 'bare' is /play, /guess and /lab: none of them draws the app's shell.
   // 'agent' is /agent/chat, the same.
   const tree = headersList.get(LANDING_TREE_HEADER) ?? '';
   const withoutShell = ['mobile', 'bare', 'agent'].includes(tree);

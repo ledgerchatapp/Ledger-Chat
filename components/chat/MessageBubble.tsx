@@ -8,7 +8,7 @@ import { dropRepeatedQuote } from '@/lib/chat/unwrap-message';
 import { sendStatusLabel } from '@/lib/chat/optimistic-send';
 import { stickerRef } from '@/lib/chat/stickers';
 import { claimAutoPlay, requestStickerScene } from './StickerSceneHost';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, useAnimation, PanInfo, AnimatePresence } from 'framer-motion';
 import {
   XCircle,
@@ -29,6 +29,8 @@ import { activeAgentFor, useLinkedAgents } from '@/lib/agents/linked-agents';
 import { AgentMessageCard } from '@/components/agents/AgentMessageCard';
 import { parseMeeting } from '@/lib/chat/meeting';
 import { MeetingCard } from './MeetingCard';
+import { readMessage as readGuess } from '@/lib/guess/game';
+import { GuessCard } from '@/components/guess/GuessCard';
 import { ContactCard } from './ContactCard';
 import { parseContactCard, type ContactRelation } from '@/lib/chat/contact-card';
 import { isAttachmentMessage, parseAttachmentMessage } from '@/lib/chat/remote-attachment';
@@ -756,6 +758,9 @@ const MessageBubbleBody = React.memo(({
   const meeting = isAgreement ? null : parseMeeting(content);
   // A shared contact (099, lib/chat/contact-card.ts): only a username; the card looks the name up.
   const contactCard = isAgreement || meeting ? null : parseContactCard(content);
+  // Guess me (lib/guess/game.ts): a message that is its link and nothing else. The name is the one of the chat, never the link's.
+  const guessCode = useMemo(() => readGuess(content), [content]);
+  const guessWho = useMemo(() => ({ key: (senderAddress || dmPeerAddress || senderLabel || '').toLowerCase(), name: dmPeerName || senderLabel || '' }), [senderAddress, dmPeerAddress, senderLabel, dmPeerName]);
   const isPremium    = content.startsWith('[PREMIUM:') || content.startsWith('__STICKER__[PREMIUM:');
   const isSticker    = content.startsWith('__STICKER__') && !isPremium;
   const isAudio      = content.startsWith('__AUDIO__');
@@ -880,7 +885,7 @@ const MessageBubbleBody = React.memo(({
   // Design 082: no text and no fallback means this device could not read the message; say so as a
   // notice, not as a bubble that looks like something the person wrote.
   const unreadable = typeof msg.content !== 'string' && !msg.fallback;
-  const isPlainText = !unreadable && !moneyElsewhere && !(isAgreement || meeting || contactCard || remoteAttachment || largeFile || recordMessage || isSticker || isArticle || isPoll
+  const isPlainText = !unreadable && !moneyElsewhere && !(isAgreement || meeting || contactCard || guessCode || remoteAttachment || largeFile || recordMessage || isSticker || isArticle || isPoll
     || isZkPayment || isZkEscrow || isZkTip || isZkStream || isZkInvoice || isPayment || isTip || isCallLog || isCallOffer
     || isGroupCall || isMissedCall || gif || unknownAttachment || isPremium || (isAudio && audioSrc) || (isLocation && locationCoords)
     || isMedia || attachment || msg.senderInboxId === '__bot__' || isCodeBlock);
@@ -994,6 +999,8 @@ const MessageBubbleBody = React.memo(({
               <MeetingCard invite={meeting} isMe={isMe} />
             ) : contactCard ? (
               <ContactCard card={contactCard} isMe={isMe} peerName={dmPeerName} relationOf={contactRelation} />
+            ) : guessCode ? (
+              <GuessCard code={guessCode} isMe={isMe} who={guessWho} />
             ) : remoteAttachment ? (
               <RemoteAttachmentBubble att={remoteAttachment} isMe={isMe} onOpenLightbox={onOpenLightbox} />
             ) : largeFile ? (

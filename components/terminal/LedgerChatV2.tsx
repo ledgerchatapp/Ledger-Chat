@@ -232,6 +232,7 @@ import { epochForPeer, RecordEpochError, setRecordEpochProvider } from '@/lib/ch
 import { installRecordWorker } from '@/lib/chat/record-worker';
 import { prepareAttachmentMessage, AttachmentError } from '@/lib/chat/send-attachment';
 const AgreementComposer = moneyOnly(dynamic(() => import('@/components/chat/AgreementComposer').then(m => m.AgreementComposer), { ssr: false }));
+const GuessHost = dynamic(() => import('@/components/guess/GuessHost').then(m => m.GuessHost), { ssr: false });
 const GiftShop = dynamic(() => import('@/components/gifts/GiftShop').then(m => m.GiftShop), { ssr: false });
 const GiftLook = dynamic(() => import('@/components/gifts/GiftLook').then(m => m.GiftLook), { ssr: false });
 const GiftOwed = dynamic(() => import('@/components/gifts/GiftOwed').then(m => m.GiftOwed), { ssr: false });
@@ -380,7 +381,7 @@ export const isSystemSignal = (content: any): boolean => {
 /** What may be stored or shown as a conversation's last message: never the text of a secret-bearing message. */
 // Scheduled-call invitations are stored as their label too: the list keeps only the first 30 characters, which would cut the JSON.
 // Articles too: the list would show the start of their JSON.
-const lastMessageOf = (content: string): string => (carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::') || content.includes(CONTACT_PREFIX))) ? formatMessagePreview(content) : content);
+const lastMessageOf = (content: string): string => (carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::') || content.includes(CONTACT_PREFIX) || readGuess(unwrapMessage(content).text) !== null)) ? formatMessagePreview(content) : content);
 
 const carriesSecret = (content: unknown): boolean => {
   if (typeof content !== 'string') return false;
@@ -418,6 +419,8 @@ export const formatMessagePreview = (content: string): string => {
   if (meeting) return meetingPreview(meeting);
   // A shared contact (099): its username, never the JSON.
   if (cleanContent.startsWith(CONTACT_PREFIX)) return contactCardPreview(parseContactCard(cleanContent));
+  // Guess me: its link, which the list would cut in half.
+  if (readGuess(cleanContent)) return GUESS_PREVIEW;
 
   if (!moneyInApp() && isMoneyMessage(cleanContent)) return 'Message';
 
@@ -545,6 +548,10 @@ import { Archive, ArchiveRestore, ChevronUp, ChevronDown, MessageSquare, Message
 import { MonitorUp, SwitchCamera } from 'lucide-react';
 import { SquarePen, Palette, BellOff, Keyboard, CalendarClock, CalendarPlus, CircleDot, CheckCheck, PinOff, QrCode, AtSign, BookOpen, CheckSquare } from 'lucide-react';
 import { CONTACT_OPEN_EVENT, CONTACT_PREFIX, contactCardPreview, parseContactCard } from '@/lib/chat/contact-card';
+import { GUESS_PREVIEW, readMessage as readGuess } from '@/lib/guess/game';
+import { guessOn, openGuess } from '@/lib/guess/open';
+import { GuessRow } from '@/components/guess/GuessRow';
+import { GuessGlyph } from '@/components/guess/parts';
 import { MEETING_JOIN_EVENT, MEETINGS_EVENT, loadMeetings, meetingPreview, parseMeeting, rememberMeeting, upcomingMeetings, type StoredMeeting } from '@/lib/chat/meeting';
 import { forgetReceivedInvite, ownInviteHosts, rememberInvitesFrom } from '@/lib/communities/received-invites';
 import { SCHEDULED_EVENT, addScheduled, describeSendTime, dueScheduled, loadScheduled, markAttempt, removeScheduled, scheduleTimeError, scheduledForPeer, thisDeviceId, type ScheduledMessage } from '@/lib/chat/scheduled';
@@ -10054,6 +10061,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       case 'poll': setShowPollCreator(true); return;
       case 'schedule': setShowScheduleSheet(true); return;
       case 'meet': setShowMeetingSheet(true); return;
+      case 'guess': openGuess(); return;
       case 'gif': setExpression('gif'); return;
       case 'location':
         if (!navigator.geolocation) { toast.error(tr("This device cannot share its location.")); return; }
@@ -10840,6 +10848,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 <div className="pb-1">
                   <PrivateNotesRow active={privateNotesOpen} onOpen={() => { setPrivateNotesOpen(true); if (!compactLayout) setActivePeer(null); }} />
                   {agentEntry && <AgentRow onOpen={() => setAskAgent('open')} />}
+                  <GuessRow />
                   <div className="mx-5 md:mx-4 mt-1 h-px bg-black/[0.06]" aria-hidden="true" />
                 </div>
               )}
@@ -11757,6 +11766,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   poll: <ListChecks size={17} strokeWidth={1.8} />,
                   schedule: <CalendarClock size={17} strokeWidth={1.8} />,
                   meet: <CalendarPlus size={17} strokeWidth={1.8} />,
+                  guess: <GuessGlyph size={17} />,
                   gif: <ImageIcon size={17} strokeWidth={1.8} />,
                   location: <MapPin size={17} strokeWidth={1.8} />,
                 };
@@ -11835,6 +11845,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             { id: 'article', group: 'Share', icon: <BookOpen size={19} strokeWidth={1.8} />, label: tr("Article"), sublabel: tr("Headings, tables, formulas, columns"), onClick: () => { setShowArticleEditor(true); setShowAppDrawer(false); } },
                             { id: 'contact', group: 'Share', icon: <UserPlus size={19} strokeWidth={1.8} />, label: tr("Contact"), sublabel: tr("Share a username"), onClick: () => { setShowShareContact(true); setShowAppDrawer(false); } },
                             { id: 'poll', group: 'Plan', icon: <ListChecks size={19} strokeWidth={1.8} />, label: tr("Poll"), sublabel: tr("Ask a question with options"), onClick: () => { setShowPollCreator(true); setShowAppDrawer(false); } },
+                            ...(guessOn() ? [{ id: 'guess', group: 'Share' as const, icon: <GuessGlyph size={19} />, label: tr("Guess me"), sublabel: tr("Five picks a day: can they guess yours?"), onClick: () => { openGuess(); setShowAppDrawer(false); } }] : []),
                             { id: 'meeting', group: 'Plan', icon: <CalendarPlus size={19} strokeWidth={1.8} />, label: tr("Schedule a call"), sublabel: tr("Voice or video, at a set time"), onClick: () => { setShowMeetingSheet(true); setShowAppDrawer(false); } },
                             { id: 'schedule', group: 'Plan', icon: <CalendarClock size={19} strokeWidth={1.8} />, label: tr("Schedule a message"), sublabel: tr("Write now, send later"), onClick: () => { setShowScheduleSheet(true); setShowAppDrawer(false); } },
                             ...(peerIsWallet && giftsShown() ? [{ id: 'gift', group: 'Share' as const, icon: <Gift size={19} strokeWidth={1.8} />, label: tr("Gift"), sublabel: giftsConfig()?.free ? tr("First edition: free") : giftsOn() ? tr("Something to keep, on Base") : tr("Look at them: they cannot be given yet"), onClick: () => { openGifts(); setShowAppDrawer(false); } }] : []),
@@ -13628,6 +13639,30 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             }}
           />
         )}
+
+        {/* ── Guess me (docs/product/guess.md): opened by its card, the + menu, /guess or its line in the list ── */}
+        <GuessHost
+          to={activePeer ? getDisplayName(activePeer) : undefined}
+          send={async (text) => (executeSendRef.current ? await executeSendRef.current(text) : false)}
+          targets={() => conversations.map(conv => ({
+            id: conv.peerAddress,
+            name: getDisplayName(conv.peerAddress),
+            subtitle: `${conv.peerAddress.slice(0, 6)}…${conv.peerAddress.slice(-4)}`,
+            verified: typeof verifiedNameOf(conv.peerAddress) === 'string',
+            avatar: <Avatar address={conv.peerAddress} />,
+          }))}
+          sendTo={async (text, ids) => {
+            let sent = 0;
+            for (const to of ids) {
+              if (localStorage.getItem('ledger_locked_' + to.toLowerCase())) {
+                toast.error(tr("{name} is locked. Open it and unlock it first.", { name: getDisplayName(to) }));
+                continue;
+              }
+              if (await executeSendRef.current?.(text, { to })) sent++;
+            }
+            if (sent > 0) toast.success(sent === 1 ? tr("Sent to 1 chat") : tr("Sent to {count} chats", { count: sent }));
+          }}
+        />
 
         {/* ── Share a contact (099): only the username goes ── */}
         {activePeer && showShareContact && (
