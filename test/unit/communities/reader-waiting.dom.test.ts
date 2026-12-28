@@ -23,16 +23,16 @@ const fetchImpl = (async (u: string) => (/\/posts(\?|$)/.test(String(u))
 /** The group that the server says the channel uses. */
 let groupNow = GID;
 
-type Msg = { id: string; senderInboxId: string; content: string; sentAtNs: bigint };
+type Msg = { id: string; senderInboxId: string; content: string; sentAtNs: bigint; deliveryStatus?: string };
 function network() {
-  const n = { inGroup: false, answers: true, doors: true, sent: [] as Msg[], atDoor: [] as Msg[], made: 0, syncs: 0 };
+  const n = { inGroup: false, answers: true, doors: true, refuses: false, sent: [] as Msg[], atDoor: [] as Msg[], made: 0, syncs: 0 };
   const forever = () => new Promise<never>(() => {});
   const reply = async () => { n.syncs++; if (!n.answers) await forever(); };
   const group = {
     get id() { return groupNow; }, consentState: async () => 1, isActive: async () => true, sync: async () => {}, members: async () => [], messages: async () => [...n.sent],
     addMembers: async () => {}, addMembersByIdentifiers: async () => {}, stream: async () => ({ async *[Symbol.asyncIterator]() { await forever(); }, return: async () => {} }),
     sendOptimistic: async (content: string) => { const id = `net-${n.sent.length}`; n.sent.push({ id, senderInboxId: 'me', content, sentAtNs: BigInt(Date.now()) * 1_000_000n }); return id; },
-    publishMessages: async () => {},
+    publishMessages: async () => { if (n.refuses) throw new Error('connection refused'); },
   };
   // The group that this person makes to write until somebody lets them in (lib/communities/door.ts).
   let door: any = null;
@@ -227,5 +227,20 @@ describe('waiting for the encrypted channel', () => {
     await flush(20_000); // the community is read again every 12 s
     expect(mine(n)).toEqual(['para el nuevo']);
     expect(box.querySelector('[data-testid="queued-status"]')).toBeNull();
+  });
+
+  it('a post said to be not sent, that goes out afterwards, is one post and says no more that it failed', async () => {
+    const { n, client } = network();
+    n.inGroup = true; n.refuses = true;
+    await open(client);
+    await flush(2_000);
+    await write('tarde pero llega');
+    await flush(10_000);
+    expect(box.querySelector('[role="alert"]')!.textContent).toContain('Not sent.');
+    n.refuses = false;
+    for (const m of n.sent) m.deliveryStatus = 'published'; // the engine went on by itself
+    await flush(16_000);
+    expect(box.querySelector('[role="alert"]')).toBeNull();
+    expect(box.textContent!.split('tarde pero llega')).toHaveLength(2);
   });
 });

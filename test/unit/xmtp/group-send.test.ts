@@ -188,6 +188,21 @@ describe('sendGroupMessage and getGroupMessages reliability', () => {
     expect(group.state.optimisticCalls).toBe(1);
   });
 
+  it('a message that failed here and goes out later is shown to whoever wrote it, as to everybody else', async () => {
+    vi.useFakeTimers();
+    const { sendGroupMessage, getGroupMessages } = await import('@/lib/xmtp/groups');
+    const group = makeGroup();
+    group.publishMessages = async () => { throw new Error('connection refused'); };
+    const client = { conversations: { getConversationById: async () => group, sync: async () => {} } } as any;
+    const first = expect(sendGroupMessage(client, GID, 'llega tarde')).rejects.toThrow('Not sent.');
+    await vi.runAllTimersAsync();
+    await first;
+    expect(await getGroupMessages(client, GID)).toEqual([]);
+    // The network is back, and the engine publishes what it had kept, on its own.
+    for (const m of group.storedMsgs) m.deliveryStatus = 'published';
+    expect((await getGroupMessages(client, GID)).map((m) => m.content)).toEqual(['llega tarde']);
+  });
+
   it('surfaces version pause clearly and validates post length', async () => {
     const { sendGroupMessage } = await import('@/lib/xmtp/groups');
     const group = makeGroup({

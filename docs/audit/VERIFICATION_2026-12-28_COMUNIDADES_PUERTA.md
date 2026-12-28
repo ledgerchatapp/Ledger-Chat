@@ -25,10 +25,11 @@ Hasta que la dejan entrar, esa persona escribe en un grupo MLS suyo («puerta»)
 - Escribir nada más entrar, antes de que la app buscara el canal, daba un error en rojo y no se reintentaba.
 - El dispositivo que espera se contestaba a sí mismo como «tu otro dispositivo».
 - Lo que esperaba para salir se perdía al recrear el canal.
+- En un grupo, un mensaje dado por «no enviado» que salía después lo leían todos menos quien lo escribió, hasta volver a abrir la app. Lo encontró el CI de este PR (`every-message`, grupo, semilla 37), y el día anterior el de la rama `claude/wave-103-grupos` (semilla 34).
 
 ## Evidencia
 - `scripts/xmtp/community-door.mjs`: SDK 5.2.0 en Chromium, red en miniatura, 17 comprobaciones con seis personas y un segundo teléfono. Entrar sin nadie, dos personas fuera que se leen, el dueño que abre después, quien llega más tarde, quien es expulsado, y un intruso.
-- `test/unit/communities/door.test.ts` (14) y `reader-waiting.dom.test.ts` (8: la pantalla real).
+- `test/unit/communities/door.test.ts` (14) y `reader-waiting.dom.test.ts` (9: la pantalla real).
 - `scripts/xmtp/every-message.mjs` en chats y en grupo: sigue llegando todo una vez.
 
 ## No verificado

@@ -638,6 +638,11 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
               );
               if (hit) { consumedIdx.add(hit.i); return false; }
             }
+            // Said to be not sent, and it went out afterwards (lib/xmtp/groups.ts): one post, not two.
+            if (p.state === 'failed') {
+              const hit = available.find(({ v, i }) => !consumedIdx.has(i) && (v.content || '') === (p.content || '') && time(v) >= time(p) - 60_000);
+              if (hit) { consumedIdx.add(hit.i); return false; }
+            }
             return true;
           });
           return [...visible, ...remainingLocal].sort((a, b) => time(a) - time(b));
