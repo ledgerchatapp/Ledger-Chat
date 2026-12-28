@@ -44,7 +44,7 @@ export const securityModel: DocPage = {
     {
       t: "ul",
       items: [
-        "**Messages sent through the fallback path** and **posts in public communities and in those created before 24 November 2026** can be read by our servers. Attachments are encrypted on your device. See [Who sees what](/docs/data-inventory) for the full list.",
+        "**Posts in public communities and in those created before 24 November 2026**, and **Status**, can be read by our servers. Attachments are encrypted on your device. See [Who sees what](/docs/data-inventory) for the full list.",
         "**Metadata.** Our servers know who your contacts are, which communities you belong to and when you are online. XMTP nodes can see when encrypted messages are sent.",
         "**Your IP address in calls**, unless you turn on the setting that relays every call.",
         "**Someone using your unlocked browser profile.** The local message history and the private wallet live in your browser. Anyone who can use it while it is unlocked can read the history and open the wallet.",
@@ -184,7 +184,6 @@ export const audits: DocPage = {
       head: ["Finding", "Effect today", "Status"],
       strongFirst: true,
       rows: [
-        ["Readable fallback messages", "Messages that fail XMTP delivery are stored readable on our server.", "Labelled in the chat. Server side rejection is ready and waits for client side sealing."],
         ["Community content", "In public communities and in those created before 24 November 2026, posts and channel messages are stored readable on our server.", "Private communities keep their posts in an end to end encrypted XMTP group. Public ones are readable by design, and older ones are not migrated."],
         ["Session cookies", "Two cookie names carry the same session while older code is migrated.", "In progress."],
         ["Dependencies", "Some third party packages have published advisories.", "Being upgraded in order of severity."],

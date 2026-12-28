@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The public pages say what the app does today (28 December 2026)
+
+- The help and the whitepaper still told of a way for messages through our server, readable by us. It was closed on 29 October
+  2026: no message has gone through our server since. The pages say so, and that messages of before that day may still be there.
+- They also spoke of voice rooms, which do not exist, of files of 20 MB (it is 32 GB) and of group calls that «are not available».
+- An old invite to a group call tells where a group call is started now.
+- A test holds each of these sentences against the code.
+
 ### A group call is not cut by another tab or another page (28 December 2026)
 
 - Opening Ledger Chat in another tab of the same browser took you out of the group call of the first one. Now the call stays, as

@@ -63,7 +63,7 @@ describe('207 privacy and 219 cookie policy', () => {
     const { SERVER_CANNOT_READ, SERVER_CAN_READ } = await import('@/lib/privacy/server-sees');
     const cannot = SERVER_CANNOT_READ.map((r) => r.label);
     expect(cannot).toEqual(expect.arrayContaining(['Message text', 'Files, photos and voice notes', 'Calls']));
-    // The fallback through our server is the exception, and the summary says so.
+    // The path through our server, closed on 29 October 2026, is the exception, and the summary says so.
     expect(SERVER_CANNOT_READ[0].note).toMatch(/through our server/);
     const can = SERVER_CAN_READ.map((r) => r.label);
     expect(can).toEqual(expect.arrayContaining(['Your username', 'When you are online', 'Your IP address']));

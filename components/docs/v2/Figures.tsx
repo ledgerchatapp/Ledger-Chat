@@ -57,7 +57,7 @@ function Architecture() {
           <Node
             icon={Server}
             title="Ledger Chat servers"
-            items={["Sign in and sessions", "Profiles and contacts", "Communities", "Fallback relay, readable"]}
+            items={["Sign in and sessions", "Profiles and contacts", "Communities", "Status and public posts"]}
           />
         </div>
         <div className={s.archCol}>
@@ -89,21 +89,12 @@ function Arrow({ label, dashed }: { label: string; dashed?: boolean }) {
 function MessagePath() {
   return (
     <div className={s.path}>
-      <p className={s.laneTitle}>Normal path</p>
       <div className={s.pathRow}>
         <Node icon={Laptop} title="Your device" you items={["Encrypts the message"]} />
         <Arrow label="Encrypted" />
         <Node icon={MessageSquare} title="XMTP network" items={["Stores it until collected"]} />
         <Arrow label="Encrypted" />
         <Node icon={Laptop} title="Their device" items={["Decrypts it with its own keys"]} />
-      </div>
-      <p className={`${s.laneTitle} ${s.laneTitleWarn}`}>Fallback path, only if the normal path fails</p>
-      <div className={`${s.pathRow} ${s.pathRowFallback}`}>
-        <Node icon={Laptop} title="Your device" items={["Sends the text as written"]} />
-        <Arrow label="Readable" dashed />
-        <Node icon={Server} title="Our server" items={["Can read it", "Labels it in the chat"]} />
-        <Arrow label="Readable" dashed />
-        <Node icon={Laptop} title="Their device" items={["Shows the label"]} />
       </div>
     </div>
   );

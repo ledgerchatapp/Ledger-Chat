@@ -524,8 +524,8 @@ const MissedCallBubble = React.memo(({ isMe }: { content: string; isMe: boolean 
 });
 MissedCallBubble.displayName = 'MissedCallBubble';
 
-// Group calls are not built yet: nothing in Ledger Chat creates or joins a
-// room, so an old invite must not offer a button that leads nowhere.
+// An invite of the first design, with a room and a password that no longer exist: it must not offer a
+// button that leads nowhere. Group calls start from the group's own call button (GroupCallHost).
 const GroupCallBubble = React.memo(({ isMe }: { content: string; isMe: boolean; onJoinGroupCall?: (roomId: string, pwd: string) => void }) => {
   const tr = useT();
   return ((
@@ -536,7 +536,7 @@ const GroupCallBubble = React.memo(({ isMe }: { content: string; isMe: boolean; 
     <span className="flex flex-col min-w-0">
       <span className="text-[14.5px] font-medium text-[#141900]">{tr("Group call invite")}</span>
       <span className="text-[13px] text-[#626554]">
-        {isMe ? tr("Group calls are not available yet.") : tr("Group calls are not available yet. Ask them to call you directly.")}
+        {isMe ? tr("This invite no longer works.") : tr("This invite no longer works. To talk together, open the group and tap the call button.")}
       </span>
     </span>
   </div>
