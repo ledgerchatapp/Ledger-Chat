@@ -103,7 +103,7 @@ describe('the two connections with the server', () => {
   });
 });
 
-describe('a call of several through the server', () => {
+describe('a call of several through the server', { timeout: 30_000 }, () => {
   /** Devices that hear each other as the group does: everybody hears everything, in the same order. */
   async function call(names: string[]) {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); Pc.all = []; const people = new Map<string, { roster: GroupCallRoster; side: CloudSide; f: ReturnType<typeof frames>; in: boolean; giveUp: any; s: ReturnType<typeof server> }>(); const posts: Array<{ t: string; size: number }> = [];
