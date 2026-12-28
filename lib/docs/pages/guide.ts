@@ -85,7 +85,7 @@ export const guide: DocPage = {
         "**Edit or delete** your own messages from their menu: **Delete for me** hides it on your devices, **Delete for everyone** removes it for both of you.",
         "**Pin** an important message to the top of the chat, and **save** messages to find them later in **Saved messages**.",
         "**Search** a conversation from the menu in its header, or press Ctrl and K (Cmd and K on a Mac).",
-        "**Photos, videos and files** go through the **+** button. They are encrypted on your device first; files can be up to 20 MB.",
+        "**Photos, videos and files** go through the **+** button. They are encrypted on your device first. A file can be up to 32 GB; above 20 MB it travels in encrypted pieces.",
       ],
     },
     { t: "h3", text: "Voice messages" },
@@ -129,7 +129,7 @@ export const guide: DocPage = {
       items: [
         "**Call** from the phone or camera button at the top of a chat, or from the **Calls** tab.",
         "**Answer or decline** from the screen that appears when someone calls you. Your browser asks for the microphone, and the camera for video, the first time.",
-        "**During a call** you can mute, turn the camera off, switch to the speaker, share your screen on a computer, and keep using the app while the call stays in a bar at the top.",
+        "**During a call** you can mute, turn the camera off, switch to the speaker, share your screen from a computer, and keep using the app while the call stays in a bar at the top. In a private group the same buttons open a call for everyone in it.",
         "Calls are encrypted end to end between the two browsers. Turn on **WebRTC IP masking** in **Settings, Security** if you do not want the other person to see your network address. See [Calls](/docs/calls) for how a call connects.",
       ],
     },
@@ -186,7 +186,7 @@ export const guide: DocPage = {
     {
       t: "diagram",
       title: "Communities today",
-      caption: "Communities are kept on our server, which checks every member's role. Their posts are not end-to-end encrypted yet; direct messages are.",
+      caption: "Our server checks every member's role. The posts of a private community are end-to-end encrypted; those of a public one are stored on our server.",
       code: `flowchart LR
   M[Members] --> S[Our server<br/>roles and channels]
   I[Invite link<br/>cannot be forged] --> S
@@ -196,7 +196,7 @@ export const guide: DocPage = {
     {
       t: "ul",
       items: [
-        "**Communities** have channels, roles, announcements, polls, voice rooms and invite links you can switch off at any time. Everyone accepts the community guidelines when they join. Private communities created since 24 November 2026 keep their posts end to end encrypted in an XMTP group; public ones are stored on our server and anyone on Ledger Chat can read them; older ones are read-only; see [Communities](/docs/communities).",
+        "**Communities** have channels, roles, announcements, polls and invite links you can switch off at any time. Everyone accepts the community guidelines when they join. Private communities created since 24 November 2026 keep their posts end to end encrypted in an XMTP group; public ones are stored on our server and anyone on Ledger Chat can read them; older ones are read-only; see [Communities](/docs/communities).",
         "**Status** is a short text (up to 700 characters), a photo or a video of up to 30 seconds (up to 20 MB), and it disappears after 24 hours. Only people you saved, and who saved you, can see it, and you can narrow that to contacts you pick. Status is stored on our server and is not end-to-end encrypted: photos and videos are encrypted at rest, but the key is kept in the status record on the server.",
       ],
     },
@@ -247,7 +247,7 @@ export const guide: DocPage = {
         "Direct messages, voice notes, photos and files are encrypted on your device. Only the people in the conversation can read them.",
         "Calls are encrypted between the two browsers.",
         "Your keys stay on your devices. We cannot read your direct messages and cannot recover them for you.",
-        "Some things are on our server so the app can work: your public profile, communities and their posts, and a backup delivery path that is marked in the chat when it is used. The [security model](/docs/security-model) lists all of it.",
+        "Some things are on our server so the app can work: your public profile, the members of each community, the posts of public ones, and Status. The [security model](/docs/security-model) lists all of it.",
       ],
     },
 

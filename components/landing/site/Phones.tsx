@@ -173,7 +173,7 @@ async function TimerScreen() {
     <div className={`${s.scr} ${s.sheetScr}`}>
       <AppBar title={tr("Rafael")} back />
       <div className={s.thread} aria-hidden="true">
-        <span className={s.sysNote}>{tr("Messages disappear 1 hour after they are read")}</span>
+        <span className={s.sysNote}>{tr("Messages disappear 1 hour after they are sent")}</span>
         <span className={`${s.mini} ${s.miniA}`}>{tr("The door code is in the note.")}</span>
         <span className={`${s.mini} ${s.miniB}`}>{tr("Got it. Deleting soon.")}</span>
       </div>

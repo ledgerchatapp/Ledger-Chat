@@ -74,12 +74,11 @@ export const diagramsSystem: DocPage = {
     d(`flowchart LR
   Msg[A message you write] --> H[(Your device<br/>decrypted history)]
   Msg -->|MLS ciphertext| XC[(XMTP nodes<br/>ciphertext)]
-  Msg -.->|fallback path only, readable| F[(Our server<br/>PostgreSQL, Redis 7 days)]:::dashed
   File[A file you send] -->|encrypted first| S[(File storage<br/>ciphertext)]
   Pay[A private payment] --> N[(Your device<br/>notes, encrypted store)]
   Pay -->|proof| AZ[(Aztec<br/>notes and nullifiers)]
   Acct[Your account] --> A[(Our server<br/>profile, contacts, communities)]`,
-      "Where each kind of data ends up. Only the fallback path, used when the other person has no XMTP installation yet, leaves a message readable by our server, and the app labels it on both sides.",
+      "Where each kind of data ends up. No message goes through our server.",
       "Where your data is kept"),
     { t: "h2", text: "In front of every route", id: "perimeter" },
     d(`flowchart LR
@@ -301,7 +300,7 @@ export const diagramsMessaging: DocPage = {
   B->>X: Fetch
   X-->>B: Ciphertext
   B->>B: Decrypt, keep the history in the browser`,
-      "The normal path. XMTP nodes store ciphertext; only the two devices can read it.",
+      "XMTP nodes store ciphertext; only the two devices can read it.",
       "A direct message"),
     d(`flowchart TB
   W[Account key signature] -->|authorises| I[Installation keys<br/>made in this browser]:::accent
@@ -311,21 +310,6 @@ export const diagramsMessaging: DocPage = {
   E2 --> FS[Forward secrecy and<br/>post-compromise security]:::ok`,
       "Messaging Layer Security (RFC 9420). Each browser gets its own keys once your account key authorises it, and the group key changes with every epoch.",
       "Keys and epochs"),
-    d(`flowchart TB
-  A[Your device] -->|first| X[XMTP]
-  X -->|recipient has no installation yet| Nd[Not delivered]:::danger
-  Nd -->|the app may hand it to| F[Our server<br/>PostgreSQL, Redis 7 days]:::dashed
-  F -->|readable by the server| B[Their device]
-  B --> L[Labelled on both sides]`,
-      "The fallback path. It exists so a first message reaches someone who has not opened Ledger Chat yet. Messages on it are readable by our server, and both people see a label.",
-      "The fallback path"),
-    d(`flowchart LR
-  Body[Fallback message body] --> G{Sealed envelope<br/>hlv1.algorithm.payload?}
-  G -->|yes| Store[Stored]:::ok
-  G -->|no, default mode| Rep[Recorded that a readable body<br/>arrived, without the body]
-  G -->|no, with the flag on| Rej[Rejected]:::danger`,
-      "A guard on the fallback path reports readable bodies today and rejects them once clients seal every fallback message.",
-      "The fallback guard"),
     d(`flowchart LR
   Sig[Typing, read, reaction,<br/>edit, pin, vote] -->|ordinary MLS messages| X[XMTP]
   Typ[Typing] -->|at most one every 5 s| Sig
@@ -347,7 +331,7 @@ export const diagramsMessaging: DocPage = {
   Inv[Invite link] -->|HMAC-SHA256 tag| S
   Adm[Admin] -->|revokes| Inv
   PG -.->|readable by the server today| E[Not end-to-end encrypted yet]:::danger`,
-      "Communities are server rows today. Invite links cannot be forged and can be revoked; posts are not end-to-end encrypted yet.",
+      "Our server keeps the members and their roles. Invite links cannot be forged and can be revoked. The posts of a private community travel in its MLS group; those of a public one are rows on our server.",
       "Communities"),
     { t: "h2", text: "Files", id: "files" },
     d(`sequenceDiagram
@@ -363,7 +347,7 @@ export const diagramsMessaging: DocPage = {
   A->>B: hl.attachment message with link and key, inside MLS
   B->>S: Download ciphertext
   B->>B: Decrypt with the key from the message`,
-      "Files up to 20 MB (lib/chat/send-attachment.ts). The key travels only inside the end-to-end encrypted message.",
+      "A file of 20 MB or less goes in one piece (lib/chat/send-attachment.ts). The key travels only inside the end-to-end encrypted message.",
       "Sending a file"),
     d(`flowchart LR
   F[File over 20 MB] --> Split[16 MiB pieces<br/>up to 2048]
@@ -590,7 +574,7 @@ export const diagramsSecurity: DocPage = {
     d(`flowchart LR
   Dev[Your device<br/>keys and plaintext]:::ok
   Net[Your network<br/>TLS]:::muted
-  Srv[Our servers<br/>accounts, fallback messages]:::dashed
+  Srv[Our servers<br/>accounts, public posts]:::dashed
   X[XMTP nodes<br/>ciphertext, size, timing]:::muted
   Az[Aztec<br/>proofs]:::muted
   Dev --> Net
@@ -612,7 +596,7 @@ export const diagramsSecurity: DocPage = {
     { t: "h2", text: "Attackers", id: "attackers" },
     d(`flowchart LR
   Adv[Full control of<br/>our servers]:::danger
-  Adv -->|can| C1[Read fallback messages,<br/>community posts, contacts]
+  Adv -->|can| C1[Read public and older<br/>community posts, contacts]
   Adv -->|can| C2[See who is online,<br/>deny service]
   Adv -.->|cannot| N1[Read direct messages<br/>sent over XMTP]:::ok
   Adv -.->|cannot| N2[Sign as you or<br/>move your funds]:::ok`,
@@ -679,8 +663,8 @@ export const diagramsSecurity: DocPage = {
       "Reporting a vulnerability. The commitments and timings are on the trust page.",
       "Reporting a vulnerability"),
     d(`flowchart LR
-  Now[Today] --> P1[Seal fallback messages<br/>on the client]
-  Now --> P2[Communities as MLS groups]
+  Now[Today] --> P1[Our own message network<br/>before 1 February 2027]
+  Now --> P2[External review<br/>of the code]
   Now --> P3[Internal release and<br/>penetration test]
   Now --> P4[Self-hosted signalling<br/>Ledger Relay]:::dashed
   Now --> P5[Private fee payer on Aztec]

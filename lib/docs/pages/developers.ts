@@ -29,7 +29,6 @@ export const developers: DocPage = {
         { label: "External audit", state: "unavailable", text: "None yet, and no auditor is engaged." },
         { label: "Penetration test", state: "unavailable", text: "Not carried out yet." },
         { label: "Direct messages", state: "available", text: "XMTP with MLS, encrypted in the browser." },
-        { label: "Fallback relay", state: "partial", text: "Stores readable messages when XMTP delivery fails. Labelled in the interface." },
         { label: "Community content", state: "partial", text: "Private communities (from 24 November 2026) on XMTP MLS groups; public and older ones stored readable on the server." },
         { label: "Attachments", state: "available", text: "AES-256-GCM in the browser before upload; storage holds ciphertext only." },
         { label: "Translations", state: "available", text: "English, Spanish, Russian, German and Chinese through lib/i18n; English is the source text." },
@@ -66,7 +65,7 @@ export const developers: DocPage = {
       strongFirst: true,
       rows: [
         ["Application", "Next.js 15, React 19, TypeScript", "App Router. The middleware runs on the Edge runtime and holds the identity perimeter."],
-        ["Messaging", "XMTP browser SDK, MLS", "Direct messages are encrypted in the browser. A server fallback exists and is labelled."],
+        ["Messaging", "XMTP browser SDK, MLS", "Direct messages are encrypted in the browser. None goes through our server."],
         ["Identity", "ZKPassport SDK, WebAuthn passkeys with PRF, Sign in with Ethereum, JWT", "One person, one account: the ZKPassport proof is checked on the server and kept as two keyed fingerprints. The account key comes from the passkey's PRF on the device. Sessions are cookies scripts cannot read; identity is never taken from a header or a query parameter."],
         ["Payments", "wagmi, viem; Aztec 6.0.0 and aztec-nr; Solidity for the portal", "Public payments are signed in the user's wallet. Private payments run on Aztec Alpha with a cap per payment; proofs are made in the browser."],
         ["Data", "PostgreSQL with Prisma, Redis", "Redis is optional in development. Rate limiting and nonce storage degrade gracefully without it."],

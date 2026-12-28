@@ -26,7 +26,7 @@ export const architecture: DocPage = {
       rows: [
         ["Your browser", "The Ledger Chat app, your message keys and your conversation history.", "Yes. This is where messages are encrypted and decrypted."],
         ["Your passkey and account key", "The key of your account, derived on your device after your passkey's biometric check, or held by your Ethereum wallet for accounts made before ZKPassport. It signs sign in messages and opens your private wallet.", "No. It is never given message content."],
-        ["Ledger Chat servers", "Accounts, sessions, profiles, contacts, communities, two keyed fingerprints of each verified person with their verified name, the hash of a PIN if one is set, and the fallback relay.", "Only messages that took the fallback path, which are labelled."],
+        ["Ledger Chat servers", "Accounts, sessions, profiles, contacts, communities, two keyed fingerprints of each verified person with their verified name, and the hash of a PIN if one is set.", "None. Before 29 October 2026, those that took a path that is now closed."],
         ["XMTP network", "Encrypted messages waiting to be collected.", "No."],
         ["Ethereum and layer 2 networks", "Public payments you send from an Ethereum wallet you connect.", "No. Payments themselves are public."],
         ["Aztec network", "Private payment notes, on Aztec Alpha with a cap per payment and on the test network.", "No."],
@@ -35,7 +35,7 @@ export const architecture: DocPage = {
     { t: "h2", text: "Our servers" },
     {
       t: "p",
-      text: "The web application runs on Next.js. A PostgreSQL database holds accounts and community data, and a Redis cache holds short lived state such as rate limits, online status and fallback messages waiting for delivery. Device linking codes and requests to add a device also live in Redis with their expiry, so any copy of the server can complete them.",
+      text: "The web application runs on Next.js. A PostgreSQL database holds accounts and community data, and a Redis cache holds short lived state such as rate limits and online status. Device linking codes and requests to add a device also live in Redis with their expiry, so any copy of the server can complete them.",
     },
     { t: "h3", text: "The identity perimeter" },
     {
@@ -131,7 +131,6 @@ export const cryptography: DocPage = {
     {
       t: "ul",
       items: [
-        "Messages that took the [fallback path](/docs/p2p-routing). They are labelled in the conversation.",
         "Posts and messages in public [communities](/docs/communities) and in those created before 24 November 2026.",
         "Your profile, your contacts and your community memberships.",
       ],
@@ -350,15 +349,11 @@ export const whitepaper: DocPage = {
       t: "p",
       text: "XMTP nodes store ciphertext so that offline recipients can collect it. At the time of writing they are operated by a single company and retain payloads without a time limit. Decrypted history is stored in the browser.",
     },
-    { t: "figure", kind: "message-path", caption: "Figure 2. The two delivery paths for a direct message." },
-    { t: "h3", text: "3.1 The fallback relay", id: "fallback" },
+    { t: "figure", kind: "message-path", caption: "Figure 2. How a direct message is delivered." },
+    { t: "h3", text: "3.1 No relay of our own", id: "fallback" },
     {
       t: "p",
-      text: "When delivery through XMTP fails, typically because the recipient has no XMTP installation yet, the client may submit the message to our server. The server stores it in PostgreSQL and in a Redis sorted set with a seven day expiry until the recipient collects it. **Messages on this path are readable by the server.** The client labels them on both sides of the conversation.",
-    },
-    {
-      t: "p",
-      text: "A guard on the server rejects or reports any message body that is not a sealed envelope of the form `hlv1.<algorithm>.<payload>`. In its default mode it records that a readable body arrived without recording the body. Rejection is enabled with a configuration flag once clients seal fallback messages.",
+      text: "There is one delivery path. When XMTP cannot deliver, typically because the recipient has no XMTP installation yet, the message stays on the sender's device as not sent. Until 29 October 2026 the client could submit it to our server, which stored it in a form it could read. No route accepts such a message any more. The rows left in the database belong to the accounts that sent or received them and are deleted with either account.",
     },
     { t: "h3", text: "3.2 Attachments", id: "attachments" },
     {
@@ -427,7 +422,7 @@ export const whitepaper: DocPage = {
       head: ["Adversary", "Can", "Cannot"],
       strongFirst: true,
       rows: [
-        ["Someone with full control of our servers", "Read fallback messages, posts in public communities and in those created before 24 November 2026, contacts and account data. See who is online and the size of encrypted attachments. See the name, date of birth and nationality disclosed by a ZKPassport proof while it is being checked. Deny service.", "Read direct messages delivered through XMTP, attachments or posts in MLS communities. Learn a document number or photograph. Sign as a user. Move user funds."],
+        ["Someone with full control of our servers", "Read messages sent through the path closed on 29 October 2026, posts in public communities and in those created before 24 November 2026, contacts and account data. See who is online and the size of encrypted attachments. See the name, date of birth and nationality disclosed by a ZKPassport proof while it is being checked. Deny service.", "Read direct messages delivered through XMTP, attachments or posts in MLS communities. Learn a document number or photograph. Sign as a user. Move user funds."],
         ["An XMTP node operator", "See encrypted messages, their size and timing, and the conversations they belong to.", "Read them."],
         ["An observer on the user's network", "See which services the user connects to and when.", "Read any content protected by TLS."],
         ["Someone with the user's unlocked device", "Open Ledger Chat if they know the PIN. Read data stored by the browser with developer tools, even without it.", "Open the account on another device without a passkey that opens it or the approval of a device that holds it."],
@@ -446,7 +441,6 @@ export const whitepaper: DocPage = {
     {
       t: "ul",
       items: [
-        "Removing the readable fallback path, by sealing fallback messages on the client or by ensuring both parties have XMTP installations.",
         "Moving communities created before 24 November 2026 to MLS groups.",
         "A penetration test of the application. No external audit is sought: each part opens after its internal release, recorded in the repository.",
         "A recovery path for a person who loses every device and every passkey, which today leaves the account unreachable and the person unable to open another.",

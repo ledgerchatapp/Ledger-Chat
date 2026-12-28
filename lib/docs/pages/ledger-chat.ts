@@ -30,20 +30,14 @@ export const messaging: DocPage = {
         "Neither XMTP nor Ledger Chat holds the keys needed to read it.",
       ],
     },
-    { t: "h2", text: "Messages that travel through our server" },
+    { t: "h2", text: "No message goes through our server" },
     {
       t: "p",
-      text: "Sometimes XMTP delivery fails, for example when the other person has not yet set up secure messaging on any device. Rather than lose the message, the app can send it through our own server instead. **A message sent this way is stored on our server in a form we can read.**",
+      text: "Your messages go from your device to the XMTP network, already encrypted. If the network cannot be reached, or the other person has not set up secure messaging yet, the message is not sent another way: it stays on your device, marked **Not sent**, with a **Retry** button.",
     },
     {
       t: "p",
-      text: "These messages are marked in the conversation with a label that reads **Not end to end encrypted**. Messages without the label went through XMTP.",
-    },
-    {
-      t: "hint",
-      tone: "warning",
-      title: "We are closing this gap",
-      text: "Our server now refuses to log the content of these messages and can be set to reject unencrypted messages entirely. That setting stays off until every client can encrypt fallback messages, so that nobody's messages are silently dropped. Progress is tracked on the [audits page](/docs/audits).",
+      text: "Until 29 October 2026 the app could send a message like that through our own server, where we could read it. That path is closed. Messages that used it are still marked **Not end to end encrypted** in the conversation, and deleting your account deletes them from our server.",
     },
     { t: "h2", text: "Where your history is kept" },
     {
@@ -82,7 +76,6 @@ export const messaging: DocPage = {
       strongFirst: true,
       rows: [
         ["Message content sent through XMTP", "Only the people in the conversation."],
-        ["Message content sent through the fallback", "The people in the conversation and our server."],
         ["Your contacts and contact requests", "Our server, so that they follow you to new devices."],
         ["Whether you are online", "Our server, for a short time, so others can see that you are available."],
         ["Who you talk to and when, for XMTP messages", "XMTP nodes can see that encrypted data was sent to a conversation and when. They cannot read it."],
@@ -127,10 +120,10 @@ export const routing: DocPage = {
   blocks: [
     {
       t: "p",
-      text: "A message can reach the other person by one of two paths. The normal path goes through the XMTP network. The fallback path goes through Ledger Chat's own server and is only used when the normal path fails.",
+      text: "A message has one way to reach the other person: the XMTP network, encrypted on your device before it leaves. Our server takes no part in it.",
     },
-    { t: "figure", kind: "message-path", caption: "The normal path keeps the message encrypted from your device to theirs. The fallback path does not." },
-    { t: "h2", text: "The normal path" },
+    { t: "figure", kind: "message-path", caption: "The message is encrypted from your device to theirs." },
+    { t: "h2", text: "Step by step" },
     {
       t: "steps",
       items: [
@@ -139,14 +132,10 @@ export const routing: DocPage = {
         { title: "Their device decrypts it", text: "When the recipient opens Ledger Chat, their device downloads the message and decrypts it with its own keys." },
       ],
     },
-    { t: "h2", text: "The fallback path" },
+    { t: "h2", text: "When it cannot be delivered" },
     {
       t: "p",
-      text: "If the normal path fails, the app sends the message to our server, which keeps it until the recipient's device collects it. While it waits, a copy is held in our cache for up to seven days and another in our database. These copies are readable by us.",
-    },
-    {
-      t: "p",
-      text: "A message that took the fallback path is labelled **Not end to end encrypted** in the conversation, on both sides. See [Messaging](/docs/ledger-chat) for what we are doing to remove this path.",
+      text: "If the network does not answer, or the other person has no device ready to receive encrypted messages, the message waits on your device and the chat says so. It is never sent in a form that we could read. How it was before 29 October 2026 is explained in [Messaging](/docs/ledger-chat).",
     },
     { t: "h2", text: "What an observer on your network sees" },
     {
@@ -178,7 +167,7 @@ export const communities: DocPage = {
         "Post text, photos, videos, files, voice notes of up to five minutes, GIFs, polls and articles. React to a post, reply with a quote, or forward it to a private chat.",
         "Search posts, files, polls and authors, and browse **Shared media**. Both work on your device, over the posts it has already decrypted.",
         "Pin posts, set slow mode and a spam filter, and report a post to the moderators.",
-        "Group calls are not available.",
+        "There are no calls inside a community. Private groups have them: see [Calls](/docs/calls).",
       ],
     },
     { t: "h2", text: "Reading and writing every day" },
@@ -422,13 +411,13 @@ export const devices: DocPage = {
         ["Web", "Available in any modern browser, on phones and computers. This is the supported client."],
         ["Windows", "Preview build. It is not yet code signed, so Windows shows a warning when you open it."],
         ["macOS and Linux", "Not available yet. Use the web app."],
-        ["iPhone and Android", "In development. Not yet in the App Store or Google Play. Use Ledger Chat in the phone's browser."],
+        ["iPhone and Android", "Android is in a closed test on Google Play, with the chat and no payments. The iPhone app is not in the App Store yet. On both, Ledger Chat works in the phone's browser and installs from it."],
       ],
     },
     {
       t: "hint",
       tone: "warning",
-      text: "Only download Ledger Chat from this website or from our [GitHub releases](https://github.com/ledgerchatapp/Ledger-Chat/releases). We do not distribute it anywhere else.",
+      text: "Only get Ledger Chat from this website, from Google Play or from our [GitHub releases](https://github.com/ledgerchatapp/Ledger-Chat/releases). We do not distribute it anywhere else.",
     },
   ],
 };

@@ -11614,7 +11614,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {isSecretChat && !isRecording && (
                 <div className="flex items-center gap-2 px-4 h-10 bg-[#fdeeec] border-b border-[#f1c7c3]" role="status">
                   <Flame size={15} strokeWidth={2} className="text-[#c0362c] shrink-0" aria-hidden="true" />
-                  <span className="text-[13px] text-[#a82e25]">{tr("Secret chat is on. New messages disappear 15 seconds after they are read.")}</span>
+                  <span className="text-[13px] text-[#a82e25]">{tr("Secret chat is on. New messages disappear 15 seconds after they are sent.")}</span>
                   <button
                     type="button"
                     onClick={() => setIsSecretChat(false)}
@@ -11838,7 +11838,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               { id: 'agreement', group: 'Pay' as const, icon: <Waves size={19} strokeWidth={1.8} />, label: tr("Private agreement"), sublabel: tr("Escrow or payment stream, {network}", { network: networkLabel() }), onClick: () => { openAgreement(); setShowAppDrawer(false); } },
                               { id: 'payment', group: 'Pay' as const, icon: <CreditCard size={19} strokeWidth={1.8} />, label: tr("Public payment"), sublabel: tr("From your Ethereum wallet, visible on chain"), onClick: () => { openTransfer(); setShowAppDrawer(false); } },
                             ] : []),
-                            { id: 'burn', group: 'Privacy', icon: <Timer size={19} strokeWidth={1.8} />, label: burnTimer ? tr("Disappearing: {time}", { time: burnTimer >= 60 ? `${Math.floor(burnTimer / 60)} min` : `${burnTimer} s` }) : tr("Disappearing messages"), sublabel: burnTimer ? tr("Tap to change the timer") : tr("Messages vanish after they are read"), onClick: () => { setShowBurnSheet(true); setShowAppDrawer(false); } },
+                            { id: 'burn', group: 'Privacy', icon: <Timer size={19} strokeWidth={1.8} />, label: burnTimer ? tr("Disappearing: {time}", { time: burnTimer >= 60 ? `${Math.floor(burnTimer / 60)} min` : `${burnTimer} s` }) : tr("Disappearing messages"), sublabel: burnTimer ? tr("Tap to change the timer") : tr("New messages delete themselves"), onClick: () => { setShowBurnSheet(true); setShowAppDrawer(false); } },
                           ];
                           const items = allItems.filter(app => (money && (ledgerSettings as any)?.payments_enabled !== false) || !PAYMENT_DRAWER_IDS.has(app.id));
                           const groups = (['Share', 'Plan', 'Pay', 'Privacy'] as const).map((g) => ({ g, list: items.filter((i) => i.group === g) })).filter((x) => x.list.length);

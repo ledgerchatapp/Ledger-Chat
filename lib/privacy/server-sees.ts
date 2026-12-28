@@ -6,7 +6,8 @@
  * (lib/docs/pages/security.ts, docs/privacy/DATA_INVENTORY.md).
  *
  * Not from the board (design 220):
- *  - "Never" as the heading: messages sent through the server fallback are readable by the server,
+ *  - "Never" as the heading: messages of before 29 October 2026 could go through our server, readable
+ *    (POST /api/chat/direct and /api/chat/queue, retired that day), and those rows may still be there,
  *    so the heading is "It cannot read" and that row says the exception.
  *  - "Payment amounts · they do not pass here": server routes for the wallet receive transaction
  *    data (app/api/aztec/transactions); that sentence needs its own review, and the wallet's own
@@ -29,7 +30,7 @@ export interface ServerSeesRow {
 export const SERVER_CANNOT_READ: readonly ServerSeesRow[] = [
   {
     label: 'Message text',
-    note: 'If XMTP is unavailable, a message can go through our server. Those messages are not end to end encrypted and are marked in the chat.',
+    note: 'Until 29 October 2026, when XMTP was unavailable, a message could go through our server, not end to end encrypted. That path is closed; those old messages are still marked in the chat.',
     evidence: ['lib/xmtp/client.ts', 'app/api/chat/queue/route.ts'],
   },
   {
