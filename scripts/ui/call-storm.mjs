@@ -103,6 +103,6 @@ export async function storm(h, seed, { ana, bruno }) {
     if (fault) story.push(`   afterwards: ${fault}`);
   }
   quiet();
-  return { ok: !fault, seed, why: fault ?? `${story.length} things in ${Math.round((Date.now() - at) / 1000)} s`, story };
+  return { ok: !fault, seed, at, why: fault ?? `${story.length} things in ${Math.round((Date.now() - at) / 1000)} s`, story };
 }
 export const keep = (dir, all) => fs.writeFileSync(path.join(dir, 'storm.json'), JSON.stringify(all, null, 1));

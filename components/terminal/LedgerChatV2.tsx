@@ -5209,7 +5209,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }
 
     let stream: MediaStream | null = null;
-    const rung = pendingConnectionRef.current; const rungId = callIdRef.current;
+    const rung = pendingConnectionRef.current; const rungId = callIdRef.current; const asking = callPeerAddrRef.current;
     const sealing = callSeal.callee(callPeerAddrRef.current, rung);
     let sealTaken = false;
     try {
@@ -5232,7 +5232,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         stream.getTracks().forEach(t => t.stop());
         stream = null;
         if (callStateRef.current === 'ringing') return; // another call rings now: its own answer button
-        toast(tr("The call ended before it was answered."));
+        // In their chat the missed call is written with its own button, and the long notice covered the one on top (28 Dec 2026, call-storm, SEED=38063).
+        toast(chatInFrontRef.current(asking) ? tr("Call ended") : tr("The call ended before it was answered."));
         return;
       }
       setLocalStream(stream);
@@ -5778,6 +5779,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // caller is not known yet, so the plain toast still says it.
   const startCallLatestRef = useRef(startCall); startCallLatestRef.current = startCall;
   const announceMissedCallRef = useRef<(peerAddr: string | null | undefined, media: 'audio' | 'video') => boolean>(() => false);
+  /** Their chat is what is on the screen. */
+  const chatInFrontRef = useRef<(peerAddr: string | null | undefined) => boolean>(() => false);
   /** Rings for `ms` at most. After that it is a missed call of whoever rings by then: they may have cancelled and called again, with video now. */
   const ringForRef = useRef<(ms: number) => void>(() => {});
   ringForRef.current = (ms) => {
@@ -5927,12 +5930,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       });
     } catch { /* a browser without notifications still rings in the page */ }
   };
+  chatInFrontRef.current = (peerAddr) => !!peerAddr && surfaceVisible !== false && String(activePeer || '').toLowerCase() === peerAddr.toLowerCase() && !activeCommunity && !(compactLayout && showList) && document.visibilityState === 'visible';
   announceMissedCallRef.current = (peerAddr, media) => {
     const peerAddrLc = String(peerAddr || '').toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(peerAddrLc)) return false;
     // Their chat is in front: it has the missed call, with its own button. The notice covered the one on top for 12 s
     // (26 Dec 2026, found by scripts/ui/call-storm.mjs). A message of the chat that is open is not announced either.
-    if (surfaceVisible !== false && String(activePeer || '').toLowerCase() === peerAddrLc && !activeCommunity && !(compactLayout && showList) && document.visibilityState === 'visible') return true;
+    if (chatInFrontRef.current(peerAddrLc)) return true;
     notifyMissedCall(getDisplayName(peerAddrLc), media, {
       callBack: () => { void startCallLatestRef.current(media, peerAddrLc); },
       open: () => {

@@ -231,7 +231,7 @@ jobs:
       matrix:
         include:
           - { browser: chromium, image: ubuntu-24.04, large: 10000 }
-          - { browser: webkit, image: macos-15, large: 2000 }
+          - { browser: webkit, image: macos-15-intel, large: 2000 }
     runs-on: ${{ matrix.image }}
     timeout-minutes: 40
     steps:
@@ -246,7 +246,7 @@ jobs:
         working-directory: .
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: .
-      - run: node scripts/wire/old-history.mjs ${{ matrix.large }} 12 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/xmtp/lab/once-more.mjs scripts/wire/old-history.mjs ${{ matrix.large }} 12 | tee -a "$GITHUB_STEP_SUMMARY"
         working-directory: .
         env:
           BROWSER: ${{ matrix.browser }}
@@ -255,7 +255,8 @@ jobs:
   browser:
     name: In ${{ matrix.browser }}
     needs: wasm
-    # WebKit on Linux has no private files for a page; on a Mac it has them, as Safari.
+    # WebKit on Linux has no private files for a page; on a Mac it has them, as Safari. With Intel, because of the others GitHub
+    # often has none free, and then the job never starts and counts as cut (28 Dec 2026).
     runs-on: ${{ matrix.image }}
     timeout-minutes: 40
     strategy:
@@ -264,7 +265,7 @@ jobs:
         include:
           - { browser: chromium, image: ubuntu-24.04 }
           - { browser: firefox, image: ubuntu-24.04 }
-          - { browser: webkit, image: macos-15 }
+          - { browser: webkit, image: macos-15-intel }
     env:
       BROWSER: ${{ matrix.browser }}
     steps:

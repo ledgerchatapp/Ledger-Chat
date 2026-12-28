@@ -143,6 +143,10 @@ struct Ask {
     /// Statements that take devices out, for a server that may have forgotten them.
     retell: Vec<SignedStatement>,
     behind: BTreeMap<GroupId, Want>,
+    /// The groups that the server lost are looked for on each connection, whatever their hour is.
+    seek: bool,
+    /// The groups that the server spoke of while this device was coming into them.
+    told: BTreeSet<GroupId>,
 }
 impl Ask {
     fn chain(&mut self, a: AccountId) {
@@ -330,7 +334,7 @@ impl Engine {
     pub fn connected(&mut self) {
         let chains = std::mem::take(&mut self.ask.chains);
         self.sure.clear();
-        self.ask = Ask { register: true, key_packages: true, chains, ..Ask::default() };
+        self.ask = Ask { register: true, key_packages: true, seek: true, chains, ..Ask::default() };
         self.ask.welcomes.raise();
         self.ask.groups.raise();
         self.ask.chain(self.me().account);
@@ -343,8 +347,15 @@ impl Engine {
             Push::Account(a) => self.ask.chain(*a),
             Push::Group(h) => {
                 self.saw(h);
-                if db::group(clean(&self.db)?, h.group)?.is_none() {
-                    self.ask.groups.raise();
+                match db::group(clean(&self.db)?, h.group)? {
+                    None => self.ask.groups.raise(),
+                    // It was not let in before, and somebody of this person is in now.
+                    Some(r) if r.state == State::Out && r.cursor == 0 => self.ask.groups.raise(),
+                    // Perhaps the same, and the answer to this device has not come yet.
+                    Some(r) if matches!(r.state, State::Wanted | State::Joining) => {
+                        self.ask.told.insert(h.group);
+                    }
+                    Some(_) => {}
                 }
             }
         }
@@ -427,14 +438,23 @@ impl Engine {
             want(db, group, &Intent::SetRules(p), 0)
         })
     }
-    /// Asks the others to take this person out.
+    /// Asks the others to take this person out. The owner of a channel stays in it.
     pub fn leave(&mut self, group: GroupId, now_ms: u64) -> Res<()> {
+        let mine = self.chats()?.into_iter().find(|c| c.group == group).and_then(|c| c.policy);
+        if mine.is_some_and(|p| !p.may_leave(&self.me().account)) {
+            return Err(Error::No("the owner of a channel does not leave it"));
+        }
         let l = Leave::new(&self.tools.me.key, group);
         self.send(group, KIND_LEAVE, &l.to_bytes(), now_ms).map(|_| ())
     }
     pub fn invite(&mut self, group: GroupId, audience: Audience, expires_at: u64) -> Res<Invitation> {
         let p = self.step(|db, t| t.policy(db, group))?;
         Ok(Invitation::new(&self.tools.me.key, group, audience, p.generation, expires_at))
+    }
+    /// The invitation with which this device came into a channel, if it was with one.
+    pub fn came_with(&self, group: GroupId) -> Res<Option<Ticket>> {
+        let used = db::get_meta(clean(&self.db)?, &crate::group::ticket_key(group))?;
+        Ok(used.and_then(|t| Ticket::from_bytes(&t).ok()))
     }
     /// Comes into a channel with an invitation, whether or not anybody is there.
     pub fn accept(&mut self, t: &Ticket) -> Res<()> {
@@ -544,7 +564,8 @@ impl Engine {
     /// When to ask again although nothing happens: something was left for later.
     pub fn wake_at(&self) -> Res<Option<u64>> {
         let q = "SELECT min(at) FROM (SELECT o.at FROM owed o JOIN grp g ON g.id = o.grp WHERE g.state = 2
-                 UNION ALL SELECT i.retry_at FROM intent i JOIN grp g ON g.id = i.grp WHERE g.state = 2)";
+                 UNION ALL SELECT i.retry_at FROM intent i JOIN grp g ON g.id = i.grp WHERE g.state = 2
+                 UNION ALL SELECT s.at FROM seek s JOIN grp g ON g.id = s.grp WHERE g.state = 5)";
         Ok(clean(&self.db)?.query_row(q, [], |r| r.get(0))?)
     }
 
@@ -713,6 +734,14 @@ impl Engine {
         if let Some((a, w)) = self.ask.chains.iter_mut().next() {
             w.asked();
             return Ok(Some(Request::GetChain(*a)));
+        }
+        if self.ask.seek {
+            self.step(|db, _| Ok(db.execute("UPDATE seek SET at = 0", [])?))?;
+            self.ask.seek = false;
+        }
+        let q = "SELECT grp FROM seek WHERE at <= ?1 ORDER BY at LIMIT 1";
+        while let Some(g) = clean(&self.db)?.query_row(q, [now_ms], |r| r.get(0).map(GroupId)).optional()? {
+            self.step(|db, t| t.seek(db, g, now_ms))?;
         }
         if let Some(g) = db::groups_in(clean(&self.db)?, State::Wanted)?.first() {
             return Ok(Some(Request::GetJoinInfo(*g)));
@@ -891,7 +920,7 @@ impl Engine {
             (Request::CreateGroup(c), r) => self.opened(c.group, opening(&c.group_info.0), &r, now_ms),
             (Request::GetJoinInfo(_), Response::JoinInfo(i)) => self.come_in(&i),
             (Request::GetJoinInfo(g), _) => self.step(|db, t| {
-                if t.open_again(db, *g)? {
+                if t.open_again(db, *g)? || t.look_again(db, *g, now_ms)? {
                     return Ok(());
                 }
                 db::trouble(db, *g, 0, "a group that is not there")?;
@@ -1115,10 +1144,12 @@ impl Engine {
         match self.step(|db, t| t.come_in(db, i)) {
             Err(e @ Error::Db(_)) => Err(e),
             Err(Error::Rule(Deny::Banned)) => self.step(|db, _| {
+                db::found(db, i.group)?;
                 db::trouble(db, i.group, 0, "this device was not let in")?;
                 db::put_group(db, i.group, State::Out, 0)
             }),
             Err(why) => self.step(|db, _| {
+                db::found(db, i.group)?;
                 db::trouble(db, i.group, 0, &format!("a group that is not what it says: {why}"))?;
                 db::put_group(db, i.group, State::Halted, 0)
             }),
@@ -1135,6 +1166,8 @@ impl Engine {
             match r {
                 Response::Refused(Refusal::WelcomeWaiting) => self.ask.welcomes.raise(),
                 Response::Accepted(_) => self.ask.behind(g), // something may have been said since
+                Response::Refused(Refusal::EpochMoved | Refusal::WentBack) => {}
+                _ if self.ask.told.remove(&g) => self.ask.groups.raise(),
                 _ => {}
             }
             return self.step(|db, t| {
@@ -1145,6 +1178,7 @@ impl Engine {
                     Response::Accepted(a) => {
                         db.execute("DELETE FROM heard WHERE grp = ?1", [&g.0])?;
                         let id = db::pending(db, g)?.map(|p| p.id);
+                        db::found(db, g)?;
                         db::put_group(db, g, State::Active, a.seq)?;
                         id.map_or(Ok(()), |id| db::took(db, g, a.seq, id, now_ms))?;
                         db::drop_pending(db, g)?;
@@ -1160,6 +1194,7 @@ impl Engine {
                     }
                     _ => {
                         t.forget(db, g)?;
+                        db::found(db, g)?;
                         db::trouble(db, g, 0, "this device was not let in")?;
                         db::put_group(db, g, State::Out, 0)
                     }

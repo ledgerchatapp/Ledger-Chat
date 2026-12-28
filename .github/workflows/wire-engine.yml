@@ -74,7 +74,7 @@ jobs:
         include:
           - { browser: chromium, image: ubuntu-24.04 }
           - { browser: firefox, image: ubuntu-24.04 }
-          - { browser: webkit, image: macos-15 }
+          - { browser: webkit, image: macos-15-intel }
     runs-on: ${{ matrix.image }}
     timeout-minutes: 20
     steps:
