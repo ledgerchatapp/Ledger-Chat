@@ -1406,3 +1406,7 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Inert until the operator puts CLOUDFLARE_SFU_APP_ID and CLOUDFLARE_SFU_APP_TOKEN in Railway. NEXT_PUBLIC_CALL_SFU=0 takes it away.
 - Corrected: the public docs said that there are no group calls.
 - Evidence: docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO_CLOUDFLARE.md. Not verified: Cloudflare itself, real phones, Safari and Firefox this way, more than eight people with a camera. No external review of the encryption.
+
+## 28 Dec 2026 — Group calls: another tab and another page (claude/llamada-de-grupo-no-se-corta)
+- Found in the operator's production log of 08:02 to 08:34 UTC, with three `multi_tab` during his first test of a group call: a second tab sent the first one to /open-elsewhere, because a group call is not one of the activities it looked at. The same in ChatKeepAlive: another page of the app closed the call.
+- The log now says how the group calls go (lib/calls/sfu/say.ts). Not verified: which of the two the operator met, and Cloudflare itself.

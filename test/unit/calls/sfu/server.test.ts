@@ -2,6 +2,7 @@
 // can only be changed by who opened it, and Cloudflare is asked for what was meant.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { forgetSfuNews, sfuNews } from '@/lib/calls/sfu/say';
 import { handleSfu, sfuApp, sfuTicket, type SfuApp } from '@/lib/calls/sfu/server';
 
 const S1 = 'session_of_ana_0001'; const S2 = 'session_of_bea_0002'; const ANA = '0xA11CE'; const BEA = '0xBEA';
@@ -16,6 +17,14 @@ function cloudflare(answers: Array<{ status?: number; body?: unknown } | Error>)
   const app: SfuApp = { appId: 'the-application', token: 'THE-SECRET-TOKEN', fetch: f as unknown as typeof fetch };
   return { app, asked };
 }
+
+describe('what the log says of the group calls', () => {
+  it('whether they go through Cloudflare, once, and what is wrong each hour while it is', () => {
+    forgetSfuNews(); const H = 3_600_000;
+    expect(sfuNews({ is: 'off' }, 0)).toMatch(/CLOUDFLARE_SFU_APP_ID/); expect(sfuNews({ is: 'off' }, H - 1)).toBeNull(); expect(sfuNews({ is: 'off' }, H)).toMatch(/one with one/);
+    expect(sfuNews({ is: 'refused', code: 'http_401' }, H + 1)).toMatch(/http_401.*check-sfu/); expect(sfuNews({ is: 'works' }, H + 2)).toBe('group calls: through Cloudflare'); expect(sfuNews({ is: 'works' }, 9 * H)).toBeNull();
+  });
+});
 
 describe('the server of group calls', () => {
   it('is there only with its two keys', () => {
@@ -70,6 +79,8 @@ describe('the server of group calls', () => {
     const route = readFileSync('app/api/calls/sfu/route.ts', 'utf8'); const post = route.slice(route.indexOf('export async function POST'));
     expect(post.indexOf('requireWallet(req)')).toBeGreaterThan(0); expect(post.indexOf('requireWallet(req)')).toBeLessThan(post.indexOf('sfuApp()')); expect(post).toContain('checkRateLimit(auth.walletAddress');
     for (const f of [route, readFileSync('lib/calls/sfu/server.ts', 'utf8')]) { expect(f).not.toMatch(/console\.|logger|prisma/); }
+    // What it does say in the log is how the keys are, and it is given nothing else (lib/calls/sfu/say.ts).
+    expect(route.match(/saySfu\([^;]*/g)!.join(' ')).not.toMatch(/auth|wallet|session|ticket|body/);
     // The token is read in one file, and no part of the browser names it.
     for (const f of ['api', 'cloud', 'frames', 'keys', 'layers', 'media', 'room', 'said']) expect(readFileSync(`lib/calls/sfu/${f}.ts`, 'utf8')).not.toMatch(/CLOUDFLARE_SFU|from '\.\/server'.*(?<!type)$/);
   });

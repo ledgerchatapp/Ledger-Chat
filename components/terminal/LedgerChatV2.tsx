@@ -8807,7 +8807,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (!wantsMessages) return;
     const lease = watchTabLease(() => {
       reportDelivery('multi_tab', 'another tab runs an XMTP client');
-      const callLive = useActivities.getState().activities.some((a) => a.kind === 'call' && a.state.phase !== 'ended');
+      // A group call is not one of the activities: until 28 Dec 2026 another tab took the person out of it.
+      const callLive = useActivities.getState().activities.some((a) => a.kind === 'call' && a.state.phase !== 'ended') || !!groupCallRef.current?.inCall();
       if (callLive) {
         toast(tr(OTHER_TAB_NOTICE.title), { description: tr(OTHER_TAB_NOTICE.description), duration: 20_000 });
         return;
@@ -13859,6 +13860,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         nameOf={(a) => getDisplayName(a)}
         isBusy={() => callStateRef.current !== 'idle'}
         notify={(text) => toast(text)}
+        visible={surfaceVisible}
+        onRequestVisible={onRequestVisible}
       />
       </div>{/* end h-full flex-col layout wrapper */}
     </TuringShieldGate>

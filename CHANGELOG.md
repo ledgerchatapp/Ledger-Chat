@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### A group call is not cut by another tab or another page (28 December 2026)
+
+- Opening Ledger Chat in another tab of the same browser took you out of the group call of the first one. Now the call stays, as
+  one between two already did, and the other tab says that Ledger Chat is open elsewhere.
+- Going to another page of the app closed the group call. Now it goes on, with a bar to come back to it.
+- The server's log says whether group calls go through Cloudflare, or what is wrong with its two keys.
+
 ### «Is this new device yours?» closes when it is answered (28 December 2026)
 
 - The question stayed on the screen after «Done» until every chat had been read again, over a second sheet about the same computer.
