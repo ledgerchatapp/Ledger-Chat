@@ -273,17 +273,17 @@ try {
   await ana.shot('2-talk'); await ben.shot('2-talk');
 
   // How long a message takes, from the key that sends it until the other person has it in front.
-  const waits = [];
+  const waits = [], missing = [];
   for (let i = 0; i < 10; i++) {
-    const text = `message number ${i} on its way`;
+    const text = `message number ${i} on its way`, t = Date.now();
     await box(ana).fill(text);
-    const t = Date.now();
     await box(ana).press('Enter');
-    if (!(await sees(ben, text, 20_000))) break;
-    waits.push(Date.now() - t);
+    if (await sees(ben, text, 20_000)) waits.push(Date.now() - t);
+    // Where it stopped: in the box, on Ana's screen, or on the way.
+    else missing.push(`${i}: ${(await box(ana).inputValue()) ? 'still in the box' : (await bubble(ana, text).count()) ? `Ana has it: ${(await bubble(ana, text).first().innerText()).replace(/\s+/g, ' ').slice(0, 80)}` : 'nowhere'}`);
   }
   waits.sort((a, b) => a - b);
-  check('ten messages in a row arrive while they are looked at', waits.length === 10, `half of them in less than ${waits[5]} ms, the slowest ${waits.at(-1)} ms`);
+  check('ten messages in a row arrive while they are looked at', missing.length === 0, `${missing.join('; ')} half of them in less than ${waits[Math.floor(waits.length / 2)]} ms, the slowest ${waits.at(-1)} ms`);
 
   // The network goes away while Ana writes, and comes back.
   network(false);
@@ -331,4 +331,6 @@ try {
   fs.writeFileSync(path.join(out, 'steps.json'), JSON.stringify(steps, null, 1));
   for (const end of ends.reverse()) await Promise.resolve(end()).catch(() => {});
 }
+// Again, and last: a log is read from the end.
+for (const s of steps.filter((x) => !x.ok)) console.log(`FAIL ${s.name}  (${s.detail})`);
 process.exit(failed ? 1 : 0);
