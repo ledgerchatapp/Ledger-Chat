@@ -27,7 +27,9 @@ export function blankPicture(): MediaStreamTrack {
 
 export function silentVoice(): MediaStreamTrack {
   const ctx = new AudioContext(); const out = ctx.createMediaStreamDestination(); const o = ctx.createOscillator(); const g = ctx.createGain(); g.gain.value = 0;
-  o.connect(g).connect(out); o.start(); void ctx.resume().catch(() => {});
+  o.connect(g).connect(out); o.start();
+  // Safari lets it run only once the page is using the microphone, which is being asked for at the same time.
+  const wake = (n: number) => { if (ctx.state === 'running' || ctx.state === 'closed') return; void ctx.resume().catch(() => {}); if (n) setTimeout(() => wake(n - 1), 200); }; wake(50);
   const track = out.stream.getAudioTracks()[0]; const stop = track.stop.bind(track);
   track.stop = () => { stop(); void ctx.close().catch(() => {}); };
   return track;

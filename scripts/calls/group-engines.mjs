@@ -60,7 +60,7 @@ const post = (from, content) => { for (const p of people) if (p.in && p.inbox !=
 for (const p of people) {
   const ctx = await browser.newContext(); p.page = await ctx.newPage();
   p.page.on('pageerror', (e) => { bad += 1; console.log(`FAIL page error (person ${p.n}):`, String(e).slice(0, 200)); });
-  if (process.env.LOG) p.page.on('console', (m) => console.log(`     log ${p.n}: ${m.text().slice(0, 600)}`));
+  p.log = []; p.page.on('console', (m) => { p.log.push(m.text().slice(0, 300)); if (process.env.LOG) console.log(`     log ${p.n}: ${m.text().slice(0, 600)}`); });
   await p.page.exposeFunction('postOut', post);
   await p.page.goto(`http://localhost:${server.address().port}/${process.env.OLD && p.n === PEOPLE - 1 ? 'old' : ''}`);
 }
@@ -71,7 +71,7 @@ const viewOf = (p) => p.page.evaluate(() => window.person.view());
 /** Outside Chrome the played server takes longer to find out what each road carries. */
 const until = async (test, ms = 20_000) => { const end = Date.now() + ms * (engine === 'chromium' ? 1 : 2.5); while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };
 const inCall = () => people.filter((p) => p.in);
-const allConnected = async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => v.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); };
+const allConnected = async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => v?.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); };
 const cpu = () => Number(execSync("ps -eo cputimes,args | grep -E 'chrom' | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim() || 0);
 
 /** What each person sends and gets in SECONDS. */
@@ -85,11 +85,13 @@ async function measure(name) {
   return rows;
 }
 
-for (const p of people) { void join(p); await wait(250); }
+// A tap, as in the app: some engines let nothing sound before it.
+for (const p of people) { await p.page.mouse.click(5, 5); void join(p).catch((e) => p.log.push(String(e))); await wait(250); }
 const joined = await until(allConnected, 30_000);
 const posts = (await Promise.all(people.map((p) => p.page.evaluate(() => window.person.posts())))).flat();
 const longest = Math.max(0, ...posts.filter((x) => x.t === 'offer' || x.t === 'answer').map((x) => x.length));
 say(joined, `${PEOPLE} people, every pair connected; the longest offer or answer is ${longest} characters of 9500`);
+if (!joined && cloud) for (const p of people) console.log(`     person ${p.n}: ${(await p.page.evaluate(() => window.person.asked() ?? []).catch(() => [])).join('; ')} · ${p.log.slice(0, 12).join(' · ')} · ${await p.page.evaluate(() => { const a = new AudioContext(); return `sound ${a.state}, closes frames ${typeof RTCRtpScriptTransform}`; })}`);
 if (!joined) console.log(JSON.stringify(await Promise.all(people.map(viewOf)), null, 1).slice(0, 3000), JSON.stringify(posts.slice(0, 20)));
 if (process.env.WATCH) for (let i = 0; i < Number(process.env.WATCH); i++) { // what each road does, second by second
   await wait(1000); const st = await Promise.all(inCall().map((p) => p.page.evaluate(async () => ({ s: await window.person.stats(), v: window.person.levels() })))); 
@@ -97,7 +99,7 @@ if (process.env.WATCH) for (let i = 0; i < Number(process.env.WATCH); i++) { // 
 }
 await wait(Number(process.env.SETTLE || 6000));
 const rows = cloud && process.env.CLOUD !== 'off' ? [] : await measure(`${PEOPLE} people`);
-if (cloud && process.env.CLOUD !== 'off') { const { cloudStories } = await import('./cloud-stories.mjs'); await cloudStories({ people, inCall, viewOf, until, say, wait, join, allConnected, cloud, only, SECONDS, MEDIA, cpu, old: !!process.env.OLD, relayed, weaken: () => road.use(PROFILES[process.env.ROAD]), name: PROFILES[process.env.ROAD]?.name, heal: () => road.use(null) }); await browser.close(); server.close(); road.close(); relay.kill(); await cloud.lab.close(); process.exit(bad ? 1 : 0); }
+if (cloud && process.env.CLOUD !== 'off') { const { cloudStories } = await import('./cloud-stories.mjs'); await cloudStories({ people, inCall, viewOf, until, say, wait, join, allConnected, cloud, only, SECONDS, MEDIA, cpu, old: !!process.env.OLD, engine, relayed, weaken: () => road.use(PROFILES[process.env.ROAD]), name: PROFILES[process.env.ROAD]?.name, heal: () => road.use(null) }); await browser.close(); server.close(); road.close(); relay.kill(); await cloud.lab.close(); process.exit(bad ? 1 : 0); }
 say(rows.every((r) => r.route.every((x) => x === 'relay')), 'every connection goes through the relay');
 if (MEDIA === 'video') say(rows.every((r) => r.seen.every((f) => f > 1)), 'everybody sees everybody');
 say(rows.every((r) => r.voice.every((v) => v > 10)), 'everybody hears everybody');

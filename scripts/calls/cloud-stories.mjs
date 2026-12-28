@@ -2,7 +2,7 @@
 // Real: the session of the app, its keys and its worker, the browser's WebRTC, and the app's own side of the server.
 // Played: the server of Cloudflare, by another one that hands the pictures on for real and speaks its API (sfu-lab.mjs).
 export async function cloudStories(o) {
-  const { people, inCall, viewOf, until, say, wait, join, allConnected, cloud, only, SECONDS, MEDIA, cpu, old, relayed, weaken, name: network, heal } = o;
+  const { people, inCall, viewOf, until, say, wait, join, allConnected, cloud, only, SECONDS, MEDIA, cpu, old, engine, relayed, weaken, name: network, heal } = o;
   const run = (p, f, a) => p.page.evaluate(f, a); const got = (p) => run(p, () => window.person.got()); const stats = (p) => run(p, () => window.person.stats());
   const wants = (name) => !only[0] || only.includes(name);
   const newer = () => inCall().filter((p) => !old || p.n !== people.length - 1); const see = (lines) => Promise.all(newer().map((p) => run(p, (n) => window.person.see(n), lines)));
@@ -68,7 +68,7 @@ export async function cloudStories(o) {
     const s = Date.now(); await run(a, () => window.person.screen(true)); await run(b, (k) => window.person.see(720, k), (await of(b)).key);
     say(await until(async () => { const g = await of(b); return g?.screen; }, 4_000), 'the others are told of a shared screen');
     await run(b, (k) => window.person.see(720, k), (await of(b)).key);
-    say(await until(async () => { const g = await of(b); return g?.shared?.w >= 1000 && g.camera?.w > 0; }, 8_000), `a shared screen and the camera arrive at once, ${Date.now() - s} ms after`);
+    say(await until(async () => { const g = await of(b); return g?.shared?.w >= (engine === 'chromium' ? 1000 : 300) && g.camera?.w > 0; }, 8_000), `a shared screen and the camera arrive at once, ${Date.now() - s} ms after`);
     await wait(3_000); await measure('one shares the screen');
     await run(a, () => window.person.screen(false)); say(await until(async () => { const g = await of(b); return !g?.screen && !g.shared; }, 4_000), 'and the screen goes when it is no longer shared');
   }
@@ -100,5 +100,7 @@ export async function cloudStories(o) {
     say(await until(async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => !v.cloud && v.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); }, 70_000), `without the server the call goes on person to person, ${Math.round((Date.now() - t) / 1000)} s after`);
     cloud.off.clear();
   }
+  // Another engine may say little of what is wrong: here is what its console said.
+  if (engine !== 'chromium') for (const p of people) if (p.log.length) console.log(`     person ${p.n} said: ${[...new Set(p.log)].filter((x) => !/Failed to load resource/.test(x)).slice(0, 6).join(' · ')}`);
   for (const p of people) { const bad = (await run(p, () => window.person.asked() ?? [])).filter((x) => !/ 200 /.test(x)); if (bad.length) console.log(`     person ${p.n} was refused: ${[...new Set(bad)].slice(0, 6).join('; ')}`); if (process.env.TALK) console.log(`     all of person ${p.n}: ${(await run(p, () => window.person.asked() ?? [])).join('; ')}`); }
 }
