@@ -42,15 +42,15 @@ jobs:
   cut:
     name: Closed while writing (${{ matrix.browser }})
     # WebKit on Linux has no private files for a page (navigator.storage is missing); on a Mac it has them, as Safari.
-    # A Mac with Intel: of the others GitHub often has none free, and then the job never starts and counts as cut (28 Dec 2026).
-    runs-on: ${{ matrix.image }}
+    # GitHub often has no Mac free, and then the job never starts: again.yml tries again, and each time with the other kind of Mac.
+    runs-on: ${{ matrix.browser == 'webkit' && contains(fromJSON('["2", "4"]'), github.run_attempt) && 'macos-15-intel' || matrix.image }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - { browser: chromium, image: ubuntu-22.04 }
-          - { browser: webkit, image: macos-15-intel }
+          - { browser: webkit, image: macos-15 }
     env:
       BROWSER: ${{ matrix.browser }}
       PLAYWRIGHT_CORE: ${{ github.workspace }}/node_modules/playwright/index.js
