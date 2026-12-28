@@ -2,7 +2,7 @@
 // group calls. It moves real sound and pictures, with simulcast and its own estimate of each road (mediasoup), behind the
 // part of Cloudflare's HTTPS API that lib/calls/sfu/server.ts uses:
 //   POST /apps/x/sessions/new · POST …/tracks/new · PUT …/renegotiate · PUT …/tracks/update · PUT …/tracks/close
-//   npm install --no-save mediasoup@3 sdp-transform
+//   npm install --no-save playwright mediasoup@3 sdp-transform   (together: npm takes away what an earlier --no-save left)
 // It is not Cloudflare. What only Cloudflare can say is asked with scripts/calls/check-sfu.mjs and the operator's app.
 import http from 'node:http';
 import { createRequire } from 'node:module';

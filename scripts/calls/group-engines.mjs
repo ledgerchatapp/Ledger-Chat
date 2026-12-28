@@ -5,6 +5,7 @@
 //   ROAD=P5 PEOPLE=3 ...                                     the first person is on that network (scripts/ui/slow-link.mjs)
 //   OLD=/another/checkout PEOPLE=3 ...                       the last person has the app of that folder
 //   CLOUD=1 LAB_MODULES=/folder/with/mediasoup ...           through a server that speaks as Cloudflare does (scripts/calls/sfu-lab.mjs)
+//   CLOUD=off ...                                            the app can, and our server has no keys: one with one
 //   CLOUD=1 LINES=180 PEOPLE=10 ...                          each one drawn that small
 //   BROWSER=webkit CLOUD=1 ...                               in another engine, with a drawn camera
 //   BROWSER_PATH=/usr/bin/google-chrome ...                  that browser and not the one of playwright
@@ -43,7 +44,7 @@ const cloud = process.env.CLOUD ? await (async () => {
   const { handleSfu } = await import(`data:text/javascript;base64,${Buffer.from(await text('lib/calls/sfu/server.ts', { format: 'esm', platform: 'node' })).toString('base64')}`);
   // CLOUD=real, with the operator's two keys in the environment: the real Cloudflare. The lab goes on, and is not used.
   const app = process.env.CLOUD === 'real' ? { appId: process.env.CLOUDFLARE_SFU_APP_ID, token: process.env.CLOUDFLARE_SFU_APP_TOKEN } : { appId: 'lab-application', token: lab.token, base: lab.base }; const off = new Set();
-  return { lab, off, part: await text('scripts/calls/cloud-part.ts'), worker: await text('lib/calls/sfu/frames.worker.ts'), ask: async (who, body) => (off.has(who) || off.has('all') ? { status: 502, body: { error: 'unreachable' } } : handleSfu(app, who, body)) };
+  return { lab, off, part: await text('scripts/calls/cloud-part.ts'), worker: await text('lib/calls/sfu/frames.worker.ts'), ask: async (who, body) => process.env.CLOUD === 'off' ? { status: 503, body: { error: 'off' } } : (off.has(who) || off.has('all') ? { status: 502, body: { error: 'unreachable' } } : handleSfu(app, who, body)) };
 })() : null;
 const pages = { '/': await bundle(root), '/old': process.env.OLD ? await bundle(path.resolve(process.env.OLD)) : '' };
 const server = http.createServer((q, r) => {
@@ -94,8 +95,8 @@ if (process.env.WATCH) for (let i = 0; i < Number(process.env.WATCH); i++) { // 
   console.log(`     ${i + 1} s: ${st.map(({ s, v }) => s.links.map((l, k) => `${l.out.w}x${l.out.h} room ${l.room} ${l.out.limit} ${v[k]}`).join(', ')).join(' | ')}`);
 }
 await wait(Number(process.env.SETTLE || 6000));
-const rows = cloud ? [] : await measure(`${PEOPLE} people`);
-if (cloud) { const { cloudStories } = await import('./cloud-stories.mjs'); await cloudStories({ people, inCall, viewOf, until, say, wait, join, allConnected, cloud, only, SECONDS, MEDIA, cpu, old: !!process.env.OLD, relayed, weaken: () => road.use(PROFILES[process.env.ROAD]), name: PROFILES[process.env.ROAD]?.name, heal: () => road.use(null) }); await browser.close(); server.close(); road.close(); relay.kill(); await cloud.lab.close(); process.exit(bad ? 1 : 0); }
+const rows = cloud && process.env.CLOUD !== 'off' ? [] : await measure(`${PEOPLE} people`);
+if (cloud && process.env.CLOUD !== 'off') { const { cloudStories } = await import('./cloud-stories.mjs'); await cloudStories({ people, inCall, viewOf, until, say, wait, join, allConnected, cloud, only, SECONDS, MEDIA, cpu, old: !!process.env.OLD, relayed, weaken: () => road.use(PROFILES[process.env.ROAD]), name: PROFILES[process.env.ROAD]?.name, heal: () => road.use(null) }); await browser.close(); server.close(); road.close(); relay.kill(); await cloud.lab.close(); process.exit(bad ? 1 : 0); }
 say(rows.every((r) => r.route.every((x) => x === 'relay')), 'every connection goes through the relay');
 if (MEDIA === 'video') say(rows.every((r) => r.seen.every((f) => f > 1)), 'everybody sees everybody');
 say(rows.every((r) => r.voice.every((v) => v > 10)), 'everybody hears everybody');

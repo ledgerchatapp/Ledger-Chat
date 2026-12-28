@@ -71,4 +71,4 @@ jobs:
           CLOUD: '1'
           DRAWN: '1'
           PEOPLE: '3'
-        run: npm install --no-save --no-audit --no-fund mediasoup@3.40.0 sdp-transform@3.0.0 && node scripts/calls/group-engines.mjs
+        run: npm install --no-save --no-audit --no-fund playwright@1.57.0 mediasoup@3.40.0 sdp-transform@3.0.0 && node scripts/calls/group-engines.mjs
