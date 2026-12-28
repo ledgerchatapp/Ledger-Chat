@@ -1,12 +1,22 @@
 # The Ledger Chat dashboard
 
-`ledgerchat.org/dashboard`, 25 November 2026, second version. Code: `components/dashboard/`, `lib/dashboard/`, `app/dashboard/page.tsx`.
+`ledgerchat.org/dashboard`, 25 November 2026, second version; fifth version of the page on 28 December 2026 (section 0). Code: `components/dashboard/`, `lib/dashboard/`, `app/dashboard/page.tsx`.
 
-The dashboard shows what Ledger Chat can show about one account: private balances, payments, counterparties, the private node and the network, Fee Juice, and, on request, counts from the messaging database. It computes all of it in the browser, from the private wallet opened there and from the records that browser keeps. The server renders the empty frame and receives nothing private.
+The dashboard shows what Ledger Chat can show about one account: who it is and whether it is verified, its place in the closed cUSDC beta, Ledger Chat's own state, private balances, payments, counterparties, the private node and the network, Fee Juice, and, on request, counts from the messaging database. The wallet part is computed in the browser, from the private wallet opened there and from the records that browser keeps. The account part is read from our server, which already keeps it (section 2b). The server renders the empty frame and receives nothing private: nothing the browser computed is ever sent to it.
 
 `/dashboard?example=1` shows a made-up account with 1,400 records, so the page can be seen with a history. It says "Example data" above every section and is never mixed with a real wallet (section 4).
 
-## 0. Fourth version of the look (13 December 2026)
+## 0. Fifth version (28 December 2026)
+
+The operator asked for the whole account, in real time, organised and clean, and chose on that day that the page may read from our server what it already keeps about the account ("Sí, solo lo que ya tiene"). What changed (`test/unit/dashboard/layout-v5.test.ts`, `status.test.ts`, `account.test.ts`):
+
+- **The account is there before the wallet.** The page waits only for the session. Signed in, it shows the header, the status board and the tabs at once; connecting the account's wallet and opening the private wallet are a card inside the page (the same screens as before, with an h2), not a page in front of everything.
+- **A live status board** closes the header card: one tile each for Ledger Chat itself (the same answer as `/status`), the account (signed in, verified), the private wallet, the Aztec node, the private notes, Fee Juice (Aztec Alpha) and this device (online or not). Each tile says its state in a word, with a sign drawn by CSS beside it, one line of detail and the age of the reading; a failed read says when the next try is. A tile for a read that needs the wallet says "Paused" while it is closed, never "failed". A sentence above the tiles says how many things are not working, for screen readers too. The lime "Live" chip is the one lit thing on the page.
+- **An Account tab** (`components/dashboard/Account.tsx`): name, @username, the account address, the wallet on this device; identity (ZKPassport, a checked document, or not verified, since when, the verified name); the closed cUSDC beta in the words Settings and `/beta` already use (`lib/beta/gate.ts`); the private wallet; Ledger Chat's state and version. Every card says where it comes from ("our server", "this device") and when it was read.
+- **The overview** starts with the account's alerts merged into "Needs your attention" (maintenance, a service not working normally, an unverified account with the days left of the temporary Ethereum access, the beta notice to confirm, a verified name to add), and the identity is the first fact beside the balance. With the wallet closed, the overview is the account card and the way to open the wallet.
+- **Gold only for a verified person:** the band on the header card and the sign beside the identity appear only for an account verified with ZKPassport (docs/design/BRAND.md).
+
+## 0b. Fourth version of the look (13 December 2026)
 
 Same data, sources and rules as below; only the layout and the look change (`components/dashboard/dashboard.module.css`, `test/unit/dashboard/layout-v4.test.ts`):
 
@@ -16,6 +26,8 @@ Same data, sources and rules as below; only the layout and the look change (`com
 - Phones: one column; the figures in two columns; the account facts after the cards.
 
 ## 1. The way in
+
+Since the fifth version only the first two rows below are a page of their own (checking the session, signing in). Once signed in, the dashboard is there with the account and the status board, and the other screens are a card inside it, on the overview and on the tabs that need the private wallet (Activity, People, Network).
 
 `components/dashboard/Gate.tsx`. One screen per situation, each with one title, one sentence and one main action.
 
@@ -62,6 +74,19 @@ Every section heading carries its source in grey: **this device** (kept only in 
 
 Export: **Export CSV** writes the activity to a file on your device (`activityCsv`). Nothing is uploaded.
 
+## 2b. What the dashboard reads from our server (fifth version)
+
+`lib/dashboard/account.ts` is the only dashboard file that talks to our server. It sends a GET with the session cookie, no body and no header of its own, to four answers the chat, Settings, `/beta` and `/status` already ask; the only value in a URL is the account's own address. Each answer goes through a parser that keeps only the fields below, so a field the server adds later never reaches the screen by accident. `test/unit/dashboard/privacy.test.ts` holds the file to this.
+
+| Information | Answer | Every | Marker |
+|---|---|---|---|
+| Verified or not, how (ZKPassport or a checked document), since when, the verified name, whether verification is asked | `GET /api/personhood/status` | 5 min | our server |
+| The closed cUSDC beta: member, active, since, whether cUSDC can be sent or only moved out, a request or a reserved invitation | `GET /api/beta/cusdc/status` | 5 min | our server |
+| Name, @username, language | `GET /api/user/profile?walletAddress=<the account>` (owner view) | 5 min | our server |
+| Ledger Chat's state, maintenance, version, when the server checked | `GET /api/status/summary?lite=1` (public) | 30 s | our server |
+
+These reads use the same `LiveSource` as the wallet's (section 3): they pause while the tab is hidden or offline, retry with a growing delay and keep the last value with its age. The first two answers also renew the verification and beta passes the middleware reads, exactly as they do when the chat asks. A 401 says the session ended; any other failure is a failure, never "not verified".
+
 ## 3. Live connection points
 
 `lib/dashboard/live.ts` (`LiveSource`, pure, tested with a fake clock) and `lib/dashboard/useLive.ts` (binds it to the page). Each source is a call into the private wallet that already runs in this tab. The dashboard has no network call of its own (`test/unit/dashboard/privacy.test.ts` fails on `fetch`, XHR, beacon, WebSocket, EventSource, `/api/` or a logger in any dashboard file).
@@ -81,7 +106,7 @@ Behaviour of every source:
 - never runs two reads at once; **Refresh** in the header and **Read now** in Network read immediately;
 - an option passed as `undefined` keeps its default (a regression test: the first build passed `maxBackoffMs: undefined`, which made the retry delay NaN and the retries immediate; caught in the headless browser run, fixed, tested).
 
-The live line under the header says, per source, in words and without colour or motion: "Node block 31,205, proven 31,181, read just now", "Private notes synced 12 s ago", "Node not answering, next try in 6 s, last read 2 min ago", "offline, last read at 14:02", "Private notes waiting for the transaction to finish".
+Since the fifth version the live line is the status board (section 0, `lib/dashboard/status.ts`); it says, per source, in words and without colour or motion, what the live line said: "Node block 31,205, proven 31,181, read just now", "Private notes synced 12 s ago", "Node not answering, next try in 6 s, last read 2 min ago", "offline, last read at 14:02", "Private notes waiting for the transaction to finish".
 
 The model (`lib/dashboard/model.ts`) is recomputed in a Web Worker when the activity changes, after every notes sync (bindings and contacts are read again), and falls back to the page when the worker cannot start or answers with an error.
 

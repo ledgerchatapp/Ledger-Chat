@@ -12,6 +12,13 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 28-Dic-PANEL (Claude, asked by the operator: /dashboard redone, the whole account, live, organised) | claude/dashboard-cuenta
+  - Fifth version of /dashboard (docs/DASHBOARD.md §0, §2b). The account is there as soon as the session is known; opening the private wallet is a card inside the page. A live status board closes the header: Ledger Chat, the account, the private wallet, the Aztec node, the notes, Fee Juice, this device; a word and a sign each, the age of every reading.
+  - New Account tab: name, @username, address, identity (ZKPassport, checked document or not verified), closed cUSDC beta, private wallet, Ledger Chat's state and version. Account alerts (maintenance, unverified with the days left of the Ethereum access, beta notice) join "Needs your attention".
+  - Operator's decision (28-12-2026, in the chat): the page may read from our server what it already keeps ("Sí, solo lo que ya tiene"). One file does it, lib/dashboard/account.ts: GET only, four paths the app already asks, nothing from the device sent; privacy.test.ts holds it.
+  - Gold only for a verified account (band and sign). 82 new texts in es/de/ru/zh (machine-translated), appended at the end.
+  - Evidence: vitest 2 apart (/tmp/vt): dashboard, i18n coverage, ledger-ds, settings-effects, settings-sync, dockerfile-args, message-kind, design: 22 files, 184 tests green. check-forbidden-copy, forbidden-patterns, brand check: pass. TypeScript of every changed file: clean. Headless Chromium with stand-ins (open wallet, closed wallet unverified, node down and maintenance) at 390 and 1440: no overflow, no page error.
+  - Not run here: next build, full tsc, the real wallet and node, a phone. Fail the same on main (no node_modules here): i18n dictionary-file, fixed-locale, i18n.test, fragments loadMessages, beta/access suites.
 - [~] SESSION 28-Dic-WIRE-FLY (Claude, asked by the operator: deploy our own server on fly.io) | claude/wire-desplegar
   - One order for the operator: `node scripts/wire/deploy.mjs` makes the app, the database, the key and two machines, says the cost and waits for a yes; it goes on from where it was cut. The order written in infra/wire/README.md would have failed (relative paths after `fly` changes folder).
   - The server takes the certificates that every system knows (`WIRE_DATABASE_CA=system`), encrypts whatever the address says, refuses a pooler, waits for a database that is not ready and says why.
