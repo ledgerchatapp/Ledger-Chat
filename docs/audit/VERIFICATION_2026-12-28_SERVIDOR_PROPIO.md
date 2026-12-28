@@ -28,7 +28,8 @@ Papeles falsos (15), páginas ajenas (5), el chat de otros, un dispositivo retir
 
 ## Que no se ha roto nada
 
-- Todos los tests del motor, y 1.200 mundos simulados con 635 copias restauradas: 76.703 mensajes, ninguno perdido.
+- Todos los tests del motor, y 5.000 mundos simulados con 2.647 copias restauradas: 321.003 mensajes, ninguno perdido. Antes, un mundo de cada diez mil perdía alguno: `docs/wire/ATAQUES.md`.
+- Dos personas en la app compilada como en producción: cada mensaje llega en menos de 0,9 s, desde que se pulsa la tecla hasta que la otra persona lo ve. Todo en un ordenador de GitHub, sin internet de por medio.
 - El chat de la app sobre este motor: 52 pruebas.
 - Dos servidores y uno muere, 4.800 mensajes: mediana 14 ms, 95 de cada 100 en menos de 60 ms. Antes, 18 y 45.
 - 10.000 conexiones quietas: 108 MB. Antes, 114.
