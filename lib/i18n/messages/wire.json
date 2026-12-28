@@ -1,0 +1,471 @@
+{
+ "Built on XMTP, Aztec Network and Ethereum.": {
+  "en": "Built on our own message network, Aztec Network and Ethereum.",
+  "es": "Construido sobre nuestra propia red de mensajes, Aztec Network y Ethereum.",
+  "de": "Gebaut auf unserem eigenen Nachrichtennetz, Aztec Network und Ethereum.",
+  "ru": "Построено на нашей собственной сети сообщений, Aztec Network и Ethereum.",
+  "zh": "基于我们自己的消息网络、Aztec Network 和以太坊构建。"
+ },
+ "Built on XMTP, Aztec Network and Ethereum. Source code: {replace}. Our contracts have had an internal security review, not an external audit. Report vulnerabilities privately through GitHub.": {
+  "en": "Built on our own message network, Aztec Network and Ethereum. Source code: {replace}. Our contracts have had an internal security review, not an external audit. Report vulnerabilities privately through GitHub.",
+  "es": "Construido sobre nuestra propia red de mensajes, Aztec Network y Ethereum. Código fuente: {replace}. Nuestros contratos han pasado una revisión de seguridad interna, no una auditoría externa. Comunica las vulnerabilidades en privado por GitHub.",
+  "de": "Gebaut auf unserem eigenen Nachrichtennetz, Aztec Network und Ethereum. Quellcode: {replace}. Unsere Verträge wurden intern auf Sicherheit geprüft, nicht extern auditiert. Melden Sie Schwachstellen vertraulich über GitHub.",
+  "ru": "Построено на нашей собственной сети сообщений, Aztec Network и Ethereum. Исходный код: {replace}. Наши контракты прошли внутреннюю проверку безопасности, а не внешний аудит. Сообщайте об уязвимостях конфиденциально через GitHub.",
+  "zh": "基于我们自己的消息网络、Aztec Network 和以太坊构建。源代码：{replace}。我们的合约经过内部安全审查，未经外部审计。请通过 GitHub 私下报告漏洞。"
+ },
+ "Channel messages and posts are stored on the Ledger Chat server and are readable by it: they are not end-to-end encrypted. Direct messages use XMTP and are not counted here.": {
+  "en": "Channel messages and posts are stored on the Ledger Chat server and are readable by it: they are not end-to-end encrypted. Direct messages are, and are not counted here.",
+  "es": "Los mensajes y publicaciones de los canales se guardan en el servidor de Ledger Chat, que puede leerlos: no van cifrados de extremo a extremo. Los mensajes directos sí, y no se cuentan aquí.",
+  "de": "Nachrichten und Beiträge in Kanälen liegen auf dem Server von Ledger Chat und sind für ihn lesbar: Sie sind nicht Ende-zu-Ende-verschlüsselt. Direktnachrichten sind es und werden hier nicht gezählt.",
+  "ru": "Сообщения и публикации в каналах хранятся на сервере Ledger Chat, и он может их прочитать: сквозного шифрования у них нет. У личных сообщений оно есть, и здесь они не учитываются.",
+  "zh": "频道消息和帖子存储在 Ledger Chat 服务器上，服务器可以读取：它们没有端到端加密。私信有端到端加密，不计入此处。"
+ },
+ "Direct messages and call ringing, end-to-end encrypted with MLS (RFC 9420) over the XMTP network. Community posts and Status are not.": {
+  "en": "Direct messages and call ringing, end-to-end encrypted with MLS (RFC 9420) and carried by our own server, which cannot read them. Community posts and Status are not.",
+  "es": "Los mensajes directos y el aviso de llamada, cifrados de extremo a extremo con MLS (RFC 9420). Los lleva nuestro servidor, que no puede leerlos. Las publicaciones de las comunidades y los Estados no van cifrados así.",
+  "de": "Direktnachrichten und das Klingeln von Anrufen, Ende-zu-Ende-verschlüsselt mit MLS (RFC 9420) und übertragen von unserem eigenen Server, der sie nicht lesen kann. Community-Beiträge und Status nicht.",
+  "ru": "Личные сообщения и сигнал звонка: сквозное шифрование MLS (RFC 9420). Их передаёт наш собственный сервер, который не может их прочитать. Публикации сообществ и статусы так не шифруются.",
+  "zh": "私信和来电提醒使用 MLS（RFC 9420）端到端加密，由我们自己的服务器传送，服务器无法读取。社区帖子和状态不是。"
+ },
+ "Direct messages are encrypted with the XMTP protocol before they leave your browser.": {
+  "en": "Direct messages are encrypted on your device before they leave your browser.",
+  "es": "Los mensajes directos se cifran en tu dispositivo antes de salir del navegador.",
+  "de": "Direktnachrichten werden auf Ihrem Gerät verschlüsselt, bevor sie den Browser verlassen.",
+  "ru": "Личные сообщения шифруются на вашем устройстве до того, как покинут браузер.",
+  "zh": "私信在离开浏览器之前就在您的设备上加密。"
+ },
+ "Direct messages are end-to-end encrypted with MLS, through XMTP. Community posts are stored on our server, and we say so.": {
+  "en": "Direct messages are end-to-end encrypted with MLS. Our server carries them and cannot read them. Community posts are stored on our server, and we say so.",
+  "es": "Los mensajes directos van cifrados de extremo a extremo con MLS. Nuestro servidor los lleva y no puede leerlos. Las publicaciones de las comunidades se guardan en nuestro servidor, y lo decimos.",
+  "de": "Direktnachrichten sind mit MLS Ende-zu-Ende-verschlüsselt. Unser Server überträgt sie und kann sie nicht lesen. Community-Beiträge liegen auf unserem Server, und das sagen wir.",
+  "ru": "Личные сообщения защищены сквозным шифрованием MLS. Наш сервер передаёт их и не может прочитать. Публикации сообществ хранятся на нашем сервере, и мы об этом говорим.",
+  "zh": "私信使用 MLS 端到端加密。我们的服务器传送它们，但无法读取。社区帖子存储在我们的服务器上，我们对此明确说明。"
+ },
+ "Direct messages encrypted with MLS through XMTP": {
+  "en": "Direct messages encrypted with MLS",
+  "es": "Mensajes directos cifrados con MLS",
+  "de": "Direktnachrichten, verschlüsselt mit MLS",
+  "ru": "Личные сообщения с шифрованием MLS",
+  "zh": "使用 MLS 加密的私信"
+ },
+ "Direct messages: only the people in them, encrypted with MLS through XMTP. Community posts are stored on our server.": {
+  "en": "Direct messages: only the people in them, encrypted with MLS. Community posts are stored on our server.",
+  "es": "Mensajes directos: solo quienes están en ellos, cifrados con MLS. Las publicaciones de las comunidades se guardan en nuestro servidor.",
+  "de": "Direktnachrichten: nur die Beteiligten, verschlüsselt mit MLS. Community-Beiträge liegen auf unserem Server.",
+  "ru": "Личные сообщения: только их участники, шифрование MLS. Публикации сообществ хранятся на нашем сервере.",
+  "zh": "私信：仅限参与者，使用 MLS 加密。社区帖子存储在我们的服务器上。"
+ },
+ "End to end, with MLS over XMTP. The network still sees when messages are sent. Messages delivered by our server fallback are marked in the chat and are not end to end encrypted.": {
+  "en": "End to end, with MLS. Our server still sees who writes to whom and when, and not what. Old messages that went through our server without this encryption are marked in the chat.",
+  "es": "De extremo a extremo, con MLS. Nuestro servidor sí ve quién escribe a quién y cuándo, y no qué. Los mensajes antiguos que pasaron por nuestro servidor sin este cifrado están marcados en el chat.",
+  "de": "Ende-zu-Ende, mit MLS. Unser Server sieht weiterhin, wer wem wann schreibt, aber nicht was. Alte Nachrichten, die ohne diese Verschlüsselung über unseren Server gingen, sind im Chat markiert.",
+  "ru": "Сквозное шифрование MLS. Наш сервер видит, кто, кому и когда пишет, но не что именно. Старые сообщения, прошедшие через наш сервер без этого шифрования, отмечены в чате.",
+  "zh": "使用 MLS 端到端加密。我们的服务器仍能看到谁在何时给谁写消息，但看不到内容。过去未经此加密而经过我们服务器的旧消息在聊天中有标记。"
+ },
+ "End-to-end encrypted with MLS (RFC 9420) through XMTP.": {
+  "en": "End-to-end encrypted with MLS (RFC 9420).",
+  "es": "Cifrado de extremo a extremo con MLS (RFC 9420).",
+  "de": "Ende-zu-Ende-verschlüsselt mit MLS (RFC 9420).",
+  "ru": "Сквозное шифрование MLS (RFC 9420).",
+  "zh": "使用 MLS（RFC 9420）端到端加密。"
+ },
+ "End-to-end encrypted with MLS, through XMTP. Only the people in the chat can read them.": {
+  "en": "End-to-end encrypted with MLS. Only the people in the chat can read them.",
+  "es": "Cifrados de extremo a extremo con MLS. Solo pueden leerlos quienes están en el chat.",
+  "de": "Ende-zu-Ende-verschlüsselt mit MLS. Nur die Personen im Chat können sie lesen.",
+  "ru": "Сквозное шифрование MLS. Прочитать их могут только участники чата.",
+  "zh": "使用 MLS 端到端加密。只有聊天中的人可以阅读。"
+ },
+ "If the network cannot deliver a message over XMTP, it can go through our server instead. Those messages are not end to end encrypted and carry a mark in the chat.{value}": {
+  "en": "If the network cannot deliver a message, it waits on your device and goes out by itself. It never goes without end-to-end encryption.{value}",
+  "es": "Si la red no puede entregar un mensaje, espera en tu dispositivo y sale solo. Nunca va sin cifrado de extremo a extremo.{value}",
+  "de": "Kann das Netz eine Nachricht nicht zustellen, wartet sie auf Ihrem Gerät und geht von selbst raus. Ohne Ende-zu-Ende-Verschlüsselung geht sie nie.{value}",
+  "ru": "Если сеть не может доставить сообщение, оно ждёт на вашем устройстве и уходит само. Без сквозного шифрования оно не отправляется никогда.{value}",
+  "zh": "如果网络无法送达消息，它会在您的设备上等待并自动发送。消息绝不会在没有端到端加密的情况下发送。{value}"
+ },
+ "Ledger Chat. Not a bank, broker or exchange; nothing here is financial advice. XMTP, Aztec and Ethereum are trademarks of their respective owners.": {
+  "en": "Ledger Chat. Not a bank, broker or exchange; nothing here is financial advice. Aztec and Ethereum are trademarks of their respective owners.",
+  "es": "Ledger Chat. No es un banco, ni un bróker, ni una casa de cambio; nada de esto es asesoramiento financiero. Aztec y Ethereum son marcas de sus respectivos propietarios.",
+  "de": "Ledger Chat. Keine Bank, kein Broker und keine Börse; nichts hier ist Finanzberatung. Aztec und Ethereum sind Marken ihrer jeweiligen Inhaber.",
+  "ru": "Ledger Chat. Не банк, не брокер и не биржа; ничто здесь не является финансовой рекомендацией. Aztec и Ethereum являются товарными знаками их владельцев.",
+  "zh": "Ledger Chat。不是银行、经纪商或交易所；此处内容均不构成财务建议。Aztec 和 Ethereum 是其各自所有者的商标。"
+ },
+ "MLS (RFC 9420) through XMTP; keys updated as the conversation goes on": {
+  "en": "MLS (RFC 9420) with post-quantum key exchange; keys updated as the conversation goes on",
+  "es": "MLS (RFC 9420) con intercambio de claves poscuántico; las claves se renuevan a medida que avanza la conversación",
+  "de": "MLS (RFC 9420) mit Post-Quanten-Schlüsselaustausch; die Schlüssel werden im Lauf des Gesprächs erneuert",
+  "ru": "MLS (RFC 9420) с постквантовым обменом ключами; ключи обновляются по ходу разговора",
+  "zh": "MLS（RFC 9420），采用后量子密钥交换；密钥随对话进行而更新"
+ },
+ "Messages scale on the XMTP network; payments on Aztec.": {
+  "en": "Messages travel through our own servers; payments on Aztec.",
+  "es": "Los mensajes van por nuestros propios servidores; los pagos, por Aztec.",
+  "de": "Nachrichten laufen über unsere eigenen Server, Zahlungen über Aztec.",
+  "ru": "Сообщения идут через наши собственные серверы, платежи через Aztec.",
+  "zh": "消息通过我们自己的服务器传送；支付在 Aztec 上进行。"
+ },
+ "Messages travel over the XMTP network. Payments are verified by Aztec Network, which settles on Ethereum.": {
+  "en": "Messages travel through our own server, which cannot read them. Payments are verified by Aztec Network, which settles on Ethereum.",
+  "es": "Los mensajes viajan por nuestro servidor, que no puede leerlos. Los pagos los verifica Aztec Network, que liquida en Ethereum.",
+  "de": "Nachrichten laufen über unseren eigenen Server, der sie nicht lesen kann. Zahlungen prüft Aztec Network, das auf Ethereum abrechnet.",
+  "ru": "Сообщения идут через наш собственный сервер, который не может их прочитать. Платежи проверяет Aztec Network, расчёты которой проходят в Ethereum.",
+  "zh": "消息通过我们自己的服务器传送，服务器无法读取。支付由 Aztec Network 验证，并在以太坊上结算。"
+ },
+ "Messages with this contact are end-to-end encrypted with MLS over XMTP. Calls are encrypted between your devices with DTLS-SRTP.": {
+  "en": "Messages with this contact are end-to-end encrypted with MLS. Calls are encrypted between your devices with DTLS-SRTP.",
+  "es": "Los mensajes con este contacto van cifrados de extremo a extremo con MLS. Las llamadas se cifran entre vuestros dispositivos con DTLS-SRTP.",
+  "de": "Nachrichten mit diesem Kontakt sind mit MLS Ende-zu-Ende-verschlüsselt. Anrufe werden zwischen Ihren Geräten mit DTLS-SRTP verschlüsselt.",
+  "ru": "Сообщения с этим контактом защищены сквозным шифрованием MLS. Звонки шифруются между вашими устройствами с помощью DTLS-SRTP.",
+  "zh": "与此联系人的消息使用 MLS 端到端加密。通话在你们的设备之间使用 DTLS-SRTP 加密。"
+ },
+ "No content. The XMTP network sees that inboxes exchange traffic": {
+  "en": "No content. Our server sees which accounts write to each other, and when",
+  "es": "Nada del contenido. Nuestro servidor ve qué cuentas se escriben, y cuándo",
+  "de": "Kein Inhalt. Unser Server sieht, welche Konten einander schreiben und wann",
+  "ru": "Содержимое не видно. Наш сервер видит, какие аккаунты переписываются и когда",
+  "zh": "看不到内容。我们的服务器能看到哪些账户相互通信以及时间"
+ },
+ "Not available until both devices are online on XMTP.": {
+  "en": "Not available until both devices are online.",
+  "es": "No está disponible hasta que los dos dispositivos estén conectados.",
+  "de": "Erst verfügbar, wenn beide Geräte online sind.",
+  "ru": "Недоступно, пока оба устройства не в сети.",
+  "zh": "两台设备都在线后才可用。"
+ },
+ "This page sends none of it to our server. The wallet talks to the Aztec node, and the messaging client to XMTP, only as they do in the chat.": {
+  "en": "This page sends none of it to our server. The wallet talks to the Aztec node, and the messages to our message server, only as they do in the chat.",
+  "es": "Esta página no envía nada de eso a nuestro servidor. La cartera habla con el nodo de Aztec, y los mensajes con nuestro servidor de mensajes, solo como lo hacen en el chat.",
+  "de": "Diese Seite sendet nichts davon an unseren Server. Die Wallet spricht mit dem Aztec-Knoten und die Nachrichten mit unserem Nachrichtenserver, nur so wie im Chat.",
+  "ru": "Эта страница ничего из этого не отправляет на наш сервер. Кошелёк обращается к узлу Aztec, а сообщения к нашему серверу сообщений, только так же, как в чате.",
+  "zh": "此页面不会将其中任何内容发送到我们的服务器。钱包与 Aztec 节点通信，消息与我们的消息服务器通信，方式与聊天中完全相同。"
+ },
+ "WebRTC, TURN relay, ringing over XMTP": {
+  "en": "WebRTC, TURN relay, ringing as an encrypted message",
+  "es": "WebRTC, relé TURN, y el aviso de llamada como mensaje cifrado",
+  "de": "WebRTC, TURN-Relay, Klingeln als verschlüsselte Nachricht",
+  "ru": "WebRTC, ретранслятор TURN, сигнал звонка в виде зашифрованного сообщения",
+  "zh": "WebRTC、TURN 中继，来电提醒以加密消息发送"
+ },
+ "What our server, XMTP and the Aztec network can and cannot see.": {
+  "en": "What our server and the Aztec network can and cannot see.",
+  "es": "Qué pueden ver y qué no nuestro servidor y la red de Aztec.",
+  "de": "Was unser Server und das Aztec-Netz sehen können und was nicht.",
+  "ru": "Что могут и чего не могут видеть наш сервер и сеть Aztec.",
+  "zh": "我们的服务器和 Aztec 网络能看到什么、不能看到什么。"
+ },
+ "What the XMTP network sees": {
+  "en": "What our message server sees",
+  "es": "Qué ve nuestro servidor de mensajes",
+  "de": "Was unser Nachrichtenserver sieht",
+  "ru": "Что видит наш сервер сообщений",
+  "zh": "我们的消息服务器能看到什么"
+ },
+ "XMTP": {
+  "en": "Message network",
+  "es": "Red de mensajes",
+  "de": "Nachrichtennetz",
+  "ru": "Сеть сообщений",
+  "zh": "消息网络"
+ },
+ "XMTP browser SDK": {
+  "en": "Our own message engine",
+  "es": "Nuestro propio motor de mensajes",
+  "de": "Unsere eigene Nachrichten-Engine",
+  "ru": "Наш собственный движок сообщений",
+  "zh": "我们自己的消息引擎"
+ },
+ "XMTP browser SDK{version}; group state and keys updated as members and time change": {
+  "en": "Our own message engine{version}; group state and keys updated as members and time change",
+  "es": "Nuestro propio motor de mensajes{version}; el estado y las claves del grupo cambian con los miembros y con el tiempo",
+  "de": "Unsere eigene Nachrichten-Engine{version}; Gruppenzustand und Schlüssel ändern sich mit den Mitgliedern und der Zeit",
+  "ru": "Наш собственный движок сообщений{version}; состояние и ключи группы обновляются с составом и со временем",
+  "zh": "我们自己的消息引擎{version}；群组状态和密钥随成员和时间更新"
+ },
+ "XMTP network": {
+  "en": "Message network",
+  "es": "Red de mensajes",
+  "de": "Nachrichtennetz",
+  "ru": "Сеть сообщений",
+  "zh": "消息网络"
+ },
+ "XMTP protects content, not all metadata. Stated next to the claim": {
+  "en": "Encryption protects the content, not all metadata. Stated next to the claim",
+  "es": "El cifrado protege el contenido, no todos los metadatos. Se dice junto a la afirmación",
+  "de": "Die Verschlüsselung schützt den Inhalt, nicht alle Metadaten. Das steht neben der Aussage",
+  "ru": "Шифрование защищает содержимое, но не все метаданные. Это указано рядом с утверждением",
+  "zh": "加密保护内容，但不保护所有元数据。此说明紧邻该声明"
+ },
+ "XMTP protects content, not all metadata: the network sees that two inboxes exchange traffic.": {
+  "en": "Encryption protects the content, not all metadata: our server sees that two accounts write to each other.",
+  "es": "El cifrado protege el contenido, no todos los metadatos: nuestro servidor ve que dos cuentas se escriben.",
+  "de": "Die Verschlüsselung schützt den Inhalt, nicht alle Metadaten: Unser Server sieht, dass zwei Konten einander schreiben.",
+  "ru": "Шифрование защищает содержимое, но не все метаданные: наш сервер видит, что два аккаунта переписываются.",
+  "zh": "加密保护内容，但不保护所有元数据：我们的服务器能看到两个账户在相互通信。"
+ },
+ "Your XMTP database, when you read it here": {
+  "en": "Your message database, when you read it here",
+  "es": "Tu base de datos de mensajes, cuando la lees aquí",
+  "de": "Ihre Nachrichtendatenbank, wenn Sie sie hier lesen",
+  "ru": "Ваша база сообщений, когда вы читаете её здесь",
+  "zh": "您的消息数据库（当您在此处读取时）"
+ },
+ "Your wallet is your account. Direct messages are end-to-end encrypted with MLS over XMTP.": {
+  "en": "Your wallet is your account. Direct messages are end-to-end encrypted with MLS.",
+  "es": "Tu cartera es tu cuenta. Los mensajes directos van cifrados de extremo a extremo con MLS.",
+  "de": "Ihre Wallet ist Ihr Konto. Direktnachrichten sind mit MLS Ende-zu-Ende-verschlüsselt.",
+  "ru": "Ваш кошелёк и есть ваш аккаунт. Личные сообщения защищены сквозным шифрованием MLS.",
+  "zh": "您的钱包就是您的账户。私信使用 MLS 端到端加密。"
+ },
+ "{0} Messages are protected with XMTP's MLS cryptographic protocol. Removed members immediately lose decryption capability.": {
+  "en": "{0} Messages are protected with the MLS cryptographic protocol. Whoever is removed cannot read what is written afterwards.",
+  "es": "{0} Los mensajes están protegidos con el protocolo criptográfico MLS. Quien sale del grupo no puede leer lo que se escribe después.",
+  "de": "{0} Die Nachrichten sind mit dem kryptografischen Protokoll MLS geschützt. Wer entfernt wird, kann nicht lesen, was danach geschrieben wird.",
+  "ru": "{0} Сообщения защищены криптографическим протоколом MLS. Тот, кого удалили, не может прочитать написанное после этого.",
+  "zh": "{0} 消息受 MLS 加密协议保护。被移除的人无法阅读之后写的内容。"
+ },
+ "{tradingName} is a trading name; the legal notice says who provides it. Not a bank, broker, exchange or financial institution, and nothing on this site is financial advice. Not affiliated with Humanity Protocol, Ledger SAS or the Aztec Foundation. XMTP, Aztec and Ethereum are trademarks of their respective owners.": {
+  "en": "{tradingName} is a trading name; the legal notice says who provides it. Not a bank, broker, exchange or financial institution, and nothing on this site is financial advice. Not affiliated with Humanity Protocol, Ledger SAS or the Aztec Foundation. Aztec and Ethereum are trademarks of their respective owners.",
+  "es": "{tradingName} es un nombre comercial; el aviso legal dice quién lo presta. No es un banco, ni un bróker, ni una casa de cambio, ni una entidad financiera, y nada en este sitio es asesoramiento financiero. Sin relación con Humanity Protocol, Ledger SAS ni la Aztec Foundation. Aztec y Ethereum son marcas de sus respectivos propietarios.",
+  "de": "{tradingName} ist ein Handelsname; das Impressum nennt den Anbieter. Keine Bank, kein Broker, keine Börse und kein Finanzinstitut; nichts auf dieser Website ist Finanzberatung. Keine Verbindung zu Humanity Protocol, Ledger SAS oder der Aztec Foundation. Aztec und Ethereum sind Marken ihrer jeweiligen Inhaber.",
+  "ru": "{tradingName} является торговым наименованием; кто оказывает услугу, указано в правовом уведомлении. Не банк, не брокер, не биржа и не финансовая организация; ничто на этом сайте не является финансовой рекомендацией. Не связано с Humanity Protocol, Ledger SAS или Aztec Foundation. Aztec и Ethereum являются товарными знаками их владельцев.",
+  "zh": "{tradingName} 是商业名称；法律声明中说明了提供者。不是银行、经纪商、交易所或金融机构，本网站内容均不构成财务建议。与 Humanity Protocol、Ledger SAS 或 Aztec Foundation 无关联。Aztec 和 Ethereum 是其各自所有者的商标。"
+ },
+ "Clearing cache removes temporary data only. Your conversations are stored via XMTP and are safe.": {
+  "en": "Clearing cache removes temporary data only. Your conversations stay on this device.",
+  "es": "Vaciar la caché solo quita datos temporales. Tus conversaciones se quedan en este dispositivo.",
+  "de": "Das Leeren des Caches entfernt nur temporäre Daten. Ihre Unterhaltungen bleiben auf diesem Gerät.",
+  "ru": "Очистка кеша удаляет только временные данные. Ваши переписки остаются на этом устройстве.",
+  "zh": "清除缓存仅删除临时数据。您的对话会保留在此设备上。"
+ },
+ "Direct messages use XMTP with MLS. Messages marked as sent through the server fallback are not end to end encrypted.": {
+  "en": "Direct messages use MLS, end to end. Old messages marked as sent through the server are not end to end encrypted.",
+  "es": "Los mensajes directos usan MLS, de extremo a extremo. Los mensajes antiguos marcados como enviados por el servidor no van cifrados de extremo a extremo.",
+  "de": "Direktnachrichten nutzen MLS, Ende-zu-Ende. Alte Nachrichten, die als über den Server gesendet markiert sind, sind nicht Ende-zu-Ende-verschlüsselt.",
+  "ru": "Личные сообщения используют сквозное шифрование MLS. Старые сообщения с отметкой об отправке через сервер сквозным шифрованием не защищены.",
+  "zh": "私信使用 MLS 端到端加密。标记为通过服务器发送的旧消息没有端到端加密。"
+ },
+ "Sent with XMTP using MLS (Messaging Layer Security). Only you and the other person can read them.": {
+  "en": "Sent with MLS (Messaging Layer Security). Only you and the other person can read them.",
+  "es": "Enviados con MLS (Messaging Layer Security). Solo tú y la otra persona podéis leerlos.",
+  "de": "Gesendet mit MLS (Messaging Layer Security). Nur Sie und die andere Person können sie lesen.",
+  "ru": "Отправлены с MLS (Messaging Layer Security). Прочитать их можете только вы и собеседник.",
+  "zh": "使用 MLS（Messaging Layer Security）发送。只有您和对方可以阅读。"
+ },
+ "No phone number. Direct messages are end-to-end encrypted with MLS over XMTP.": {
+  "en": "No phone number. Direct messages are end-to-end encrypted with MLS.",
+  "es": "Sin número de teléfono. Los mensajes directos van cifrados de extremo a extremo con MLS.",
+  "de": "Keine Telefonnummer. Direktnachrichten sind mit MLS Ende-zu-Ende-verschlüsselt.",
+  "ru": "Без номера телефона. Личные сообщения защищены сквозным шифрованием MLS.",
+  "zh": "无需手机号。私信使用 MLS 端到端加密。"
+ },
+ "Direct messages are end-to-end encrypted with XMTP before they leave your browser. Ledger Chat cannot read them.": {
+  "en": "Direct messages are end-to-end encrypted before they leave your browser. Ledger Chat cannot read them.",
+  "es": "Los mensajes directos se cifran de extremo a extremo antes de salir del navegador. Ledger Chat no puede leerlos.",
+  "de": "Direktnachrichten werden Ende-zu-Ende verschlüsselt, bevor sie Ihren Browser verlassen. Ledger Chat kann sie nicht lesen.",
+  "ru": "Личные сообщения шифруются сквозным шифрованием до того, как покинут браузер. Ledger Chat не может их прочитать.",
+  "zh": "私信在离开浏览器之前就已端到端加密。Ledger Chat 无法读取。"
+ },
+ "Direct messages and the posts of private communities created since 24 November 2026: only the people in them, encrypted with MLS through XMTP. Posts of public and older communities are stored on our server.": {
+  "en": "Direct messages and the posts of private communities created since 24 November 2026: only the people in them, encrypted with MLS. Posts of public and older communities are stored on our server.",
+  "es": "Mensajes directos y publicaciones de las comunidades privadas creadas desde el 24 de noviembre de 2026: solo quienes están en ellos, cifrados con MLS. Las publicaciones de las comunidades públicas y de las antiguas se guardan en nuestro servidor.",
+  "de": "Direktnachrichten und Beiträge privater Communitys, die seit dem 24. November 2026 erstellt wurden: nur die Beteiligten, verschlüsselt mit MLS. Beiträge öffentlicher und älterer Communitys liegen auf unserem Server.",
+  "ru": "Личные сообщения и публикации закрытых сообществ, созданных с 24 ноября 2026 года: только их участники, шифрование MLS. Публикации открытых и более старых сообществ хранятся на нашем сервере.",
+  "zh": "私信以及 2026 年 11 月 24 日起创建的私密社区的帖子：仅限参与者，使用 MLS 加密。公开社区和较早社区的帖子存储在我们的服务器上。"
+ },
+ "Direct messages are end-to-end encrypted with MLS, through XMTP, and so are the posts of private communities created since 24 November 2026. Posts in public and older communities are stored on our server, and we say so.": {
+  "en": "Direct messages are end-to-end encrypted with MLS, and so are the posts of private communities created since 24 November 2026. Posts in public and older communities are stored on our server, and we say so.",
+  "es": "Los mensajes directos van cifrados de extremo a extremo con MLS, y también las publicaciones de las comunidades privadas creadas desde el 24 de noviembre de 2026. Las de las comunidades públicas y las antiguas se guardan en nuestro servidor, y lo decimos.",
+  "de": "Direktnachrichten sind mit MLS Ende-zu-Ende-verschlüsselt, ebenso die Beiträge privater Communitys, die seit dem 24. November 2026 erstellt wurden. Beiträge in öffentlichen und älteren Communitys liegen auf unserem Server, und das sagen wir.",
+  "ru": "Личные сообщения защищены сквозным шифрованием MLS, как и публикации закрытых сообществ, созданных с 24 ноября 2026 года. Публикации открытых и более старых сообществ хранятся на нашем сервере, и мы об этом говорим.",
+  "zh": "私信使用 MLS 端到端加密，2026 年 11 月 24 日起创建的私密社区的帖子也是如此。公开社区和较早社区的帖子存储在我们的服务器上，我们对此明确说明。"
+ },
+ "Direct messages, call ringing and the posts of private communities created since 24 November 2026, end-to-end encrypted with MLS (RFC 9420) over the XMTP network. Status is not.": {
+  "en": "Direct messages, call ringing and the posts of private communities created since 24 November 2026, end-to-end encrypted with MLS (RFC 9420). Our server carries them and cannot read them. Status is not.",
+  "es": "Los mensajes directos, el aviso de llamada y las publicaciones de las comunidades privadas creadas desde el 24 de noviembre de 2026, cifrados de extremo a extremo con MLS (RFC 9420). Nuestro servidor los lleva y no puede leerlos. Los Estados no.",
+  "de": "Direktnachrichten, das Klingeln von Anrufen und die Beiträge privater Communitys, die seit dem 24. November 2026 erstellt wurden, Ende-zu-Ende-verschlüsselt mit MLS (RFC 9420). Unser Server überträgt sie und kann sie nicht lesen. Status nicht.",
+  "ru": "Личные сообщения, сигнал звонка и публикации закрытых сообществ, созданных с 24 ноября 2026 года: сквозное шифрование MLS (RFC 9420). Наш сервер передаёт их и не может прочитать. Статусы так не шифруются.",
+  "zh": "私信、来电提醒以及 2026 年 11 月 24 日起创建的私密社区的帖子，使用 MLS（RFC 9420）端到端加密。我们的服务器传送它们，但无法读取。状态不是。"
+ },
+ "The XMTP network answers, slowly ({seconds} s).": {
+  "en": "The message network answers, slowly ({seconds} s).",
+  "es": "La red de mensajes contesta, despacio ({seconds} s).",
+  "de": "Das Nachrichtennetz antwortet, langsam ({seconds} s).",
+  "ru": "Сеть сообщений отвечает медленно ({seconds} с).",
+  "zh": "消息网络有响应，但较慢（{seconds} 秒）。"
+ },
+ "The XMTP network answers ({ms} ms).": {
+  "en": "The message network answers ({ms} ms).",
+  "es": "La red de mensajes contesta ({ms} ms).",
+  "de": "Das Nachrichtennetz antwortet ({ms} ms).",
+  "ru": "Сеть сообщений отвечает ({ms} мс).",
+  "zh": "消息网络有响应（{ms} 毫秒）。"
+ },
+ "The XMTP network did not answer within {seconds} s. Messages cannot go out or come in from this device now.": {
+  "en": "The message network did not answer within {seconds} s. Messages cannot go out or come in from this device now.",
+  "es": "La red de mensajes no ha contestado en {seconds} s. Ahora no pueden salir ni entrar mensajes en este dispositivo.",
+  "de": "Das Nachrichtennetz hat nicht innerhalb von {seconds} s geantwortet. Von diesem Gerät können gerade keine Nachrichten gesendet oder empfangen werden.",
+  "ru": "Сеть сообщений не ответила за {seconds} с. Сейчас сообщения с этого устройства не отправляются и не приходят.",
+  "zh": "消息网络在 {seconds} 秒内没有响应。此设备目前无法收发消息。"
+ },
+ "The XMTP network answers, but messaging on this device is stuck and does not sync. Tap Restart messaging: your messages and this device stay as they are.": {
+  "en": "The message network answers, but messaging on this device is stuck and does not sync. Tap Restart messaging: your messages and this device stay as they are.",
+  "es": "La red de mensajes contesta, pero la mensajería de este dispositivo está atascada y no sincroniza. Toca Reiniciar la mensajería: tus mensajes y este dispositivo se quedan como están.",
+  "de": "Das Nachrichtennetz antwortet, aber die Nachrichtenfunktion auf diesem Gerät hängt und synchronisiert nicht. Tippen Sie auf „Nachrichten neu starten“: Ihre Nachrichten und dieses Gerät bleiben, wie sie sind.",
+  "ru": "Сеть сообщений отвечает, но обмен сообщениями на этом устройстве завис и не синхронизируется. Нажмите «Перезапустить сообщения»: ваши сообщения и это устройство останутся как есть.",
+  "zh": "消息网络有响应，但此设备上的消息功能卡住且无法同步。请点按“重新启动消息”：您的消息和此设备保持不变。"
+ },
+ "The XMTP network cannot be reached from this device: it did not answer within {seconds} s. Check the internet connection, a VPN or a firewall, then Check again.": {
+  "en": "The message network cannot be reached from this device: it did not answer within {seconds} s. Check the internet connection, a VPN or a firewall, then Check again.",
+  "es": "No se llega a la red de mensajes desde este dispositivo: no ha contestado en {seconds} s. Revisa la conexión a internet, una VPN o un cortafuegos, y toca Comprobar de nuevo.",
+  "de": "Das Nachrichtennetz ist von diesem Gerät aus nicht erreichbar: keine Antwort innerhalb von {seconds} s. Prüfen Sie die Internetverbindung, ein VPN oder eine Firewall und tippen Sie auf „Erneut prüfen“.",
+  "ru": "С этого устройства нет доступа к сети сообщений: она не ответила за {seconds} с. Проверьте подключение к интернету, VPN или брандмауэр и нажмите «Проверить снова».",
+  "zh": "此设备无法连接消息网络：{seconds} 秒内没有响应。请检查网络连接、VPN 或防火墙，然后重新检查。"
+ },
+ "The XMTP network cannot be reached from this device: {reason}. Check the internet connection, a VPN or a firewall, then Check again.": {
+  "en": "The message network cannot be reached from this device: {reason}. Check the internet connection, a VPN or a firewall, then Check again.",
+  "es": "No se llega a la red de mensajes desde este dispositivo: {reason}. Revisa la conexión a internet, una VPN o un cortafuegos, y toca Comprobar de nuevo.",
+  "de": "Das Nachrichtennetz ist von diesem Gerät aus nicht erreichbar: {reason}. Prüfen Sie die Internetverbindung, ein VPN oder eine Firewall und tippen Sie auf „Erneut prüfen“.",
+  "ru": "С этого устройства нет доступа к сети сообщений: {reason}. Проверьте подключение к интернету, VPN или брандмауэр и нажмите «Проверить снова».",
+  "zh": "此设备无法连接消息网络：{reason}。请检查网络连接、VPN 或防火墙，然后重新检查。"
+ },
+ "Syncing with the XMTP network failed on this device: {reason}": {
+  "en": "Syncing with the message network failed on this device: {reason}",
+  "es": "Ha fallado la sincronización con la red de mensajes en este dispositivo: {reason}",
+  "de": "Die Synchronisierung mit dem Nachrichtennetz ist auf diesem Gerät fehlgeschlagen: {reason}",
+  "ru": "Не удалась синхронизация с сетью сообщений на этом устройстве: {reason}",
+  "zh": "此设备与消息网络同步失败：{reason}"
+ },
+ "Ledger Chat closes for maintenance only when the database or sign in is down in two checks in a row. Problems in Aztec, XMTP or ZKPassport turn their bars red but never close the chat.": {
+  "en": "Ledger Chat closes for maintenance only when the database or sign in is down in two checks in a row. Problems in Aztec, the message network or ZKPassport turn their bars red but never close the chat.",
+  "es": "Ledger Chat solo cierra por mantenimiento cuando la base de datos o el inicio de sesión fallan en dos comprobaciones seguidas. Los problemas de Aztec, de la red de mensajes o de ZKPassport ponen su barra en rojo, pero nunca cierran el chat.",
+  "de": "Ledger Chat schließt nur dann zur Wartung, wenn Datenbank oder Anmeldung bei zwei Prüfungen in Folge ausfallen. Probleme bei Aztec, dem Nachrichtennetz oder ZKPassport färben deren Balken rot, schließen den Chat aber nie.",
+  "ru": "Ledger Chat закрывается на обслуживание, только если база данных или вход не работают в двух проверках подряд. Сбои Aztec, сети сообщений или ZKPassport окрашивают их полосы в красный, но никогда не закрывают чат.",
+  "zh": "只有当数据库或登录在连续两次检查中都出现故障时，Ledger Chat 才会因维护而关闭。Aztec、消息网络或 ZKPassport 的问题会使其状态条变红，但绝不会关闭聊天。"
+ },
+ "Encrypted messages (XMTP)": {
+  "en": "Encrypted messages",
+  "es": "Mensajes cifrados",
+  "de": "Verschlüsselte Nachrichten",
+  "ru": "Зашифрованные сообщения",
+  "zh": "加密消息"
+ },
+ "Messages delivered through XMTP are end-to-end encrypted and your private balance lives on Aztec: an outage of our servers cannot read or move them.": {
+  "en": "Your messages are end-to-end encrypted and your private balance lives on Aztec: an outage of our servers cannot read or move them.",
+  "es": "Tus mensajes van cifrados de extremo a extremo y tu saldo privado vive en Aztec: una caída de nuestros servidores no puede leerlos ni moverlos.",
+  "de": "Ihre Nachrichten sind Ende-zu-Ende-verschlüsselt und Ihr privates Guthaben liegt auf Aztec: Ein Ausfall unserer Server kann sie weder lesen noch bewegen.",
+  "ru": "Ваши сообщения защищены сквозным шифрованием, а приватный баланс хранится в Aztec: сбой наших серверов не может ни прочитать, ни переместить их.",
+  "zh": "您的消息经过端到端加密，您的私密余额存放在 Aztec 上：我们服务器的故障无法读取或转移它们。"
+ },
+ "XMTP with MLS (RFC 9420). Cipher suite MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519. Only you and {peerName} hold the keys.": {
+  "en": "MLS (RFC 9420). Cipher suite MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519. Only you and {peerName} hold the keys.",
+  "es": "MLS (RFC 9420). Suite de cifrado MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519. Solo {peerName} y tú tenéis las claves.",
+  "de": "MLS (RFC 9420). Cipher Suite MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519. Nur Sie und {peerName} haben die Schlüssel.",
+  "ru": "MLS (RFC 9420). Набор шифров MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519. Ключи есть только у вас и {peerName}.",
+  "zh": "MLS（RFC 9420）。密码套件 MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519。只有您和 {peerName} 持有密钥。"
+ },
+ "We cannot delete messages already on other people's devices or on the XMTP network, or transactions on a blockchain.": {
+  "en": "We cannot delete messages already on other people's devices, or transactions on a blockchain.",
+  "es": "No podemos borrar los mensajes que ya están en los dispositivos de otras personas, ni las transacciones de una blockchain.",
+  "de": "Wir können Nachrichten, die bereits auf Geräten anderer Personen liegen, und Transaktionen auf einer Blockchain nicht löschen.",
+  "ru": "Мы не можем удалить сообщения, которые уже находятся на устройствах других людей, или транзакции в блокчейне.",
+  "zh": "我们无法删除已在他人设备上的消息，也无法删除区块链上的交易。"
+ },
+ "This list is written from the code and changes with it. The full list also says what XMTP and the Aztec network see.": {
+  "en": "This list is written from the code and changes with it. The full list also says what the Aztec network sees.",
+  "es": "Esta lista se escribe a partir del código y cambia con él. La lista completa dice también qué ve la red de Aztec.",
+  "de": "Diese Liste entsteht aus dem Code und ändert sich mit ihm. Die vollständige Liste sagt auch, was das Aztec-Netz sieht.",
+  "ru": "Этот список составлен по коду и меняется вместе с ним. В полном списке указано и то, что видит сеть Aztec.",
+  "zh": "此列表根据代码编写并随之更新。完整列表还说明了 Aztec 网络能看到什么。"
+ },
+ "Your account already has 10 devices, the most XMTP allows, and the oldest could not be signed out automatically. Clear this device and retry, or sign out an old device first.": {
+  "en": "Your account already has 10 devices, the most there can be, and the oldest could not be signed out automatically. Clear this device and retry, or sign out an old device first.",
+  "es": "Tu cuenta ya tiene 10 dispositivos, el máximo, y no se ha podido cerrar la sesión del más antiguo. Borra este dispositivo e inténtalo de nuevo, o cierra antes la sesión de uno antiguo.",
+  "de": "Ihr Konto hat bereits 10 Geräte, mehr sind nicht möglich, und das älteste konnte nicht automatisch abgemeldet werden. Setzen Sie dieses Gerät zurück und versuchen Sie es erneut, oder melden Sie zuerst ein altes Gerät ab.",
+  "ru": "В вашем аккаунте уже 10 устройств, это максимум, и самое старое не удалось отключить автоматически. Очистите это устройство и повторите попытку или сначала отключите старое.",
+  "zh": "您的账户已有 10 台设备，已达上限，且无法自动注销最旧的设备。请清除此设备后重试，或先注销一台旧设备。"
+ },
+ "Your account already has 10 devices, the most XMTP allows. Clear this device and retry, or sign out an old device first.": {
+  "en": "Your account already has 10 devices, the most there can be. Clear this device and retry, or sign out an old device first.",
+  "es": "Tu cuenta ya tiene 10 dispositivos, el máximo. Borra este dispositivo e inténtalo de nuevo, o cierra antes la sesión de uno antiguo.",
+  "de": "Ihr Konto hat bereits 10 Geräte, mehr sind nicht möglich. Setzen Sie dieses Gerät zurück und versuchen Sie es erneut, oder melden Sie zuerst ein altes Gerät ab.",
+  "ru": "В вашем аккаунте уже 10 устройств, это максимум. Очистите это устройство и повторите попытку или сначала отключите старое.",
+  "zh": "您的账户已有 10 台设备，已达上限。请清除此设备后重试，或先注销一台旧设备。"
+ },
+ "The text of your messages, your files and what is said in calls. The exception is a message that goes through our server when XMTP is unavailable: the chat marks it.": {
+  "en": "The text of your messages, your files and what is said in calls.",
+  "es": "El texto de tus mensajes, tus archivos y lo que se dice en las llamadas.",
+  "de": "Den Text Ihrer Nachrichten, Ihre Dateien und was in Anrufen gesagt wird.",
+  "ru": "Текст ваших сообщений, ваши файлы и то, что говорится в звонках.",
+  "zh": "您的消息文字、您的文件以及通话内容。"
+ },
+ "Ledger Chat cannot change them yet. Other XMTP apps can.": {
+  "en": "Ledger Chat cannot change them yet.",
+  "es": "Ledger Chat aún no puede cambiarlas.",
+  "de": "Ledger Chat kann sie noch nicht ändern.",
+  "ru": "Ledger Chat пока не может их менять.",
+  "zh": "Ledger Chat 目前还无法更改它们。"
+ },
+ "XMTP enforces these rules in every app. Ledger Chat shows them and does not change them.": {
+  "en": "Every device of the group enforces these rules. Ledger Chat shows them and does not change them.",
+  "es": "Todos los dispositivos del grupo hacen cumplir estas reglas. Ledger Chat las muestra y no las cambia.",
+  "de": "Jedes Gerät der Gruppe setzt diese Regeln durch. Ledger Chat zeigt sie an und ändert sie nicht.",
+  "ru": "Эти правила соблюдает каждое устройство группы. Ledger Chat показывает их и не меняет.",
+  "zh": "群组中的每台设备都会执行这些规则。Ledger Chat 仅显示，不会更改。"
+ },
+ "MLS (RFC 9420) over XMTP": {
+  "en": "MLS (RFC 9420)",
+  "es": "MLS (RFC 9420)",
+  "de": "MLS (RFC 9420)",
+  "ru": "MLS (RFC 9420)",
+  "zh": "MLS（RFC 9420）"
+ },
+ "Our chats today: the network that carries them, XMTP. Here: the boxes of this page, with two real servers. When you are connected is the next part.": {
+  "en": "Our chats today: our own server, which carries them. Here: the boxes of this page, with two real servers. When you are connected is the next part.",
+  "es": "Nuestros chats hoy: nuestro servidor, que los lleva. Aquí: los buzones de esta página, con dos servidores reales. Cuándo estás conectado es la parte siguiente.",
+  "de": "Unsere Chats heute: unser eigener Server, der sie überträgt. Hier: die Briefkästen dieser Seite, mit zwei echten Servern. Wann Sie verbunden sind, ist der nächste Teil.",
+  "ru": "Наши чаты сегодня: их передаёт наш собственный сервер. Здесь: ящики этой страницы, с двумя настоящими серверами. Когда вы подключены, об этом следующая часть.",
+  "zh": "我们现在的聊天：由我们自己的服务器传送。此处：本页面的信箱，使用两台真实服务器。您何时在线是下一部分。"
+ },
+ "What our server and XMTP can and cannot see.": {
+  "en": "What our server can and cannot see.",
+  "es": "Qué puede ver nuestro servidor y qué no.",
+  "de": "Was unser Server sehen kann und was nicht.",
+  "ru": "Что может и чего не может видеть наш сервер.",
+  "zh": "我们的服务器能看到什么、不能看到什么。"
+ },
+ "This list is written from the code and changes with it. The full list also says what XMTP sees.": {
+  "en": "This list is written from the code and changes with it.",
+  "es": "Esta lista se escribe a partir del código y cambia con él.",
+  "de": "Diese Liste entsteht aus dem Code und ändert sich mit ihm.",
+  "ru": "Этот список составлен по коду и меняется вместе с ним.",
+  "zh": "此列表根据代码编写并随之更新。"
+ },
+ "We cannot delete messages already on other people's devices or on the XMTP network.": {
+  "en": "We cannot delete messages already on other people's devices.",
+  "es": "No podemos borrar los mensajes que ya están en los dispositivos de otras personas.",
+  "de": "Wir können Nachrichten, die bereits auf Geräten anderer Personen liegen, nicht löschen.",
+  "ru": "Мы не можем удалить сообщения, которые уже находятся на устройствах других людей.",
+  "zh": "我们无法删除已在他人设备上的消息。"
+ },
+ "Your computer asks to register itself with the encrypted messaging network (XMTP) so your chats work there.": {
+  "en": "Your computer asks to be let into your encrypted messages, so your chats work there.",
+  "es": "Tu ordenador pide entrar en tus mensajes cifrados para que tus chats funcionen ahí.",
+  "de": "Ihr Computer bittet um Zugang zu Ihren verschlüsselten Nachrichten, damit Ihre Chats dort funktionieren.",
+  "ru": "Ваш компьютер просит доступ к вашим зашифрованным сообщениям, чтобы чаты работали и там.",
+  "zh": "您的电脑请求访问您的加密消息，以便您的聊天可以在那里使用。"
+ },
+ "Your computer asks to register itself with the encrypted messaging network (XMTP) so your chats work there. Signing gives it no access to your funds.": {
+  "en": "Your computer asks to be let into your encrypted messages, so your chats work there. Signing gives it no access to your funds.",
+  "es": "Tu ordenador pide entrar en tus mensajes cifrados para que tus chats funcionen ahí. Firmar no le da acceso a tus fondos.",
+  "de": "Ihr Computer bittet um Zugang zu Ihren verschlüsselten Nachrichten, damit Ihre Chats dort funktionieren. Die Signatur gibt ihm keinen Zugriff auf Ihr Guthaben.",
+  "ru": "Ваш компьютер просит доступ к вашим зашифрованным сообщениям, чтобы чаты работали и там. Подпись не даёт ему доступа к вашим средствам.",
+  "zh": "您的电脑请求访问您的加密消息，以便您的聊天可以在那里使用。签名不会让它访问您的资金。"
+ },
+ "This page sends nothing from this device to our server: it only reads what the server already keeps about your account. The wallet talks to the Aztec node, and the messaging client to XMTP, only as they do in the chat.": {
+  "en": "This page sends nothing from this device to our server: it only reads what the server already keeps about your account. The wallet talks to the Aztec node, and the messages to our message server, only as they do in the chat.",
+  "es": "Esta página no envía nada de este dispositivo a nuestro servidor: solo lee lo que el servidor ya guarda de tu cuenta. La cartera habla con el nodo de Aztec, y los mensajes con nuestro servidor de mensajes, solo como lo hacen en el chat.",
+  "de": "Diese Seite sendet nichts von diesem Gerät an unseren Server: Sie liest nur, was der Server bereits über Ihr Konto speichert. Die Wallet spricht mit dem Aztec-Knoten und die Nachrichten mit unserem Nachrichtenserver, nur so wie im Chat.",
+  "ru": "Эта страница ничего не отправляет с этого устройства на наш сервер: она только читает то, что сервер уже хранит о вашем аккаунте. Кошелёк обращается к узлу Aztec, а сообщения к нашему серверу сообщений, только так же, как в чате.",
+  "zh": "此页面不会从此设备向我们的服务器发送任何内容：它只读取服务器已保存的有关您账户的信息。钱包与 Aztec 节点通信，消息与我们的消息服务器通信，方式与聊天中完全相同。"
+ }
+}

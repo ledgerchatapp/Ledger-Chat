@@ -1,6 +1,8 @@
 import { MetadataRoute } from 'next'
+import { testCopy } from '@/lib/site/test-copy'
 
 export default function robots(): MetadataRoute.Robots {
+  if (testCopy()) return { rules: { userAgent: '*', disallow: '/' } };
   return {
     rules: [
       {

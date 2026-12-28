@@ -54,8 +54,10 @@ jobs:
           POSTGRES_PASSWORD: wire
           POSTGRES_DB: wire
         ports: ['5432:5432']
+        # The database says a lot, at the end, on top of what the tests say.
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+          --log-opt max-size=1k --log-opt max-file=1
     env:
       WIRE_DATABASE_URL: host=127.0.0.1 user=postgres password=wire dbname=wire sslmode=disable
     steps:
@@ -78,6 +80,8 @@ jobs:
           ./target/release/wire-sim ${{ github.run_number }}0000 200 700 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Two servers, and one of them dies
         run: ./kill-a-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Somebody with bad intentions
+        run: ./attack-the-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
       # On what the step before left in the database.
       # With the tools of the version of the database: those of another refuse it.
       - name: A copy, put back and compared
@@ -309,6 +313,7 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+          --log-opt max-size=1k --log-opt max-file=1
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app
       DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/app

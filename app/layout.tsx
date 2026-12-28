@@ -50,6 +50,8 @@ import { I18nProvider } from '@/lib/i18n/client';
 import { edgeCountry, isChatOnlyCountry } from '@/lib/security/geoPolicy';
 import { HTML_LANG } from '@/lib/i18n/locales';
 import { legacyReadOnlyOn } from '@/lib/communities/legacy';
+import { testCopy } from '@/lib/site/test-copy';
+import { wireConfig } from '@/lib/wire/config';
 
 /** New communities are MLS groups unless the operator turned it off (lib/communities/legacy.ts). */
 const NEW_COMMUNITIES_MLS = legacyReadOnlyOn();
@@ -57,6 +59,9 @@ const NEW_COMMUNITIES_MLS = legacyReadOnlyOn();
 
 // No global WalletConnect *wallet* SDK (WalletConnectProvider): it opened a second WalletConnect core and
 // relay WebSocket on every page, for a pairing screen nothing in the app shows. Sign-in uses AppKit.
+
+/** What carries the messages in this build (lib/wire/config.ts), for search engines. The texts of the pages: lib/i18n/network.ts. */
+const THROUGH = wireConfig() ? '' : ' through XMTP';
 
 export const metadata = {
 
@@ -72,12 +77,12 @@ export const metadata = {
   applicationName: 'Ledger Chat',
 
   // Every claim here must also be true in the documentation (CLAUDE.md §1).
-  description: 'Ledger Chat is a private messenger. A passkey on your device opens your account, with no phone number. Direct messages are encrypted on your device with MLS through XMTP.',
+  description: 'Ledger Chat is a private messenger. A passkey on your device opens your account, with no phone number. Direct messages are encrypted on your device with MLS' + THROUGH + '.',
 
   keywords: [
 
     'Ledger Chat', 'ledgerchat',
-    'private messenger', 'encrypted messaging', 'passkey', 'XMTP', 'MLS',
+    'private messenger', 'encrypted messaging', 'passkey', 'MLS',
     'Aztec', 'private payments', 'zero knowledge', 'ledgerchat'
 
   ],
@@ -263,7 +268,7 @@ export default async function RootLayout({
         "@type": "Organization",
         "@id": "https://ledgerchat.org/#organization",
         "name": "Ledger Chat",
-        "description": "Ledger Chat is a private messenger. A passkey on your device opens your account, with no phone number, and direct messages are encrypted on your device with MLS through XMTP.",
+        "description": "Ledger Chat is a private messenger. A passkey on your device opens your account, with no phone number, and direct messages are encrypted on your device with MLS" + THROUGH + ".",
         "url": "https://ledgerchat.org",
         "logo": "https://ledgerchat.org/icon-512.png",
         "email": "help@ledgerchat.org",
@@ -291,7 +296,7 @@ export default async function RootLayout({
         "description": "A private messenger with no phone number.",
         "featureList": [
           "An account opened with a passkey, which signs in with Ethereum (EIP-4361)",
-          "Direct messages encrypted with MLS through XMTP",
+          "Direct messages encrypted with MLS" + THROUGH,
           NEW_COMMUNITIES_MLS ? "Communities with channels and roles; private ones created since 24 November 2026 are end-to-end encrypted with MLS, public ones are not" : "Communities with channels and roles",
           "Voice and video calls over WebRTC",
           "Payments signed in your own wallet",
@@ -623,7 +628,12 @@ document.addEventListener('focusout',off,true);
 
       >
 
-
+        {/* A copy of the app to try things on (lib/site/test-copy.ts): it looks the same, and nobody should take one for the other. */}
+        {testCopy() ? (
+          <p className="pointer-events-none fixed left-1/2 top-[env(safe-area-inset-top)] z-[9999] -translate-x-1/2 rounded-b-lg bg-ink px-3 py-0.5 text-xs font-medium text-paper">
+            {t('Test copy')}
+          </p>
+        ) : null}
 
 
 

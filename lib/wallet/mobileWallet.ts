@@ -7,6 +7,10 @@
  * and handles app redirection and wake reconnection.
  */
 import { safeNativeWalletLink } from '@/lib/auth/wallet-links';
+import { appHost } from '@/lib/site/test-copy';
+
+/** ledgerchat.org, or the address of a test copy: a wallet that opened ledgerchat.org there would try another app. */
+const HOST = appHost();
 
 export interface MobileWalletInfo {
   name: string;
@@ -25,21 +29,21 @@ export function isMobileDevice(): boolean {
  * universal link to the app (MetaMask issue #3965: it opens the store or the web page). It is
  * kept as the install link: on a phone without MetaMask it leads to the download page.
  */
-export const METAMASK_DAPP_URL = 'https://link.metamask.io/dapp/ledgerchat.org';
+export const METAMASK_DAPP_URL = `https://link.metamask.io/dapp/${HOST}`;
 
 /**
  * iPhone and iPad (Safari, Chrome): MetaMask's own scheme. A tap asks "Open in MetaMask?"
  * and opens the installed app with ledgerchat.org in its browser, where the signature is
  * made and accepted by this site. MetaMask Mobile handles `metamask://dapp/<host>` itself.
  */
-export const METAMASK_IOS_APP_URL = 'metamask://dapp/ledgerchat.org';
+export const METAMASK_IOS_APP_URL = `metamask://dapp/${HOST}`;
 
 /**
  * Android (Chrome and other Chromium browsers): an intent for the MetaMask package. Chrome
  * opens the installed app; without it, Chrome follows browser_fallback_url to the install page.
  */
 export const METAMASK_ANDROID_APP_URL =
-  'intent://dapp/ledgerchat.org#Intent;scheme=metamask;package=io.metamask;S.browser_fallback_url=https%3A%2F%2Flink.metamask.io%2Fdapp%2Fledgerchat.org;end';
+  `intent://dapp/${HOST}#Intent;scheme=metamask;package=io.metamask;S.browser_fallback_url=https%3A%2F%2Flink.metamask.io%2Fdapp%2F${HOST};end`;
 
 export type PhonePlatform = 'ios' | 'android' | 'other';
 

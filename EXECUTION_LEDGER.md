@@ -12,6 +12,13 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 28-Dic-WIRE-ATAQUES (Claude, asked by the operator: everything that is needed to leave XMTP and work with fly.io) | claude/wire-copia-de-prueba
+  - The operator deployed the server (`wss://ledgerchat-wire.fly.dev/`) and put its key on Railway. The app stays on XMTP.
+  - F8 begun: `engine/attack-the-server.sh` tries fifteen attacks on the real server, in GitHub on each change of the engine. Fixed what it found: memory and work taken by strangers or by one person, a group of more than 51 devices that could not write (pg_notify), a phone with the wrong year that could not come into groups (the server says the hour: `Hello.now`, the protocol changes and the server has to be deployed again), devices that asked again at once when told to wait, everybody cut twice a second while the database was away.
+  - F9 prepared: a test copy of the app (`LEDGER_TEST_COPY`, docs/wire/COPIA_DE_PRUEBA.md), `deploy.mjs --test-copy`, and «Two people, live» for GitHub, by hand.
+  - 67 texts of the app that name XMTP have their pair for our network, in five languages, and change with the switch (lib/i18n/network.ts).
+  - Not done: the test copy is not created (Railway, operator); W3, W7, W16, W17, W19 and W22 (docs/wire/ATAQUES.md); the documentation and the legal texts (OD-8); real phones; contract wallets; typing and calls with a key of their own; the external review.
+  - Evidence: docs/audit/VERIFICATION_2026-12-28_SERVIDOR_PROPIO.md.
 - [~] SESSION 28-Dic-PANEL (Claude, asked by the operator: /dashboard redone, the whole account, live, organised) | claude/dashboard-cuenta
   - Fifth version of /dashboard (docs/DASHBOARD.md §0, §2b). The account is there as soon as the session is known; opening the private wallet is a card inside the page. A live status board closes the header: Ledger Chat, the account, the private wallet, the Aztec node, the notes, Fee Juice, this device; a word and a sign each, the age of every reading.
   - New Account tab: name, @username, address, identity (ZKPassport, checked document or not verified), closed cUSDC beta, private wallet, Ledger Chat's state and version. Account alerts (maintenance, unverified with the days left of the Ethereum access, beta notice) join "Needs your attention".

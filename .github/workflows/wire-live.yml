@@ -1,0 +1,52 @@
+# Two people who write to each other over the internet: a test copy of the app (docs/wire/COPIA_DE_PRUEBA.md) and our message server
+# on fly.io, in the three browsers. Only by hand: it is for before and after touching what is deployed. It has no secret: the people are
+# two new ones each time, with keys made on the spot.
+name: Two people, live
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'Address of the test copy, https://…'
+        required: true
+      server:
+        description: 'Address of the message server'
+        default: 'wss://ledgerchat-wire.fly.dev/'
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - env:
+          APP: ${{ inputs.app }}
+          LIVE: ${{ inputs.server }}
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          # Never against the app that people use.
+          case "$APP" in https://ledgerchat.org*|https://*.ledgerchat.org*) echo 'That is not a test copy'; exit 1;; https://*) ;; *) echo 'https://…'; exit 1;; esac
+          npx tsx scripts/wire/two-people.mjs "${APP%/}" two-people | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: two-people-${{ matrix.browser }}
+          path: two-people
+          retention-days: 7

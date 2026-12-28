@@ -15,6 +15,15 @@ secret_or_random() {
 }
 SECRETS="ENCLAVE_PIN_PEPPER ENCLAVE_PIN_SECRET NEXTAUTH_SECRET JWT_SECRET ENCRYPTION_KEY"
 
+# A test copy of the app (lib/site/test-copy.ts) makes its secrets out of the address of its own database, which has a password
+# that only Railway knows. So nobody has to invent five more, and the people who try it are not signed out at each deployment.
+if [ -n "${LEDGER_TEST_COPY:-}" ] && [ -n "${DATABASE_URL:-}" ]; then
+  for v in $SECRETS AGENT_KEY_PEPPER; do
+    eval "current=\${$v:-}"
+    if [ -z "$current" ]; then export "$v=$(printf '%s' "$v $DATABASE_URL" | sha256sum | cut -d ' ' -f 1)"; fi
+  done
+fi
+
 # STRICT_START=1 (24 Dec 2026): a version that lacks what it cannot live without does not start, and Railway keeps the
 # one that was serving. Without it, a missing secret is invented at each boot: everybody is signed out at each deploy, and two
 # servers at once do not accept each other's sessions. Names only are printed, never a value. Turn it on once every
@@ -33,8 +42,8 @@ fi
 for v in $SECRETS; do
   secret_or_random "$v"
 done
-export NEXTAUTH_URL="${NEXTAUTH_URL:-https://ledgerchat.org}"
-export NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL:-https://ledgerchat.org}"
+export NEXTAUTH_URL="${NEXTAUTH_URL:-${LEDGER_TEST_COPY:-https://ledgerchat.org}}"
+export NEXT_PUBLIC_APP_URL="${LEDGER_TEST_COPY:-${NEXT_PUBLIC_APP_URL:-https://ledgerchat.org}}"
 export DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/humanity_ledger?schema=public}"
 # prisma/schema.prisma uses DATABASE_URL_UNPOOLED as directUrl (migrations). Railway Postgres has no pooler,
 # so the same URL is correct when only DATABASE_URL is set; a localhost default here made migrations fail.
