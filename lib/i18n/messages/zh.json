@@ -4726,7 +4726,6 @@
  "Classic book serif from your device": "来自你设备的经典书籍衬线体",
  "Cleared 1 cached item": "已清除 1 个缓存项",
  "Cleared {count} cached items": "已清除 {count} 个缓存项",
- "Clearing cache removes temporary data only. Your conversations are stored via XMTP and are safe.": "清除缓存只会删除临时数据。你的对话保存在 XMTP 中，不会丢失。",
  "Could not copy. Select and copy it manually.": "复制失败，请手动选择并复制。",
  "Direct messages use XMTP with MLS. Messages marked as sent through the server fallback are not end to end encrypted.": "私信使用带 MLS 的 XMTP。标记为通过服务器备用通道发送的消息不是端到端加密的。",
  "Easy reading": "易读",

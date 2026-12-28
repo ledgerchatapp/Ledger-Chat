@@ -1,0 +1,10 @@
+{
+ "This browser has agreed to keep your chats": "此浏览器已同意保留你的聊天",
+ "They are only on your devices. A backup is still a good idea.": "它们只保存在你的设备上。仍建议做一份备份。",
+ "This browser may delete your chats": "此浏览器可能会删除你的聊天",
+ "Some browsers clear what a website stored when space runs low. Safari also does it after seven days of use without opening Ledger Chat, unless you added it to your Home Screen.": "有些浏览器会在空间不足时清除网站保存的内容。如果使用 Safari 满七天都没有打开 Ledger Chat，它也会这样做，除非你已将其添加到主屏幕。",
+ "Ask it to keep them": "请求保留",
+ "Make a backup": "创建备份",
+ "The browser said no for now. It may agree when you use Ledger Chat more. Make a backup meanwhile.": "浏览器暂时拒绝了。多使用 Ledger Chat 后它可能会同意。请先做一份备份。",
+ "Clearing cache removes temporary data only. Your conversations are not touched.": "清除缓存只会删除临时数据，不会影响你的对话。"
+}

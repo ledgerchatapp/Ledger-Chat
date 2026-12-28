@@ -1,0 +1,10 @@
+{
+ "This browser has agreed to keep your chats": "Этот браузер согласился хранить ваши чаты",
+ "They are only on your devices. A backup is still a good idea.": "Они есть только на ваших устройствах. Резервная копия всё равно пригодится.",
+ "This browser may delete your chats": "Этот браузер может удалить ваши чаты",
+ "Some browsers clear what a website stored when space runs low. Safari also does it after seven days of use without opening Ledger Chat, unless you added it to your Home Screen.": "Некоторые браузеры удаляют данные сайта, когда мало места. Safari делает это и после семи дней использования без открытия Ledger Chat, если вы не добавили его на экран «Домой».",
+ "Ask it to keep them": "Попросить сохранить",
+ "Make a backup": "Создать копию",
+ "The browser said no for now. It may agree when you use Ledger Chat more. Make a backup meanwhile.": "Браузер пока отказал. Возможно, он согласится, когда вы будете чаще пользоваться Ledger Chat. А пока создайте резервную копию.",
+ "Clearing cache removes temporary data only. Your conversations are not touched.": "Очистка кэша удаляет только временные данные. Ваши беседы не затрагиваются."
+}
