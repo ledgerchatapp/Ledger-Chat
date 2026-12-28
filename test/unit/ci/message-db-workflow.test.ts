@@ -10,12 +10,12 @@ const text = readFileSync('.github/workflows/message-db.yml', 'utf8');
 
 describe('the check of the message database', () => {
   it('runs every bench, in Chromium and in the engine of Safari', () => {
-    for (const bench of ['rollback-browser', 'cut-writes', 'two-windows', 'refused-start', 'new-device', 'history-migration', 'every-message']) expect(text).toContain(`node scripts/xmtp/${bench}.mjs`);
+    for (const bench of ['rollback-browser', 'cut-writes', 'two-windows', 'refused-start', 'new-device', 'history-migration', 'every-message']) expect(text).toMatch(new RegExp(`node (scripts/xmtp/lab/once-more\\.mjs )?scripts/xmtp/${bench}\\.mjs`));
     expect(text).toMatch(/browser: chromium/);
     expect(text).toMatch(/browser: webkit/);
   });
   it('calls no script that is not here', () => {
-    for (const [, file] of text.matchAll(/node (scripts\/[\w./-]+\.mjs)/g)) expect(existsSync(file), file).toBe(true);
+    for (const [, file] of text.matchAll(/(?:node|once-more\.mjs) (scripts\/[\w./-]+\.mjs)/g)) expect(existsSync(file), file).toBe(true);
   });
   it('no scratch script is kept: their names begin with "_"', () => {
     const kept = execFileSync('git', ['ls-files', 'scripts'], { encoding: 'utf8' }).split('\n').filter((f) => /(^|\/)_[^/]*\.m?[jt]s$/.test(f) && existsSync(f));
