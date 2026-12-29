@@ -7,7 +7,7 @@ Twenty routes picked by lot among those that call requireWallet (always the same
 controls of lib/security say yes to everything. It changes files where it runs and puts them back, so it only starts in a clean copy.
 Who may read what is somebody else's is not here: that is .github/workflows/access-matrix.yml. About ten minutes.
 """
-import random, re, subprocess, sys
+import pathlib, random, re, subprocess, sys
 
 sh = lambda *a: subprocess.run(a, capture_output=True, text=True)
 if sh('git', 'status', '--porcelain', '--untracked-files=no').stdout:
@@ -53,14 +53,15 @@ work += [(f'lib/security/{n}.ts', lambda t, n=n: break_control(t, n)) for n in C
 work = [w for w in work if len(sys.argv) < 2 or sys.argv[1] in w[0]]
 escaped = []
 for path, change in work:
-    whole = open(path, encoding='utf8').read()
+    file = pathlib.Path(path)
+    whole = file.read_text(encoding='utf8')
     broken = change(whole)
     assert broken != whole, path
     try:
-        open(path, 'w', encoding='utf8').write(broken)
+        file.write_text(broken, encoding='utf8')
         seen = failing(*SECURITY) or failing('related', '--run', path)
     finally:
-        open(path, 'w', encoding='utf8').write(whole)
+        file.write_text(whole, encoding='utf8')
     print('noticed ' if seen else 'ESCAPED ', path, ', '.join(seen[:3]), flush=True)
     if not seen:
         escaped.append(path)
