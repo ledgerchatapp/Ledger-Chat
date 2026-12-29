@@ -46,7 +46,7 @@ Un día malo deja K12 en FAIL: se corrige, se mueve el archivo a `superseded/` y
 | Auditorías de dependencias (npm audit, CVE, lockfile) | En rojo desde antes de #384 | Código + revisión de cada aviso |
 | `lib/docs/pages/legal.ts` (vinculante, OD-8) | Dice "solo red de pruebas" y que las publicaciones de comunidades están en nuestro servidor | Abogado + el operador, con el diff de `docs/LEGAL_REVIEW_25NOV.md` |
 | CSP (`connect-src https: wss:`, `frame-src https:`) | Amplia | Cerrar con la lista real de orígenes, probando XMTP, Aztec, WalletConnect y TURN |
-| `next.config.js` `ignoreBuildErrors` / `ignoreDuringBuilds` | Activos; CI exige `tsc --noEmit` y `next lint` en cada PR | Quitarlos cuando el build de Railway tenga memoria y tiempo para el type-check |
+| `next.config.js` `ignoreBuildErrors` / `ignoreDuringBuilds` | **Resuelto el 29 dic 2026.** `npm run build` falla con un error de tipos o de lint; en la imagen se comprueban justo después de compilar, para no pasar de 5 GB a 9 GB | Nada |
 | Geofence (SEG-H1) | Corregido en código; solo actúa si la petición llega con `cf-ipcountry` o `x-vercel-ip-country` | Confirmar que producción va detrás de Cloudflare o Vercel; ajustar `GEOBLOCK_RESTRICTED_COUNTRIES` |
 
 ## 4. Lo que no cambia con nada de esto

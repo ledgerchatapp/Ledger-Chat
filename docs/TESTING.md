@@ -1,102 +1,42 @@
-# Ledger Chat — Protocol Testing Architecture & Invariant Verification Specification
+# Tests: what they cover, and what they do not
 
-**Document Reference:** HL-TEST-SPEC-2026.1  
-**Target Audience:** Core developers, external security auditors, protocol contributors  
-**Version:** 1.1  
-**Date:** 2 November 2026  
-**Canonical Commit:** `c8ecf97d`
+29 December 2026. It replaces the version of 2 November, which gave as verified a property of the messages that its test did not check.
 
----
+## Run them
 
-## 1. Testing Philosophy & Verification Model
+| Command | What it runs | Needs |
+|---|---|---|
+| `npm run test:run` | Every unit and route test (Vitest) | Nothing: no database, no keys, no network |
+| `npm run test:contracts` | The Ethereum contracts, compiled and run in a local chain (Hardhat) | The network the first time, to fetch the Solidity compiler |
+| `npm run test:adversarial` | Hostile and random input, key custody, and the security folder | Nothing |
+| `cd engine && cargo test` | Our own message engine | Rust |
+| `aztec test`, inside each folder of `contracts/aztec/` | The Aztec contracts | The Aztec 6.0.0 tools |
+| `npm run test:aztec:e2e` | A real payment on the Aztec test network | Network, and a few minutes |
 
-Ledger Chat enforces an **invariant-driven verification model** across its monorepo packages.
-Every architectural claim, zero-knowledge circuit constraint, and smart contract permission boundary
-is mapped to automated test suites that run synchronously on every local commit and pull request.
+CI runs the first two on every change. The others have workflows of their own in `.github/workflows/`: `aztec-contracts.yml`, `wire.yml`, `wire-engine.yml`, `g8-circuit.yml`, and `r8-two-browser.yml`, which has two browsers talk and pay on the test network.
 
-### Core Testing Pillars
-1. **Mathematical Invariants ($\mathcal{P}_1$–$\mathcal{P}_6$)**: Verified by deterministic unit and negative boundary tests.
-2. **Non-Simulated Proving (A1)**: CI tripwires fail immediately if synthetic mock proofs, random field elements (`Fr.random`), or fake nullifiers are detected in production test paths.
-3. **High-Capacity Property Fuzzing (T12)**: 60,000 iterations exploring edge cases across fund conservation, signature parsing, constant-time comparison, memory zeroization, and sandbox payload ceilings.
-4. **L1 Settlement Invariants (A4)**: Automated EVM Cancun execution proving absence of administrative drain routes, timelock bypasses, or identity hijacking.
-5. **Pre-Commit Enforcement**: The pre-commit hook executes the full Vitest battery (1,338 tests in CI on 4 Nov 2026) (~22–25 seconds) before any commit can be created.
+## What each claim rests on
 
----
+| Claim | Evidence | State |
+|---|---|---|
+| Private payments use real proofs | `test/aztec_e2e_no_simulation.test.ts` reads that the end-to-end script has no made-up proof; `r8-two-browser.yml` makes real ones | Verified on the test network. On Aztec Alpha, only between the operator's own accounts |
+| Messages cannot be read by the server, nor by a member who was removed | XMTP does the MLS | Relied on, not tested by us |
+| The same, in our own engine | `engine/crates/wire-sim`, `engine/crates/wire-spike/tests/library_facts.rs` | Tested by us, switched off, not reviewed by anybody outside |
+| The Ethereum contracts have no way out for the owner | `test/contracts_invariants.test.ts` | Verified |
+| The server cannot work out the keys of an account | `test/key_custody.test.ts` | Verified |
+| Random input finds no failure in small helpers | `test/property_fuzz.test.ts`, `test/property/` | No counterexample found. It is not a proof |
+| The documents agree with each other | `npm run check:traceability` | Verified |
 
-## 2. Test Suite Topology & Directory Organization
+## What no test covers
 
-```
-test/
-├── circuits/                       # Noir circuit negative-constraint test suites (11 tests)
-│   ├── escrow_constraints.test.ts  # Escrow amount ceilings, timeouts, and nullifier binding
-│   ├── streams_invariants.test.ts  # Monotonic accrual, deposit cap, and withdrawal bounds
-│   └── identity_merkle.test.ts     # Merkle path integrity and jurisdiction screening
-├── contracts_invariants.test.ts    # L1 Solidity invariant tests (43 Hardhat tests)
-├── key_custody.test.ts             # Server compromise simulation (zero private keys stored)
-├── mls_post_compromise.test.ts     # RFC 9420 TreeKEM PCS and forward secrecy verification
-├── property_fuzz.test.ts           # 60,000-iteration randomized fuzzing harness
-├── aztec_e2e_no_simulation.test.ts # Non-simulated proving CI guard assertions
-├── fortification.test.ts           # 300-item system defense checklist tests
-└── unit/                           # Granular unit test suites (auth, crypto, session, store)
-```
+- Two real phones, and two people who do not know each other. The sheets to do it by hand: `docs/play/HOJA_DOS_MOVILES.md` and `docs/alpha/R8_LEVEL2_RECORD.md`.
+- Many people at once: the load test is written and has not been run (`docs/ops/LOAD_TEST_40K.md`).
+- The security of XMTP, Aztec, ZKPassport and the browsers. We rely on them.
 
----
+## Models
 
-## 3. Test Execution Reference
+`test/models/` holds tests that check a model written inside the test itself. They run with the rest and **prove nothing about the app**: do not count them, and do not cite them. Its [README](../test/models/README.md) says where the real tests are.
 
-### Full Test Battery (1,338 Vitest tests, CI 4 Nov 2026)
-```bash
-npm run test:run
-```
+## Before each commit
 
-### L1 Smart Contract Invariant Battery (43 Hardhat Tests)
-```bash
-npm run test:contracts
-```
-
-### High-Capacity Property Fuzzing (60,000 Iterations)
-```bash
-npx vitest run test/property_fuzz.test.ts
-```
-
-### Comprehensive Massive Battery (Tests + L1 Bytecode + Traceability)
-```bash
-npm run test:massive
-```
-
-### Traceability Matrix Consistency Check
-```bash
-npm run check:traceability
-```
-
-### Forbidden Pattern & Code Hygiene Scan
-```bash
-node scripts/forbidden-patterns.mjs
-```
-
----
-
-## 4. Acceptance Criteria Verification Matrix
-
-| Criterion | Target Property | Verification Suite | Automated Status |
-|---|---|---|---|
-| **A1** | Aztec Private State Transitions & Non-Simulated Proving | `test/aztec_e2e_no_simulation.test.ts` | **VERIFIED** |
-| **A2** | RFC 9420 MLS Messaging & Post-Compromise Security | `test/mls_post_compromise.test.ts` | **VERIFIED** |
-| **A3** | Ephemeral Application Framework (EAF) Sandbox Containment | — | **RETIRED (community Apps removed on 2026-12-03)** |
-| **A4** | L1 Smart Contract Invariants & Anti-Backdoor Protections | `test/contracts_invariants.test.ts` | **VERIFIED** |
-| **A5** | Non-Custodial Key Architecture & Memory Hygiene | `test/key_custody.test.ts` | **VERIFIED** |
-| **A6** | Property-Based & High-Capacity Fuzzing (60,000 iters) | `test/property_fuzz.test.ts` | **VERIFIED** |
-| **A7** | Single Source of Truth & Traceability Alignment | `scripts/check-traceability.ts` | **VERIFIED** |
-
----
-
-## 5. Pre-Commit and Continuous Integration Gates
-
-1. **Pre-Commit Hook**: Configured in `.husky/pre-commit` or `.git/hooks/pre-commit`. Any commit failing unit tests or compilation is aborted. Bypassing with `--no-verify` is prohibited by engineering guidelines.
-2. **Continuous Integration**: Every PR triggers GitHub Actions workflows executing:
-   - TypeScript strict compilation (`tsc --noEmit`)
-   - Forbidden security pattern scanner
-   - Full Vitest unit and integration test suite
-   - L1 Hardhat contract invariant test suite
-   - Traceability matrix consistency check
-   - npm dependency security audit (`npm audit`)
+The hook in `.husky/pre-commit` looks for secrets and forbidden patterns, and runs the whole suite.

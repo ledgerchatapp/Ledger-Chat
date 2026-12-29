@@ -32,7 +32,3 @@ The app already measures every proof and keeps it on the device. No extra progra
 4. One row for each device, with the five numbers, not an average. Fewer threads than expected usually means that the page is not isolated (`crossOriginIsolated`), which matters more than the phone.
 
 On Aztec Alpha a payment moves real money: measuring there needs the operator, with the amount and who receives it.
-
-## The endurance run
-
-`scripts/endurance-5h-marathon.ts` checks hashes over and over. It makes no proof, so its operations per second say nothing about this page.

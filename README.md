@@ -85,7 +85,7 @@ Our goal is a messenger where paying is as natural as talking, for anyone, on Et
 |---|---|---|
 | **Proofs** | Every device proves its own payments, so each new person brings the computing power they need | Running in the beta |
 | **Payments** | They settle on Aztec, and Aztec settles on Ethereum. We run no sequencer, no prover and no bridge | Aztec Alpha |
-| **Messages** | They travel as ciphertext over XMTP. Next, over an open source XMTP backend that we run ourselves | Hosted by XMTP Labs; our own backend answers in staging |
+| **Messages** | They travel as ciphertext over XMTP. Next, over our own engine ([`engine/`](engine), MLS in Rust), on servers that we run | Hosted by XMTP Labs; our engine is written, tested and switched off |
 | **Server** | It holds no wallet keys and no direct messages. Rate limits and queues live in Redis, and busy reads can move to a replica, so instances can be added | Ready in code; production runs one instance and one database |
 | **Open tabs** | A test in CI fails if a visible tab asks our server for 0.2 background requests per second or more. With the event stream on, the ceiling drops to 0.06 | [Enforced](test/unit/scale/polling-budget.test.ts) |
 | **Call set up** | [Ledger Relay](relay), a small service that any community or company can run | Live for calls; files and notifications in design |
@@ -112,7 +112,7 @@ Everything on one page: [`docs/TRUST.md`](docs/TRUST.md).
 
 | Next | Why it matters | State |
 |---|---|---|
-| **Our own XMTP backend** | XMTP Labs closes its hosted network in early 2027, and every direct message uses it today. This comes first | In staging, no user moved yet ([plan](docs/xmtp/SELF_HOSTED_MIGRATION.md)) |
+| **Our own message engine** | XMTP Labs closes its hosted network on 1 February 2027, and every direct message uses it today. This comes first | Written and switched off; no user moved yet, and nobody outside has reviewed it ([state, in Spanish](docs/wire/STATUS.md), [protocol](docs/protocol/WIRE_SPEC.md)). An [XMTP backend of our own](docs/xmtp/SELF_HOSTED_MIGRATION.md) is the plan B |
 | **A payment between two independent people** | Every payment archived so far went between accounts of the operator | Waiting for archived evidence ([record](docs/alpha/R8_LEVEL2_RECORD.md)) |
 | **A second lock beside the proof** | Oxide, by Aztec Labs, adds an enclave check for funds bridged through it, on top of BN254 proofs | Pilot with two operator accounts, off for everyone else ([notes](docs/aztec/OXIDE_INTEGRATION.md)) |
 | **Load test, second instance, read replica** | To replace design with measured numbers | Code ready, not run and not turned on |
@@ -177,6 +177,7 @@ More in [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 |---|---|
 | [`app/`](app), [`components/`](components) | The web app, its screens and its API (Next.js 15, React 19) |
 | [`lib/xmtp/`](lib/xmtp), [`lib/chat/`](lib/chat) | Encrypted messaging, files and device sync |
+| [`engine/`](engine), [`lib/wire/`](lib/wire) | Our own message engine and its server, in Rust, and how the app uses it. Switched off |
 | [`lib/aztec/`](lib/aztec) | The private wallet, the PXE in the browser and the G7 check |
 | [`contracts/aztec/`](contracts/aztec) | Aztec contracts: escrow, streams, identity, portal token |
 | [`contracts/portal/`](contracts/portal) | The Ethereum portal, in Solidity |
@@ -187,7 +188,7 @@ More in [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 
 **Sister repositories.** [`ledger-record`](https://github.com/ledgerchatapp/ledger-record) seals notes and files for the members of one conversation; the version the app uses is in [`vendor/ledger-record`](vendor/ledger-record). [`ledger-relay`](https://github.com/ledgerchatapp/ledger-relay) is a snapshot of this repository from November 2026; the relay itself lives here, in [`relay/`](relay). [`aztec-packages`](https://github.com/Ledger-Chat/aztec-packages) is our fork of the Aztec monorepo.
 
-**If you are reviewing the project,** start with [`docs/audit/START_HERE.md`](docs/audit/START_HERE.md) and then [`docs/EVALUATION_DOSSIER.md`](docs/EVALUATION_DOSSIER.md).
+**If you are reviewing the project,** [`docs/REVIEWERS.md`](docs/REVIEWERS.md) is the short way in. Then [`docs/audit/START_HERE.md`](docs/audit/START_HERE.md) and [`docs/EVALUATION_DOSSIER.md`](docs/EVALUATION_DOSSIER.md).
 
 ## Questions people ask
 

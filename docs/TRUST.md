@@ -1,6 +1,6 @@
 # Trust and limits, on one page
 
-State on 23 December 2026. Each line points to the file that makes it true. If this page and the code disagree, the code is right and this page is a bug: please write to `help@ledgerchat.org`.
+State on 29 December 2026. Each line points to the file that makes it true. If this page and the code disagree, the code is right and this page is a bug: please write to `help@ledgerchat.org`.
 
 ## Where the project stands
 
@@ -45,7 +45,7 @@ Ledger Chat holds no user funds, issues no token with value and sponsors no netw
 * Incoming cUSDC payments are detected client-side from private balance deltas (`lib/aztec/wallet/history.ts`, mitigating A-06 without sender or txHash), because the AIP-20 token emits no private transfer event yet ([`AZTEC_ALIGNMENT_AUDIT.md`](AZTEC_ALIGNMENT_AUDIT.md), A-06).
 * On 6 December 2026 the Ethereum Foundation advised treating BN254 as insecure (even classically). Messages do not use BN254; Aztec proofs and ZKPassport proofs do. Oxide (2-of-2 proof + AWS Nitro enclave) runs only as a two-account operator pilot (`oxide.stage: "spike"`, off for everyone else). Full layer-by-layer status: `/docs/bn254` (`lib/security/bn254.ts`).
 * The temporary Ethereum-wallet entry ends `2026-12-31T23:59:59Z` (`lib/access/ethereum-wallet.ts`). Since 18 December 2026 people chat without a document, so that date closes no chat: from then on ZKPassport is asked to join a payments beta, and to send cUSDC as before. Taking money out through `/wallet` never needs it (R6 Option B).
-* XMTP Labs announced its hosted network closes in early 2027. Our self-hosted backend migration is in progress (`xmtp/SELF_HOSTED_MIGRATION.md`, staging `8.0.0-rc5`, SDK 8 loader off by default).
+* The network of XMTP Labs, which carries every direct message today, closes on 1 February 2027. Our own engine is to replace it: OpenMLS in Rust, with our own server ([`wire/STATUS.md`](wire/STATUS.md), in Spanish; code in [`../engine/`](../engine)). It is written and switched off (`NEXT_PUBLIC_WIRE`), and nobody uses it yet. It has not been tried on real phones, and nobody outside has reviewed it. Once it is on, the sentence above about not implementing the messaging layer ourselves stops being true: the MLS library will still be OpenMLS, and the rest will be ours. The plan B is an XMTP backend that we run (`xmtp/SELF_HOSTED_MIGRATION.md`).
 * Escrow and payment streams exist only on testnet. They are refused on Alpha until an audit exists.
 * The Ethereum portal is written and tested in CI and deployed nowhere.
 * Communities created before 24 Nov 2026 and public communities (since 22 Dec 2026) keep their posts readable by our server; private ones are MLS groups.

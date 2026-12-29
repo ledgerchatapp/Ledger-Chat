@@ -2,6 +2,8 @@
 
 **45 minutos, dos personas: un iPhone y un Android.** Junta en una sola vez lo que hoy dice «sin probar en un teléfono real» en el motor nuevo, el enlace directo, los grupos y la lista de puertas. Las pruebas más largas y las de Google Play siguen en `HOJA_PARA_EL_TELEFONO.md`; Bluetooth solo existe entre dos Android y tiene la suya en `../audit/VERIFICATION_2026-12-28_CERCA.md`.
 
+> **29 de diciembre de 2026.** El operador dice que la prueba con dos móviles funciona y que la da por buena. Las cifras no están apuntadas aquí todavía, y no consta qué partes se hicieron ni si fue con el motor nuevo (parte 3). Hasta que estén, `docs/audit/MARCADOR.md` no cambia.
+
 Marca cada casilla. Si algo no sale como dice la flecha, apunta el número, haz una captura y sigue.
 
 **Antes, por escrito:** modelo y versión de los dos móviles · wifi o datos de cada uno · fecha.

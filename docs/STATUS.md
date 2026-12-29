@@ -124,7 +124,7 @@ Kept as a record. These circuits were retired on 25 November 2026 and nothing us
 * **A1 (Private state end-to-end)**: **SATISFIED**
   - `npm run test:aztec:e2e` against Aztec testnet (needs the testnet configuration). Verified on 23 October 2026 from Node and a headless browser.
 * **A2 (Messaging properties P1 & P2)**: **DELEGATED**
-  - Provided by XMTP v3 (MLS). `test/mls_post_compromise.test.ts` models an MLS key schedule inside the test file and does not exercise the app, so it is not evidence for A2. Community posts are outside A2 until R-17.
+  - Provided by XMTP v3 (MLS). `test/models/mls_post_compromise.test.ts` models an MLS key schedule inside the test file and does not exercise the app, so it is not evidence for A2. Community posts are outside A2 until R-17.
 * **A3 (EAF isolation P6)**: **RETIRED (community Apps removed on 2026-12-03)**: no third-party code runs in Ledger Chat any more.
 * **A4 (L1 contracts)**: **SATISFIED** (local tests only; no external audit)
   - `npm run test:contracts`, `scripts/verify-l1-bytecode.ts` (a lint, not an audit).
@@ -149,9 +149,6 @@ Run all core invariant verification commands:
 # 1. Key custody invariant P5 (Server compromise simulation)
 npx vitest run test/key_custody.test.ts
 
-# 2. MLS post-compromise security P2 (Epoch ratcheting)
-npx vitest run test/mls_post_compromise.test.ts
-
 # 3. aztec-nr artifact pins; standalone circuits retired
 npx vitest run test/unit/aztec/artifact-pins.test.ts && node scripts/aztec/pin-artifacts.mjs --check
 
@@ -170,8 +167,8 @@ npx tsx scripts/verify-l1-bytecode.ts
 # 9. Traceability matrix & status consistency verification (A7)
 npx tsx scripts/check-traceability.ts
 
-# 10. Fortification checklist verification suite (300 items / Lazarus defense)
-npx vitest run test/fortification.test.ts
+# 10. Small hardening checks, and hostile or random input
+npm run test:adversarial
 
 # 11. Property-based fuzzing suite (60,000 iterations)
 npx vitest run test/property_fuzz.test.ts

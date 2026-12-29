@@ -1,5 +1,9 @@
 # Licencias que podrían acabar dentro de la app de iPhone
 
+> **29-dic-2026.** `snarkjs` y los diez paquetes GPL que traía ya no se instalan: no los usaba nadie. La CI falla si entra una GPL, AGPL, SSPL o BUSL, y si entra cualquier licencia que nadie ha leído: `scripts/license-gate.mjs`, donde está la decisión escrita sobre cada paquete que no es de licencia libre corriente. La tabla de abajo es la del 15 de diciembre.
+>
+> Dos cosas que salieron al leerlas todas: el SDK de MetaMask, que llega con `@wagmi/connectors`, solo permite uso no comercial, y ahora se sustituye por un módulo vacío en la web (`next.config.js`). Y Reown AppKit y WalletConnect son gratis hasta 500 personas al mes; después piden una licencia de pago.
+
 15-dic-2026, sobre `main` 566b6a0, sin `node_modules` (solo `package-lock.json` y el código). Es un análisis de riesgo, no el informe final: el informe final sale del paquete compilado de la app en F1 (puerta P1).
 
 ## Cómo se hizo
