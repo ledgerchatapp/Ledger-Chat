@@ -1,0 +1,3 @@
+$ docs/ops/slo.md: «Menos del 5 % de envíos fallidos en 24 h»
+Real, 32 días (M-08.txt): 225 enviados y 14 fallidos, un 5,9 %. Del 9 al 28 de diciembre, 0 fallidos.
+Con unos 7 avisos al día, un 5 % en 24 h no significa nada: un solo fallo ya es más. Propuesta: menos de 1 de cada 200, contado en siete días, cuando haya al menos 1.000 envíos.

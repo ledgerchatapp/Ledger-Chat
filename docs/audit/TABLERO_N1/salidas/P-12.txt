@@ -1,0 +1,5 @@
+$ node scripts/perf/inventory.mjs   # bda16a4
+LedgerChatV2: 13891 lines, 185 useState, 125 useEffect, 200 useRef, 7 useMemo, 0 memo, 16 setInterval, 55 setTimeout, 63/57 add/removeEventListener, 93 new Map/Set, 28 localStorage.setItem
+whole app: 95 setInterval, 471/361 listeners, 31/36 object URLs; 36 files unbalanced
+
+ls: cannot access 'perf/baseline.json': No such file or directory

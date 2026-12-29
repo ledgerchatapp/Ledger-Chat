@@ -1,0 +1,4 @@
+Del código, 75d7c3be. Lo que guarda un servidor de cada mensaje.
+Motor propio, engine/crates/wire-server/src/schema.sql, tabla entry: día, grupo, número, hora de llegada, si es un cambio del grupo, nombre del sobre, dispositivo que lo envió, y el sobre cerrado. Además, quién está en cada grupo (seat y person). Se borra por días enteros (pg.rs, keep_days).
+Hoy, con XMTP: lo guarda la red de XMTP Labs. En nuestra base existe la tabla DirectMessage, del camino antiguo, que ya contesta 410. Si quedan filas en producción: sin verificar.
+De las demás apps: sin hacer. No se compara nada hasta que otra persona lo repita.

@@ -1,0 +1,3 @@
+$ lib/xmtp/client.ts, createOwnClient: «Nothing of XMTP starts: neither its engine nor its files»
+$ lib/wire/import/old.ts: «the history that the old SDK left in this browser. It only reads»
+Con el motor nuevo nadie pregunta a la red antigua: lo recibido allí y no descargado antes del paso no llega. Escrito en docs/wire/DIA_DEL_PASO.md, paso 6.

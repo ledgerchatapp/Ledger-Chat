@@ -1,0 +1,1 @@
+docs/audit/N1.md, «Lo que se propone parar hasta el 1 de febrero»: tres cosas, con su motivo. El 28-dic entró una función nueva (#992, «Adivíname»), pedida por el operador.

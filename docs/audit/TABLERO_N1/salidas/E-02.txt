@@ -1,0 +1,5 @@
+Antes (bda16a4): «Clearing cache removes temporary data only. Your conversations are stored via XMTP and are safe.» y ninguna llamada a storage.persist() desde el chat (P-01.txt).
+$ vitest run test/unit/storage   # rama claude/n1-conservar-datos, con y sin el cambio
+Con el cambio: 8 de 8. Sin lib/storage/keep.ts no hay nada que probar: los ficheros no cargan.
+La tarjeta se ha visto en Chromium 159, a 360 px, en español y alemán. Safari y Firefox, no.
+#988, fusionado el 28-dic a las 21:01 UTC.

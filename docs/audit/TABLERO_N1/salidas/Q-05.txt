@@ -1,0 +1,6 @@
+Recorridos lib/landing/claims.ts y docs/TRUST.md en 75d7c3be, como alguien que desconfía.
+No se pueden comprobar desde fuera:
+- Que el servidor guarde solo dos huellas y nunca el documento (ZKPassport). Se ve en el código, no en lo que corre en Railway.
+- Que lo publicado sea este código: no hay una compilación reproducible de la web que alguien pueda comparar.
+- «Hide my IP address», sin una segunda persona que mire.
+Está atrasada: docs/TRUST.md dice que la salida de XMTP es un servidor propio de XMTP con el SDK 8, y no nombra el motor propio (P-13).

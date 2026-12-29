@@ -1,0 +1,29 @@
+$ git log --oneline bda16a4..origin/main   # 29-dic-2026, 03:46
+75d7c3be Merge pull request #993 from ledgerchatapp/claude/motor-expulsados-y-safari
+25529d93 Merge pull request #992 from ledgerchatapp/claude/juego-diario
+8dc22344 Calls: a question about the path that is taken back no longer silences the voice (Chrome), seen in 143 and 159
+bad32444 Guess me: its switch is written by scripts/env-inventory.mjs, like the others
+8d761a81 The check of the message database: the test knows that some benches go through once-more.mjs
+082bbfd7 The bench of the calls says what each connection agreed on
+5708f890 Four sabotages more for what the engine now holds
+1a8cc92e Our engine: a chat that is lost while a device comes into it is opened again, and an invitation not used yet waits for its channel
+82a71bc1 Merge remote-tracking branch 'origin/main' into claude/motor-expulsados-y-safari
+b05ae7ec Calls: declining also stops one's own call to that person, a call waits for the server when it goes at that moment, and notices stand under the bar of the chat on phones
+4d35026b Guess me: five picks a day, in the list of chats, in each conversation and at /guess
+d4e875f0 Merge pull request #990 from ledgerchatapp/claude/n1-permisos-control
+0d744146 Merge pull request #989 from ledgerchatapp/claude/motor-expulsados-y-safari
+5c229ad9 A job that found no Mac starts again by itself, and a test of the agent waits for both devices
+c0576266 Merge pull request #988 from ledgerchatapp/claude/n1-conservar-datos
+3d615ca5 Merge pull request #987 from ledgerchatapp/claude/n1-permisos
+a5edb328 What the test of the reports adds, said as it is
+3d7b5bec The reports of a page count nothing without a session, and now a test says so
+b343d503 Our engine: a device that was not let in tries again when another one of its person comes in; the notice in the open chat is short
+6fae9134 The broken route is whole again: this branch is the same as claude/n1-permisos and can be deleted
+7b7457e9 The stories of the calls can be played again by their number, and say what each screen said
+20b08c5b Our engine: the owner of a channel does not leave it by mistake, and an invitation is good again after the server goes back
+db22987f DO NOT MERGE: a route broken on purpose, to see the access matrix fail
+a186200d Two access tests that called no route are gone, and GitHub runs the matrix that asks every route as somebody else
+6c4943cd The chat asks the browser to keep the messages, and Storage says when it has not agreed
+
+Al empezar no había nada nuevo. Mientras se trabajaba entraron siete PR, 987 a 993 menos el 991.
+Datos del prompt que ya no valían: las obligatorias tardan 7 minutos y no 142; las pruebas huecas ya tenían ficheros aparte; guardar cifras semanales choca con la Política.

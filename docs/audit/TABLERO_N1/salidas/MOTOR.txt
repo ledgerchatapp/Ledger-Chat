@@ -1,0 +1,15 @@
+Los mundos 900000 a 905999 del simulador, 900 pasos cada uno, en un ordenador de dos núcleos.
+
+$ main en bda16a4
+seed 904896: M3: a device is not in one of its groups
+worlds 6000 broken 1 messages 383263 in 1912s
+
+$ claude/n1-motor-semillas (#991, cerrado sin fusionar)
+worlds 6000 broken 0 messages 383424 in 1755s
+
+$ main en 75d7c3be, con #989 y #993
+worlds 6000 broken 0 messages 383483 in 1407s
+
+$ los ocho conocidos, en 75d7c3be: 361521 501882 520058 440868 471435 904896 901539 511617
+Los ocho pasan. En #991, el 511617 todavía rompía.
+Las leyes del simulador cambiaron un poco entre una versión y otra, así que los mundos no son idénticos paso a paso.

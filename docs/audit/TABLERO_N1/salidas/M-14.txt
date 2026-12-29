@@ -1,0 +1,41 @@
+$ primera pasada, solo route-perimeter y vitest related   # bda16a4, 28-dic-2026
+NOTADO ruta app/api/user/register/route.ts por test/unit/security/route-perimeter.test.ts 16s
+NOTADO ruta app/api/chat/communities/[id]/posts/route.ts por test/unit/communities/open-communities.test.ts 53s
+NOTADO ruta app/api/user/privacy/route.ts por test/unit/security/route-perimeter.test.ts 9s
+NOTADO ruta app/api/chat/communities/in-common/route.ts por test/unit/communities/in-common-board-196.test.ts 13s
+ESCAPA ruta app/api/chat/sync-report/route.ts por - 11s
+ESCAPA ruta app/api/chat/delivery-report/route.ts por - 12s
+NOTADO ruta app/api/chat/settings/route.ts por test/unit/security/route-perimeter.test.ts 6s
+ESCAPA ruta app/api/wallet/payment-report/route.ts por - 10s
+NOTADO ruta app/api/g8/invite/route.ts por test/unit/security/route-perimeter.test.ts 5s
+NOTADO ruta app/api/gifts/relay/route.ts por test/unit/gifts/routes.test.ts 11s
+NOTADO ruta app/api/user/export/route.ts por test/unit/security/route-perimeter.test.ts 5s
+NOTADO ruta app/api/chat/events/route.ts por test/unit/security/route-perimeter.test.ts 7s
+NOTADO ruta app/api/user/settings/route.ts por test/unit/security/route-perimeter.test.ts 7s
+NOTADO ruta app/api/agents/pair/lookup/route.ts por test/unit/agents/pairing.test.ts 12s
+NOTADO ruta app/api/agents/route.ts por test/unit/agents/routes.test.ts 9s
+NOTADO ruta app/api/gifts/free/route.ts por test/unit/security/route-perimeter.test.ts 4s
+NOTADO ruta app/api/chat/direct/route.ts por test/unit/security/route-perimeter.test.ts 4s
+NOTADO ruta app/api/user/privacy/invite/route.ts por test/unit/security/route-perimeter.test.ts 5s
+NOTADO ruta app/api/calls/ice/route.ts por test/unit/security/route-perimeter.test.ts 5s
+ESCAPA ruta app/api/chat/devices/announce/route.ts por - 9s
+ESCAPA control lib/security/requireWallet.ts por - 6s
+NOTADO control lib/security/geoPolicy.ts por test/unit/access/ethereum-wallet.test.ts, test/unit/security/chat-without-document.test.ts, test/unit/security/geofence-order.test.ts 34s
+NOTADO control lib/security/readJson.ts por test/unit/security/json-bodies.test.ts, test/unit/security/read-json.test.ts 31s
+NOTADO control lib/security/safeRedirect.ts por test/unit/link/hydrate.test.ts, test/unit/security/audit-2026-10-28b.test.ts 7s
+NOTADO control lib/security/ssrfGuard.ts por test/lazarus_adversarial_deep.test.ts, test/unit/push/devices.test.ts, test/unit/security/publicFetch.test.ts 10s
+NOTADO control lib/security/rateLimiter.ts por test/unit/chat/status-audience.test.ts, test/unit/security/crowd-behind-one-address.test.ts, test/unit/security/refused-requests.test.ts 19s
+NOTADO control lib/security/escapeHtml.ts por test/unit/beta/beta-application.test.ts, test/unit/brand/letter.test.ts, test/unit/security/audit-2026-10-28b.test.ts 7s
+NOTADO control lib/security/cronAuth.ts por test/unit/security/audit-2026-10-29.test.ts 5s
+NOTADO control lib/security/siweNonce.ts por test/unit/g8/sign-in-key.test.ts 14s
+NOTADO control lib/security/constant-time.ts por test/fortification.test.ts, test/lazarus_adversarial_deep.test.ts, test/property_fuzz.test.ts 11s
+25 de 30 notados; escapan: ['app/api/chat/sync-report/route.ts', 'app/api/chat/delivery-report/route.ts', 'app/api/wallet/payment-report/route.ts', 'app/api/chat/devices/announce/route.ts', 'lib/security/requireWallet.ts']
+
+$ segunda pasada de los cinco que escapaban, con test/unit/security entero
+NOTADO lib/security/requireWallet.ts por test/unit/security/route-perimeter.test.ts
+NOTADO app/api/chat/devices/announce/route.ts por test/unit/security/surface.test.ts, test/unit/sync/community-join-latency.test.ts
+NOTADO app/api/chat/sync-report/route.ts por test/unit/security/surface.test.ts
+NOTADO app/api/chat/delivery-report/route.ts por test/unit/security/surface.test.ts
+NOTADO app/api/wallet/payment-report/route.ts por test/unit/security/surface.test.ts
+
+30 de 30.

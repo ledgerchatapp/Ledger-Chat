@@ -1,0 +1,10 @@
+Encargo: «Demuestra que la primera prioridad no es la primera. Busca el dato que la hunde, la prueba que mide otra cosa, y algo más grave que no esté en la lista. Si no lo consigues, di qué has intentado.»
+Quien lo hizo: un agente que solo recibió la lista y una copia del repositorio en bda16a4. 28-dic-2026.
+
+1 · Pasar a la red propia. SE MANTIENE. Intentos: (a) la fecha: el anuncio de XMTP dice 1-feb-2027, es correcta; (b) los rojos de «Message engine»: 17 ejecuciones desde la última verde, 12 rojas y 5 canceladas; en 9 de las 12 un trabajo de WebKit no llegó a tener ordenador, y en 8 falló «Rules, attacks and simulations»; (c) P1 como prueba: está escrita el 25-dic, antes del motor, y no sirve; (d) plan B: createV8Client no lo llama nadie; (e) hay vía de reserva: no, POST /api/chat/direct contesta 410.
+2 · Casi nadie la usa. SE REESCRIBE. send_published solo sale de chats privados; las visitas de GitHub no son personas de la app; no se separan las pruebas del operador.
+3 · Los datos del navegador. SE REESCRIBE. La búsqueda es correcta; las webs en la pantalla de inicio están exentas; WebKit concede persist() según señales como esa, así que en una pestaña normal probablemente no baste (deducido, sin iPhone).
+4 · Comprobaciones sin esperar. SE MANTIENE, con su causa: hay cuatro obligatorias y una excepción «always» para un papel del repositorio. De las 100 últimas evaluaciones de reglas, 62 se saltaron.
+5 · Pruebas de permisos huecas. SE REESCRIBE. Prueban que el guardián rechaza sin sesión, no nada; ningún flujo ejecuta la matriz.
+
+Lo que faltaba y es más grave que 2 a 5: nadie de fuera ha leído el cifrado y la tabla del 15-ene no lo pregunta; la base de producción nunca se ha restaurado; los avisos no llegan a ningún aparato; el 31-dic cambia la entrada.

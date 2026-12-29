@@ -1,0 +1,17 @@
+$ sed docs/audit/PRODUCCION/PUERTAS.md
+ P1 ● | El chat funciona en la red propia, o hay decisión escrita con fecha antes del 1-feb-2027 | Rojo 
+ P2 ● | 1.000 mensajes con cortes: ni perdidos ni repetidos | Sin verificar 
+ P3 ● | Dos teléfonos reales, iPhone y Android | Sin verificar 
+ P4 ● | Miles de personas a la vez tras la misma operadora | Sin verificar 
+ P5 ● | Carga con el doble de lo esperado | Sin verificar 
+ P6 ● | Dos instancias y un despliegue sin cortes | Sin verificar 
+ P7 ● | Una copia de la base de datos restaurada de verdad | Sin verificar 
+ P8 ● | Cero fallos de permisos altos | Sin verificar 
+ P9 ● | Recorrido completo en un Android real | Sin verificar 
+ P10 ● | Los formularios de Google dicen lo mismo que el código | Rojo 
+ P11 | Los cinco idiomas, sin cortes ni inglés | A medias 
+ P12 | Accesibilidad AA | A medias 
+ P13 ● | El 1 de enero ha pasado y siguen dentro | Ensayado 
+ P14 ● | Si algo cae, el operador se entera en 10 minutos | Sin verificar 
+ P15 ● | Volver a la versión anterior, ensayado | Sin verificar 
+ P16 | Las tres revisiones cruzadas, sin altos abiertos | Sin empezar 

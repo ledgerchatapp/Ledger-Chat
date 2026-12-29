@@ -1,0 +1,5 @@
+Hacia atrás desde la decisión del viernes 15-ene (docs/wire/DIA_DEL_PASO.md):
+15-ene  Decisión: hace falta «una semana sin perder un mensaje»
+ 8-ene  Último día para que la copia de prueba esté en marcha. Con el ensayo del historial (unos días escribiendo por XMTP y después cambiar), antes: hacia el 5
+31-dic 18:00 UTC a 1-ene  No se fusiona nada
+28-dic  La copia no está creada (docs/wire/COPIA_DE_PRUEBA.md). El servidor desplegado hoy es anterior al código: hay que relanzar node scripts/wire/deploy.mjs

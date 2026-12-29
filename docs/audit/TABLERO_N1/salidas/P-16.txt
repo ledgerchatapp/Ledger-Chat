@@ -1,0 +1,2 @@
+$ node scripts/perf/deps-audit.mjs   # bda16a4
+{"dependencies":185,"keep":59,"config":44,"dev":34,"candidate":48}

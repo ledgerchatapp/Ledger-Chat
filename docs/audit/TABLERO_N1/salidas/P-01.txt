@@ -1,0 +1,5 @@
+$ git grep -nE "storage\??\.persist" -- app lib components hooks   # bda16a4
+origin/main:components/assistant/useAgent.ts:70:    void navigator.storage?.persist?.().catch(() => false);
+
+Chromium 159, perfil nuevo, lib/storage/keep.ts:
+{'before': 'may-clear', 'after': 'may-clear', 'perm': 'prompt'}

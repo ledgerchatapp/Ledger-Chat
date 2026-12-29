@@ -1,0 +1,35 @@
+$ node scripts/audit/envios.mjs 31   # bda16a4, 28-dic-2026
+2026-11-27  sent    2  failed   0
+2026-11-28  sent   10  failed   0
+2026-11-29  sent   27  failed   0
+2026-11-30  sent   15  failed   1
+2026-12-01  sent   11  failed   5
+2026-12-02  sent   12  failed   6
+2026-12-03  sent   14  failed   0
+2026-12-04  sent    4  failed   0
+2026-12-05  sent    5  failed   0
+2026-12-06  sent    8  failed   1
+2026-12-07  sent    0  failed   1
+2026-12-08  sent   11  failed   0
+2026-12-09  sent    4  failed   0
+2026-12-10  sent    0  failed   0
+2026-12-11  sent    0  failed   0
+2026-12-12  sent    2  failed   0
+2026-12-13  sent    3  failed   0
+2026-12-14  sent    8  failed   0
+2026-12-15  sent   11  failed   0
+2026-12-16  sent    6  failed   0
+2026-12-17  sent   10  failed   0
+2026-12-18  sent    7  failed   0
+2026-12-19  sent    0  failed   0
+2026-12-20  sent    0  failed   0
+2026-12-21  sent    8  failed   0
+2026-12-22  sent    5  failed   0
+2026-12-23  sent    6  failed   0
+2026-12-24  sent   15  failed   0
+2026-12-25  sent    3  failed   0
+2026-12-26  sent    9  failed   0
+2026-12-27  sent    2  failed   0
+2026-12-28  sent    7  failed   0
+
+32 days: 225 reports of a sent message (7.0 a day) and 14 of a failed one.
