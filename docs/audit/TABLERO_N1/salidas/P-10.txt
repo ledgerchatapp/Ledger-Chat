@@ -1,0 +1,7 @@
+Antes: test/api/auth-matrix.test.ts y test/api/idor.test.ts no llaman a ninguna ruta; matriz-autorizacion.mjs, en ningún flujo.
+$ GitHub, «Access matrix», PR #987
+758 calls per person, 19 rows of Ana
+No object of Ana was read or changed by anyone else.
+$ La misma, con la comprobación de dueño de /api/support/tickets/[id] quitada a propósito
+READ Bruno, READ Eva (suspended), CHANGE Bruno, CHANGE Eva (suspended)
+6 FAILURES

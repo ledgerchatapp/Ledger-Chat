@@ -1,0 +1,28 @@
+$ gh api repos/ledgerchatapp/Ledger-Chat/actions/workflows/wire.yml/runs   # 29-dic-2026, hora UTC
+2026-12-28T23:17:42Z success claude/motor-expulsados-y-safari e069fcf0
+2026-12-28T22:30:24Z success claude/motor-expulsados-y-safari 8dc22344
+2026-12-28T21:58:52Z failure claude/juego-diario bad32444
+2026-12-28T21:37:50Z success claude/motor-expulsados-y-safari 1a8cc92e
+2026-12-28T21:26:49Z cancelled claude/motor-expulsados-y-safari b05ae7ec
+2026-12-28T21:25:23Z cancelled claude/juego-diario 4d35026b
+2026-12-28T21:00:37Z cancelled claude/motor-expulsados-y-safari b343d503
+2026-12-28T20:38:43Z failure claude/motor-expulsados-y-safari b343d503
+2026-12-28T20:28:46Z cancelled claude/motor-expulsados-y-safari 7b7457e9
+2026-12-28T20:25:36Z failure claude/n1-conservar-datos 6c4943cd
+2026-12-28T20:24:31Z cancelled claude/motor-expulsados-y-safari 20b08c5b
+2026-12-28T18:51:17Z failure claude/comunidades-puerta ec4b8804
+2026-12-28T18:16:47Z failure claude/comunidades-puerta 40d3cd18
+2026-12-28T14:29:40Z failure claude/wire-ritmo 35996e43
+2026-12-28T14:11:43Z failure claude/wire-copia-de-prueba 1686e928
+2026-12-28T14:02:32Z failure claude/wire-llaves-de-un-uso 65dcb937
+2026-12-28T13:29:54Z failure claude/wire-diez-mensajes f24feba6
+2026-12-28T12:53:55Z failure claude/wire-copia-de-prueba 2c1e4811
+2026-12-28T12:20:22Z failure claude/wire-copia-de-prueba 1d5ac449
+2026-12-28T09:54:38Z failure main 768efbcf
+2026-12-28T09:02:54Z failure claude/wire-desplegar 872bd0b3
+2026-12-28T01:38:00Z failure claude/llamada-de-grupo-cloudflare 5ac1ea6c
+
+$ git grep -n NEXT_PUBLIC_WIRE origin/main -- lib/wire/config.ts
+origin/main:lib/wire/config.ts:9:export function wireConfig(env: { on?: string; url?: string } = { on: process.env.NEXT_PUBLIC_WIRE, url: process.env.NEXT_PUBLIC_WIRE_URL }): WireConfig | null {
+
+La app sigue en XMTP: sin esa variable no arranca el motor propio. Su valor en producción: sin verificar.

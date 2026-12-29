@@ -1,0 +1,4 @@
+$ grep -ci "own engine\|wire" README.md docs/TRUST.md docs/audit/START_HERE.md   # bda16a4
+README.md:0
+docs/TRUST.md:0
+docs/audit/START_HERE.md:0

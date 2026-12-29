@@ -1,0 +1,20 @@
+Rama main en bda16a4, Linux, sin cliente de Prisma: 8.683 pasan, 97 se saltan, 15 ficheros fallan. Los 15 dicen que falta el cliente generado; con él generado sin conexión, cargan.
+$ gh api repos/ledgerchatapp/Ledger-Chat/commits/75d7c3be/check-runs   # main, 29-dic-2026
+skipped again
+skipped smoke
+success Analyze (java-kotlin)
+success Analyze (javascript-typescript)
+success Analyze (python)
+success Contract Tests (Hardhat)
+success Dangerous patterns
+success Dependabot
+success Dependencies
+success Generate SBOM (CycloneDX)
+success Next.js Production Build
+success Secrets and personal names
+success TypeScript & Lint
+success Unit Tests (Vitest)
+success What changed
+success again
+success lighthouse
+success smoke

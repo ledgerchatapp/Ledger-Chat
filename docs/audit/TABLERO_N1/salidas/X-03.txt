@@ -1,0 +1,5 @@
+Repetidas por el mismo agente, con sus propias órdenes, el 28-dic-2026:
+Última ejecución verde de «Message engine»: 27-dic 22:12 UTC. Coincide.
+Avisos de envío al día desde el 28-nov: entre 0 y 27. Coincide. La media de las últimas dos semanas le sale 6,1 y no 7.
+PR fusionados con algo rojo o sin acabar: 28 o 29 de 30, según cómo se cuente el #963. Coincide.
+Despliegues vivos antes de acabar las pruebas: le salen 4 de 18, más uno en rojo. No coincidía con la frase; se ha reescrito.

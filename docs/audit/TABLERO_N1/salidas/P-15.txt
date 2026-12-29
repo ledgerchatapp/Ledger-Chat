@@ -1,0 +1,3 @@
+$ lib/security/geoPolicy.ts (DEFAULT_RESTRICTED_COUNTRIES) y middleware.ts, bda16a4
+US está en la lista por defecto. La portada, los documentos y los textos legales se abren; al pulsar para entrar sale «Unavailable in US. Ledger Chat is currently unavailable in your jurisdiction due to regulatory restrictions», solo en inglés.
+El valor de GEOBLOCK_RESTRICTED_COUNTRIES en producción: sin verificar.

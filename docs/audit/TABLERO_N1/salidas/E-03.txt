@@ -1,0 +1,11 @@
+$ grep de lo que la app llama para salir de un grupo, y de lo que ofrece el SDK   # bda16a4 y 75d7c3be
+components/terminal/LedgerChatV2.tsx: if (g?.leave) await (g as any).leave();
+node_modules/@xmtp/browser-sdk/dist/index.d.ts (5.2.0): ni leave, ni leaveGroup, ni requestRemoval
+lib/wire/client.ts: el motor propio lo llama requestRemoval
+Texto de antes: «You stop receiving its messages. To come back, someone who can add members has to add you again.»
+
+$ vitest run test/unit/chat/leave-group.test.ts
+Con el código de antes: 1 falla, 4 pasan. Con el cambio: 5 de 5.
+$ vitest run test/unit/{chat,communities,i18n,wire}
+2.323 pruebas. Falló una, que exigía la llamada rota leyendo el código (chat-sheets-design.test.ts); corregida, pasan.
+#995, abierto.

@@ -1,0 +1,20 @@
+$ sed -n 1,16p lib/ops/counters.ts   # bda16a4
+/**
+ * Package 6: hourly counters in Redis for the delivery and payment reports. A counter is a count
+ * per event code and hour, kept 48 hours. It holds no account, address, message or amount, so it
+ * is not personal data. Every call is bounded in time and never throws: reporting must not break
+ * the report route, and a missing Redis reads as zero.
+ */
+import { redisClient } from '@/lib/redis/client';
+
+/** "sync": multi-device sync codes (lib/sync/telemetry-codes.ts, 2 Dec 2026). */
+export type CounterGroup = 'payment' | 'delivery' | 'sync';
+
+const TTL_S = 48 * 3600;
+const hourOf = (d: Date) => d.toISOString().slice(0, 13).replace(/[-T]/g, '');
+const key = (group: string, code: string, hour: string) => `ops:${group}:${code}:${hour}`;
+const bounded = <T>(p: Promise<T>, fallback: T, ms = 1500) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), ms))]).catch(() => fallback);
+
+
+$ lib/docs/pages/legal.ts:246
+        ["Technical reports when something fails", "To find and fix what breaks. They carry the kind of problem, the error text with identifiers removed and the browser family, not your account or your messages.", "Counts expire within 14 days. Our hosting provider keeps the logs for a limited period."],

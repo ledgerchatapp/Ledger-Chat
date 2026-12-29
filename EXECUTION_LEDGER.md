@@ -1456,3 +1456,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Found on the way and fixed before the pull request: the preview picture for X led to the sign-in page (middleware.ts), and the skip link of the new page went nowhere.
 - For the operator to decide: `/guess` opens in the countries where the chat is closed, as `/play` does (lib/security/geoPolicy.ts).
 - Evidence: docs/audit/VERIFICATION_2026-12-28_ADIVINAME.md. Not verified: real phones, X and WhatsApp, a message through XMTP, native readers of the translations. No external review.
+
+## 29 Dec 2026 — The prompt «Número uno», written and carried out once (claude/n1-registro)
+- `docs/plan/PROMPT_NUMERO_UNO.md`; its result in `docs/audit/N1.md`, the only table of figures in `docs/audit/MARCADOR.md`, each row with its output in `docs/audit/TABLERO_N1`.
+- Weakest link: the network that carries every message closes on 1 Feb 2027. Our engine is green again on GitHub; two phones, a week of use and somebody from outside who reads the encryption are missing, and the test copy is not made.
+- #987 (access matrix on every pull request, two hollow tests gone) and #988 (the chat asks the browser to keep its data) were merged by the operator. #995: leaving a group says what happens; the button called a method that SDK 5 does not have. #991 (engine) closed without merging: #989 and #993 had solved the same.
+- Tools that repeat the figures: `scripts/audit/envios.mjs`, `fusiones.mjs`, `sabotajes.py`. `docs/play/HOJA_DOS_MOVILES.md`: 45 minutes with two phones.
+- `docs/wire/DIA_DEL_PASO.md`: two questions more for the decision of 15 Jan, the dates counted backwards, and what is lost by whoever does not open the app before the switch.
+- Not verified: anything on a phone, Safari and Firefox for the new parts, the version of the server on fly.io, the variables of production. The predictions were not written before measuring.

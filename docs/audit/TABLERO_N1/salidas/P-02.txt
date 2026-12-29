@@ -1,0 +1,4 @@
+$ git grep -nE "createV8Client|xmtp/v8" -- app lib components hooks ":!lib/xmtp/v8"   # bda16a4: sin resultados
+(ninguno)
+
+**Plan B.** El backend de XMTP que ya está en Fly, con su SDK 8, **solo** como puente para que nadie se quede sin chat el 1 de febrero, y con fecha de retirada escrita. No está listo: le faltan las fases F3 a F7 de `PROMPT_XMTP_PROPIO_2026-12-24.md`. Si se quiere tener de verdad, una cuenta trabaja en él hasta el 15 de enero. Lo que comparten no se tira: contrato, migración de Prisma, avisos, ensayo y vuelta atrás.

@@ -1,0 +1,5 @@
+Contrastado con docs/runbooks/continuidad.md, docs/ops/alerts.md y docs/wire/DIA_DEL_PASO.md, 29-dic-2026.
+En 72 horas la app no se para: Railway, el dominio y fly.io siguen mientras estén pagados.
+Lo primero que se para son las personas: las denuncias y los correos sin contestar, y los avisos, que solo van al operador y hoy no le llegan a ningún aparato (M-05).
+Lo que hace daño es la fecha: 72 horas entre el 5 y el 8 de enero dejan sin copia de prueba la semana que pide la decisión del 15.
+La lista «Lo que hay que preparar una vez» de continuidad.md tiene sus cuatro casillas sin marcar. Si están hechas fuera del repositorio: sin verificar.

@@ -1,0 +1,35 @@
+$ node scripts/audit/fusiones.mjs 30   # bda16a4, 28-dic-2026
+#986 2026-12-28T18:58  not finished 17  red before 0  red after 1
+#985 2026-12-28T18:20  not finished 34  red before 0  red after 2
+#984 2026-12-28T14:57  not finished  0  red before 1  red after 0
+#983 2026-12-28T14:12  not finished 37  red before 0  red after 2
+#982 2026-12-28T14:11  not finished 10  red before 0  red after 1
+#981 2026-12-28T13:35  not finished 15  red before 0  red after 2
+#980 2026-12-28T13:08  not finished  5  red before 0  red after 0
+#979 2026-12-28T13:07  not finished 11  red before 1  red after 1
+#977 2026-12-28T11:45  not finished  9  red before 0  red after 1
+#976 2026-12-28T11:22  not finished 19  red before 0  red after 0
+#975 2026-12-28T11:09  not finished 18  red before 0  red after 0
+#974 2026-12-28T10:31  not finished  4  red before 0  red after 2
+#973 2026-12-28T09:55  not finished 18  red before 0  red after 1
+#972 2026-12-28T09:55  not finished  2  red before 0  red after 0
+#971 2026-12-28T09:29  not finished  2  red before 0  red after 0
+#970 2026-12-28T09:06  not finished 25  red before 0  red after 0
+#969 2026-12-28T08:44  not finished 19  red before 0  red after 2
+#968 2026-12-28T07:27  not finished  0  red before 0  red after 0
+#967 2026-12-28T07:27  not finished  0  red before 1  red after 0
+#966 2026-12-28T02:46  not finished  0  red before 5  red after 0
+#965 2026-12-28T02:46  not finished  0  red before 2  red after 0
+#964 2026-12-27T23:28  not finished 23  red before 0  red after 6
+#963 2026-12-27T22:58  not finished 22  red before 0  red after 2
+#962 2026-12-27T22:53  not finished 28  red before 0  red after 2
+#961 2026-12-27T22:39  not finished 20  red before 0  red after 0
+#960 2026-12-27T22:33  not finished 29  red before 0  red after 2
+#959 2026-12-27T22:33  not finished 17  red before 0  red after 0
+#958 2026-12-27T22:17  not finished 13  red before 0  red after 1
+#957 2026-12-27T22:17  not finished 33  red before 0  red after 3
+#956 2026-12-27T22:16  not finished 41  red before 0  red after 5
+
+30 PRs: 25 merged with a check not finished, 17 with a required one not finished, 5 with one already red.
+Minutes until the required checks end: median 7, of 30 PRs.
+18 production deployments: 6 live before the required checks of main had ended, 1 with one of them red.
