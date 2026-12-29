@@ -51,12 +51,11 @@ export function searchable(value) {
 }
 
 const LIMIT = 1_000_000;
-/** Which of these strings are in some file (up to 1 MB) or message of some commit. They travel in memory only, never as an argument. */
+/** Which of these strings are in some text file (up to 1 MB) or message of some commit. They travel in memory only, never as an argument. */
 export async function inHistory(strings, cwd = process.cwd()) {
   const found = new Set();
   if (!strings.length) return found;
   const re = new RegExp(strings.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|'), 'g');
-  const overlap = Math.max(...strings.map((s) => s.length));
   const run = (args, stdin) => {
     const p = spawn('git', args, { cwd, stdio: [stdin ? 'pipe' : 'ignore', 'pipe', 'inherit'] });
     return { p, end: new Promise((ok, no) => { p.on('error', no); p.on('close', (c) => (c === 0 ? ok() : no(new Error(`git ha terminado con ${c}`)))); }) };
@@ -69,11 +68,27 @@ export async function inHistory(strings, cwd = process.cwd()) {
   if (!wanted.length) throw new Error('No he podido leer la historia');
   const read = run(['cat-file', '--batch'], true);
   read.p.stdin.end(wanted.join('\n') + '\n');
-  let tail = '';
-  for await (const chunk of read.p.stdout) {
-    const text = tail + chunk.toString('latin1');
-    for (const m of text.matchAll(re)) found.add(m[0]);
-    tail = text.slice(-overlap);
+  // `<id> <type> <size>\n`, that many bytes and `\n`, one after another. What has a zero byte near the start is an image or a program.
+  let parts = [], held = 0, need = 0, binary = false;
+  for await (let chunk of read.p.stdout) {
+    while (chunk.length) {
+      if (!need) {
+        const end = chunk.indexOf(10);
+        parts.push(end < 0 ? chunk : chunk.subarray(0, end));
+        if (end < 0) break;
+        need = Number(Buffer.concat(parts).toString('latin1').split(' ')[2]) + 1;
+        if (!(need > 0)) throw new Error('No he entendido la respuesta de git');
+        parts = []; held = 0; binary = false; chunk = chunk.subarray(end + 1);
+        continue;
+      }
+      const piece = chunk.subarray(0, need - held);
+      if (held < 8000) binary ||= piece.subarray(0, 8000 - held).includes(0);
+      if (binary) parts = []; else parts.push(piece);
+      held += piece.length; chunk = chunk.subarray(piece.length);
+      if (held < need) continue;
+      if (!binary) for (const m of Buffer.concat(parts).toString('latin1').matchAll(re)) found.add(m[0]);
+      parts = []; need = 0;
+    }
   }
   await read.end;
   return found;

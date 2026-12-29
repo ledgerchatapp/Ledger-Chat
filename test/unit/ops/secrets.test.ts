@@ -122,10 +122,13 @@ describe('the history', () => {
     dir = mkdtempSync(path.join(tmpdir(), 'secrets-'));
     git('init', '-q'); git('config', 'user.email', 'a@example.com'); git('config', 'user.name', 'a'); git('config', 'commit.gpgsign', 'false');
     writeFileSync(path.join(dir, 'x.bat'), `set JWT_SECRET=${v('jwt')}\n`); git('add', '.'); git('commit', '-qm', 'one');
+    writeFileSync(path.join(dir, 'empty'), ''); writeFileSync(path.join(dir, 'pic'), Buffer.concat([Buffer.from([0]), Buffer.from(v('enc'))]));
+    writeFileSync(path.join(dir, 'long.txt'), `${'line of text\n'.repeat(40_000)}${v('person')}\n`);
     writeFileSync(path.join(dir, 'x.bat'), 'nothing\n'); git('add', '.'); git('commit', '-qm', 'two');
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   it('finds what was deleted, and only that', async () => {
-    expect([...(await inHistory([v('jwt'), v('next')], dir))]).toEqual([v('jwt')]);
+    // Also at the end of a file that comes in several pieces. Images are not read, and an empty file is not the end.
+    expect([...(await inHistory([v('jwt'), v('next'), v('enc'), v('person')], dir))].sort()).toEqual([v('jwt'), v('person')]);
   });
 });
