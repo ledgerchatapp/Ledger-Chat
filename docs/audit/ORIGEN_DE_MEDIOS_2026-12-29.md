@@ -9,7 +9,7 @@
 | Letras Geist, Geist Mono y Martel | `app/fonts/LICENSES.txt` |
 | Emojis Twemoji | `public/fonts/twemoji/LICENSE.txt` |
 | Marcas de Aztec y de Ethereum | `public/brand/README.md` y los de cada carpeta |
-| Monedas (ETH, USDT, DAI, USDC) | `public/tokens/ATTRIBUTION`; son marcas de sus dueños |
+| Monedas (ETH, USDT, DAI, USDC) | `public/tokens/ATTRIBUTION.md`; son marcas de sus dueños |
 | Teléfonos de la portada | `docs/design/IPHONE_DUO.md`: freeiphonemockup.com, uso comercial permitido, con la salvedad de los derechos de Apple sobre el diseño |
 | Pegatinas Ledger, Lumi, Nubi & Sol y Spike | Dibujadas para la app: `scripts/stickers/build.ts` |
 

@@ -40,6 +40,10 @@ Un tropiezo, por si se repite: `jsdom` no estaba declarado y llegaba con un paqu
 
 Con los tipos y el lint dentro de `next build`, el pico pasa de 5.129 a 8.928 MB (memoria proporcional, sumando los procesos, cada 3 segundos). Un servidor pequeño no lo aguanta y se habrían parado los despliegues. Por eso, en la imagen van justo después, en el mismo paso: el pico se queda en 5.127 MB y son 305 segundos en total. Si fallan, no se publica nada y sigue la versión anterior. Se midió con los mismos pasos y los mismos archivos que la imagen, sin Docker.
 
+## Desde cero, como lo haría un revisor
+
+Un clon nuevo de esta rama, sin nada de antes: `npm ci` (60 segundos), `npx prisma generate` y `npm run build`, con los tipos y el lint dentro, terminan bien (276 segundos), y el SDK de MetaMask no aparece en lo que recibe el navegador. En otro clon, con los comandos exactos de `docs/REVIEWERS.md`, pasan los tipos y las 8.469 pruebas. En GitHub pasan además la compilación de producción con el presupuesto de peso de sus páginas y las pruebas de los contratos (Hardhat).
+
 ## Ensayo: diez preguntas de quien no se fía
 
 1. **¿Puede vuestro servidor leer los mensajes?** Los directos, los grupos y las comunidades privadas, no: el camino que pasaba por él está cerrado (`app/api/chat/queue/route.ts:88`, contesta 410). Lo que sí ve, entero: `lib/privacy/server-sees.ts:54`.
@@ -73,6 +77,5 @@ El 29 de diciembre el operador dice que ha comprobado y aprobado la prueba con d
 ## Sin verificar
 
 - La imagen con Docker de verdad y en Railway; un móvil; la web después de publicar esto.
-- Las pruebas de los contratos de Ethereum: aquí no se puede descargar el compilador de Solidity. Los contratos no han cambiado; las pasa la CI.
 - El permiso de varias imágenes, animaciones y vídeos: `ORIGEN_DE_MEDIOS_2026-12-29.md`.
 - Las colas de `lib/queues/bullmq.ts`, que escriben un `null` donde la base no lo admite. Son de suscripciones que no se venden: el operador decide si Stripe se queda.

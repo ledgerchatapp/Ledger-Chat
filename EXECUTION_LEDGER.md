@@ -1473,4 +1473,4 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Fixed on the way: a first profile without a username lost the settings; three routes with a signature that Next.js rejects.
 - Pitfall: `jsdom` came with a package that was removed; without it 62 test files do not start and Vitest counts them as absent, not as failed. Compare the number of files, not only the failures.
 - For the operator: licences of the stickers, videos and animations; whether Stripe stays (`lib/queues/bullmq.ts`); the evidence of the payment between two people (`docs/alpha/R8_LEVEL2_RECORD.md`).
-- Not verified: Docker itself, Railway, a phone, production after this, and the contract tests here (no compiler; CI runs them).
+- Contract tests cannot run in this container (no Solidity compiler); they pass on GitHub. Not verified: Docker itself, Railway, a phone, production after this.
