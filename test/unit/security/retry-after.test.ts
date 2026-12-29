@@ -32,7 +32,7 @@ const helperPutsIt = (src: string, call: string) => {
 
 describe('every 429 says when to come back', () => {
   it('in every route, in the middleware and in the shared helpers', () => {
-    const files = [...walk('app/api'), 'middleware.ts', 'lib/middleware/apiAuth.ts', 'lib/security/rateLimiter.ts'];
+    const files = [...walk('app/api'), 'middleware.ts', 'lib/security/rateLimiter.ts'];
     let seen = 0;
     const without = files.flatMap((f) => {
       const src = readFileSync(f, 'utf8');

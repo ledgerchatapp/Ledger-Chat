@@ -13,7 +13,7 @@
  */
 /** Loaded on use, so the pure checks below can be imported anywhere (tests, edge code). */
 async function db(): Promise<any> {
-  return (await import('@/lib/prisma')).prisma as any;
+  return (await import('@/lib/prisma')).prisma;
 }
 
 /** The contract's fixed floor, as ZKPassport discloses nationality (ISO 3166-1 alpha-3). */

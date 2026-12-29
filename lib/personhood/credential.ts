@@ -33,7 +33,7 @@ import { prisma } from '@/lib/prisma';
 import { bindingForWallet, faceChecked } from './store';
 import { JURISDICTION_SCREENED, screeningOf, screenedWallets } from './screening';
 
-const db = prisma as any;
+const db = prisma;
 /** BN254 scalar field: every value the contract hashes must be below it. */
 export const FR = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
 /** A credential lasts 90 days (M-1); the claim transaction cannot land after expiry (SEC-I7). */

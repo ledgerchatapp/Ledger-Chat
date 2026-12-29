@@ -32,7 +32,7 @@ export async function memberNames(addresses: Array<string | null | undefined>): 
   if (!wanted.length) return out;
   let users: Array<{ walletAddress: string; chatName?: string | null; displayName?: string | null }> = [];
   try {
-    users = await (prisma as any).user.findMany({
+    users = await prisma.user.findMany({
       where: { walletAddress: { in: wanted } },
       select: { walletAddress: true, chatName: true, displayName: true },
     });

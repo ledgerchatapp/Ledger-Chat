@@ -25,6 +25,7 @@ export function oldestMissing(commits, head) {
 /** `compare`: what GitHub says of <served>...main. */
 export function verdict({ served, compare, now = Date.now() }) {
   if (!served) return { ok: false, line: 'the site does not say which version it runs' };
+  if (compare?.unanswered) return { ok: false, line: `the site runs ${served}, and GitHub did not say whether that is main (${compare.unanswered})` };
   if (!compare || typeof compare.ahead_by !== 'number') return { ok: false, line: `the site runs ${served}, and GitHub does not know it` };
   if (compare.ahead_by === 0) return { ok: true, line: `the site runs main (${served})` };
   const commits = compare.commits ?? [], oldest = oldestMissing(commits, commits.at(-1)?.sha);
@@ -34,12 +35,16 @@ export function verdict({ served, compare, now = Date.now() }) {
   return { ok: waits * 60_000 < LATE_MS, line: what };
 }
 
-async function json(url, headers = {}) {
+/** 404 is an answer (null). Anything else that is not a 2xx (a limit, a bad minute of GitHub) is asked again, and then said as it is. */
+export async function json(url, headers = {}, waits = [5_000, 30_000]) {
   for (let n = 0; ; n++) {
     try {
       const r = await fetch(url, { headers: { 'user-agent': 'ledgerchat-behind/1 (+https://ledgerchat.org)', ...headers }, signal: AbortSignal.timeout(20_000) });
-      return r.status === 404 ? null : await r.json();
-    } catch (e) { if (n >= 2) { console.log(`     ${new URL(url).hostname}: ${e?.name ?? e}`); return null; } await new Promise((ok) => setTimeout(ok, 5_000)); }
+      if (r.status === 404) return null;
+      const body = await r.json().catch(() => null);
+      if (body && (r.ok || body.version)) return body; // a site in trouble still says its version
+      throw new Error(`answer ${r.status}`);
+    } catch (e) { const why = e?.name === 'Error' ? e.message : `${e?.name ?? e}`; if (n >= waits.length) return { unanswered: why }; await new Promise((ok) => setTimeout(ok, waits[n])); }
   }
 }
 

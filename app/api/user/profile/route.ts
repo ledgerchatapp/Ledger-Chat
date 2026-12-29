@@ -176,7 +176,7 @@ export async function PUT(req: NextRequest) {
 
     // Usernames are unique, case-insensitively (see /api/user/register).
     if (chatName) {
-      const taken = await (prisma as any).user.findFirst({
+      const taken = await prisma.user.findFirst({
         where: { chatName: { equals: chatName, mode: 'insensitive' }, NOT: { walletAddress: addrLower } },
         select: { id: true },
       }).catch(() => null);
@@ -185,7 +185,7 @@ export async function PUT(req: NextRequest) {
 
     // Try full upsert with all profile columns
     try {
-      const user = await (prisma as any).user.upsert({
+      const user = await prisma.user.upsert({
         where:  { walletAddress: addrLower },
         update: {
           ...(displayName !== undefined && { displayName }),
@@ -203,7 +203,7 @@ export async function PUT(req: NextRequest) {
         create: {
           walletAddress: addrLower,
           displayName: displayName || null,
-          chatName: chatName || null,
+          ...(chatName ? { chatName } : {}), // the column has a default and takes no null
           avatarUrl: storedAvatarUrl === '' ? null : (storedAvatarUrl || null),
           bio: bio === '' ? null : (bio || null),
           theme: theme || "light",
@@ -226,7 +226,7 @@ export async function PUT(req: NextRequest) {
           ...(storedAvatarUrl !== undefined && { avatarUrl: storedAvatarUrl === '' ? null : storedAvatarUrl }),
           ...(bio !== undefined && { bio: bio === '' ? null : bio }),
         };
-        const user = await (prisma as any).user.upsert({
+        const user = await prisma.user.upsert({
           where: { walletAddress: addrLower },
           update: publicOnly,
           create: { walletAddress: addrLower, ...publicOnly },

@@ -72,7 +72,7 @@ export async function discoverTokens(
     // Fetch prices in batch to avoid rate limiting
     const priceMap = await getTokenPricesBatch(chainId, tokenAddresses);
 
-    // [LEGENDARY FALLBACK] If some prices are 0, try fetching by symbols
+    // If some prices are 0, try fetching by symbols
     const tokensMissingPrice = nonZeroBalances.filter((t: any) => {
         const lowerAddr = t.contractAddress.toLowerCase();
         return !priceMap[lowerAddr] || priceMap[lowerAddr].price === 0;
@@ -306,7 +306,7 @@ export async function getTokenPrice(chainId: number, tokenAddress: string): Prom
     const data = await response.json();
     const tokenData = data[tokenAddress.toLowerCase()];
     
-    // [LEGENDARY FALLBACK] If price is 0 by contract, try by symbol
+    // If price is 0 by contract, try by symbol
     if (!tokenData?.usd) {
         const metadata = await getTokenMetadata(tokenAddress, chainId);
         if (metadata.symbol && metadata.symbol !== 'UNKNOWN') {
@@ -420,7 +420,7 @@ export async function getPopularTokens(chainId: number): Promise<TokenMetadata[]
 }
 
 /**
- * Get highly curated sovereign-grade tokens for the Elite panel
+ * Get the tokens of a fixed list
  */
 export async function getInstitutionalTokens(chainId: number): Promise<TokenMetadata[]> {
     const registry: Record<number, TokenMetadata[]> = {
@@ -512,7 +512,7 @@ function getRPCUrl(chainId: number): string {
   return rpcUrls[chainId] || rpcUrls[1];
 }
 /**
- * Categorizes tokens into specific sectors for legendary analytics analysis.
+ * Categorizes tokens into specific sectors for the analysis.
  */
 export function getSectorForSymbol(symbol: string): string {
     const s = symbol.toUpperCase();

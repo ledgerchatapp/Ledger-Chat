@@ -26,7 +26,7 @@ export function deriveAztecSecretKey(signatureHex: string): string {
   // Derive 32 bytes of entropy using Node.js native crypto
   const derivedKey = crypto.hkdfSync('sha256', signatureBytes, '', info, 32);
   
-  // Anti-Lazarus: Immediately wipe signature bytes from heap
+  // Wipe signature bytes from heap
   signatureBytes.fill(0);
 
   const hex = Buffer.from(derivedKey).toString('hex');

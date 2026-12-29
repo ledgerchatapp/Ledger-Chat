@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const gate = await requireOperator(req);
   if ('response' in gate) return gate.response;
   try {
-    const actions = await (prisma as any).moderationAction.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
+    const actions = await prisma.moderationAction.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
     return NextResponse.json({ actions }, { headers: NO_STORE });
   } catch (e) {
     console.error('[operator] actions failed:', e);

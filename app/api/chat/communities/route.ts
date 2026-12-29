@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     let dbCommunities: any[] = [];
     try {
       if (isDiscover) {
-        const publicCommunities = await (prisma as any).community.findMany({
+        const publicCommunities = await prisma.community.findMany({
           // Hidden or removed by Ledger Chat (lib/moderation/policy.ts inDiscover): not in Discover.
           where: { isPrivate: false, moderationStatus: 'ACTIVE' },
           include: { channels: { orderBy: { position: 'asc' } } },
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
           };
         });
       } else {
-        const memberships = await (prisma as any).communityMember.findMany({
+        const memberships = await prisma.communityMember.findMany({
           where: { walletAddress: caller.toLowerCase() },
           include: {
             community: {
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
 
         // Include communities the caller owns even without a CommunityMember row.
         const memberCommunityIds = new Set(memberships.map((m: any) => m.communityId));
-        const ownedWithoutMembership = await (prisma as any).community.findMany({
+        const ownedWithoutMembership = await prisma.community.findMany({
           where: { ownerAddress: caller.toLowerCase(), id: { notIn: Array.from(memberCommunityIds) } },
           include: {
             channels: { orderBy: { position: 'asc' } },
@@ -207,8 +207,8 @@ export async function POST(req: NextRequest) {
       let me: any = null;
       try {
         [old, me] = await Promise.all([
-          (prisma as any).community.findUnique({ where: { id: recreateOf }, select: { id: true, ownerAddress: true, successorId: true, openPosts: true, communityMls: true } }),
-          (prisma as any).communityMember.findUnique({ where: { communityId_walletAddress: { communityId: recreateOf, walletAddress: caller.toLowerCase() } } }),
+          prisma.community.findUnique({ where: { id: recreateOf }, select: { id: true, ownerAddress: true, successorId: true, openPosts: true, communityMls: true } }),
+          prisma.communityMember.findUnique({ where: { communityId_walletAddress: { communityId: recreateOf, walletAddress: caller.toLowerCase() } } }),
         ]);
       } catch {
         return NextResponse.json({ error: 'Communities are unavailable right now. Nothing was created; try again in a minute.', code: 'STORE_UNAVAILABLE' }, { status: 503 });
@@ -225,7 +225,7 @@ export async function POST(req: NextRequest) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const joinCode = generateJoinCode();
       try {
-        const community = await (prisma as any).community.create({
+        const community = await prisma.community.create({
           data: {
             name,
             description,
@@ -258,7 +258,7 @@ export async function POST(req: NextRequest) {
         if (wantsPublic) void checkSurge();
         if (recreateOf) {
           // Only set when still empty, so two taps cannot point the old community at two new ones.
-          const linked = await (prisma as any).community
+          const linked = await prisma.community
             .updateMany({ where: { id: recreateOf, successorId: null }, data: { successorId: community.id } })
             .catch(() => ({ count: 0 }));
           if (!linked?.count) {
@@ -352,10 +352,10 @@ export async function PATCH(req: NextRequest) {
       try {
         const me = caller.toLowerCase();
         const [community, member, perms, post] = await Promise.all([
-          (prisma as any).community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } }),
-          (prisma as any).communityMember.findUnique({ where: { communityId_walletAddress: { communityId, walletAddress: me } } }),
-          (prisma as any).communityPermission.findUnique({ where: { communityId }, select: { pinMessages: true } }),
-          (prisma as any).communityPost.findFirst({ where: { id: messageId, communityId, control: false }, select: { id: true } }),
+          prisma.community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } }),
+          prisma.communityMember.findUnique({ where: { communityId_walletAddress: { communityId, walletAddress: me } } }),
+          prisma.communityPermission.findUnique({ where: { communityId }, select: { pinMessages: true } }),
+          prisma.communityPost.findFirst({ where: { id: messageId, communityId, control: false }, select: { id: true } }),
         ]);
         if (!community) return NextResponse.json({ error: 'Community not found' }, { status: 404 });
         const isOwner = community.ownerAddress?.toLowerCase() === me;
@@ -363,7 +363,7 @@ export async function PATCH(req: NextRequest) {
         if (!allowed) return NextResponse.json({ error: 'Only admins and moderators can pin in this community' }, { status: 403 });
         if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
         const pin = action === 'PIN_MESSAGE';
-        const updated = await (prisma as any).communityPost.update({
+        const updated = await prisma.communityPost.update({
           where: { id: messageId },
           // Unpin only clears the pin. The post is not deleted.
           data: pin ? { pinnedAt: new Date(), pinnedBy: me } : { pinnedAt: null, pinnedBy: null },
@@ -378,10 +378,10 @@ export async function PATCH(req: NextRequest) {
 
     try {
       const [member, owned] = await Promise.all([
-        (prisma as any).communityMember.findUnique({
+        prisma.communityMember.findUnique({
           where: { communityId_walletAddress: { communityId, walletAddress: caller.toLowerCase() } },
         }),
-        (prisma as any).community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } }),
+        prisma.community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } }),
       ]);
       // The owner always manages their community, even without an ADMIN membership row (older
       // communities, or one whose owner row was lost): the screen showed them every setting and the
@@ -393,7 +393,7 @@ export async function PATCH(req: NextRequest) {
 
       if (action === 'REVOKE_LINK') {
         const newJoinCode = generateJoinCode() + generateJoinCode();
-        const updated = await (prisma as any).community.update({
+        const updated = await prisma.community.update({
           where: { id: communityId },
           data: { joinCode: newJoinCode },
         });
@@ -408,18 +408,18 @@ export async function PATCH(req: NextRequest) {
         };
         // A renamed public community passes the same review as a new one (audit C-04: this action
         // used to skip it, so a raid could rename a reviewed community into anything).
-        const current = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { name: true, description: true, isPrivate: true, ownerAddress: true, moderationStatus: true } });
+        const current = await prisma.community.findUnique({ where: { id: communityId }, select: { name: true, description: true, isPrivate: true, ownerAddress: true, moderationStatus: true } });
         if (current && current.isPrivate === false && current.moderationStatus === 'ACTIVE' && (data.name !== undefined || data.description !== undefined)) {
           const face = await decideFor(current.ownerAddress, { name: data.name ?? current.name, description: data.description ?? current.description });
           if (face.status === 'PENDING_REVIEW') Object.assign(data, { moderationStatus: 'PENDING_REVIEW', moderationReason: face.reasonText, moderatedAt: new Date() });
         }
-        const updated = await (prisma as any).community.update({ where: { id: communityId }, data });
+        const updated = await prisma.community.update({ where: { id: communityId }, data });
         return NextResponse.json({ ok: true, community: updated });
       }
 
       if (action === 'CREATE_CHANNEL') {
         const { name, description, isPaid, price, currency, xmtpGroupId } = body;
-        const community = await (prisma as any).community.findUnique({
+        const community = await prisma.community.findUnique({
           where: { id: communityId },
           select: { communityMls: true },
         });
@@ -440,9 +440,9 @@ export async function PATCH(req: NextRequest) {
         const cur = channelCurrency(currency);
         if (!channelName) return NextResponse.json({ error: 'Name required' }, { status: 400 });
         if (!p.ok || !cur.ok) return NextResponse.json({ error: 'Invalid price or currency' }, { status: 400 });
-        const count = await (prisma as any).communityChannel.count({ where: { communityId } });
+        const count = await prisma.communityChannel.count({ where: { communityId } });
         if (count >= MAX_CHANNELS) return NextResponse.json({ error: `A community has at most ${MAX_CHANNELS} channels.`, code: 'CHANNEL_LIMIT' }, { status: 409 });
-        const channel = await (prisma as any).communityChannel.create({
+        const channel = await prisma.communityChannel.create({
           data: {
             communityId,
             name: channelName,
@@ -460,7 +460,7 @@ export async function PATCH(req: NextRequest) {
       if (action === 'UPDATE_CHANNEL') {
         const { channelId, name, description, isPaid, price, currency, position } = body;
         if (!channelId || typeof channelId !== 'string') return NextResponse.json({ error: 'Invalid channelId' }, { status: 400 });
-        const existing = await (prisma as any).communityChannel.findFirst({ where: { id: channelId, communityId } });
+        const existing = await prisma.communityChannel.findFirst({ where: { id: channelId, communityId } });
         if (!existing) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
         const p = channelPrice(price);
         const cur = channelCurrency(currency);
@@ -469,7 +469,7 @@ export async function PATCH(req: NextRequest) {
           return NextResponse.json({ error: 'Invalid price, currency or position' }, { status: 400 });
         }
         if (name !== undefined && !clean(name, 40)) return NextResponse.json({ error: 'Name required' }, { status: 400 });
-        const channel = await (prisma as any).communityChannel.update({
+        const channel = await prisma.communityChannel.update({
           where: { id: channelId },
           data: {
             ...(name !== undefined && { name: clean(name, 40) }),
@@ -492,14 +492,14 @@ export async function PATCH(req: NextRequest) {
         const { channelId, expectedXmtpGroupId, xmtpGroupId } = body;
         if (!channelId || typeof channelId !== 'string') return NextResponse.json({ error: 'Invalid channelId' }, { status: 400 });
         if (!isPersistableXmtpGroupId(xmtpGroupId)) return NextResponse.json({ error: 'Invalid xmtpGroupId', code: 'XMTP_GROUP_REQUIRED' }, { status: 400 });
-        const community = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { communityMls: true } });
+        const community = await prisma.community.findUnique({ where: { id: communityId }, select: { communityMls: true } });
         if (community?.communityMls !== true) return NextResponse.json({ error: 'This community does not use encrypted groups.' }, { status: 400 });
-        const current = await (prisma as any).communityChannel.findFirst({ where: { id: channelId, communityId }, select: { xmtpGroupId: true } });
+        const current = await prisma.communityChannel.findFirst({ where: { id: channelId, communityId }, select: { xmtpGroupId: true } });
         if (!current) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
         const inUse = await refuseGroupInUse(xmtpGroupId);
         if (inUse) return inUse;
         const expected = typeof expectedXmtpGroupId === 'string' && expectedXmtpGroupId ? expectedXmtpGroupId : null;
-        const swapped = await (prisma as any).communityChannel.updateMany({
+        const swapped = await prisma.communityChannel.updateMany({
           where: { id: channelId, communityId, xmtpGroupId: expected },
           data: { xmtpGroupId: String(xmtpGroupId) },
         });
@@ -515,11 +515,11 @@ export async function PATCH(req: NextRequest) {
       if (action === 'DELETE_CHANNEL') {
         const { channelId } = body;
         if (!channelId || typeof channelId !== 'string') return NextResponse.json({ error: 'Invalid channelId' }, { status: 400 });
-        const all = await (prisma as any).communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true } });
+        const all = await prisma.communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true } });
         if (all.length <= 1 || all[0]?.id === channelId) {
           return NextResponse.json({ error: 'The main channel cannot be deleted. It carries the community\'s posts.', code: 'MAIN_CHANNEL' }, { status: 400 });
         }
-        const removed = await (prisma as any).communityChannel.deleteMany({ where: { id: channelId, communityId } });
+        const removed = await prisma.communityChannel.deleteMany({ where: { id: channelId, communityId } });
         if (!removed?.count) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
         return NextResponse.json({ ok: true });
       }
@@ -531,7 +531,7 @@ export async function PATCH(req: NextRequest) {
         if (!rl.allowed) return NextResponse.json({ error: 'Too many changes. Wait a moment.' }, { status: 429, headers: retryAfter(rl) });
         const { channelId } = body;
         if (!channelId || typeof channelId !== 'string') return NextResponse.json({ error: 'Invalid channelId' }, { status: 400 });
-        const all = await (prisma as any).communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true, archivedAt: true } });
+        const all = await prisma.communityChannel.findMany({ where: { communityId }, orderBy: { position: 'asc' }, select: { id: true, archivedAt: true } });
         const current = all.find((c: { id: string }) => c.id === channelId);
         if (!current) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
         if (all[0]?.id === channelId) {
@@ -539,7 +539,7 @@ export async function PATCH(req: NextRequest) {
         }
         const data = archiveUpdate(action, current);
         if (!data) return NextResponse.json({ ok: true, channel: { id: channelId, archivedAt: current.archivedAt ?? null }, unchanged: true });
-        const changed = await (prisma as any).communityChannel.updateMany({ where: { id: channelId, communityId }, data });
+        const changed = await prisma.communityChannel.updateMany({ where: { id: channelId, communityId }, data });
         if (!changed?.count) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
         return NextResponse.json({ ok: true, channel: { id: channelId, archivedAt: data.archivedAt } });
       }
@@ -554,7 +554,7 @@ export async function PATCH(req: NextRequest) {
             if (k === 'slowModeSeconds' && typeof v === 'number' && SLOW_MODE_SECONDS.includes(v)) flags[k] = v;
           }
         }
-        const updated = await (prisma as any).communityPermission.upsert({
+        const updated = await prisma.communityPermission.upsert({
           where: { communityId },
           create: { communityId, ...flags },
           update: { ...flags }
@@ -565,13 +565,13 @@ export async function PATCH(req: NextRequest) {
       if (action === 'UPDATE_PRIVACY') {
         const { isPrivate } = body;
         if (isPrivate === true) {
-          const row = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { openPosts: true, communityMls: true } });
+          const row = await prisma.community.findUnique({ where: { id: communityId }, select: { openPosts: true, communityMls: true } });
           if (isOpenCommunity(row)) return NextResponse.json({ error: OPEN_STAYS_OPEN, code: OPEN_CODE }, { status: 409 });
         }
         // Going public puts its face in Discover: the same review as a new public community.
         let review: Record<string, any> = {};
         if (isPrivate === false) {
-          const current = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { name: true, description: true, isPrivate: true, ownerAddress: true, moderationStatus: true } });
+          const current = await prisma.community.findUnique({ where: { id: communityId }, select: { name: true, description: true, isPrivate: true, ownerAddress: true, moderationStatus: true } });
           if (current?.isPrivate && current.moderationStatus === 'ACTIVE') {
             const face = await decideFor(current.ownerAddress, { name: current.name, description: current.description });
             if (face.status === 'PENDING_REVIEW') review = { moderationStatus: 'PENDING_REVIEW', moderationReason: face.reasonText, moderatedAt: new Date() };
@@ -579,7 +579,7 @@ export async function PATCH(req: NextRequest) {
         }
         // Going private: a new invite code, so the one Discover showed to everyone stops working (audit C-05).
         const rotate = isPrivate === true ? { joinCode: generateJoinCode() + generateJoinCode() } : {};
-        const updated = await (prisma as any).community.update({
+        const updated = await prisma.community.update({
           where: { id: communityId },
           data: { isPrivate: Boolean(isPrivate), ...review, ...rotate }
         });
@@ -609,7 +609,7 @@ export async function DELETE(req: NextRequest) {
 
     let community: any = null;
     try {
-      community = await (prisma as any).community.findUnique({ where: { id } });
+      community = await prisma.community.findUnique({ where: { id } });
     } catch {
       return NextResponse.json({ error: 'Service temporarily unavailable' }, { status: 503 });
     }
@@ -621,9 +621,9 @@ export async function DELETE(req: NextRequest) {
     const locked = await refuseIfCommunityLocked(id);
     if (locked) return locked;
     // Posts have no foreign key to their community: delete them first, or they stay orphaned.
-    await (prisma as any).$transaction([
-      (prisma as any).communityPost.deleteMany({ where: { communityId: id } }),
-      (prisma as any).community.delete({ where: { id } }),
+    await prisma.$transaction([
+      prisma.communityPost.deleteMany({ where: { communityId: id } }),
+      prisma.community.delete({ where: { id } }),
     ]);
     return NextResponse.json({ ok: true });
   } catch (error: any) {

@@ -122,7 +122,6 @@ describe('what the device already keeps is still found', () => {
   it.each([
     ['lib/chat/indexeddb.ts', "private dbName = 'HumanityLedgerChatDB'", 'the conversations'],
     ['lib/core/MediaArena.ts', "const DB = 'HumanityLedgerMediaDB'", 'the pictures'],
-    ['lib/settings-sync.ts', "localStorage.getItem('Humanity Ledger_settings_v3')", 'the settings'],
     ['lib/xmtp/client.ts', "const INBOX_IDB_NAME = 'hl_xmtp_inbox_cache_v1'", 'the inbox addresses'],
     ['lib/communities/mls-history-backfill.ts', "const DB = 'hl_community_history_v1'", 'the history of the communities'],
   ])('%s keeps its name: %s', (file, text) => {

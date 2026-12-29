@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     }
 
     // Enforce Membership and Permissions
-    const community = await (prisma as any).community.findUnique({
+    const community = await prisma.community.findUnique({
       where: { id: communityId },
       include: { permissions: true }
     });
@@ -52,16 +52,16 @@ export async function POST(req: Request) {
     }
 
     const isOwner = community.ownerAddress?.toLowerCase() === authorAddress;
-    let membership = await (prisma as any).communityMember.findFirst({
+    let membership = await prisma.communityMember.findFirst({
       where: { communityId, walletAddress: authorAddress },
     });
 
     if (!membership && isOwner) {
-      membership = await (prisma as any).communityMember.create({
+      membership = await prisma.communityMember.create({
         data: { communityId, walletAddress: authorAddress, role: 'ADMIN' }
       }).catch(() => null);
     } else if (!membership && !community.isPrivate) {
-      membership = await (prisma as any).communityMember.create({
+      membership = await prisma.communityMember.create({
         data: { communityId, walletAddress: authorAddress, role: 'MEMBER' }
       }).catch(() => null);
     }
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     if (!rl.allowed) return NextResponse.json({ error: 'You are sending messages too fast. Wait a moment.' }, { status: 429, headers: retryAfter(rl) });
     if (channelId !== undefined && channelId !== null) {
       const ch = typeof channelId === 'string'
-        ? await (prisma as any).communityChannel.findFirst({ where: { id: channelId, communityId }, select: { id: true } })
+        ? await prisma.communityChannel.findFirst({ where: { id: channelId, communityId }, select: { id: true } })
         : null;
       if (!ch) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
     }
@@ -130,7 +130,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Missing communityId' }, { status: 400 });
     }
 
-    const community = await (prisma as any).community.findUnique({
+    const community = await prisma.community.findUnique({
       where: { id: communityId },
       select: { id: true, isPrivate: true, ownerAddress: true, moderationStatus: true }
     });
@@ -146,7 +146,7 @@ export async function GET(req: Request) {
       const caller = auth.walletAddress;
 
       const isOwner = community.ownerAddress?.toLowerCase() === caller;
-      const membership = await (prisma as any).communityMember.findFirst({
+      const membership = await prisma.communityMember.findFirst({
         where: { communityId, walletAddress: caller }
       });
 

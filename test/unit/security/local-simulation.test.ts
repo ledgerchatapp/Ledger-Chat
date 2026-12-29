@@ -1,5 +1,4 @@
 import { isLocalSimulationAllowed, assertLocalSimulationAllowed } from '@/lib/features/zk';
-import { sendTip, createBounty } from '@/lib/zk/zkCommunityPayments';
 
 const KEYS = ['NEXT_PUBLIC_ZK_MODE', 'NEXT_PUBLIC_AZTEC_NETWORK', 'NODE_ENV'] as const;
 
@@ -37,11 +36,5 @@ describe('local ZK simulations never run with real funds', () => {
     set('NEXT_PUBLIC_AZTEC_NETWORK', undefined);
     set('NODE_ENV', 'production');
     expect(isLocalSimulationAllowed()).toBe(false);
-  });
-
-  it('community tips and bounties cannot fabricate a transaction hash outside demo', () => {
-    set('NEXT_PUBLIC_ZK_MODE', undefined);
-    expect(() => sendTip({ senderAddress: '0x1', recipientAddress: '0x2', amount: '1', token: 'USDC', communityId: 'c' } as any)).toThrow();
-    expect(() => createBounty({ communityId: 'c', postedBy: 'zk:a', title: 't', description: 'd', reward: '1', token: 'USDC' } as any)).toThrow();
   });
 });

@@ -17,7 +17,7 @@ export async function zkVerifiedWallets(addresses: ReadonlyArray<string | null |
   const out = new Set<string>();
   if (!wanted.length) return out;
   try {
-    const rows: Array<{ walletAddress: string }> = await (prisma as any).user.findMany({
+    const rows: Array<{ walletAddress: string }> = await prisma.user.findMany({
       where: { walletAddress: { in: wanted }, isZkVerified: true },
       select: { walletAddress: true },
     });

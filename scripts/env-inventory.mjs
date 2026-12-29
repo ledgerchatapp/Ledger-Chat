@@ -101,11 +101,10 @@ const PURPOSE = {
   CLOUDFLARE_SFU_APP_TOKEN: 'Server only. Secret. The token of that app.',
   NEXT_PUBLIC_GUESS: 'Guess me, five picks a day (docs/product/guess.md). Empty: on for everybody. "0": its doors leave the app; /guess and the cards already sent stay.',
   NEXT_PUBLIC_CALL_SFU: 'Group calls through Cloudflare Realtime SFU, once the server has its two keys. Empty: everybody. "0": nobody. "20%": one in five accounts.',
+  BUILD_CHECKS: 'Build only, set by the Dockerfile. "apart": next build leaves the types and the lint for the step right after it. Leave it empty: a build then checks both itself.',
   ALCHEMY_API_KEY: 'SERVER ONLY — never use NEXT_PUBLIC_ prefix. Read through lib/server/provider-keys.ts. Alchemy RPC key (server-side balance, gas and token reads).',
-  PIMLICO_API_KEY: 'SERVER ONLY — never use NEXT_PUBLIC_ prefix. Read through lib/server/provider-keys.ts. Pimlico bundler key (server-side account abstraction).',
   COINGECKO_KEY: 'SERVER ONLY — never use NEXT_PUBLIC_ prefix. Read through lib/server/provider-keys.ts. CoinGecko demo/pro key for prices.',
   ONEINCH_API_KEY: 'SERVER ONLY — never use NEXT_PUBLIC_ prefix. Read through lib/server/provider-keys.ts. 1inch API key.',
-  NEWS_API_KEY: 'SERVER ONLY — never use NEXT_PUBLIC_ prefix. Read through lib/server/provider-keys.ts. News API key (NEWSDATA_API_KEY takes precedence).',
 };
 
 function walk(dir, out = []) {

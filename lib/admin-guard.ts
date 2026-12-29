@@ -1,7 +1,7 @@
 /**
  * lib/admin-guard.ts
  * 
- * Sovereign-grade authorization guard for all /api/admin/* routes.
+ * Authorization guard for all /api/admin/* routes.
  *
  * Strategy:
  *   1. Header-based secret: `X-Admin-Secret: <ADMIN_SECRET env var>`  used for

@@ -49,6 +49,8 @@ jobs:
         run: npm run lint
       - name: Forbidden patterns
         run: node scripts/forbidden-patterns.mjs
+      - name: Licences (no GPL, nothing that nobody has read)
+        run: node scripts/license-gate.mjs
       - name: Brand (docs/design/BRAND.md)
         run: node scripts/brand/check.mjs
       - name: One Aztec SDK (@aztec-labs, pinned), aliases resolve
