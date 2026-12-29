@@ -4465,7 +4465,6 @@
  "Classic book serif from your device": "Классическая книжная антиква вашего устройства",
  "Cleared 1 cached item": "Удалён 1 элемент кеша",
  "Cleared {count} cached items": "Удалено элементов кеша: {count}",
- "Clearing cache removes temporary data only. Your conversations are stored via XMTP and are safe.": "Очистка кеша удаляет только временные данные. Ваши переписки хранятся в XMTP и в безопасности.",
  "Could not copy. Select and copy it manually.": "Не удалось скопировать. Выделите и скопируйте вручную.",
  "Direct messages use XMTP with MLS. Messages marked as sent through the server fallback are not end to end encrypted.": "Личные сообщения используют XMTP с MLS. Сообщения, помеченные как отправленные через резервный сервер, не шифруются сквозным шифрованием.",
  "Easy reading": "Удобное чтение",

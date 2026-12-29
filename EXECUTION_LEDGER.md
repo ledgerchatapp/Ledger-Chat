@@ -1449,3 +1449,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Found and not touched: SDK 5.2 gives `permissionLevel` as a word in a browser, not as the number of its types.
 - Telemetry: join_door, join_door_failed.
 - Evidence: docs/audit/VERIFICATION_2026-12-28_COMUNIDADES_PUERTA.md. Not verified: real phones, the network of XMTP Labs, our own engine. No external review.
+
+## 28 Dec 2026 — Guess me, five picks a day (claude/juego-diario)
+- Asked for by the operator: something of every day that people post, with a place of its own in the app. `docs/product/guess.md` says where it lives and why: the list of chats for each day, the conversation to play it, `/guess` for whoever comes from outside.
+- The message is a link and nothing else, so there is no new type of message and older apps show a link that works. No API, no table, no new package. Switch, on for everyone: NEXT_PUBLIC_GUESS; "0" and a new deploy take its doors away.
+- Found on the way and fixed before the pull request: the preview picture for X led to the sign-in page (middleware.ts), and the skip link of the new page went nowhere.
+- For the operator to decide: `/guess` opens in the countries where the chat is closed, as `/play` does (lib/security/geoPolicy.ts).
+- Evidence: docs/audit/VERIFICATION_2026-12-28_ADIVINAME.md. Not verified: real phones, X and WhatsApp, a message through XMTP, native readers of the translations. No external review.

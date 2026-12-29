@@ -75,7 +75,7 @@ jobs:
           - { browser: chromium, image: ubuntu-24.04 }
           - { browser: firefox, image: ubuntu-24.04 }
           - { browser: webkit, image: macos-15 }
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.browser == 'webkit' && contains(fromJSON('["2", "4"]'), github.run_attempt) && 'macos-15-intel' || matrix.image }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

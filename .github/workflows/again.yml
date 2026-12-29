@@ -1,0 +1,43 @@
+# GitHub does not always have a Mac to lend. When none is free in some fifteen minutes the job never starts, and it counts as cut:
+# four of each ten in the last days of December 2026. That says nothing about the code, and somebody had to press "run again".
+# Here the jobs that found no machine start again by themselves, up to four times. If anything else failed, nothing is run again:
+# a check that fails has to be seen. It reads no code of the change and runs none.
+
+name: Again, if there was no machine
+
+on:
+  workflow_run:
+    workflows: [Message database, Message engine, Own message engine, Sealed calls, Direct link, ledgerchat-agent]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: again-${{ github.event.workflow_run.id }}
+
+jobs:
+  again:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Start again the jobs that never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+          CHECKS: repos/${{ github.repository }}/check-runs
+        run: |
+          set -euo pipefail
+          none=0
+          while IFS=$'\t' read -r id steps name; do
+            [ -n "$id" ] || continue
+            if [ "$steps" = 0 ] && gh api "$CHECKS/$id/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              echo "No machine: $name"; none=$((none + 1))
+            else
+              echo "Something else stopped: $name. Nothing is run again."; exit 0
+            fi
+          done < <(gh api --paginate "$RUN/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | [.id, (.steps | length), .name] | @tsv')
+          if [ "$none" -gt 0 ]; then gh api -X POST "$RUN/rerun-failed-jobs" > /dev/null; echo "Started again: $none"; fi

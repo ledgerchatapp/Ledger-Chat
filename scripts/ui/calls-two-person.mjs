@@ -93,7 +93,15 @@ function person({ address, friend, mail }) {
   // What the page opens, to look at and to break: connections, and the tracks of the microphone and camera.
   window.__pcs = []; window.__tracks = [];
   const RealPc = window.RTCPeerConnection;
-  window.RTCPeerConnection = class extends RealPc { constructor(...a) { super(...a); window.__pcs.push(this); } };
+  // What each connection agrees on, for a story that fails (`record`).
+  const parts = (d) => (d?.sdp ?? '').split(/^m=/m).slice(1).map((m) => [/^\w+/.exec(m)[0], /^a=(sendrecv|sendonly|recvonly|inactive)/m.exec(m)?.[1], /^a=ptime:\d+/m.exec(m)?.[0], `ssrc ${/^a=ssrc:(\d+)/m.exec(m)?.[1] ?? 'none'}`, /^a=setup:\w+/m.exec(m)?.[0], /^a=rid|^a=simulcast/m.test(m) ? 'layers' : ''].filter(Boolean).join(' ')).join(', ');
+  const wrote = (pc, what, d) => (window.__flow ||= []).push([Date.now(), `#${window.__pcs.indexOf(pc)} ${pc.signalingState}: ${what} ${d?.type ?? 'by itself'} (${parts(d)})`]);
+  window.RTCPeerConnection = class extends RealPc {
+    constructor(...a) { super(...a); window.__pcs.push(this); wrote(this, 'made', null); }
+    setLocalDescription(d) { wrote(this, 'local', d); return super.setLocalDescription(d); }
+    setRemoteDescription(d) { wrote(this, 'remote', d); return super.setRemoteDescription(d); }
+    close() { wrote(this, 'closed', null); return super.close(); }
+  };
   if (navigator.mediaDevices) {
     const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async (c) => { const st = await real(c); window.__tracks.push(...st.getTracks()); return st; };
@@ -640,6 +648,28 @@ const links = (p) => p.evaluate(async () => {
   const all = window.__pcs.filter((pc) => pc.connectionState !== 'closed'); const was = await Promise.all(all.map(read)); await new Promise((ok) => setTimeout(ok, 2000)); const now = await Promise.all(all.map(read));
   return all.map((pc, i) => `${pc.connectionState}/${pc.iceConnectionState}/${pc.signalingState}, voice in 2 s: ${now[i].in - was[i].in} in and ${now[i].out - was[i].out} out; ${pc.getTransceivers().map((t) => `${t.receiver.track.kind} ${t.currentDirection} of ${t.direction}, sends ${t.sender.track ? `${t.sender.track.readyState}${t.sender.track.enabled ? '' : ' off'}` : 'nothing'}`).join('; ')}; ptime ${(/a=ptime:(\d+)/.exec(pc.remoteDescription?.sdp ?? '') ?? [])[1] ?? 'none'}`);
 });
+/** Written down each second, for a story that fails: the packets each connection sends and gets, and what keeps them from going. */
+const record = (p) => p.evaluate(() => {
+  window.__flow = []; const was = new WeakMap(); const last = new Map();
+  setInterval(async () => {
+    const line = [];
+    for (const [i, pc] of window.__pcs.entries()) {
+      if (pc.connectionState === 'closed') continue;
+      const o = { voice: 0, picture: 0, heard: 0, frames: 0, road: '' }; let level = '';
+      (await pc.getStats()).forEach((r) => {
+        if (r.type === 'outbound-rtp') { o[r.kind === 'audio' ? 'voice' : 'picture'] += r.packetsSent; if (r.kind === 'video') o.frames += r.framesEncoded || 0; if (r.kind === 'audio') level = `${r.active ? '' : 'not active '}${r.targetBitrate ?? ''}`; }
+        if (r.type === 'inbound-rtp' && r.kind === 'audio') o.heard += r.packetsReceived;
+        if (r.type === 'transport') o.road = r.dtlsState; if (r.type === 'candidate-pair' && r.nominated) o.road += ` ${r.state} ${Math.round((r.availableOutgoingBitrate || 0) / 1000)}k lost on the way out ${r.packetsDiscardedOnSend ?? 0}`;
+      });
+      const b = was.get(pc) ?? o; was.set(pc, o);
+      const enc = pc.getSenders().map((s) => `${s.track?.kind ?? 'nothing'}:${(s.getParameters().encodings ?? []).map((e) => `${e.active ? '' : 'off '}${e.maxBitrate ?? ''}`).join('+') || 'no encodings'}`).join(' ');
+      // Not said again while nothing changes: a story is long.
+      const now = `${pc.connectionState} ${o.voice > b.voice} ${o.picture > b.picture} ${o.heard > b.heard} ${enc}`; if (last.get(i) === now) continue; last.set(i, now);
+      line.push(`#${i} ${pc.connectionState} sends ${enc}; voice ${o.voice - b.voice} (${level}) picture ${o.picture - b.picture} of ${o.frames - b.frames} heard ${o.heard - b.heard} ${o.road}`);
+    }
+    if (line.length) window.__flow.push([Date.now(), line.join(' | ')]);
+  }, 1000);
+}).catch(() => {});
 /** MEASURE=P1,P6: no situations, only numbers (scripts/ui/call-measures.mjs). */
 if (process.env.MEASURE) {
   if (!mailNow) { await bench.browser.close(); bench = await open(400); } // sealed, as calls are
@@ -658,12 +688,17 @@ if (process.env.STORM) {
   if (!mailNow) { await bench.browser.close(); bench = await open(400); }
   const dropLine = async (n) => { await lines[n]?.close({ code: 1006 }).catch(() => lines[n].close()); }; const deafen = (n) => { if (sockets[n]) deaf.add(sockets[n]); };
   const hands = { last, arrives, press, dial, connected, showControls, losePath, dropLine, deafen, road, PROFILES, clean: tidyFast }; const all = []; const first = Number(process.env.SEED || 1);
-  for (let seed = first; seed < first + Number(process.env.STORM); seed++) {
+  // SEEDS=38019,38085: these stories, and each of them as many times as STORM says.
+  const seeds = process.env.SEEDS ? Array(Number(process.env.STORM)).fill(process.env.SEEDS.split(',').map(Number)).flat() : Array.from({ length: Number(process.env.STORM) }, (_, i) => first + i);
+  for (const seed of seeds) {
+    for (const p of Object.values(bench.pages)) await record(p);
     let r; try { r = await storm(hands, seed, bench.pages); } catch (e) { r = { ok: false, seed, why: `the bench: ${String(e).split('\n')[0].slice(0, 200)}`, story: [] }; }
     if (bench.errors.length) { r.ok = false; r.why += `; page errors: ${bench.errors.join(' | ')}`; }
-    if (!r.ok) for (const [n, p] of Object.entries(bench.pages)) { r[n] = (await since(p, 0).catch(() => [])).slice(-25); r[`${n}Said`] = p.__said.slice(-12); r[`${n}Links`] = await links(p).catch(() => []); }
+    if (!r.ok) for (const [n, p] of Object.entries(bench.pages)) { r[n] = (await since(p, 0).catch(() => [])).slice(-25); r[`${n}Said`] = p.__said.slice(-12); r[`${n}Links`] = await links(p).catch(() => []); r[`${n}Flow`] = await p.evaluate(() => window.__flow).catch(() => []); }
     all.push(r); keep(out, all); console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${seed}: ${r.why}${r.ok ? '' : `\n     ${r.story.join('\n     ')}`}`);
-    if (!r.ok) for (const n of ['ana', 'bruno']) console.log(`     ${n}: ${[...(r[`${n}Links`] ?? []), ...(r[`${n}Said`] ?? []).map((x) => x[1])].join('\n       ')}`);
+    // What each screen said, and when: the seconds are those of the story.
+    const when = (t) => ((t - (r.at ?? 0)) / 1000).toFixed(1);
+    if (!r.ok) for (const n of ['ana', 'bruno']) console.log(`     ${n}: ${[...(r[`${n}Links`] ?? []), ...[...(r[n] ?? []).slice(-14), ...(r[`${n}Said`] ?? []), ...(r[`${n}Flow`] ?? []).slice(-60)].sort((a, b) => a[0] - b[0]).map((x) => `${when(x[0])}s ${x[1].slice(0, 330)}`)].join('\n       ')}`);
     // Each story starts from nothing: what one leaves is its own fault, not the next one's.
     road.ana.use(null); road.bruno.use(null); deaf.clear(); gate.shut = false; await bench.browser.close(); bench = await open(400);
   }

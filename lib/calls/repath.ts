@@ -22,6 +22,7 @@
  */
 import { agreedOnly, answerable, dtlsRole, sections } from '@/lib/calls/sdp';
 import { inTurn } from '@/lib/calls/in-turn';
+import { sendAgain, takeBack } from '@/lib/calls/take-back';
 import { ROLLOUT_SALT, inRollout } from '@/lib/flags/rollout';
 
 export interface PathCandidate { candidate: string; sdpMid: string | null; sdpMLineIndex: number | null }
@@ -152,7 +153,7 @@ async function reply(conn: PathConn, pc: RTCPeerConnection, w: Heard, o: Omit<Re
     return true;
   } catch (e) {
     console.warn('[Call] no new path for this connection:', String((e as Error)?.message ?? e).slice(0, 160));
-    if ((pc.signalingState as string) === 'have-remote-offer') await pc.setRemoteDescription({ type: 'rollback' } as RTCSessionDescriptionInit).catch(() => {});
+    if ((pc.signalingState as string) === 'have-remote-offer') await takeBack(pc, o.tune);
     return false;
   }
 }
@@ -187,12 +188,15 @@ export function askForPath(conn: PathConn, o: RepathOptions): Promise<boolean> {
         await take(pc, n);
         return true;
       }
-      await pc.setLocalDescription({ type: 'rollback' });
+      if (!w) { await takeBack(pc, o.tune); return false; }
       // Both asked, and theirs is the question that stays.
-      return w ? await reply(conn, pc, w, o) : false;
+      await pc.setLocalDescription({ type: 'rollback' });
+      const found = await reply(conn, pc, w, o);
+      if (found) await sendAgain(pc); else await takeBack(pc, o.tune);
+      return found;
     } catch (e) {
       console.warn('[Call] no new path for this connection:', String((e as Error)?.message ?? e).slice(0, 160));
-      if ((pc.signalingState as string) === 'have-local-offer') await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
+      if ((pc.signalingState as string) === 'have-local-offer') await takeBack(pc, o.tune);
       return false;
     } finally { clearTimeout(timer); u.hear = null; }
   });

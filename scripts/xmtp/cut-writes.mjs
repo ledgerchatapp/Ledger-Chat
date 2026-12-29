@@ -9,6 +9,9 @@
  *
  *   npm install --no-save playwright-core
  *   CHROMIUM=/path/to/chrome node scripts/xmtp/cut-writes.mjs [cuts, 40 by default]
+ *
+ * It is chance that puts a cut in the middle of a write. If none of them was, it goes on until one is, up to five times as many.
+ *
  *   BROWSER=webkit: Safari's engine (needs `playwright`; .github/workflows/message-db.yml)
  *
  * A database that opens can still be damaged inside, and nobody would notice: after each cut another SQLite checks it.
@@ -34,7 +37,7 @@ try {
   const round = async (repair) => {
     const seen = { cuts: 0, halfWritten: 0, unused: 0, clean: 0, wouldNotOpen: 0, damagedInside: 0, otherDevice: 0, lostMessages: 0 };
     let p = await fresh();
-    while (seen.cuts < cuts) {
+    while (seen.cuts < cuts || (repair && !seen.halfWritten && seen.cuts < 5 * cuts)) {
       seen.cuts++;
       await p.reload();
       if (repair) await p.repair();

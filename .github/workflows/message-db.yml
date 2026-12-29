@@ -42,8 +42,9 @@ jobs:
   cut:
     name: Closed while writing (${{ matrix.browser }})
     # WebKit on Linux has no private files for a page (navigator.storage is missing); on a Mac it has them, as Safari.
-    runs-on: ${{ matrix.image }}
-    timeout-minutes: 25
+    # GitHub often has no Mac free, and then the job never starts: again.yml tries again, and each time with the other kind of Mac.
+    runs-on: ${{ matrix.browser == 'webkit' && contains(fromJSON('["2", "4"]'), github.run_attempt) && 'macos-15-intel' || matrix.image }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -64,10 +65,10 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npm install --no-save --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps ${{ matrix.browser }}
       - name: The repair, compared with SQLite's own
-        run: node scripts/xmtp/rollback-browser.mjs
+        run: node scripts/xmtp/lab/once-more.mjs scripts/xmtp/rollback-browser.mjs
       - name: Closed while writing, without the repair and with it
-        timeout-minutes: 12
-        run: node scripts/xmtp/cut-writes.mjs ${{ matrix.browser == 'webkit' && '10' || '40' }} | tee -a "$GITHUB_STEP_SUMMARY"
+        timeout-minutes: 20
+        run: node scripts/xmtp/lab/once-more.mjs scripts/xmtp/cut-writes.mjs ${{ matrix.browser == 'webkit' && '10' || '40' }} | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
         env:
           LAB_DEBUG: ${{ matrix.browser == 'webkit' && '1' || '' }}
@@ -75,10 +76,10 @@ jobs:
         if: matrix.browser == 'chromium'
         run: node scripts/xmtp/two-windows.mjs
       - name: The signature declined, and the network gone, on the first start
-        run: node scripts/xmtp/refused-start.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/xmtp/lab/once-more.mjs scripts/xmtp/refused-start.mjs | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - name: A second device of the same person
-        run: node scripts/xmtp/new-device.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/xmtp/lab/once-more.mjs scripts/xmtp/new-device.mjs | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
   # Two people, three devices, a bad network and an app that is killed: nothing lost, nothing twice.

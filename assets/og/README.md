@@ -14,3 +14,5 @@ Every sentence on it must stay true: the payment text and the outside view come 
 
 `lab-og.jpg` is the same for `/lab` (`app/lab/opengraph-image.tsx`), drawn from `source/lab.html` with the drawings of
 `lib/blind/trick.ts`: `python3 render.py lab.html ../lab-og.jpg`.
+
+`guess-og.jpg` is the same for `/guess` (`app/guess/opengraph-image.tsx`): `python3 render.py guess.html ../guess-og.jpg`.

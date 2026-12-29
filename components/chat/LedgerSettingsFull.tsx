@@ -8,6 +8,7 @@ import { setLinkPreviewsEnabled } from '@/lib/chat/link-previews';
 import { HistoryBackupSheet } from '@/components/chat/settings/HistoryBackupSheet';
 import { NodeChoiceSheet } from '@/components/chat/settings/NodeChoiceSheet';
 import { OldMessagesCopy } from '@/components/chat/settings/OldMessagesCopy';
+import { KeepChats } from '@/components/chat/settings/KeepChats';
 import { RelaySheet } from '@/components/chat/settings/RelaySheet';
 import { relayEnabled } from '@/lib/relay/relays';
 import { PaymentsSettingsSheet } from '@/components/chat/settings/PaymentsSettingsSheet';
@@ -68,6 +69,9 @@ import { measureStorage, purgeCachedMedia, purgeProverCrs, purgeOfflineCaches, f
 import { downscaleAvatar, pushPublicProfile } from '@/lib/chat/profileSync';
 import { GiftShelf } from '@/components/gifts/GiftShelf';
 import { PLAY_HREF, ThemePickerSheet, type AppearanceTab } from './ThemePickerSheet';
+import { GuessGlyph } from '@/components/guess/parts';
+import { GUESS_PATH } from '@/lib/guess/game';
+import { guessOn } from '@/lib/guess/open';
 import { CHAT_DENSITIES, chatDensityOf } from '@/lib/chat/density';
 import { LanguagePicker } from '@/components/i18n/LanguagePicker';
 import { findChatTheme } from '@/lib/chat/themes';
@@ -1582,6 +1586,12 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   sublabel={tr("Play it to win wallpapers and themes for your chats")}
                   onTap={() => window.location.assign(PLAY_HREF)}
                 />
+                {guessOn() && <Row
+                  icon={<GuessGlyph size={18} />}
+                  label={tr("Guess me")}
+                  sublabel={tr("Five picks a day: can they guess yours?")}
+                  onTap={() => window.location.assign(GUESS_PATH)}
+                />}
                 <Row
                   icon={<Star size={18} />}
                   label={tr("Sticker effects")}
@@ -1723,6 +1733,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
           {activeTab === 'storage' && (
             <>
               <OldMessagesCopy tr={tr} />
+              <KeepChats tr={tr} onBackup={() => setModal('history_backup')} />
               {(() => {
                 // Measured asynchronously in an effect (lib/storage/usage.ts), never during render.
                 const shown = formatBytes(storageUsage?.originBytes ?? storageUsage?.localBytes ?? 0);
@@ -1777,7 +1788,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
 
               {money && <MemoryDiagnostics />}
 
-              <Group title={tr("Manage")} footer={tr("Clearing cache removes temporary data only. Your conversations are stored via XMTP and are safe.")}>
+              <Group title={tr("Manage")} footer={tr("Clearing cache removes temporary data only. Your conversations are not touched.")}>
                 <Row icon={<RefreshCw size={18} />} label={tr("Clear cache")} sublabel={tr("Remove temporary files")} onTap={() => setModal('clearCache')} />
                 <Row icon={<HardDrive size={18} />} label={tr("Manage media")} sublabel={tr("Cached photos and previews")} onTap={() => setModal('manage_media')} />
               </Group>

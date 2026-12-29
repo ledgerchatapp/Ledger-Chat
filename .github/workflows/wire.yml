@@ -232,7 +232,7 @@ jobs:
         include:
           - { browser: chromium, image: ubuntu-24.04, large: 10000 }
           - { browser: webkit, image: macos-15, large: 2000 }
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.browser == 'webkit' && contains(fromJSON('["2", "4"]'), github.run_attempt) && 'macos-15-intel' || matrix.image }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -246,7 +246,7 @@ jobs:
         working-directory: .
       - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: .
-      - run: node scripts/wire/old-history.mjs ${{ matrix.large }} 12 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/xmtp/lab/once-more.mjs scripts/wire/old-history.mjs ${{ matrix.large }} 12 | tee -a "$GITHUB_STEP_SUMMARY"
         working-directory: .
         env:
           BROWSER: ${{ matrix.browser }}
@@ -255,8 +255,8 @@ jobs:
   browser:
     name: In ${{ matrix.browser }}
     needs: wasm
-    # WebKit on Linux has no private files for a page; on a Mac it has them, as Safari.
-    runs-on: ${{ matrix.image }}
+    # WebKit on Linux has no private files for a page; on a Mac it has them, as Safari. The two kinds of Mac: again.yml.
+    runs-on: ${{ matrix.browser == 'webkit' && contains(fromJSON('["2", "4"]'), github.run_attempt) && 'macos-15-intel' || matrix.image }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
