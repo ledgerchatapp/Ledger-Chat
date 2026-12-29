@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
     const storedCommunity = inCommunity?.communityId ?? communityId ?? memberMatch?.[1] ?? null;
     // A lookup that fails (or a table this build does not have yet) only means: not for the community's queue.
     const look = <T,>(q: () => Promise<T>): Promise<T | null> => Promise.resolve().then(q).catch(() => null);
-    const db = prisma as any;
+    const db = prisma;
     const place: { ownerAddress?: string | null; openPosts?: boolean | null; communityMls?: boolean | null } | null = inCommunity
       ? await look(() => db.community.findUnique({ where: { id: inCommunity.communityId }, select: { ownerAddress: true, openPosts: true, communityMls: true } }))
       : null;

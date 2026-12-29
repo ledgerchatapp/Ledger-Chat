@@ -127,7 +127,7 @@ function urlsFrom(raw: string | undefined): string[] {
     .filter((u) => /^(stun|stuns|turn|turns):/i.test(u));
 }
 
-export async function GET(req?: Request) {
+export async function GET(req: Request) {
   const headers = { 'cache-control': 'private, no-store' };
   // L28: the route checks the session itself. Behind the middleware alone, a change of its matcher
   // would have handed TURN credentials to anyone.

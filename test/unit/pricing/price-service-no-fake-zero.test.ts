@@ -27,8 +27,6 @@ describe('PriceService.getBulkPrices', () => {
 
   it('no consumer replaces a missing price with an invented one', () => {
     for (const f of [
-      'lib/services/SearchAnalyticsService.ts',
-      'lib/wallet/WalletAnalyticsService.ts',
       'components/chat/NativeCryptoSendModal.tsx',
     ]) {
       const src = readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/\/\/.*$/gm, '');

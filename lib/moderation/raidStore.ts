@@ -10,7 +10,7 @@ import {
 } from './raid';
 import { logAction } from './store';
 
-const db = prisma as any;
+const db = prisma;
 const SYSTEM = 'system:auto';
 
 // ── Switches ──────────────────────────────────────────────────────────────────────────────────────

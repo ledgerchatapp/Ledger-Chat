@@ -40,8 +40,6 @@ export default defineConfig({
       'test/portal/**',
       'test/unit/contracts/HumanityTimeLockVault.adversarial.test.ts',
       'test/SystemDeadmanSwitch.test.js',
-      'test/qd-stress.test.ts',
-      'test/qd-economy.security.test.ts',
       'test/aztec-testnet.test.ts',
     ],
     coverage: {
@@ -57,7 +55,6 @@ export default defineConfig({
         'services/analytics/**',
       ],
       thresholds: {
-        // Sovereign grade: >92% on critical paths
         statements: 92,
         branches: 88,
         functions: 92,

@@ -10,14 +10,13 @@ export const dynamic = 'force-dynamic';
 const limiter = rateLimit({ name: 'auth-nonce', interval: 60 * 1000 });
 
 /**
- * Private CRYPTOGRAPHIC NONCE GENERATOR
- * Generates a military-grade, single-use challenge token to prevent replay attacks.
+ * A random value for one sign-in, so a signature cannot be used twice.
  */
 export async function GET(req: Request) {
     try {
         const ip = getClientIP(req);
         try {
-            await limiter.check(20, ip); // Max 100 requests per minute (increased to prevent lockout during reloads)
+            await limiter.check(20, ip); // 20 a minute for each address
         } catch {
             return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429, headers: retryIn(60) });
         }

@@ -39,7 +39,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // ── DB path ───────────────────────────────────────────────────────────────
     let community: any = null;
     try {
-      community = await (prisma as any).community.findUnique({ where: { id: communityId } });
+      community = await prisma.community.findUnique({ where: { id: communityId } });
     } catch (e) {
       return storeUnavailable('chat/communities/[id]/posts GET', e);
     }
@@ -49,7 +49,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // Private, or removed by Ledger Chat: members only (audit C-14: a removed public community's
     // posts were still readable by anyone with its id).
     if (community.isPrivate || community.moderationStatus === 'REMOVED') {
-      const member = await (prisma as any).communityMember.findFirst({
+      const member = await prisma.communityMember.findFirst({
         where: { communityId, walletAddress: caller },
       }).catch(() => null);
       if (!member && community.ownerAddress?.toLowerCase() !== caller) {
@@ -76,14 +76,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     let channelWhere: Record<string, unknown> = {};
     const wantedChannel = req.nextUrl.searchParams.get('channelId');
     if (!pinnedOnly && wantedChannel) {
-      const chans: { id: string }[] = await (prisma as any).communityChannel.findMany({
+      const chans: { id: string }[] = await prisma.communityChannel.findMany({
         where: { communityId }, orderBy: { position: 'asc' }, select: { id: true },
       }).catch(() => []);
       const idx = chans.findIndex((c) => c.id === wantedChannel);
       if (idx === 0) channelWhere = { OR: [{ channelId: wantedChannel }, { channelId: null }] };
       else if (idx > 0) channelWhere = { channelId: wantedChannel };
     }
-    const posts = await (prisma as any).communityPost.findMany({
+    const posts = await prisma.communityPost.findMany({
       where: { communityId, title: { not: null }, ...(pinnedOnly ? { pinnedAt: { not: null } } : {}), ...channelWhere },
       orderBy: pinnedOnly ? { pinnedAt: 'desc' } : { createdAt: 'desc' },
       take: 100,
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const caller = auth.walletAddress;
 
     const { id: communityId } = await params;
-    const community = await (prisma as any).community.findUnique({
+    const community = await prisma.community.findUnique({
       where: { id: communityId },
       include: { permissions: true },
     });
@@ -129,16 +129,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
 
     const isOwner = community.ownerAddress?.toLowerCase() === caller.toLowerCase();
-    let membership = await (prisma as any).communityMember.findFirst({
+    let membership = await prisma.communityMember.findFirst({
       where: { communityId, walletAddress: caller.toLowerCase() },
     });
 
     if (!membership && isOwner) {
-      membership = await (prisma as any).communityMember
+      membership = await prisma.communityMember
         .create({ data: { communityId, walletAddress: caller.toLowerCase(), role: 'ADMIN' } })
         .catch(() => null);
     } else if (!membership && !community.isPrivate) {
-      membership = await (prisma as any).communityMember
+      membership = await prisma.communityMember
         .create({ data: { communityId, walletAddress: caller.toLowerCase(), role: 'MEMBER' } })
         .catch(() => null);
     }
@@ -162,7 +162,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // A channel id must belong to this community.
     let safeChannelId: string | null = null;
     if (typeof channelId === 'string' && channelId) {
-      const ch = await (prisma as any).communityChannel.findFirst({ where: { id: channelId, communityId } });
+      const ch = await prisma.communityChannel.findFirst({ where: { id: channelId, communityId } });
       if (!ch) return NextResponse.json({ error: 'Channel not found' }, { status: 404 });
       safeChannelId = ch.id;
     }
@@ -170,7 +170,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const postTitle =
       typeof title === 'string' && title.trim().length > 0 ? title.trim().slice(0, MAX_TITLE) : 'Community post';
 
-    const post = await (prisma as any).communityPost.create({
+    const post = await prisma.communityPost.create({
       data: {
         communityId,
         channelId: safeChannelId,
@@ -196,7 +196,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const auth = await requireWallet(req);
     if (auth.errorResponse) return auth.errorResponse;
     const { id: communityId } = await params;
-    const community = await (prisma as any).community.findUnique({ where: { id: communityId } });
+    const community = await prisma.community.findUnique({ where: { id: communityId } });
     if (!community || !isOpenCommunity(community)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     return await deleteOpenPost(community, auth.walletAddress.toLowerCase(), req.nextUrl.searchParams.get('postId'));
   } catch (e: any) {

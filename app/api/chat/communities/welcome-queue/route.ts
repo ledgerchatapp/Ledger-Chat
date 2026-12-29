@@ -34,7 +34,7 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
  * every EVENT_EVERY_MS for the same (community, account), per app instance. Members' apps already
  * poll every 4 s once they know someone waits (hooks/useCommunityWelcomer.ts).
  */
-export const EVENT_EVERY_MS = 20_000;
+const EVENT_EVERY_MS = 20_000;
 const lastEvent = new Map<string, number>();
 function eventDue(key: string, now = Date.now()): boolean {
   if (now - (lastEvent.get(key) ?? 0) < EVENT_EVERY_MS) return false;
@@ -44,10 +44,10 @@ function eventDue(key: string, now = Date.now()): boolean {
 }
 
 async function roleIn(communityId: string, wallet: string): Promise<ReporterRole | null> {
-  const c = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { ownerAddress: true, communityMls: true } });
+  const c = await prisma.community.findUnique({ where: { id: communityId }, select: { ownerAddress: true, communityMls: true } });
   if (!c || c.communityMls !== true) return null;
   if (String(c.ownerAddress || '').toLowerCase() === wallet) return 'owner';
-  const m = await (prisma as any).communityMember.findUnique({ where: { communityId_walletAddress: { communityId, walletAddress: wallet } } });
+  const m = await prisma.communityMember.findUnique({ where: { communityId_walletAddress: { communityId, walletAddress: wallet } } });
   if (!m) return null;
   return m.role === 'ADMIN' || m.role === 'OWNER' ? 'admin' : 'member';
 }
@@ -93,8 +93,8 @@ export async function POST(req: NextRequest) {
     void setOnce(`welcome:push:${communityId}:${caller}`, '1', 600).then(async (first) => {
       if (!first) return;
       const [c, admins] = await Promise.all([
-        (prisma as any).community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } }),
-        (prisma as any).communityMember.findMany({ where: { communityId, role: { in: ['ADMIN', 'OWNER'] } }, select: { walletAddress: true }, take: 8 }),
+        prisma.community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } }),
+        prisma.communityMember.findMany({ where: { communityId, role: { in: ['ADMIN', 'OWNER'] } }, select: { walletAddress: true }, take: 8 }),
       ]);
       const to = new Set<string>([caller, String(c?.ownerAddress || '').toLowerCase(), ...admins.map((a: { walletAddress: string }) => String(a.walletAddress).toLowerCase())]);
       to.delete('');
@@ -122,8 +122,8 @@ export async function GET(req: NextRequest) {
     // Nothing waiting anywhere: answer without touching the database.
     if (!(await store.anyPending())) return NextResponse.json({ pending: [] });
     const [memberships, owned] = await Promise.all([
-      (prisma as any).communityMember.findMany({ where: { walletAddress: caller }, select: { communityId: true }, take: 500 }),
-      (prisma as any).community.findMany({ where: { ownerAddress: { in: addressSpellings(caller) } }, select: { id: true }, take: 500 }),
+      prisma.communityMember.findMany({ where: { walletAddress: caller }, select: { communityId: true }, take: 500 }),
+      prisma.community.findMany({ where: { ownerAddress: { in: addressSpellings(caller) } }, select: { id: true }, take: 500 }),
     ]);
     const mine = new Set<string>([
       ...memberships.map((m: { communityId: string }) => m.communityId),

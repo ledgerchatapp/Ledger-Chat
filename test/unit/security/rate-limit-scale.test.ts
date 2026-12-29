@@ -98,7 +98,7 @@ describe('Scale 3M Phase 3: Edge LRU rate limiting, CGNAT, geo policy, health & 
     }));
 
     const { GET } = await import('@/app/api/health/route');
-    const res = await GET();
+    const res = await GET(new Request('http://localhost/api/health'));
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body.cluster.redisRequired).toBe(true);
@@ -137,7 +137,7 @@ describe('Scale 3M Phase 3: Edge LRU rate limiting, CGNAT, geo policy, health & 
     );
 
     const mod1 = await import('@/app/api/calls/ice/route');
-    const res1 = await mod1.GET();
+    const res1 = await mod1.GET(new Request('http://localhost/api/calls/ice'));
     const body1 = await res1.json();
     expect(body1.source).toBe('cloudflare');
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -148,7 +148,7 @@ describe('Scale 3M Phase 3: Edge LRU rate limiting, CGNAT, geo policy, health & 
     vi.doMock('@/lib/redis/client', () => ({ safeRedisGet, safeRedisSet }));
     vi.doMock('@/lib/security/requireWallet', () => ({ requireWallet: vi.fn(async () => ({ walletAddress: '0x' + '22'.repeat(20) })) }));
     const mod2 = await import('@/app/api/calls/ice/route');
-    const res2 = await mod2.GET();
+    const res2 = await mod2.GET(new Request('http://localhost/api/calls/ice'));
     const body2 = await res2.json();
     expect(body2.source).toBe('cloudflare');
     expect(body2.iceServers.length).toBeGreaterThan(0);

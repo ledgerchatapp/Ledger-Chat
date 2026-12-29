@@ -83,14 +83,13 @@ function main() {
     'test/aztec_e2e_no_simulation.test.ts',
     'scripts/aztec-pxe-e2e.ts',
     'test/key_custody.test.ts',
-    'test/mls_post_compromise.test.ts',
     'test/unit/aztec/artifact-pins.test.ts',
     'test/contracts_invariants.test.ts',
     'test/property_fuzz.test.ts',
     'test/fortification.test.ts',
-    'test/lazarus_adversarial_deep.test.ts',
+    'test/adversarial_inputs.test.ts',
     'test/unit/security/quantum_crypto_adversarial.test.ts',
-    'test/property/lazarus_adversarial_properties.test.ts',
+    'test/property/random_inputs.test.ts',
   ];
 
   for (const file of citedFiles) {

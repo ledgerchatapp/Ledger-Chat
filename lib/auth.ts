@@ -121,8 +121,7 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       if (token.sessionId) {
-        // @ts-ignore
-        session.sessionId = token.sessionId;
+        (session as { sessionId?: unknown }).sessionId = token.sessionId;
 
         try {
           const dbSession = await prisma.session.findUnique({

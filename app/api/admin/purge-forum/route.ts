@@ -28,12 +28,12 @@ export async function POST(req: Request) {
         let deletedTopics = 0;
 
         try {
-            const r = await (prisma as any).forumPost.deleteMany({});
+            const r = await prisma.forumPost.deleteMany({});
             deletedPosts = r.count;
         } catch { /* table may not exist yet */ }
 
         try {
-            const r = await (prisma as any).forumTopic.deleteMany({});
+            const r = await prisma.forumTopic.deleteMany({});
             deletedTopics = r.count;
         } catch { /* table may not exist yet */ }
 

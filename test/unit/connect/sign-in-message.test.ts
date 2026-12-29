@@ -38,6 +38,6 @@ describe('the sign-in message', () => {
     const files = (what: string) => execFileSync('git', ['grep', '-l', '-E', what, '--', 'app', 'components', 'hooks', 'lib', 'config', ':!app/api'], { encoding: 'utf8' }).trim().split('\n');
     expect(() => files(`from ['"]siwe['"]`)).toThrow(); // git grep finds none
     // Servers' files, and one that the store of old wallets downloads when somebody uses theirs.
-    expect(files(`^import \\{[^}]*\\} from ['"]ethers['"]`)).toEqual(['lib/blockchain/AnalyticsService.ts', 'lib/blockchain/BlockchainService.ts', 'lib/blockchain/EtherscanPortfolioService.ts', 'lib/blockchain/PortfolioService.ts', 'lib/blockchain/ResilientProvider.ts', 'lib/etherscan-api.ts', 'lib/services/SearchAnalyticsService.ts', 'lib/tx-manager.ts']);
+    expect(files(`^import \\{[^}]*\\} from ['"]ethers['"]`)).toEqual(['lib/blockchain/ResilientProvider.ts', 'lib/tx-manager.ts']);
   });
 });

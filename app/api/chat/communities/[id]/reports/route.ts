@@ -32,7 +32,7 @@ import { memberNames } from '@/lib/communities/member-names';
  * The caller comes from the session (requireWallet), never from an address header.
  */
 export const dynamic = 'force-dynamic';
-const db = prisma as any;
+const db = prisma;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const err = (status: number, error: string, extra: object = {}) => NextResponse.json({ error, ...extra }, { status, headers: NO_STORE });
 const STAFF: readonly CommunityRole[] = ['OWNER', 'ADMIN', 'MODERATOR'];

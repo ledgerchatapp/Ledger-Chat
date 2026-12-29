@@ -74,14 +74,14 @@ export async function POST(req: NextRequest) {
       if (safeChatName.length < 3) {
         return NextResponse.json({ error: 'A username needs at least 3 characters.' }, { status: 400 });
       }
-      const taken = await (prisma as any).user.findFirst({
+      const taken = await prisma.user.findFirst({
         where: { chatName: { equals: safeChatName, mode: 'insensitive' }, NOT: { walletAddress: caller } },
         select: { id: true },
       });
       if (taken) return NextResponse.json({ error: 'That username is taken.' }, { status: 409 });
     }
 
-    const user = await (prisma as any).user.upsert({
+    const user = await prisma.user.upsert({
       where: { walletAddress: caller },
       update: {
         ...(safeDisplayName !== undefined && { displayName: safeDisplayName }),

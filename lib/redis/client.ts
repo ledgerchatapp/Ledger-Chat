@@ -188,7 +188,7 @@ try {
         redisClient.on('connect', () => {
             redisClient.__errorLogged = false;
             const masked = (REDIS_URL || '').replace(/:\/\/[^@]*@/, '://***@');
-            console.log(`[Redis:Main]  Status: LEGENDARY  Connected to cluster: ${masked}`);
+            console.log(`[Redis:Main]  Connected to cluster: ${masked}`);
         });
     } else {
         // [RESILIENCE] Never throw  a missing REDIS_URL must not kill the server process.

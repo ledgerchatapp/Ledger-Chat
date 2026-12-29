@@ -15,7 +15,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_PER_ACCOUNT = 10;
-const db = prisma as any;
+const db = prisma;
 
 export async function GET(req: NextRequest) {
   // On the way in: every passkey that opens where this browser has no copy asks once.

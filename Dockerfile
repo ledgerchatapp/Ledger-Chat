@@ -222,14 +222,13 @@ ARG NEXT_PUBLIC_PASSKEY_ACCOUNTS
 # Second domain for backup passkeys (lib/auth/site-domains.ts). Empty: the feature does not exist in the build.
 ARG NEXT_PUBLIC_PASSKEY_BACKUP_DOMAIN
 ARG NEXT_PUBLIC_L2_RAILS
-# Nemi link and the ZKPassport verifier address (lib/aztec/zkpassport.ts), read by the client bundle.
+# Nemi link, read by the client bundle.
 ARG NEXT_PUBLIC_NEMI_URL
 # "Is it still the same person?" (docs/design/SAME_PERSON.md): on unless it says off.
 ARG NEXT_PUBLIC_SAME_PERSON
 # Claude on the phone with each person's own Anthropic key (docs/design/AGENT_ON_PHONE.md): "1" for everyone, "pilot" for
 # AGENT_PILOT_ACCOUNTS (a server variable, not a build one), off otherwise.
 ARG NEXT_PUBLIC_AGENT_CHAT
-ARG NEXT_PUBLIC_ZKPASSPORT_ADDRESS
 # The laboratory of the blind mailboxes (/lab, docs/research/BLIND_MAILBOXES.md). Empty: it says that there are no servers.
 ARG NEXT_PUBLIC_BLIND_MAILBOX_A
 ARG NEXT_PUBLIC_BLIND_MAILBOX_B
@@ -255,8 +254,11 @@ RUN if [ "$NEXT_PUBLIC_WIRE" = on ]; then node scripts/wire/engine.mjs /tmp/wire
 # Step 1d: the installer of Ledger Chat Agent for the computer (public/agent), from packages/ledgerchat-agent
 RUN node scripts/agent-installer.mjs
 
-# Step 2: Build Next.js application
-RUN npx next build
+# Step 2: Build Next.js application. The types and the lint are checked right after it and not inside it: apart, the most memory that
+# this needs stays at 5.1 GB, and together it was 8.9 (measured on 29 Dec 2026). If either fails, nothing is published. After the
+# build and not before: only then does TypeScript see what Next.js asks of each route (.next/types).
+ENV BUILD_CHECKS=apart
+RUN npx next build && npx tsc --noEmit && npx next lint
 
 # Step 2b: the list of what this build gives to a browser, so that anybody can build it again and compare
 # (docs/ops/reproducible-builds.md). After the build: the commit must not make Docker build again.

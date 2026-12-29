@@ -1464,3 +1464,13 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Tools that repeat the figures: `scripts/audit/envios.mjs`, `fusiones.mjs`, `sabotajes.py`. `docs/play/HOJA_DOS_MOVILES.md`: 45 minutes with two phones.
 - `docs/wire/DIA_DEL_PASO.md`: two questions more for the decision of 15 Jan, the dates counted backwards, and what is lost by whoever does not open the app before the switch.
 - Not verified: anything on a phone, Safari and Firefox for the new parts, the version of the server on fly.io, the variables of production. The predictions were not written before measuring.
+
+## 29 Dec 2026 — The repository, ready for somebody from outside to read (claude/relaxed-gauss-bm1b3n)
+- Report: `docs/audit/VERIFICATION_2026-12-29.md`. Origin of every image, video and font: `docs/audit/ORIGEN_DE_MEDIOS_2026-12-29.md`.
+- Licences: 306 packages fewer, no GPL, no version moved; `scripts/license-gate.mjs` in CI, 41 written decisions. The MetaMask SDK is aliased to nothing.
+- Build: a type or lint error stops it. In the image they run right after `next build` (`BUILD_CHECKS=apart`): inside, the peak goes from 5.1 to 8.9 GB.
+- Deleted: 89 files of the app that no screen reached, 10 scripts, 10 test files. Four broken API routes answer 410. Sixteen self-contained test files are in `test/models`.
+- Fixed on the way: a first profile without a username lost the settings; three routes with a signature that Next.js rejects.
+- Pitfall: `jsdom` came with a package that was removed; without it 62 test files do not start and Vitest counts them as absent, not as failed. Compare the number of files, not only the failures.
+- For the operator: licences of the stickers, videos and animations; whether Stripe stays (`lib/queues/bullmq.ts`); the evidence of the payment between two people (`docs/alpha/R8_LEVEL2_RECORD.md`).
+- Contract tests cannot run in this container (no Solidity compiler); they pass on GitHub. Not verified: Docker itself, Railway, a phone, production after this.

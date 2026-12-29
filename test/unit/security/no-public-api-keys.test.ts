@@ -67,7 +67,8 @@ describe('provider API keys stay on the server (F-07)', () => {
 
   it('.env.example declares the server names and none of the retired public ones', () => {
     const env = readFileSync('.env.example', 'utf8');
-    for (const n of ['ALCHEMY_API_KEY', 'PIMLICO_API_KEY', 'COINGECKO_KEY', 'ONEINCH_API_KEY', 'NEWS_API_KEY']) {
+    // Pimlico and NewsAPI left on 29 Dec 2026, with the code that read them.
+    for (const n of ['ALCHEMY_API_KEY', 'COINGECKO_KEY', 'ONEINCH_API_KEY']) {
       expect(env).toMatch(new RegExp(`# SERVER ONLY — never use NEXT_PUBLIC_ prefix\\.[^\\n]*\\n# Read in: [^\\n]+\\n${n}=\\n`));
     }
     expect(RETIRED.test(env)).toBe(false);

@@ -29,7 +29,7 @@ import { OWNER_TRANSFER_ACTION, TRANSFER_REFUSAL, transferRefusal } from '@/lib/
  * Repeating a transfer that already happened answers 409 ALREADY_OWNER and changes nothing.
  */
 export const dynamic = 'force-dynamic';
-const db = prisma as any;
+const db = prisma;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const err = (status: number, error: string, extra: object = {}) => NextResponse.json({ error, ...extra }, { status, headers: NO_STORE });

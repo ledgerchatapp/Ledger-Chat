@@ -22,10 +22,10 @@ const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const RANK: Record<string, number> = { OWNER: 3, ADMIN: 2, MODERATOR: 1, MEMBER: 0 };
 
 async function roleIn(communityId: string, address: string): Promise<'OWNER' | 'ADMIN' | 'MODERATOR' | 'MEMBER' | null> {
-  const community = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } });
+  const community = await prisma.community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } });
   if (!community) return null;
   if (String(community.ownerAddress || '').toLowerCase() === address) return 'OWNER';
-  const m = await (prisma as any).communityMember.findUnique({ where: { communityId_walletAddress: { communityId, walletAddress: address } } });
+  const m = await prisma.communityMember.findUnique({ where: { communityId_walletAddress: { communityId, walletAddress: address } } });
   if (!m) return null;
   return m.role === 'ADMIN' || m.role === 'MODERATOR' ? m.role : 'MEMBER';
 }
@@ -37,21 +37,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!caller) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { id: communityId } = await params;
-    const mine = await (prisma as any).communityMember.findFirst({ where: { communityId, walletAddress: caller } });
+    const mine = await prisma.communityMember.findFirst({ where: { communityId, walletAddress: caller } });
     // Allow the owner even if they lack a CommunityMember row.
     if (!mine) {
-      const comm = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } });
+      const comm = await prisma.community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } });
       if (!comm || String(comm.ownerAddress || '').toLowerCase() !== caller) {
         return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
     }
 
-    const members = await (prisma as any).communityMember.findMany({
+    const members = await prisma.communityMember.findMany({
       where: { communityId },
       orderBy: { joinedAt: 'asc' },
       take: 1000,
     });
-    const community = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } });
+    const community = await prisma.community.findUnique({ where: { id: communityId }, select: { ownerAddress: true } });
     // The owner may have no member row (mine is null): reading mine.role crashed their list (audit C-16).
     const manager = String(community?.ownerAddress || '').toLowerCase() === caller || mine?.role === 'ADMIN';
     const requests = manager ? await listJoinRequests(communityId).catch(() => []) : [];
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     // A suspended person is not added by anyone.
     const [asked, knows, suspended] = await Promise.all([
       listJoinRequests(communityId).then((l) => l.some((r) => r.address === target)).catch(() => false),
-      (prisma as any).chatContact.findUnique({ where: { owner_peer: { owner: target, peer: caller } }, select: { id: true } }).catch(() => null),
+      prisma.chatContact.findUnique({ where: { owner_peer: { owner: target, peer: caller } }, select: { id: true } }).catch(() => null),
       findSuspensionForWallet(target).catch(() => 'unavailable' as const),
     ]);
     // Fails closed (17 Dec 2026): if the suspension check cannot run, nobody is added.
@@ -120,16 +120,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'They need to have you as a contact, or ask to join with the invite link.', code: 'NEEDS_CONSENT' }, { status: 403 });
     }
 
-    const member = await (prisma as any).communityMember.create({
+    const member = await prisma.communityMember.create({
       data: { communityId, walletAddress: target, role },
     });
     await removeJoinRequest(communityId, target).catch(() => {});
 
     try {
-      const row = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { communityMls: true, openPosts: true } });
+      const row = await prisma.community.findUnique({ where: { id: communityId }, select: { communityMls: true, openPosts: true } });
       // MLS: the text never lives here. Legacy: read-only (lib/communities/legacy.ts). Open: no notices among the posts.
       if (row?.communityMls !== true && row?.openPosts !== true && !legacyPostsClosed(row)) {
-        await (prisma as any).communityPost.create({
+        await prisma.communityPost.create({
           data: { communityId, authorAddress: 'system', content: `__SYSTEM__${target} was added to the group` },
         });
       }
@@ -173,7 +173,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (RANK[current] >= RANK[actor] || RANK[role] >= RANK[actor])
       return NextResponse.json({ error: 'You can only change the role of someone below you, to a role below your own.' }, { status: 403 });
 
-    const updated = await (prisma as any).communityMember.updateMany({
+    const updated = await prisma.communityMember.updateMany({
       where: { communityId, walletAddress: target },
       data: { role },
     });
@@ -217,7 +217,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
         return NextResponse.json({ error: 'You can only remove someone below you.' }, { status: 403 });
     }
 
-    await (prisma as any).communityMember.deleteMany({ where: { communityId, walletAddress: target } });
+    await prisma.communityMember.deleteMany({ where: { communityId, walletAddress: target } });
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     console.error('[communities members DELETE]', e);

@@ -69,7 +69,7 @@ jobs:
             echo "[OK] No .npmrc — using default npm registry"
           fi
 
-      # The same reviewed list as test/pxe_boundary_security.test.ts (MLS.1), and exact: a range or another package blocks.
+      # The same reviewed list as test/unit/security/xmtp-pins.test.ts, and exact: a range or another package blocks.
       # The 8.0.0 alias is the client for our own backend, off by default (docs/xmtp/SELF_HOSTED_MIGRATION.md).
       - name: Verify every XMTP package is pinned to its reviewed version
         run: |
@@ -355,7 +355,7 @@ jobs:
           # of the notes it creates. Real randomness, not a simulated value. Any other line still blocks.
           OXIDE_SEED='./vendor/oxide/oxide-client/capsules.ts:29:  return new Capsule(contractAddress, SEED_CAPSULE_SLOT, [Fr.random()]);'
 
-          # Exclude: test files, docs, node_modules, .git, scripts/endurance (expected mock data)
+          # Exclude: test files, docs, node_modules, .git
           for pattern in "Fr\.random()" "simulatedNullifier" "simulatedCommitment" "mockWorkerProof" "UltraHonk-v1-proof-verified"; do
             MATCHES=$(grep -rn "$pattern" \
               --include="*.ts" --include="*.tsx" --include="*.js" --include="*.mjs" \

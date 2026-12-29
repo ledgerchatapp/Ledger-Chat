@@ -41,7 +41,7 @@ export async function addToAddressBook(data: CreateAddressBookEntry): Promise<Ad
     ensName = await reverseResolveENS(data.address) || undefined;
   }
 
-  return (prisma as any).addressBookEntry.upsert({
+  return prisma.addressBookEntry.upsert({
     where: {
       authUserId_address: {
         authUserId: data.authUserId,
@@ -94,7 +94,7 @@ export async function getAddressBook(
     ];
   }
 
-  return (prisma as any).addressBookEntry.findMany({
+  return prisma.addressBookEntry.findMany({
     where,
     orderBy: [
       { isFavorite: 'desc' },
@@ -110,7 +110,7 @@ export async function getAddressBookEntry(
   authUserId: string,
   address: string
 ): Promise<AddressBookEntry | null> {
-  return (prisma as any).addressBookEntry.findUnique({
+  return prisma.addressBookEntry.findUnique({
     where: {
       authUserId_address: {
         authUserId,
@@ -128,10 +128,10 @@ export async function updateAddressBookEntry(
   authUserId: string,
   updates: Partial<Omit<AddressBookEntry, 'id' | 'authUserId' | 'address' | 'createdAt' | 'updatedAt'>>
 ): Promise<AddressBookEntry> {
-  const entry = await (prisma as any).addressBookEntry.findFirst({ where: { id, authUserId } });
+  const entry = await prisma.addressBookEntry.findFirst({ where: { id, authUserId } });
   if (!entry) throw new Error('Address book entry not found or unauthorized');
 
-  return (prisma as any).addressBookEntry.update({
+  return prisma.addressBookEntry.update({
     where: { id },
     data: updates,
   });
@@ -141,7 +141,7 @@ export async function updateAddressBookEntry(
  * Delete address book entry
  */
 export async function deleteAddressBookEntry(id: string, authUserId: string): Promise<void> {
-  await (prisma as any).addressBookEntry.deleteMany({
+  await prisma.addressBookEntry.deleteMany({
     where: { id, authUserId },
   });
 }
@@ -150,13 +150,13 @@ export async function deleteAddressBookEntry(id: string, authUserId: string): Pr
  * Toggle favorite status
  */
 export async function toggleFavorite(id: string, authUserId: string): Promise<AddressBookEntry> {
-  const entry = await (prisma as any).addressBookEntry.findFirst({ where: { id, authUserId } });
+  const entry = await prisma.addressBookEntry.findFirst({ where: { id, authUserId } });
   
   if (!entry) {
     throw new Error('Address book entry not found or unauthorized');
   }
 
-  return (prisma as any).addressBookEntry.update({
+  return prisma.addressBookEntry.update({
     where: { id },
     data: { isFavorite: !entry.isFavorite },
   });

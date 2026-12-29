@@ -21,7 +21,7 @@ interface Props {
 }
 
 async function findCommunity(code: string) {
-  return (prisma as any).community.findUnique({
+  return prisma.community.findUnique({
     where: { joinCode: code },
     include: { _count: { select: { members: true } } },
   }).catch(() => null);

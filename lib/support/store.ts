@@ -5,7 +5,7 @@
 import { prisma } from '@/lib/prisma';
 import { firstMessages, makeTicketRef, priorityFor, statusAfterReply, type NewTicket, type TicketStatus, type TicketCategory, type TicketPriority } from './policy';
 
-const db = prisma as any;
+const db = prisma;
 
 const LIST_SELECT = {
   id: true, ref: true, category: true, subject: true, status: true, priority: true, communityId: true,
