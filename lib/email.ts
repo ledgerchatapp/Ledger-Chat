@@ -1,8 +1,12 @@
 import { Resend } from 'resend';
 import { letterHtml, letterText, type Letter } from './email-letter';
 
-// Provide a dummy key for build-time safety if env is missing
-const resend = new Resend(process.env.RESEND_API_KEY || 're_123456789');
+// Made when a letter is sent: a build needs no key, and with none the letter fails with its reason instead of being sent with a made-up one.
+function resend(): Resend {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error('RESEND_API_KEY is not set.');
+  return new Resend(key);
+}
 
 // When using Resend without a verified domain, you MUST use onboarding@resend.dev
 // or emails will fail silently for external recipients.
@@ -29,7 +33,7 @@ export async function sendEnclaveResetEmail(email: string, otp: string): Promise
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
-      const { error } = await resend.emails.send({
+      const { error } = await resend().emails.send({
         from: getSender('Ledger Chat'),
         to: email,
         subject: 'Your code to change the PIN of Ledger Chat',
@@ -54,7 +58,7 @@ export async function sendEnclaveResetEmail(email: string, otp: string): Promise
 
 /** An alert for the operator (lib/ops/watch.ts): counts and names of parts, nothing about anybody. */
 export async function sendOperatorAlert(to: string, msg: { title: string; body: string }): Promise<void> {
-  const { error } = await resend.emails.send({ from: getSender('Ledger Chat'), to, subject: msg.title, text: `${msg.body}\n\nhttps://ledgerchat.org/status` });
+  const { error } = await resend().emails.send({ from: getSender('Ledger Chat'), to, subject: msg.title, text: `${msg.body}\n\nhttps://ledgerchat.org/status` });
   // The name of the failure only: the service writes the address in its message.
   if (error) throw new Error(`Resend answered ${String((error as { name?: string }).name ?? 'an error').replace(/[^\w -]/g, '').slice(0, 40)}`);
 }

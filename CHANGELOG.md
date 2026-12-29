@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Four API routes that asked the database for tables and columns that do not exist answer 410.
 - The code of earlier products is gone, with the tests that only tested it. Tests that load nothing of the app are in `test/models` and say so.
 - `docs/REVIEWERS.md`, `CONTRIBUTING.md` and `docs/TESTING.md` are written again: every path and command in them exists.
+- Each server key does one job: the PIN code, the invites of a community and the letters no longer borrow another one, and the builds of
+  GitHub use no real key. Invites signed by the server, which nothing made, are not accepted.
+- `scripts/ops/secrets.mjs` looks at the keys of production without showing them, and changes those that can change
+  (`docs/runbooks/secrets.md`).
 - What is still missing is in `docs/audit/VERIFICATION_2026-12-29.md` and `docs/audit/ORIGEN_DE_MEDIOS_2026-12-29.md`.
 
 ### Guess me: five picks a day (28 December 2026)

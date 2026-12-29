@@ -95,9 +95,10 @@ jobs:
     env:
       NODE_ENV: production
       NODE_OPTIONS: '--max-old-space-size=4096'
-      NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
+      # Made up, on purpose: a build needs neither the database nor a real key, and a pull request must not have them.
+      NEXTAUTH_SECRET: ci-build-only-not-a-real-secret-000000
+      DATABASE_URL: postgresql://test:test@localhost:5432/test
+      NEXTAUTH_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

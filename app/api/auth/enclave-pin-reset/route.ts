@@ -86,7 +86,7 @@ function checkIpLimit(ip: string): boolean {
 // string below, published in this repository, as its HMAC key. It now fails
 // closed (the handler answers 500), like /api/auth/enclave-pin does.
 function getSecret(): string {
-  const s = process.env.ENCLAVE_PIN_SECRET || process.env.JWT_SECRET;
+  const s = process.env.ENCLAVE_PIN_SECRET; // never JWT_SECRET: one key, one job
   if (!s || s.length < 32) {
     throw new Error('[Enclave Reset] ENCLAVE_PIN_SECRET is not set or shorter than 32 characters.');
   }
