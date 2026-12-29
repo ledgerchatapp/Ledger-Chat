@@ -51,7 +51,7 @@ Cada pantalla tenía su propia regla. Ahora hay una (`lib/chat/public-name.ts`):
 - `test/unit/settings/name-does-not-revert.test.ts`: 4 de 4. En `main` fallan las 4.
 - `test/unit/chat/requests-panel.dom.test.ts` (5), `public-name.test.ts` (15) y `profile-sync.test.ts` (4).
 - La app compilada para producción, con Postgres y Redis de verdad, y dos personas en Chromium a tamaño de móvil: 19 comprobaciones. Poner el nombre, enviar la solicitud, verla y aceptarla, cambiar el nombre con el chat de la otra persona abierto, ponerle uno propio, cambiarlo sin conexión y volver a abrir la app. El guion de esa prueba no está en el repositorio.
-- `test/unit` completo: 8.460 pasan, 0 fallan, 12 omitidas. Tipos y lint sin errores; `check:patterns`, `check:copy` y `check:brand`, limpios.
+- La suite completa, ya con #997 dentro: 8.497 pasan, 0 fallan, 118 omitidas (piden red o una base de datos). Tipos y lint sin errores; `check:patterns`, `check:copy` y `check:brand`, limpios.
 - Diez pruebas anteriores describían el texto del código viejo o un doble incompleto de la base de datos: se han puesto al día con la misma intención.
 
 ## No verificado

@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
         select: { walletAddress: true, displayName: true, chatName: true, avatarUrl: true, bio: true, extendedSettings: true },
         take: MAX,
       });
-      const names = await publicNames(missing, users as any[]);
+      const names = await publicNames(missing, users);
       const toCache: Array<{ key: string; value: string; ttlSec: number }> = [];
       for (const u of users as any[]) {
         const a = (u.walletAddress || '').toLowerCase();

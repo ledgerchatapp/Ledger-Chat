@@ -574,9 +574,9 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
     // The settings engine is the source, for this account. `ledger_displayName` is one key for the whole
     // browser: with a second account in it, that one's Settings showed the name of the first, ready to be saved.
     try {
-      const saved = (settings as any)?.displayName;
+      const saved = settings.displayName;
       if (!editingRef.current.name) setDisplayName(!isPlaceholderName(saved) ? saved : isPlaceholderName(myName) ? '' : myName || '');
-      if (!editingRef.current.bio) setBio(settingsLoaded ? (settings as any)?.bio ?? '' : '');
+      if (!editingRef.current.bio) setBio(settingsLoaded ? settings.bio ?? '' : '');
       const syncedAvatar = (settings as any)?.avatar_url;
       const storedAvatar = localStorage.getItem('ledger_avatar') || '';
       const resolvedAvatar = settingsLoaded && syncedAvatar !== undefined ? syncedAvatar : (syncedAvatar || storedAvatar);
@@ -709,7 +709,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
     if (!settingsLoaded || !nameLocked || !myVerified.name) return;
     setDisplayName(myVerified.name);
     // Already saved: opening Settings used to publish it again, with its notice, every time.
-    if ((settings as any)?.displayName === myVerified.name) return;
+    if (settings.displayName === myVerified.name) return;
     // Publish it as the profile name too, so every client and notification shows the same name.
     try { localStorage.setItem('ledger_displayName', myVerified.name); } catch {}
     try { updateSetting('displayName', myVerified.name); } catch {}
@@ -792,7 +792,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                         // Enter that ends a word in a Chinese or Japanese keyboard is not «save». Escape leaves the name as it was.
                         onKeyDown={e => {
                           if (e.key === 'Enter' && !e.nativeEvent.isComposing) void saveDisplayName();
-                          else if (e.key === 'Escape') { e.stopPropagation(); setDisplayName(isPlaceholderName((settings as any)?.displayName) ? '' : (settings as any).displayName); setEditingName(false); }
+                          else if (e.key === 'Escape') { e.stopPropagation(); setDisplayName(isPlaceholderName(settings.displayName) ? '' : settings.displayName); setEditingName(false); }
                         }}
                         className="flex-1 text-center text-[20px] font-semibold text-[#141900] lg-card rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-black/30"
                         placeholder={tr("Display name")}
