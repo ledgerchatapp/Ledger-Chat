@@ -29,6 +29,7 @@ import { buildChatFiles, firstChatFilesTab, type ChatFilesTab } from '@/lib/chat
 import { ChatFilesSheet } from './ChatFilesSheet';
 import { ChatExportSheet } from './settings/ChatExportSheet';
 import { mayAct, permissionsView, type GroupPermissionsRead } from '@/lib/chat/group-manage';
+import { isPlaceholderName, publicName } from '@/lib/chat/public-name';
 import { GroupPermissionsView } from './group/GroupPermissionsView';
 import { AddPeopleView } from './group/AddPeopleView';
 
@@ -95,7 +96,7 @@ export function usePeerProfile(peerAddress: string): PeerProfile | null {
           ? {
               bio: typeof u.bio === 'string' && u.bio.trim() && !u.bio.includes('Sovereign') ? u.bio.trim() : undefined,
               avatarUrl: u.avatarUrl || u.image || undefined,
-              displayName: u.displayName || u.chatName || u.name || undefined,
+              displayName: publicName({ displayName: u.displayName, chatName: u.chatName }) ?? undefined,
             }
           : null;
         profileCache.set(key, p);
@@ -609,7 +610,9 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({
   const profile = usePeerProfile(peerAddress);
   // A person verified with ZKPassport is always shown with the name of their document and the gold tick.
   const verifiedPerson = useVerifiedName(peerAddress);
-  const displayName = verifiedPerson.name || profile?.displayName || peerName || shortAddr(peerAddress);
+  // `peerName` is the name the chat shows (the one you saved, or theirs). Their profile first made the same
+  // person change name between the chat and this panel.
+  const displayName = verifiedPerson.name || (isPlaceholderName(peerName) ? profile?.displayName : peerName) || shortAddr(peerAddress);
   // Phones and screens under 1024 px: the panel covers the whole screen, edge to edge.
   const compact = useCompactLayout();
   const quick = [

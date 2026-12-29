@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { useT } from '@/lib/i18n/client';
 import { serverWords } from '@/lib/i18n/server-words';
 import { UserAvatar } from '@/components/chat/UserAvatar';
-import { setPeerProfile } from '@/lib/chat/peerProfiles';
+import { requestPeerProfile } from '@/lib/chat/peerProfiles';
 import { GoldTickFor } from '@/components/personhood/GoldTick';
 import { LdCard, LdNote, LdRow, LdSection, LdStatus } from '@/components/ledger-ds';
 import { profileNameOrNull } from '@/lib/chat/chat-list';
@@ -96,6 +96,15 @@ export function LedgerChatUserSearch({ myAddress, onClose, onAddContact, onScan,
     return () => clearTimeout(timer);
   }, [query, performSearch]);
 
+  // The person becomes a contact with their name, and with their @username only when they have none: it
+  // used to be the other way round, and it replaced a name you had given them (29 Dec 2026). The search
+  // brings no photo, so the one already known stays and the profile is asked for.
+  const keepContact = (user: SearchUser) => {
+    const addr = user.address.toLowerCase();
+    saveLocalContact(myAddress, { peerAddress: addr, name: profileNameOrNull(user.name) ?? profileNameOrNull(user.nickname) ?? '', auto: true });
+    requestPeerProfile(addr, true);
+  };
+
   // Send a contact request (Instagram-style)
   const handleSendRequest = async (user: SearchUser) => {
     const addr = user.address.toLowerCase();
@@ -116,12 +125,7 @@ export function LedgerChatUserSearch({ myAddress, onClose, onAddContact, onScan,
         return;
       }
 
-      const chosenName = profileNameOrNull(user.nickname) ?? profileNameOrNull(user.name) ?? (user.address.slice(0, 6) + '…' + user.address.slice(-4)); // A18
-      saveLocalContact(myAddress, { peerAddress: addr, name: chosenName, avatar: user.avatarUrl || user.avatar || '' });
-      setPeerProfile(addr, { avatarUrl: user.avatarUrl || user.avatar || '', displayName: chosenName });
-      try {
-        localStorage.setItem(`peer_profile_${addr}`, JSON.stringify({ displayName: chosenName, avatarUrl: user.avatarUrl || user.avatar || '' }));
-      } catch {}
+      keepContact(user);
 
       if (data.status === 'ALREADY_CONNECTED') {
         // Already contacts — open chat immediately
@@ -134,7 +138,7 @@ export function LedgerChatUserSearch({ myAddress, onClose, onAddContact, onScan,
         setRequestStatuses(prev => ({ ...prev, [addr]: 'pending' }));
         toast.success(data.status === 'ALREADY_PENDING'
           ? t("Request already sent — waiting for them to accept.")
-          : t("Request sent to {value}!", { value: user.nickname || user.name })
+          : t("Request sent to {value}!", { value: profileNameOrNull(user.name) ?? (user.nickname || user.name) })
         );
       }
     } catch {
@@ -148,12 +152,7 @@ export function LedgerChatUserSearch({ myAddress, onClose, onAddContact, onScan,
   // is invented; tier badges and country (always empty from the search route) are gone.
   const shortAddr = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
   const openChat = (user: SearchUser) => {
-    const chosenName = profileNameOrNull(user.nickname) ?? profileNameOrNull(user.name) ?? shortAddr(user.address); // A18
-    saveLocalContact(myAddress, { peerAddress: user.address.toLowerCase(), name: chosenName, avatar: user.avatarUrl || user.avatar || '' });
-    setPeerProfile(user.address.toLowerCase(), { avatarUrl: user.avatarUrl || user.avatar || '', displayName: chosenName });
-    try {
-      localStorage.setItem(`peer_profile_${user.address.toLowerCase()}`, JSON.stringify({ displayName: chosenName, avatarUrl: user.avatarUrl || user.avatar || '' }));
-    } catch {}
+    keepContact(user);
     onAddContact(user.address);
     onClose();
   };

@@ -11,6 +11,12 @@ import { storeUnavailable } from '@/lib/api/store-unavailable';
 import { prisma } from '@/lib/prisma';
 import { getVerifiedCaller } from '@/lib/security/verifiedCaller';
 import { isMutuallyBlocked, blockedCounterparties } from '@/lib/chat/blockFirewall';
+import { contactCacheKeys, sendContactRequest } from '@/lib/chat/contact-request-store';
+import { publicNames } from '@/lib/chat/public-names';
+import { shortWallet } from '@/lib/chat/public-name';
+import { applyProfilePrivacy } from '@/lib/privacy/visibility-server';
+import { audiencesFrom } from '@/lib/privacy/visibility';
+import { notifyAccepted } from '@/lib/notifications/contact-accepted';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter, retryIn } from '@/lib/security/retryAfter';
 import { safeRedisDel } from '@/lib/redis/client';
@@ -22,6 +28,9 @@ import { readJson } from '@/lib/security/readJson';
 const ADDRESS_RE = /^0x(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
 export const dynamic = 'force-dynamic';
+
+/** Requests in one answer. `total` says how many there are. */
+const MAX_LISTED = 200;
 
 // The session (revocation-aware), never a client-supplied address.
 const resolveCallerAddress = (req: NextRequest) => getVerifiedCaller(req);
@@ -61,51 +70,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Cannot send contact request' }, { status: 403 });
     }
 
-    // Check if they are already contacts
-    const existing = await prisma.chatContact.findUnique({
-      where: { owner_peer: { owner: caller, peer: to } },
-    }).catch(() => null);
-    if (existing) {
+    // One transaction, one writer at a time for these two people (lib/chat/contact-request-store.ts).
+    const outcome = await sendContactRequest(caller, to);
+    if (outcome.status === 'ALREADY_CONNECTED' || outcome.status === 'ALREADY_PENDING') {
+      return NextResponse.json({ ok: true, status: outcome.status });
+    }
+    if (outcome.status === 'DECLINED') {
+      return NextResponse.json({ error: 'Request was declined. You can try again after 24 hours.' }, { status: 429, headers: retryIn(outcome.retryInMs / 1000) });
+    }
+    if (outcome.status === 'ACCEPTED_THEIRS') {
+      // They had asked first, and adding them back is a yes: both are connected and nothing waits.
+      await safeRedisDel(...contactCacheKeys([caller, to]));
+      await notifyAccepted({ requester: to, accepter: caller });
+      await publishUserEvent([to, caller], 'contacts');
       return NextResponse.json({ ok: true, status: 'ALREADY_CONNECTED' });
     }
-
-    // Upsert the request — if already sent, keep as PENDING (idempotent)
-    const existingRequest = await prisma.chatContactRequest.findUnique({
-      where: { fromAddress_toAddress: { fromAddress: caller, toAddress: to } },
-    }).catch(() => null);
-
-    if (existingRequest) {
-      if (existingRequest.status === 'PENDING') {
-        return NextResponse.json({ ok: true, status: 'ALREADY_PENDING' });
-      }
-      if (existingRequest.status === 'ACCEPTED') {
-        return NextResponse.json({ ok: true, status: 'ALREADY_CONNECTED' });
-      }
-      // Was rejected — allow re-send after 24h
-      const hoursSinceRejection = (Date.now() - new Date(existingRequest.updatedAt).getTime()) / 3_600_000;
-      if (hoursSinceRejection < 24) {
-        return NextResponse.json({ error: 'Request was declined. You can try again after 24 hours.' }, { status: 429, headers: retryIn((24 - hoursSinceRejection) * 3600) });
-      }
-      // Update back to PENDING
-      await prisma.chatContactRequest.update({
-        where: { fromAddress_toAddress: { fromAddress: caller, toAddress: to } },
-        data: { status: 'PENDING', updatedAt: new Date() },
-      });
-    } else {
-      await prisma.chatContactRequest.create({
-        data: { fromAddress: caller, toAddress: to, status: 'PENDING' },
-      });
-    }
-
-    // Look up the caller's display info for the notification message
-    const callerUser = await prisma.user.findFirst({
-      where: { walletAddress: caller },
-      select: { chatName: true, displayName: true, walletAddress: true },
-    }).catch(() => null);
-
-    const callerName = callerUser?.chatName
-      || callerUser?.displayName
-      || `${caller.slice(0, 6)}...${caller.slice(-4)}`;
 
     // Resolve the recipient's User.id to attach the notification
     const recipientUser = await prisma.user.findFirst({
@@ -114,6 +93,8 @@ export async function POST(req: NextRequest) {
     }).catch(() => null);
 
     if (recipientUser?.id) {
+      const callerName = (await publicNames([caller])).get(caller) ?? shortWallet(caller);
+      // The request is saved: a notification that fails must not tell the sender that it was not.
       await prisma.notification.create({
         data: {
           userId: recipientUser.id,
@@ -123,7 +104,7 @@ export async function POST(req: NextRequest) {
           actionUrl: `/chat?requests=1`,
           read: false,
         },
-      });
+      }).catch((err: unknown) => console.warn('[ChatContactRequest] notification not saved:', (err as Error)?.message));
       await safeRedisDel(inboxCacheKey(to));
     }
     // Phase 3: the recipient's open tabs (badge, panel) and the sender's other devices refetch now.
@@ -146,30 +127,33 @@ export async function GET(req: NextRequest) {
     
     // Requests are keyed by the canonical session EVM address only (the old
     // derived "Aztec address" was not a real Aztec address; CLAUDE.md §3).
-    const hidden = await blockedCounterparties(caller);
-    const allRequests = await prisma.chatContactRequest.findMany({
-      where: dir === 'incoming'
-        ? { toAddress: caller, status: 'PENDING' }
-        : { fromAddress: caller, status: { in: ['PENDING', 'ACCEPTED', 'REJECTED'] } },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-    });
-    const requests = allRequests.filter(r => !hidden.has(dir === 'incoming' ? r.fromAddress : r.toAddress));
+    const incoming = dir === 'incoming';
+    const hidden = [...(await blockedCounterparties(caller))];
+    const where = incoming
+      ? { toAddress: caller, status: 'PENDING', ...(hidden.length && { fromAddress: { notIn: hidden } }) }
+      : { fromAddress: caller, status: { in: ['PENDING', 'ACCEPTED', 'REJECTED'] }, ...(hidden.length && { toAddress: { notIn: hidden } }) };
+    const requests = await prisma.chatContactRequest.findMany({ where, orderBy: { createdAt: 'desc' }, take: MAX_LISTED });
+    // The bell counts all that wait, also those past the ones listed.
+    const total = requests.length < MAX_LISTED ? requests.length : await prisma.chatContactRequest.count({ where });
 
     // Enrich with user profiles
-    const addresses = dir === 'incoming'
-      ? requests.map((r: any) => r.fromAddress)
-      : requests.map((r: any) => r.toAddress);
-
-    const users = await prisma.user.findMany({
+    const other = (r: { fromAddress: string; toAddress: string }) => (incoming ? r.fromAddress : r.toAddress).toLowerCase();
+    const addresses = [...new Set(requests.map(other))];
+    const users = addresses.length ? await prisma.user.findMany({
       where: { walletAddress: { in: addresses } },
-      select: { walletAddress: true, chatName: true, displayName: true, avatarUrl: true, isZkVerified: true, tier: true },
-    });
-    const userMap = Object.fromEntries(users.map((u: any) => [u.walletAddress.toLowerCase(), u]));
+      select: { walletAddress: true, chatName: true, displayName: true, avatarUrl: true, isZkVerified: true, tier: true, extendedSettings: true },
+    }) : [];
+    const userMap = new Map(users.map((u) => [u.walletAddress.toLowerCase(), u]));
+    const names = await publicNames(addresses, users);
+    // Settings → Privacy → Profile photo holds here too: a request does not show a photo that the profile hides.
+    const photos = await applyProfilePrivacy(
+      Object.fromEntries(addresses.map((a) => [a, { avatarUrl: userMap.get(a)?.avatarUrl ?? null }])), caller,
+      new Map(addresses.map((a) => [a, audiencesFrom(userMap.get(a)?.extendedSettings)])),
+    );
 
-    const enriched = requests.map((r: any) => {
-      const addr = dir === 'incoming' ? r.fromAddress : r.toAddress;
-      const u = userMap[addr.toLowerCase()] || {};
+    const enriched = requests.map((r) => {
+      const addr = other(r);
+      const u = userMap.get(addr);
       return {
         id: r.id,
         fromAddress: r.fromAddress,
@@ -178,15 +162,15 @@ export async function GET(req: NextRequest) {
         createdAt: r.createdAt,
         user: {
           address: addr,
-          nickname: u.chatName || u.displayName || `${addr.slice(0,6)}…${addr.slice(-4)}`,
-          avatarUrl: u.avatarUrl || null,
-          isVerified: u.isZkVerified || false,
-          tier: u.tier || 'EXPLORER',
+          nickname: names.get(addr) ?? shortWallet(addr),
+          avatarUrl: photos[addr]?.avatarUrl || null,
+          isVerified: u?.isZkVerified || false,
+          tier: u?.tier || 'EXPLORER',
         },
       };
     });
 
-    return NextResponse.json({ requests: enriched });
+    return NextResponse.json({ requests: enriched, total });
   } catch (err: any) {
     return storeUnavailable('chat/contacts/request GET', err);
   }

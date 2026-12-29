@@ -6,22 +6,31 @@ import { z } from 'zod';
 import { bindingForWallet, faceChecked } from '@/lib/personhood/store';
 import { validateSecureRequest } from '@/lib/security/premium-security';
 import { safeRedisGet, safeRedisSet } from '@/lib/redis';
+import { forgetProfile, PROFILE_CACHE_TTL_S, publicProfileKey } from '@/lib/chat/profile-cache';
+import { publicNames } from '@/lib/chat/public-names';
 import { isR2Enabled, parseAvatarDataUrl, putAvatarObject } from '@/lib/storage/chat-attachment-store';
 import { audiencesFrom, cachedAudiences, type Audiences } from '@/lib/privacy/visibility';
 import { applyProfilePrivacy } from '@/lib/privacy/visibility-server';
 import { readJson } from '@/lib/security/readJson';
+import { cleanProfileName, isPlaceholderName } from '@/lib/chat/public-name';
+import { cleanHandle, handleTaken } from '@/lib/chat/profile-handle';
 
 /** Someone else's profile as this viewer may see it (Settings → Privacy: photo, info). */
 async function forViewer(owner: string, viewer: string | null, profile: Record<string, any>, aud: Audiences | null) {
   const pub = { ...profile };
   delete pub.aud;
+  delete pub.name;
   const out = await applyProfilePrivacy({ [owner]: pub }, viewer, aud ? new Map([[owner, aud]]) : new Map());
   return out[owner];
 }
 
-const PROFILE_CACHE_TTL_S = 120;
-function publicProfileKey(addr: string) {
-  return `profile:pub:${addr.toLowerCase()}`;
+/**
+ * The names as they leave this route: "Ledger User" is what the database writes for an account that
+ * never chose one, and it is not a name. '' stays '': the person removed theirs.
+ */
+function withRealNames<T extends { displayName?: string | null; chatName?: string | null }>(user: T): T {
+  const real = (v: string | null | undefined) => (v && isPlaceholderName(v) ? null : v ?? null);
+  return { ...user, displayName: real(user.displayName), chatName: real(user.chatName) };
 }
 
 async function resolveStoredAvatarUrl(avatarUrl: string | undefined): Promise<string | undefined> {
@@ -36,8 +45,9 @@ async function resolveStoredAvatarUrl(avatarUrl: string | undefined): Promise<st
 
 const updateProfileSchema = z.object({
   walletAddress: z.string().min(10),
-  displayName: z.string().max(50).optional(),
-  chatName: z.string().max(50).optional(),
+  // Cut to size by cleanProfileName, which counts characters as people do (an emoji is one).
+  displayName: z.string().max(200).optional(),
+  chatName: z.string().max(200).optional(),
   // Same rule as /api/user/register: no third-party image URLs, because a
   // remote avatar reports the IP of everyone who views the profile.
   avatarUrl: z.string().max(500_000)
@@ -71,7 +81,7 @@ export async function GET(req: NextRequest) {
         try {
           const parsed = JSON.parse(cached);
           if (parsed && typeof parsed === 'object') {
-            return NextResponse.json({ success: true, data: await forViewer(addrLower, viewer, parsed, cachedAudiences(parsed.aud)) }, { headers: { 'Cache-Control': 'private, max-age=60' } });
+            return NextResponse.json({ success: true, data: await forViewer(addrLower, viewer, withRealNames(parsed), cachedAudiences(parsed.aud)) }, { headers: { 'Cache-Control': 'private, max-age=60' } });
           }
         } catch {}
       }
@@ -80,6 +90,7 @@ export async function GET(req: NextRequest) {
     const dbRead = prismaRead ?? prisma;
     // Exact lowercase match uses the unique B-tree index on User.walletAddress.
     let user: any = null;
+    let complete = true;
     try {
       user = await (dbRead as any).user.findUnique({ where: { walletAddress: addrLower },
         select: { 
@@ -89,6 +100,7 @@ export async function GET(req: NextRequest) {
         }
       });
     } catch {
+      complete = false;
       try {
         user = await dbRead.user.findUnique({ where: { walletAddress: addrLower },
           select: { id: true, walletAddress: true }
@@ -101,6 +113,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    user = withRealNames(user);
 
     // The verified name wins over any name saved before verification (29 Nov 2026).
     const vb = await bindingForWallet(addrLower).catch(() => null);
@@ -125,7 +138,12 @@ export async function GET(req: NextRequest) {
         delete user.gasPreset;
         delete user.mevProtection;
         delete user.stealthMode;
-        await safeRedisSet(publicProfileKey(addrLower), JSON.stringify({ ...user, aud }), 'EX', PROFILE_CACHE_TTL_S);
+        // A profile read while the database failed has no name: kept, it took the name from everybody's screen for two minutes.
+        if (complete) {
+          // `name` is for /api/user/profiles, which reads this copy too: the same name from both.
+          const name = (await publicNames([addrLower], [user])).get(addrLower) ?? null;
+          await safeRedisSet(publicProfileKey(addrLower), JSON.stringify({ ...user, aud, name }), 'EX', PROFILE_CACHE_TTL_S);
+        }
         return NextResponse.json({ success: true, data: await forViewer(addrLower, viewer, user, aud) }, { headers: { 'Cache-Control': 'private, max-age=60' } });
     }
 
@@ -147,7 +165,7 @@ export async function PUT(req: NextRequest) {
     const result = updateProfileSchema.safeParse(body);
     if (!result.success) return NextResponse.json({ error: 'Invalid payload', details: result.error.format() }, { status: 400 });
 
-    const { walletAddress, displayName: requestedDisplayName, chatName, avatarUrl, bio, theme, currency, language, displayUnit, gasPreset, mevProtection, stealthMode } = result.data;
+    const { walletAddress, displayName: rawDisplayName, chatName: rawChatName, avatarUrl, bio, theme, currency, language, displayUnit, gasPreset, mevProtection, stealthMode } = result.data;
 
     let authorizedUserId = validation.userId.toLowerCase();
     
@@ -169,18 +187,16 @@ export async function PUT(req: NextRequest) {
 
     // 29 Nov 2026: an account verified with ZKPassport is named by its document (given name + surname
     // initial, lib/personhood/keys.ts verifiedDisplayName). Whatever the request says, that name stays.
+    const requestedDisplayName = rawDisplayName === undefined ? undefined : cleanProfileName(rawDisplayName);
     const verifiedName = (await bindingForWallet(addrLower).catch(() => null))?.displayName ?? null;
     const displayName = verifiedName ?? requestedDisplayName;
 
     const storedAvatarUrl = await resolveStoredAvatarUrl(avatarUrl);
 
-    // Usernames are unique, case-insensitively (see /api/user/register).
-    if (chatName) {
-      const taken = await (prisma as any).user.findFirst({
-        where: { chatName: { equals: chatName, mode: 'insensitive' }, NOT: { walletAddress: addrLower } },
-        select: { id: true },
-      }).catch(() => null);
-      if (taken) return NextResponse.json({ error: 'That username is taken.' }, { status: 409 });
+    // The same rule as /api/user/register: only what a handle can have, and nobody else's.
+    const chatName = rawChatName === undefined ? undefined : cleanHandle(rawChatName);
+    if (chatName && await handleTaken(chatName, addrLower)) {
+      return NextResponse.json({ error: 'That username is taken.' }, { status: 409 });
     }
 
     // Try full upsert with all profile columns
@@ -203,7 +219,8 @@ export async function PUT(req: NextRequest) {
         create: {
           walletAddress: addrLower,
           displayName: displayName || null,
-          chatName: chatName || null,
+          // Not null: the column does not take it, and the whole save of a new account failed for that.
+          ...(chatName && { chatName }),
           avatarUrl: storedAvatarUrl === '' ? null : (storedAvatarUrl || null),
           bio: bio === '' ? null : (bio || null),
           theme: theme || "light",
@@ -216,8 +233,8 @@ export async function PUT(req: NextRequest) {
           creditsBalance: 0, // No welcome bonus
         }
       });
-      await safeRedisSet(publicProfileKey(addrLower), '', 'EX', 1);
-      return NextResponse.json({ success: true, data: user });
+      await forgetProfile(addrLower);
+      return NextResponse.json({ success: true, data: withRealNames(user) });
     } catch {
       try {
         const publicOnly = {
@@ -232,8 +249,8 @@ export async function PUT(req: NextRequest) {
           create: { walletAddress: addrLower, ...publicOnly },
           select: { walletAddress: true, displayName: true, chatName: true, avatarUrl: true, bio: true },
         });
-        await safeRedisSet(publicProfileKey(addrLower), '', 'EX', 1);
-        return NextResponse.json({ success: true, data: user, warning: 'Preferences were not saved: their columns are missing in this database.' });
+        await forgetProfile(addrLower);
+        return NextResponse.json({ success: true, data: withRealNames(user as { displayName?: string | null; chatName?: string | null }), warning: 'Preferences were not saved: their columns are missing in this database.' });
       } catch { /* fall through */ }
       const askedPublic = displayName !== undefined || chatName !== undefined || avatarUrl !== undefined || bio !== undefined;
       const fallbackUser = await prisma.user.upsert({

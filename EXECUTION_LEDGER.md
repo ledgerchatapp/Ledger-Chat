@@ -1464,3 +1464,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Tools that repeat the figures: `scripts/audit/envios.mjs`, `fusiones.mjs`, `sabotajes.py`. `docs/play/HOJA_DOS_MOVILES.md`: 45 minutes with two phones.
 - `docs/wire/DIA_DEL_PASO.md`: two questions more for the decision of 15 Jan, the dates counted backwards, and what is lost by whoever does not open the app before the switch.
 - Not verified: anything on a phone, Safari and Firefox for the new parts, the version of the server on fly.io, the variables of production. The predictions were not written before measuring.
+
+## 29 Dec 2026 — One name for each person, and requests that do what they say (claude/nombres-y-solicitudes)
+- Reported by the operator with a photograph: accepting a request said «You're now connected with Ledger User!». The routes of the requests read the default of `User.chatName` before the name of Settings. Reproduced against Postgres: 30 of the 34 checks failed on 08c5f54.
+- `lib/chat/public-name.ts` is the only rule for a name; `lib/chat/contact-request-store.ts`, each request in one transaction, one writer at a time for the two people.
+- Names that changed by themselves: the settings engine now says what changed on each device (`lib/settings/merge.ts`), and a profile that could not be sent is sent later (`hooks/useUnsentProfile.ts`).
+- No migration and no new variable.
+- For the operator: with `NEXT_PUBLIC_EVENTS_SSE` off, a request takes up to 60 s to light the bell of whoever has the app open.
+- Evidence: docs/audit/VERIFICATION_2026-12-29_NOMBRES_Y_SOLICITUDES.md. Not verified: a real phone, Safari, Firefox, the message network, native readers of two texts.

@@ -15,6 +15,7 @@
  * read), so it shows at once on the next visit.
  */
 
+import { profileNameOrNull } from '@/lib/chat/public-name';
 import { isDataUrl, isMediaRef, putDataUrl, resolveRef, resolveRefSync, onMediaEvicted } from '@/lib/core/MediaArena';
 export interface PeerProfile {
   avatarUrl: string;
@@ -24,12 +25,15 @@ export interface PeerProfile {
 }
 
 const FRESH_MS = 5 * 60_000;
+/** A chat that opens asks again for a name older than this. */
+export const NAME_FRESH_MS = 60_000;
 const BATCH_MS = 60;
 const MAX_BATCH = 100;
 const ADDRESS = /^0x[0-9a-f]{40}$/;
 
 const cache = new Map<string, PeerProfile>();
 const listeners = new Map<string, Set<() => void>>();
+const nameListeners = new Set<(address: string, name: string) => void>();
 const queued = new Set<string>();
 const inFlight = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -97,12 +101,31 @@ if (typeof window !== 'undefined') onMediaEvicted(() => {
   for (const [addr, p] of cache) if (p.avatarUrl.startsWith('blob:')) { cache.delete(addr); }
 });
 
+/** The name older versions kept for a person in `peer_profile_<address>` (the search and device sync wrote it), or ''. */
+export function storedPeerName(address: string): string {
+  try {
+    const raw = storage()?.getItem(`peer_profile_${key(address)}`);
+    if (!raw) return '';
+    if (!raw.startsWith('{')) return profileNameOrNull(raw) ?? ''; // the oldest ones: the name and nothing else
+    const p = JSON.parse(raw) as { displayName?: unknown; nickname?: unknown; name?: unknown; username?: unknown } | null;
+    return profileNameOrNull(p?.displayName) ?? profileNameOrNull(p?.nickname) ?? profileNameOrNull(p?.name) ?? profileNameOrNull(p?.username) ?? '';
+  } catch { return ''; }
+}
+
+/** Tells `fn` the name of a person each time the server answers with one. Returns the unsubscribe function. */
+export function onPeerName(fn: (address: string, name: string) => void): () => void {
+  nameListeners.add(fn);
+  return () => { nameListeners.delete(fn); };
+}
+
 /** Applies a server answer: what avatars show, and the copy kept on this device. */
 export function setPeerProfile(address: string, profile: { avatarUrl?: string | null; displayName?: string | null }, at = Date.now()) {
   const a = key(address);
   if (!a) return;
-  const next: PeerProfile = { avatarUrl: profile.avatarUrl || '', displayName: profile.displayName || '', at };
   const prev = cache.get(a);
+  // "Ledger User" and a wallet are nobody's name; and an answer with no name does not erase the one known.
+  const name = profileNameOrNull(profile.displayName);
+  const next: PeerProfile = { avatarUrl: profile.avatarUrl || '', displayName: name ?? prev?.displayName ?? '', at };
   cache.set(a, next);
   const s = storage();
   try {
@@ -115,6 +138,7 @@ export function setPeerProfile(address: string, profile: { avatarUrl?: string | 
     else s?.setItem(`peer_avatar_${a}`, next.avatarUrl);
   } catch { /* storage full: the photo still shows this session */ }
   if (!prev || prev.avatarUrl !== next.avatarUrl || prev.displayName !== next.displayName) notify(a);
+  if (name) nameListeners.forEach((fn) => { try { fn(a, name); } catch { /* a listener's error stays with it */ } });
 }
 
 async function flush() {
@@ -158,11 +182,11 @@ function hookVisibility() {
 }
 
 /** Asks the server for this address's profile, unless a fresh answer is already known. */
-export function requestPeerProfile(address: string | null | undefined, force = false) {
+export function requestPeerProfile(address: string | null | undefined, force = false, freshMs = FRESH_MS) {
   const a = key(address);
   if (!ADDRESS.test(a) || queued.has(a) || inFlight.has(a)) return;
   const hit = cache.get(a);
-  if (!force && hit && hit.at && Date.now() - hit.at < FRESH_MS) return;
+  if (!force && hit && hit.at && Date.now() - hit.at < freshMs) return;
   queued.add(a);
   hookVisibility();
   schedule();
@@ -185,6 +209,7 @@ export function subscribePeerProfile(address: string | null | undefined, fn: () 
 export function __resetPeerProfiles() {
   cache.clear();
   listeners.clear();
+  nameListeners.clear();
   queued.clear();
   inFlight.clear();
   if (timer) clearTimeout(timer);

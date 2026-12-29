@@ -45,7 +45,34 @@ export async function downscaleAvatar(file: File, maxEdge = AVATAR_MAX_EDGE): Pr
   return canvas.toDataURL('image/jpeg', 0.35);
 }
 
-export async function pushPublicProfile(walletAddress: string, patch: PublicProfilePatch): Promise<{ ok: boolean; avatarUrl?: string; error?: string }> {
+export interface PushResult { ok: boolean; avatarUrl?: string; error?: string }
+
+// ─── What the server does not have yet ────────────────────────────────────────
+// The app said "it will be shared once you are back online" and nothing sent it again (29 Dec 2026):
+// whoever changed their name with no signal kept the old one for everybody else. Only which fields
+// wait is written down, never their value: when they go, they go as they are at that moment.
+
+type Field = keyof PublicProfilePatch;
+const FIELDS: readonly Field[] = ['displayName', 'bio', 'avatarUrl'];
+const unsentKey = (wallet: string) => `ledger_profile_unsent_${wallet.toLowerCase()}`;
+
+export function unsentFields(wallet: string): Field[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(unsentKey(wallet)) || '[]');
+    return Array.isArray(v) ? FIELDS.filter((f) => v.includes(f)) : [];
+  } catch { return []; }
+}
+
+function writeUnsent(wallet: string, fields: Field[]): void {
+  try {
+    if (fields.length) localStorage.setItem(unsentKey(wallet), JSON.stringify(fields));
+    else localStorage.removeItem(unsentKey(wallet));
+  } catch { /* storage full or closed: this session only tries once */ }
+}
+
+const fieldsOf = (patch: PublicProfilePatch): Field[] => FIELDS.filter((f) => patch[f] !== undefined);
+
+async function put(walletAddress: string, patch: PublicProfilePatch): Promise<PushResult & { again: boolean }> {
   try {
     const res = await fetch('/api/user/profile', {
       method: 'PUT',
@@ -56,11 +83,47 @@ export async function pushPublicProfile(walletAddress: string, patch: PublicProf
     if (res.ok) {
       const body = await res.json().catch(() => null);
       const avatarUrl = typeof body?.data?.avatarUrl === 'string' ? body.data.avatarUrl : undefined;
-      return { ok: true, avatarUrl };
+      return { ok: true, avatarUrl, again: false };
     }
     const body = await res.json().catch(() => ({}));
-    return { ok: false, error: typeof body?.error === 'string' ? body.error : `HTTP ${res.status}` };
+    // Refused for what it says (400, 403, 409): the same thing again gets the same answer.
+    return { ok: false, error: typeof body?.error === 'string' ? body.error : `HTTP ${res.status}`, again: res.status >= 500 || res.status === 429 || res.status === 401 || res.status === 408 };
   } catch {
-    return { ok: false, error: 'offline' };
+    return { ok: false, error: 'offline', again: true };
   }
+}
+
+/** One save at a time for an account, in the order they were made: two names in a row end in the second. */
+const lines = new Map<string, Promise<unknown>>();
+function inOrder<T>(wallet: string, work: () => Promise<T>): Promise<T> {
+  const key = wallet.toLowerCase();
+  const run = (lines.get(key) ?? Promise.resolve()).then(work, work);
+  const end = run.catch(() => undefined).then(() => { if (lines.get(key) === end) lines.delete(key); });
+  lines.set(key, end);
+  return run;
+}
+
+export function pushPublicProfile(walletAddress: string, patch: PublicProfilePatch): Promise<PushResult> {
+  return inOrder(walletAddress, async () => {
+    const { again, ...result } = await put(walletAddress, patch);
+    const mine = fieldsOf(patch);
+    const others = unsentFields(walletAddress).filter((f) => !mine.includes(f));
+    writeUnsent(walletAddress, again ? [...others, ...mine] : others);
+    return result;
+  });
+}
+
+/** Sends what waits, with the values of now. null when nothing waits. */
+export function sendUnsentProfile(walletAddress: string, now: () => PublicProfilePatch): Promise<PushResult | null> {
+  return inOrder(walletAddress, async () => {
+    const waiting = unsentFields(walletAddress);
+    if (!waiting.length) return null;
+    const values = now();
+    const patch: PublicProfilePatch = {};
+    for (const f of waiting) if (values[f] !== undefined) patch[f] = values[f];
+    if (!fieldsOf(patch).length) { writeUnsent(walletAddress, []); return null; }
+    const { again, ...result } = await put(walletAddress, patch);
+    if (!again) writeUnsent(walletAddress, []);
+    return result;
+  });
 }

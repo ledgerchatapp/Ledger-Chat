@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/redis', () => ({
   safeRedisGet: async (k: string) => h.redis.get(k) ?? null,
   safeRedisSet: async (k: string, v: string) => { h.redis.set(k, v); },
+  safeRedisDel: async (...k: string[]) => { k.forEach((x) => h.redis.delete(x)); },
 }));
 
 vi.mock('@/lib/security/verifiedCaller', () => ({

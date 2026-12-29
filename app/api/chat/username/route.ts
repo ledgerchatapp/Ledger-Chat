@@ -23,6 +23,7 @@ import { personhoodEnforced } from '@/lib/personhood/config';
 import { chatWithoutDocument } from '@/lib/access/chat-without-document';
 import { bindingForWallet } from '@/lib/personhood/store';
 import { readJson } from '@/lib/security/readJson';
+import { forgetProfile } from '@/lib/chat/profile-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,6 +76,7 @@ async function handlePUT(req: NextRequest) {
     const row = current
       ? await prisma.chatUsername.update({ where: { walletAddress: who }, data: { username } })
       : await prisma.chatUsername.create({ data: { walletAddress: who, username, linkToken: token() } });
+    await forgetProfile(who); // whoever has no other name is shown with this one
     return NextResponse.json({ username: row.username, linkToken: row.linkToken }, { headers: NO_STORE });
   } catch (e) {
     if (isUniqueViolation(e, 'username')) {
@@ -110,6 +112,7 @@ async function handleDELETE(req: NextRequest) {
   const who = await caller(req);
   if (!who) return NextResponse.json({ error: 'Sign in with your Ethereum wallet.' }, { status: 401 });
   await prisma.chatUsername.deleteMany({ where: { walletAddress: who } });
+  await forgetProfile(who);
   return NextResponse.json({ username: null, linkToken: null }, { headers: NO_STORE });
 }
 

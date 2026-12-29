@@ -6,6 +6,7 @@ import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter } from '@/lib/security/retryAfter';
 import { canonicalUsername, usernameProblem } from '@/lib/chat/usernames';
 import { safeRedisGet, safeRedisSet } from '@/lib/redis';
+import { DEFAULT_PROFILE_NAME, publicName, shortWallet } from '@/lib/chat/public-name';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,17 +55,14 @@ export async function GET(req: NextRequest) {
 
   const usernames = new Map<string, string>();
   const formatUser = (u: any, exact = false) => {
-    const resolvedName =
-      u.chatName && u.chatName !== 'Ledger User'
-        ? u.chatName
-        : u.displayName ?? null;
     const handle = usernames.get(String(u.walletAddress).toLowerCase());
     return {
       address: u.walletAddress,
       nickname: handle ? `@${handle}` : '',
       username: handle ?? null,
       exact,
-      name: resolvedName ?? `${String(u.walletAddress).slice(0, 6)}…${String(u.walletAddress).slice(-4)}`,
+      // The same name the chat shows once it opens. The @username goes in its own line.
+      name: publicName({ displayName: u.displayName, chatName: u.chatName }) ?? shortWallet(String(u.walletAddress)),
       country: '',
       isVerified: !!u.isZkVerified,
       tier: u.tier ?? 'FREE',
@@ -137,7 +135,8 @@ export async function GET(req: NextRequest) {
 
     const variants = prefixVariants(q);
     const orClauses: any[] = [
-      ...variants.map((v) => ({ chatName: { startsWith: v } })),
+      // Not the default: "led" listed twenty strangers who never chose a name.
+      ...variants.map((v) => ({ chatName: { startsWith: v, not: DEFAULT_PROFILE_NAME } })),
       ...variants.map((v) => ({ displayName: { startsWith: v } })),
       ...(handleAddrs.length ? [{ walletAddress: { in: handleAddrs } }] : []),
     ];
