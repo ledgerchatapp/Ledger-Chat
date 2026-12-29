@@ -284,7 +284,7 @@ export const LedgerCommunitiesTab: React.FC<LedgerCommunitiesTabProps> = ({ myAd
     toast.success(t("Community unmuted"));
   };
 
-  /** Leave a community (member flow): DELETE /api/chat/communities/:id/members then also leave the XMTP group if present. */
+  /** Leave a community (member flow): DELETE /api/chat/communities/:id/members. The encrypted group follows that list. */
   const handleLeave = useCallback(async (communityId: string) => {
     try {
       const res = await fetch(`/api/chat/communities/${communityId}/members`, {
@@ -297,22 +297,15 @@ export const LedgerCommunitiesTab: React.FC<LedgerCommunitiesTabProps> = ({ myAd
         toast.error(serverWords(d?.error, t("Could not leave. Try again."), t));
         return;
       }
-      // Also leave the XMTP MLS group if the client is open.
-      try {
-        const client = xmtpClient ?? getOpenXmtpClient(myAddress);
-        if (client) {
-          const groups: any[] = await (client.conversations as any).listGroups?.() ?? [];
-          const group: any = groups.find((g: any) => g.id === communityId || g.topic === communityId);
-          if (group?.leave) await (group as any).leave();
-        }
-      } catch { /* XMTP leave is best-effort */ }
+      // Nobody can take themselves out of the encrypted group. The app of an admin does it, from the list of the server
+      // (syncGroupMembers in lib/communities/mls.ts).
       toast.success(t("You left the community."));
       setCommunities(prev => prev.filter(c => c.id !== communityId));
       onCommunityRemoved?.(communityId);
     } catch {
       toast.error(t("Could not reach the server. Try again."));
     }
-  }, [myAddress, xmtpClient, t, onCommunityRemoved]);
+  }, [myAddress, t, onCommunityRemoved]);
 
   /** Delete a community (owner/admin flow): DELETE /api/chat/communities/:id. */
   const handleDelete = useCallback(async (communityId: string) => {

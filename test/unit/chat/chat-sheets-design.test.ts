@@ -189,7 +189,7 @@ describe('111 leave group and delete chat ask first', () => {
     expect(v2).toContain("setListConfirm({ kind: 'leave', peer: p });");
     expect(v2).not.toContain('onClick={() => deleteConversation(sidebarMenu.peer)}');
     const dlg = v2.slice(v2.indexOf('open={!!listConfirm}'), v2.indexOf('open={!!listConfirm}') + 2000);
-    expect(dlg).toContain('if (g?.leave) await (g as any).leave();');
+    expect(dlg).toContain('if (await leaveOrTell('); // what it does: leave-group.test.ts
   });
 });
 

@@ -89,7 +89,7 @@ import { every } from '@/lib/perf/clock';
 import { idleStorage } from '@/lib/perf/idle-storage';
 import { contentText } from '@/lib/chat/normalizeContent';
 import { isControlContent, isControlMessage, isHlPayload, isSealedPqEnvelope } from '@/lib/xmtp/message-kind';
-import { groupWaitsForOwner, isGroupActiveFor, readGroupRoster } from '@/lib/xmtp/groups';
+import { groupWaitsForOwner, isGroupActiveFor, leaveGroup, readGroupRoster } from '@/lib/xmtp/groups';
 import { groupManageFor } from '@/lib/chat/group-manage-client';
 import { groupMembersLine, type GroupRoster, type GroupSummary } from '@/lib/chat/group-roster';
 import { createChatMessageRecord } from '@/lib/chat/messageRecord';
@@ -559,6 +559,7 @@ import { shortAddress as formatAddress } from '@/lib/ui/format';
 import { looksLikeUsername, parseProfileLink } from '@/lib/chat/usernames';
 import { lookupUsername, openProfileLink } from '@/lib/chat/useUsername';
 import { linkPreviewsEnabled } from '@/lib/chat/link-previews';
+import { leaveOrTell, leaveWords } from '@/lib/chat/leave-group';
 import { holdWalletConnectAutoOpen, isIOSBrowser, peerWalletLinks, signRequestLink, watchSentSignRequest, type WalletOpenLink } from '@/lib/auth/wc-sign-request';
 import { relayDidNotTakeRequest } from '@/lib/auth/wallet-sign';
 import { detectConnectedMobileWallet } from '@/lib/wallet/mobileWallet';
@@ -13231,24 +13232,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
            ? tr("Leave {name}?", { name: listConfirm ? (resolveContactName(effectiveAddress, listConfirm.peer) || shortAddr(listConfirm.peer)) : '' })
            : tr("Delete this chat?")}
          text={listConfirm?.kind === 'leave'
-           ? tr("You stop receiving its messages. To come back, someone who can add members has to add you again.")
+           ? tr(leaveWords(getOpenXmtpClient(address || '')).text)
            : tr("The chat and its messages are removed from your devices. The other person keeps their copy. If they write again, the chat comes back.")}
-         confirmLabel={listConfirm?.kind === 'leave' ? tr("Leave group") : tr("Delete chat")}
+         confirmLabel={listConfirm?.kind === 'leave' ? tr(leaveWords(getOpenXmtpClient(address || '')).confirm) : tr("Delete chat")}
          onCancel={() => setListConfirm(null)}
          onConfirm={async () => {
            const c = listConfirm;
            setListConfirm(null);
            if (!c) return;
            if (c.kind === 'delete') { deleteConversation(c.peer); return; }
-           try {
-             const xc = getOpenXmtpClient(address || '');
-             if (xc) {
-               const groups = await (xc.conversations as any).listGroups?.() ?? [];
-               const g: any = (groups as any[]).find((g: any) => g.id === c.peer || g.topic === c.peer);
-               if (g?.leave) await (g as any).leave();
-             }
-           } catch {}
-           deleteConversation(c.peer);
+           const xc = getOpenXmtpClient(address || '');
+           if (await leaveOrTell(xc, () => leaveGroup(xc!, c.peer))) deleteConversation(c.peer);
+           else toast.error(tr("Could not leave. Try again."));
          }}
        />
 
