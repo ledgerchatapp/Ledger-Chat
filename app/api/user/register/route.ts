@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       if (await handleTaken(safeChatName, caller)) return NextResponse.json({ error: 'That username is taken.' }, { status: 409 });
     }
 
-    const user = await (prisma as any).user.upsert({
+    const user = await prisma.user.upsert({
       where: { walletAddress: caller },
       update: {
         ...(safeDisplayName !== undefined && { displayName: safeDisplayName }),

@@ -40,13 +40,14 @@ export async function POST(req: NextRequest) {
     if (typeof body?.fromCommunityId === 'string' && body.fromCommunityId.length <= 64) {
       const fromId = body.fromCommunityId;
       const [old, mine] = await Promise.all([
-        (prisma as any).community.findUnique({ where: { id: fromId }, select: { id: true, ownerAddress: true, successorId: true, communityMls: true, openPosts: true } }),
-        (prisma as any).communityMember.findUnique({ where: { communityId_walletAddress: { communityId: fromId, walletAddress: caller } } }),
+        prisma.community.findUnique({ where: { id: fromId }, select: { id: true, ownerAddress: true, successorId: true, communityMls: true, openPosts: true } }),
+        prisma.communityMember.findUnique({ where: { communityId_walletAddress: { communityId: fromId, walletAddress: caller } } }),
       ]);
       const isMember = !!old && (!!mine || String(old.ownerAddress || '').toLowerCase() === caller);
       const check = canFollowSuccessor(old, isMember);
       if (!check.ok) return NextResponse.json({ error: check.error, code: check.code }, { status: check.status });
-      const next = await (prisma as any).community.findUnique({ where: { id: old.successorId } });
+      const successorId = old?.successorId;
+      const next = successorId ? await prisma.community.findUnique({ where: { id: successorId } }) : null;
       if (!next || next.communityMls !== true) {
         return NextResponse.json({ error: 'The new community no longer exists.', code: 'COMMUNITY_NOT_FOUND' }, { status: 404 });
       }
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
       const closedNext = refuseJoin(next);
       if (closedNext) return closedNext;
       try {
-        await (prisma as any).communityMember.create({ data: { communityId: next.id, walletAddress: caller, role: 'MEMBER' } });
+        await prisma.communityMember.create({ data: { communityId: next.id, walletAddress: caller, role: 'MEMBER' } });
       } catch (e: any) {
         if (e?.code === 'P2002') return NextResponse.json({ ok: true, status: 'ALREADY_MEMBER', community: { id: next.id, name: next.name } });
         throw e;
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'This invite has no expiry and is not accepted.', code: 'INVALID_CRYPTOGRAPHIC_INVITE' }, { status: 400 });
       }
 
-      community = await (prisma as any).community.findUnique({
+      community = await prisma.community.findUnique({
         where: { id: payload.communityId },
         include: { _count: { select: { members: true } } }
       });
@@ -104,7 +105,7 @@ export async function POST(req: NextRequest) {
       // An invite is only as good as its author's authority today: a removed or demoted admin's links stop working.
       const creator = String(payload.creatorAddress || '').toLowerCase();
       const creatorIsOwner = String(community.ownerAddress || '').toLowerCase() === creator;
-      const creatorMember = creatorIsOwner ? null : await (prisma as any).communityMember.findUnique({
+      const creatorMember = creatorIsOwner ? null : await prisma.communityMember.findUnique({
         where: { communityId_walletAddress: { communityId: community.id, walletAddress: creator } }
       });
       if (!creatorIsOwner && creatorMember?.role !== 'ADMIN') {
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
     // ── PATH B: Standard Join Code ───────────────────────────────────────────
     else if (joinCode) {
       const code = String(joinCode).toUpperCase().trim();
-      community = await (prisma as any).community.findUnique({
+      community = await prisma.community.findUnique({
         where: { joinCode: code },
         include: { _count: { select: { members: true } } }
       });
@@ -133,7 +134,7 @@ export async function POST(req: NextRequest) {
     }
     // ── PATH C: Direct communityId for public communities (Discover 1-click Join) ─
     else if (body?.communityId && typeof body.communityId === 'string') {
-      community = await (prisma as any).community.findUnique({
+      community = await prisma.community.findUnique({
         where: { id: body.communityId },
         include: { _count: { select: { members: true } } },
       });
@@ -156,7 +157,7 @@ export async function POST(req: NextRequest) {
     // signed invite: holding either is the invitation. Addresses are stored lower-case, as every
     // membership query reads them.
     const member = caller.toLowerCase();
-    const existing = await (prisma as any).communityMember.findUnique({
+    const existing = await prisma.communityMember.findUnique({
       where: { communityId_walletAddress: { communityId: community.id, walletAddress: member } }
     });
 
@@ -169,7 +170,7 @@ export async function POST(req: NextRequest) {
     // request that an owner or admin answers in Manage → Members. A signed invite is already an
     // admin's personal invitation, so it joins directly.
     if (!isCryptographicInvite) {
-      const perms = await ((prisma as any).communityPermission?.findUnique?.({ where: { communityId: community.id }, select: { requireApproval: true } })?.catch?.(() => null) ?? null);
+      const perms = await (prisma.communityPermission?.findUnique?.({ where: { communityId: community.id }, select: { requireApproval: true } })?.catch?.(() => null) ?? null);
       if (perms?.requireApproval === true) {
         const ok = await addJoinRequest(community.id, member);
         if (!ok) return NextResponse.json({ error: 'This community has too many pending requests. Try again later.', code: 'REQUESTS_FULL' }, { status: 429, headers: retryIn(3600) });
@@ -189,7 +190,7 @@ export async function POST(req: NextRequest) {
 
     // ── JOIN & Role Assignment ───────────────────────────────────────────────
     try {
-      await (prisma as any).communityMember.create({
+      await prisma.communityMember.create({
         data: {
           communityId: community.id,
           walletAddress: member,
@@ -206,7 +207,7 @@ export async function POST(req: NextRequest) {
     // community is read-only (lib/communities/legacy.ts), so it gets no new notice either.
     if (community.communityMls !== true && community.openPosts !== true && !legacyPostsClosed(community)) {
       try {
-        await (prisma as any).communityPost.create({
+        await prisma.communityPost.create({
           data: {
             communityId: community.id,
             authorAddress: 'system',

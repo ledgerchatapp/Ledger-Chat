@@ -1,5 +1,7 @@
 # Ledger Chat — Normative Architecture Update Report
 
+> **History.** Kept as written on 2 November 2026. Its messaging tests checked a model inside the test, not the app, and `test/circuits/` was retired on 25 November. For the current state read [`docs/audit/START_HERE.md`](audit/START_HERE.md) and [`docs/TESTING.md`](TESTING.md).
+
 **Document Reference:** HL-NORM-2026.1  
 **Version:** 1.1  
 **Date:** 2 November 2026  

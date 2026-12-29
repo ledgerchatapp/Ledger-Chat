@@ -201,7 +201,7 @@ export async function PUT(req: NextRequest) {
 
     // Try full upsert with all profile columns
     try {
-      const user = await (prisma as any).user.upsert({
+      const user = await prisma.user.upsert({
         where:  { walletAddress: addrLower },
         update: {
           ...(displayName !== undefined && { displayName }),
@@ -219,8 +219,7 @@ export async function PUT(req: NextRequest) {
         create: {
           walletAddress: addrLower,
           displayName: displayName || null,
-          // Not null: the column does not take it, and the whole save of a new account failed for that.
-          ...(chatName && { chatName }),
+          ...(chatName ? { chatName } : {}), // the column has a default and takes no null
           avatarUrl: storedAvatarUrl === '' ? null : (storedAvatarUrl || null),
           bio: bio === '' ? null : (bio || null),
           theme: theme || "light",
@@ -243,7 +242,7 @@ export async function PUT(req: NextRequest) {
           ...(storedAvatarUrl !== undefined && { avatarUrl: storedAvatarUrl === '' ? null : storedAvatarUrl }),
           ...(bio !== undefined && { bio: bio === '' ? null : bio }),
         };
-        const user = await (prisma as any).user.upsert({
+        const user = await prisma.user.upsert({
           where: { walletAddress: addrLower },
           update: publicOnly,
           create: { walletAddress: addrLower, ...publicOnly },

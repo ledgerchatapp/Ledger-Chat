@@ -11,6 +11,12 @@
  * never listed (they are called from outside this repository), unless they cannot work, as /api/internal/audit.
  */
 export const RETIRED_API_ROUTES: readonly string[] = [
+  // 29 Dec 2026: the API with a paid key of an earlier product, and the notices of Alchemy to it. They asked for tables and
+  // columns that this database does not have (apiSubscription, keyHash, hash), so every request failed. Nothing called them.
+  '/api/v1/ledger',
+  '/api/v1/ledger/export',
+  '/api/v1/user/keys/update',
+  '/api/webhooks/alchemy',
   // 27 Dec 2026: wrote a signed log that nothing called, with the columns of another table, so every entry failed (C2-037).
   '/api/internal/audit',
   // 27 Dec 2026: the live feed of an earlier product. Its only screen waited for a mark in sessionStorage that nothing sets, so no page

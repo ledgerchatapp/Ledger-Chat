@@ -12,7 +12,7 @@
  */
 import 'server-only';
 
-export type ProviderKeyName = 'ALCHEMY_API_KEY' | 'PIMLICO_API_KEY' | 'COINGECKO_KEY' | 'ONEINCH_API_KEY' | 'NEWS_API_KEY';
+export type ProviderKeyName = 'ALCHEMY_API_KEY' | 'COINGECKO_KEY' | 'ONEINCH_API_KEY';
 
 /** The key, or undefined when it is not configured. Never a default value. */
 export function providerKey(name: ProviderKeyName): string | undefined {

@@ -25,7 +25,7 @@ export interface KeyStore {
   /** False when the account already has one. */
   add(wallet: string, publicKey: string): Promise<boolean>;
 }
-const db = prisma as any;
+const db = prisma;
 export const prismaKeyStore: KeyStore = {
   async find(wallet) { return (await db.accountSignInKey.findUnique({ where: { wallet } }))?.publicKey ?? null; },
   async add(wallet, publicKey) {

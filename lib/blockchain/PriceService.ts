@@ -5,8 +5,7 @@ import { getBulkPricesWithChange, STEEL_DOME_FALLBACKS } from '../priceHelper';
 import { LRUCache } from 'lru-cache';
 
 /**
- * Legendary PriceService
- * Centralised high-performance pricing engine with multi-source fallback.
+ * Prices from several sources, one after another when the first does not answer.
  */
 export interface PriceQuote {
   price: number;
@@ -29,7 +28,7 @@ export class PriceService {
    * Replaces the direct CoinGecko bubbles route.
    */
   public static async getTopMarkets() {
-    const cacheKey = 'top_markets_legendary';
+    const cacheKey = 'top_markets';
     const cached = this.cache.get(cacheKey);
     if (cached) return cached;
 
@@ -94,7 +93,7 @@ export class PriceService {
     
     if (missing.length > 0) {
       console.log(`[PriceService] Attempting DexScreener fallback for ${missing.length} tokens...`);
-      //  [LEGENDARY] Parallelizing DexScreener fetches to avoid massive sequential delay
+      // Parallelizing DexScreener fetches to avoid massive sequential delay
       const pricePromises = missing.map(async (token) => {
         try {
           const dsPrice = await PriceService.fetchDexScreenerPrice(token.address!, token.chainId!);

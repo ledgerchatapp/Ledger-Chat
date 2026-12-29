@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     let total = 0;
     try {
       const [communities, dbTotal] = await Promise.all([
-        (prisma as any).community.findMany({
+        prisma.community.findMany({
           where,
           skip,
           take: limit,
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
             id: true, name: true, description: true, isPrivate: true, joinCode: true, createdAt: true,
           },
         }),
-        (prisma as any).community.count({ where }),
+        prisma.community.count({ where }),
       ]);
       total = dbTotal;
       const ids = communities.map((c: any) => c.id);

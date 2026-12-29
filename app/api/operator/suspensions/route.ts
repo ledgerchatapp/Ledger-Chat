@@ -16,7 +16,7 @@ import { readJson } from '@/lib/security/readJson';
  *        (a raid's communities go with their owner, 16 Dec 2026).
  */
 export const dynamic = 'force-dynamic';
-const db = prisma as any;
+const db = prisma;
 
 export async function GET(req: NextRequest) {
   const gate = await requireOperator(req);

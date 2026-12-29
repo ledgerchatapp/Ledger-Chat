@@ -29,7 +29,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // ── Try DB first ───────────────────────────────────────────────────────────
     let community: any = null;
     try {
-      community = await (prisma as any).community.findUnique({
+      community = await prisma.community.findUnique({
         where: { id: communityId },
         include: {
           members: true,
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       });
     } catch {
       try {
-        community = await (prisma as any).community.findUnique({
+        community = await prisma.community.findUnique({
           where: { id: communityId },
           include: { members: true, channels: { orderBy: { position: 'asc' } } },
         });
@@ -93,7 +93,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
-    const postsCount: number = await (prisma as any).communityPost
+    const postsCount: number = await prisma.communityPost
       .count({ where: { communityId: community.id, control: false } })
       .catch(() => 0);
 
@@ -145,14 +145,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     let community: any = null;
     try {
-      community = await (prisma as any).community.findUnique({ where: { id: communityId } });
+      community = await prisma.community.findUnique({ where: { id: communityId } });
     } catch {
       return NextResponse.json({ error: 'Service temporarily unavailable' }, { status: 503 });
     }
 
     if (!community) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    const membership = await (prisma as any).communityMember.findFirst({
+    const membership = await prisma.communityMember.findFirst({
       where: { communityId, walletAddress: caller },
     }).catch(() => null);
     const isAdmin = community.ownerAddress?.toLowerCase() === caller || membership?.role === 'ADMIN';
@@ -161,7 +161,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!isAdmin) {
       // "Members can change the name and description" (changeInfo): members change those two
       // fields only, never privacy or the picture.
-      const perms = membership ? await (prisma as any).communityPermission.findUnique({ where: { communityId }, select: { changeInfo: true } }).catch(() => null) : null;
+      const perms = membership ? await prisma.communityPermission.findUnique({ where: { communityId }, select: { changeInfo: true } }).catch(() => null) : null;
       const onlyInfo = Object.keys(body || {}).every((k) => k === 'name' || k === 'description');
       if (!membership || perms?.changeInfo !== true || !onlyInfo) return NextResponse.json({ error: 'Only admins can change this.' }, { status: 403 });
     }
@@ -180,7 +180,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     // A new public face (name, description, picture, or going public) passes the same review as a new
     // public community (lib/moderation/raid.ts): a renamed raid community does not reach Discover.
     if (data.name !== undefined || data.description !== undefined || data.avatarUrl !== undefined || data.isPrivate === false) {
-      const current = await (prisma as any).community.findUnique({ where: { id: communityId }, select: { name: true, description: true, isPrivate: true, ownerAddress: true, moderationStatus: true } });
+      const current = await prisma.community.findUnique({ where: { id: communityId }, select: { name: true, description: true, isPrivate: true, ownerAddress: true, moderationStatus: true } });
       const publicAfter = data.isPrivate !== undefined ? data.isPrivate === false : current?.isPrivate === false;
       if (current && publicAfter && current.moderationStatus === 'ACTIVE') {
         const face = await decideFor(current.ownerAddress, { name: data.name ?? current.name, description: data.description ?? current.description });
@@ -191,7 +191,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     // which accepts boolean flags only. Passing a client object straight into a
     // Prisma relation would allow nested writes, so it is not accepted here.
 
-    const updated = await (prisma as any).community.update({ where: { id: communityId }, data });
+    const updated = await prisma.community.update({ where: { id: communityId }, data });
     return NextResponse.json({ community: updated });
   } catch (e: any) {
     console.error('[communities/[id] PATCH]', e);
@@ -219,7 +219,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     let community: any = null;
     try {
-      community = await (prisma as any).community.findUnique({ where: { id: communityId } });
+      community = await prisma.community.findUnique({ where: { id: communityId } });
     } catch {
       return NextResponse.json({ error: 'Service temporarily unavailable' }, { status: 503 });
     }
@@ -234,9 +234,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const locked = await refuseIfCommunityLocked(communityId);
     if (locked) return locked;
     // Posts have no foreign key to their community: delete them first, or they stay orphaned.
-    await (prisma as any).$transaction([
-      (prisma as any).communityPost.deleteMany({ where: { communityId } }),
-      (prisma as any).community.delete({ where: { id: communityId } }),
+    await prisma.$transaction([
+      prisma.communityPost.deleteMany({ where: { communityId } }),
+      prisma.community.delete({ where: { id: communityId } }),
     ]);
     return NextResponse.json({ ok: true });
   } catch (e: any) {

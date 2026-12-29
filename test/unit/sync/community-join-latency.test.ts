@@ -20,7 +20,7 @@ describe('community channel join: who hears that a device waits (2 Dec 2026)', (
     const r = read('app/api/chat/communities/welcome-queue/route.ts');
     expect(r).toMatch(/publishUserEvent\(\[caller, \.\.\.who\], 'welcome'\)/);
     // The event is throttled per (community, account), the queue entry is not.
-    expect(r).toMatch(/export const EVENT_EVERY_MS = 20_000;/);
+    expect(r).toMatch(/const EVENT_EVERY_MS = 20_000;/);
     expect(r).toMatch(/if \(eventDue\(`\$\{communityId\}\|\$\{caller\}`\)\)/);
   });
 

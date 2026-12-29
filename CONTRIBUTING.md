@@ -1,185 +1,64 @@
 # Contributing to Ledger Chat
 
-This document establishes the technical standards, architectural review requirements, and invariant validation procedures for contributing to the Ledger Chat protocol monorepo.
+Thank you for helping. Translations, accessibility, documentation and load testing are good places to begin. For anything large, open an issue first, so that nobody writes something twice.
 
-Because Ledger Chat operates at the intersection of client side zero knowledge proof synthesis (Aztec / Noir / UltraHonk), cryptographic group state ratcheting (Messaging Layer Security / RFC 9420), and Layer 1 smart contract settlement, all contributions must satisfy strict mathematical rigor and empirical invariant testing.
+**Found a vulnerability?** Do not open an issue. [`SECURITY.md`](SECURITY.md) says how to report it in private.
 
-> **Normative Specification:** [`docs/PROTOCOL_SPEC.md`](docs/PROTOCOL_SPEC.md)
-> **Constraint Completeness Analysis:** [`circuits/CONSTRAINT_COMPLETENESS.md`](circuits/CONSTRAINT_COMPLETENESS.md)
-> **Traceability Matrix:** [`docs/TRACEABILITY_MATRIX.md`](docs/TRACEABILITY_MATRIX.md)
-> **Aztec Validation Dossier:** [`docs/AZTEC_FOUNDATION_DOSSIER.md`](docs/AZTEC_FOUNDATION_DOSSIER.md)
-> **Baseline Commit:** `806d6d69` (November 2026)
-
----
-
-## 1. Monorepo Architecture and Code Ownership
-
-Unlike upstream Aztec development which spans separated repositories (`aztec-packages`, `noir`, `barretenberg`), Ledger Chat maintains an integrated monorepo. Changes to core components affect interdependent cryptographic layers.
-
-Per [`.github/CODEOWNERS`](.github/CODEOWNERS), pull requests modifying the following paths require dedicated cryptographic and architectural review prior to merging:
-
-| Path | Domain | Focus of Review |
-|---|---|---|
-| `circuits/**` | Noir Domain Circuits | Algebraic relations, ACIR constraint counts, overflow analysis, and verification key generation |
-| `circuits/CONSTRAINT_COMPLETENESS.md` | Pre-Audit Gap Register | Must be updated whenever a circuit changes; gap status must reflect code reality |
-| `contracts/**` | Layer 1 Settlement | Solidity state transitions, non custodial timelocks, and EVM gas profiling |
-| `lib/aztec/**` | Aztec PXE Client | Local witness generation, Barretenberg WASM execution, VK lifecycle checks, and PXE boundary security |
-| `lib/security/**` | Cryptographic Hardening | Timing safe equality, memory zeroization routines, and iframe boundary enforcement |
-| `test/**` | Automated Invariant Suites | Test integrity: deletion or weakening of existing assertions is strictly prohibited |
-| `docs/PROTOCOL_SPEC.md` | Normative Specification | Formal architectural specifications and threat models |
-| `docs/TRACEABILITY_MATRIX.md` | Traceability Matrix | Mapping of claims and criteria to executable test files (enforced by CI) |
-
----
-
-## 2. Mandatory Invariant Analysis for Critical Pull Requests
-
-Every pull request that modifies a critical component must include an explicit **Invariant Analysis** section in the pull request description detailing the following domains:
-
-### 2.1 Aztec and Noir Circuits (`circuits/`, `lib/aztec/`)
-
-1. **Algebraic Invariant:** Formulate the mathematical relation enforced by the circuit using prose or inline code (e.g., `commitment = pedersen_hash(secret, pubkey, amount, salt)`).
-2. **Private Witness Isolation:** Confirm that private witnesses, nullifier secrets (nsk), and incoming viewing keys (IVK) remain within the local client Web Worker and are never serialized to network transport or RPC logs. Verified by `test/pxe_boundary_security.test.ts`.
-3. **Nullifier Uniqueness:** Verify that the nullifier is derived deterministically from private state and domain separated note identifiers to prevent double spending.
-4. **Constraint Regression:** Document the ACIR constraint count before and after the modification.
-5. **Overflow Analysis:** For any `u64` arithmetic in circuits, document the maximum reachable value and confirm it cannot overflow. For streams, confirm `rate_per_second <= MAX_RATE` is preserved.
-6. **Verification Key Policy:** If the circuit changes, confirm the modification complies with the 14 day timelock policy in [`docs/VK_MONITORING.md`](docs/VK_MONITORING.md) and update [`circuits/CONSTRAINT_COMPLETENESS.md`](circuits/CONSTRAINT_COMPLETENESS.md).
-7. **Gap Register Update:** Any change that closes, opens, or changes the severity of a gap in `circuits/CONSTRAINT_COMPLETENESS.md` must update that document in the same pull request.
-
-### 2.2 Layer 1 Smart Contracts (`contracts/`)
-
-1. **State Transition Invariants:** Specify the preconditions and postconditions of the contract state machine.
-2. **Absence of Unilateral Drain:** Demonstrate that no contract owner or privileged address can withdraw user balances or bypass timelock delays (enforced by Invariant P6 and `scripts/verify-l1-bytecode.ts`).
-3. **Reentrancy and Arithmetic Safety:** Verify adherence to the Checks Effects Interactions pattern and confirm arithmetic operations prevent overflow under Solidity 0.8.28 rules.
-
-### 2.4 Cryptographic Library (`lib/security/`)
-
-1. **Timing Invariance:** Ensure that secret comparisons use `lib/security/constant-time.ts` (`crypto.timingSafeEqual`) to eliminate timing side channels.
-2. **Memory Zeroization:** Verify that ephemeral key buffers and symmetric secrets are zeroized immediately after use via `lib/security/zeroize.ts`.
-3. **Side Channel Elimination:** Confirm that no conditional branching occurs based on secret data outside of constant time primitives.
-
-### 2.5 PXE Boundary and MLS Lockfile (`test/pxe_boundary_security.test.ts`)
-
-Any change to the PXE integration pipeline, XMTP dependency version, or MLS epoch key derivation must confirm:
-
-1. Witnesses, nsk, and IVK are not reachable from any JSON-serializable public surface.
-2. The XMTP version pin at 5.2.0 in `package.json` is preserved or updated via an explicit version-bump commit.
-3. RFC 9420 epoch advancement continues to produce computationally independent keys.
-
----
-
-## 3. Pull Request Verification Checklist
-
-Before submitting a pull request, verify that every item on this checklist is satisfied:
-
-- [ ] **No Unsubstantiated Claims:** No assertions of production readiness, formal verification, or quantum resistance unless supported by documented artifacts and passing test suites.
-- [ ] **Prohibition of Synthetic Proof Simulation:** No usage of `Fr.random()`, `mockWorkerProof`, `simulatedNullifier`, or synthetic proof tokens in production test paths. Enforced by `test/aztec_e2e_no_simulation.test.ts` and `node scripts/forbidden-patterns.mjs`.
-- [ ] **Automated Test Battery Passing:**
-  * Full test suite: `npm run test:run` (must finish with 0 failures)
-  * Noir circuit constraint tests: `npx vitest run test/circuits/`
-  * Streams rate bound (Gap G4 closure): `npx vitest run test/circuits/streams_rate_bound.test.ts`
-  * PXE boundary and MLS lockfile: `npx vitest run test/pxe_boundary_security.test.ts`
-  * VK HASH_MISMATCH unconditional block: `npx vitest run test/vk_hash_mismatch.test.ts`
-  * Non custodial key isolation: `npx vitest run test/key_custody.test.ts`
-  * MLS post compromise security: `npx vitest run test/mls_post_compromise.test.ts`
-  * Layer 1 contract invariants: `npm run test:contracts` (43 passing Hardhat tests)
-  * High capacity property fuzzing: `npx vitest run test/property_fuzz.test.ts` (60,000 iterations)
-  * Adversarial security battery: `npm run test:massive`
-- [ ] **Traceability Synchronization:** When adding or modifying protocol capabilities, update `docs/TRACEABILITY_MATRIX.md` and verify with `npm run check:traceability`.
-- [ ] **Constraint Completeness Update:** When modifying a Noir circuit, update `circuits/CONSTRAINT_COMPLETENESS.md` to reflect any opened or closed gaps.
-- [ ] **Bytecode Integrity:** When modifying Layer 1 Solidity contracts, recompile artifacts and confirm clean output from `npx tsx scripts/verify-l1-bytecode.ts`.
-- [ ] **Dependency Audit:** Verify that `npm audit` reports zero vulnerabilities.
-
----
-
-## 4. Mainnet Production Deployment Gate
-
-Mainnet production deployment is gated by formal governance criteria. The protocol will remain in Testnet Stage 1 until each of the following milestones is fulfilled:
-
-### 4.1 External Security Audit Gate
-
-- [ ] Comprehensive external audit completed by an accredited Tier 1 security firm listed in [`docs/AUDIT_SCOPE.md`](docs/AUDIT_SCOPE.md) (Spearbit, Zellic, OpenZeppelin, or Trail of Bits).
-- [ ] Complete remediation of all Critical and High severity findings.
-- [ ] Formal sign off and publication of the audit report in [`docs/AUDIT_DOSSIER.md`](docs/AUDIT_DOSSIER.md).
-- [ ] Verification of consistency via `npm run check:traceability`.
-
-### 4.2 Pre-Audit Circuit Requirements
-
-- [ ] All gaps in `circuits/CONSTRAINT_COMPLETENESS.md` either closed or explicitly accepted with documented rationale.
-- [ ] Identity circuit migrated from depth-1 prototype to depth-32 Merkle tree with governance-controlled sanction set.
-- [ ] Hash function migration from Pedersen to Poseidon2 completed and re-audited.
-- [ ] Grumpkin point validation boundary decision documented and implemented.
-
-### 4.3 Security Operations Gate
-
-- [ ] Coordinated vulnerability disclosure framework established (see [`docs/BUG_BOUNTY.md`](docs/BUG_BOUNTY.md)).
-- [ ] Incident response runbook reviewed and approved ([`docs/INCIDENT_RESPONSE.md`](docs/INCIDENT_RESPONSE.md)).
-- [ ] Telemetry and observability pipeline operational ([`docs/OBSERVABILITY.md`](docs/OBSERVABILITY.md)).
-
-### 4.4 Performance and Scalability Gate
-
-- [ ] Concurrent user load testing Milestone 1 (10,000 concurrent sessions) completed ([`docs/LOAD_TEST_PLAN.md`](docs/LOAD_TEST_PLAN.md)).
-- [ ] Client UltraHonk proof generation p95 latency under 8 seconds on consumer mobile hardware ([`docs/PROOF_BENCHMARKS.md`](docs/PROOF_BENCHMARKS.md)).
-- [ ] Barretenberg WASM peak RSS below 1.2 GB on Mobile Safari (currently 1.8 GB on desktop Chromium).
-
-### 4.5 Automated Zero Regression Gate
-
-- [ ] All tests in `npm run test:run` and `npm run test:contracts` exit with code 0 on a clean environment.
-- [ ] `npm audit` reports zero known vulnerabilities.
-- [ ] `node scripts/forbidden-patterns.mjs` reports zero violations.
-- [ ] `node scripts/check-forbidden-copy.mjs` reports zero violations.
-
----
-
-## 5. Local Development Workflow
+## Set it up
 
 ```bash
-# 1. Clone repository and install dependencies
 git clone https://github.com/ledgerchatapp/Ledger-Chat.git
 cd Ledger-Chat
-npm install
-
-# 2. Execute critical invariant verification
-npx vitest run test/circuits/ test/key_custody.test.ts test/mls_post_compromise.test.ts
-
-# 3. Execute PXE boundary security and VK integrity tests
-npx vitest run test/pxe_boundary_security.test.ts test/vk_hash_mismatch.test.ts
-
-# 4. Execute Layer 1 contract invariants (Cancun EVM)
-npm run test:contracts
-
-# 5. Execute the complete test suite
-npm run test:run
-
-# 6. Verify normative traceability consistency
-npm run check:traceability
-
-# 7. Verify bytecode integrity and absence of backdoor patterns
-npx tsx scripts/verify-l1-bytecode.ts
-
-# 8. Build local application package
-npm run build:local
+npm ci --legacy-peer-deps --ignore-scripts
+npx prisma generate
 ```
 
----
+To run the app with a database, follow [Run it locally](README.md#run-it-locally).
 
-## 6. Commit Message Convention
+## Before a pull request
 
-Commits must follow structured prefixes indicating the modified package domain:
+CI runs all of this, and a pull request that fails any of it is not merged:
 
-| Prefix | Domain |
-|---|---|
-| `feat(circuit):` | New or modified Noir circuit and ACIR constraints |
-| `feat(contract):` | New or modified Layer 1 Solidity contract |
-| `feat(pxe):` | Aztec PXE client orchestration or Barretenberg WASM integration |
-| `fix(security):` | Cryptographic hardening or vulnerability mitigation |
-| `test:` | New or updated automated invariant tests |
-| `docs:` | Specification and documentation updates (including constraint completeness) |
-| `chore:` | Tooling, monorepo scripts, and dependency updates |
+```bash
+npx tsc --noEmit
+npm run lint
+npm run test:run
+npm run test:contracts
+node scripts/forbidden-patterns.mjs
+npm run check:copy
+npm run check:brand
+npm run check:traceability
+node scripts/license-gate.mjs
+```
 
----
+[`docs/TESTING.md`](docs/TESTING.md) says what each set of tests covers, and what none of them covers.
 
-## 7. Contacts
+## The rules
 
-* **Protocol Communications and Security Inquiries:** `help@ledgerchat.org` (see [`SECURITY.md`](SECURITY.md))
-* **Licensing and Legal:** `help@ledgerchat.org` (see [`NOTICE`](NOTICE))
-* **Repository:** [https://github.com/ledgerchatapp/Ledger-Chat](https://github.com/ledgerchatapp/Ledger-Chat)
+1. **Evidence, or nothing.** Say that something works only with a test, a command, a capture or a hash. Without it, write "not verified". No claim of an audit, of formal verification or of quantum resistance that the documents cannot back.
+2. **A test is not made weaker to pass.** Do not skip, disable or loosen one. A test goes away only with the code that it tested. One that loads nothing of the project is not a test of it: see [`test/models`](test/models/README.md).
+3. **One way to know who is calling.** Routes use `requireWallet` and `getClientIP`. A header that the caller can write, such as `x-forwarded-for` or `x-web3-address`, is never an identity.
+4. **Keys stay on the device.** No key, seed or witness goes to the server, to a log or to an error message. Compare secrets with [`lib/security/constant-time.ts`](lib/security/constant-time.ts).
+5. **Money is not a test.** Nothing sends a transaction on Aztec Alpha without the operator's approval of the amount and the recipient.
+6. **What we owe only goes down.** No new `@ts-ignore`, `@ts-nocheck` or `as any` ([`debt-goes-down.test.ts`](test/unit/ops/debt-goes-down.test.ts)). What is new goes in a file of its own, not in `LedgerChatV2.tsx`.
+7. **Words come in five languages.** Put new texts in fragments, as [`lib/i18n/messages/README.md`](lib/i18n/messages/README.md) explains.
+8. **A new package needs a licence that somebody read.** [`scripts/license-gate.mjs`](scripts/license-gate.mjs) stops the others.
+
+## Changes that need more care
+
+[`CODEOWNERS`](.github/CODEOWNERS) lists the paths that the operator reviews: contracts, circuits, `lib/aztec`, `lib/crypto`, `lib/security`, sign-in, payments, the database and the deployment. For those, the description of the pull request also says:
+
+- which property the change touches ([`docs/PROTOCOL_SPEC.md`](docs/PROTOCOL_SPEC.md)), and what would break it;
+- the test that fails without the change;
+- for a contract or a circuit, the new artifact pin ([`docs/VK_MONITORING.md`](docs/VK_MONITORING.md)) and the largest value that each `u64` can reach;
+- for a claim that changes, its row in [`docs/TRACEABILITY_MATRIX.md`](docs/TRACEABILITY_MATRIX.md).
+
+## Commit messages
+
+One line that says what changes, with a prefix: `feat`, `fix`, `test`, `docs` or `chore`, and the area in brackets, as in `fix(security): …`.
+
+## Licence of what you send
+
+Unless you say otherwise, what you contribute is under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), as [`NOTICE`](NOTICE) explains.
+
+Questions: `help@ledgerchat.org`

@@ -126,7 +126,7 @@ async function computeHealthPayload() {
  * server, and restarting does not bring a database back. Whoever only looks at the status code (a monitor from outside,
  * docs/ops/alerts.md) asks for `?strict=1`: 503 when a part is down, or when the watch of lib/ops/schedule.ts has stopped.
  */
-export async function GET(req?: Request) {
+export async function GET(req: Request) {
   const bypassCache = process.env.NODE_ENV === 'test';
   const now = Date.now();
   let body: any;
@@ -145,7 +145,7 @@ export async function GET(req?: Request) {
     body = await inFlightHealth;
   }
 
-  const strict = !!req && new URL(req.url).searchParams.get('strict') === '1';
+  const strict = new URL(req.url).searchParams.get('strict') === '1';
   let watching = true;
   if (strict && body.ok) {
     const { jobsNow } = await import('@/lib/ops/schedule');

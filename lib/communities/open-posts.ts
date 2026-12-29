@@ -18,7 +18,7 @@ import { ARCHIVED_REASON, isArchived } from './archive';
 
 type Row = { id: string; channelId: string | null; authorAddress: string; content: string; createdAt: Date; pinnedAt: Date | null };
 type Community = { id: string; ownerAddress?: string | null; moderationStatus?: unknown; moderationReason?: string | null; permissions?: unknown };
-const db = prisma as any;
+const db = prisma;
 const CONTROL_PREFIXES = ['__REACT__', '__VOTE__', '__POLL_CLOSE__'];
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const err = (status: number, error: string, extra: object = {}) => NextResponse.json({ error, ...extra }, { status, headers: NO_STORE });

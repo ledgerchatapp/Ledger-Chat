@@ -99,12 +99,11 @@ const nextConfig = {
         : process.env.NEXT_OUTPUT_STANDALONE === 'true'
             ? { output: 'standalone' }
             : {}),
-    eslint: {
-        ignoreDuringBuilds: true,
-    },
-    typescript: {
-        ignoreBuildErrors: true,
-    },
+    // A build with a type or a lint error does not finish, so it cannot be published (29 Dec 2026). Inside the build the checks take
+    // it from 5.1 to 8.9 GB of memory, more than a small builder has. BUILD_CHECKS=apart leaves them for the step that comes right
+    // after it: only the Dockerfile says so, and in the same RUN it does run them (test/unit/ops/debt-goes-down.test.ts).
+    eslint: { ignoreDuringBuilds: process.env.BUILD_CHECKS === 'apart' },
+    typescript: { ignoreBuildErrors: process.env.BUILD_CHECKS === 'apart' },
     // [SAFARI TDZ FIX] Disable the Rust SWC Minifier. SWC is notoriously bugged
     // when it comes to ESM module scoping and let/const hoisting in Safari WebKit,
     // causing "Cannot access 'X' before initialization" errors in libraries like viem.
@@ -158,6 +157,9 @@ const nextConfig = {
             '@react-native-async-storage/async-storage': false,
             'porto': false,
             'porto/internal': false,
+            // Its licence only allows non-commercial use, and nothing here opens MetaMask through it: the browser
+            // extension and the phone app are found by Reown and by `injected`. It arrives with @wagmi/connectors.
+            '@metamask/sdk': false,
             '@x402/core/client': false,
             '@x402/evm/exact/client': false,
             '@x402/evm/upto/client': false,
@@ -327,8 +329,7 @@ const nextConfig = {
                 path: false,
                 crypto: require.resolve('crypto-browserify'),
                 stream: require.resolve('stream-browserify'),
-                // [METAMASK SDK FIX] @wagmi/connectors embeds @metamask/sdk which tries to
-                // load the 'encoding' node built-in. Stub it out for browser bundles.
+                // A node built-in that some wallet packages look for. Not in browsers.
                 encoding: false,
             };
         }
@@ -451,7 +452,6 @@ const nextConfig = {
         'prisma',
         'ioredis',
         'neo4j-driver',
-        'snarkjs',
         'pino',
         'pino-pretty',
         'lokijs',

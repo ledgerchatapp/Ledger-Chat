@@ -8,7 +8,7 @@ import { EXTERNAL_LINKS } from '@/lib/constants/links';
 
 /** Changing these would change people's keys, or lose what their device already keeps. */
 const KEYS_AND_STORAGE = [
-  'lib/aztec/keys/derive.ts', 'lib/aztec/wallet/keys.ts', 'lib/settings-sync.ts',
+  'lib/aztec/keys/derive.ts', 'lib/aztec/wallet/keys.ts',
   // Says what the signature of the private account really names, which is the domain in keys.ts.
   'lib/docs/pages/protocol.ts', 'lib/i18n/docs/de.json', 'lib/i18n/docs/es.json', 'lib/i18n/docs/ru.json', 'lib/i18n/docs/zh.json',
   // The logo file is held by its hash (ledger-chat-logo.test.ts); the name is in a comment.

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Unauthorized: System Admin Only' }, { status: 403 });
     }
     // Find all topics
-    const allTopics = await (prisma as any).forumTopic.findMany({
+    const allTopics = await prisma.forumTopic.findMany({
       select: { id: true, title: true },
     });
 
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     const deleteIdChunks = chunkArray(deleteIds, 5000);
     
     for (const dChunk of deleteIdChunks) {
-      const postsToDelete = await (prisma as any).forumPost.findMany({
+      const postsToDelete = await prisma.forumPost.findMany({
         where: { topicId: { in: dChunk } },
         select: { id: true },
       });
@@ -63,20 +63,20 @@ export async function POST(req: Request) {
 
       // 1. Likes on posts
       for (const pChunk of postIdChunks) {
-        await (prisma as any).forumLike.deleteMany({ where: { postId: { in: pChunk } } });
+        await prisma.forumLike.deleteMany({ where: { postId: { in: pChunk } } });
       }
       
       // 2. Posts themselves
-      await (prisma as any).forumPost.deleteMany({ where: { topicId: { in: dChunk } } });
+      await prisma.forumPost.deleteMany({ where: { topicId: { in: dChunk } } });
       
       // 3. Likes on topics
-      await (prisma as any).forumLike.deleteMany({ where: { topicId: { in: dChunk } } });
+      await prisma.forumLike.deleteMany({ where: { topicId: { in: dChunk } } });
       
       // 4. Notifications (best-effort)
-      try { await (prisma as any).forumNotification.deleteMany({ where: { topicId: { in: dChunk } } }); } catch {}
+      try { await prisma.forumNotification.deleteMany({ where: { topicId: { in: dChunk } } }); } catch {}
       
       // 5. Topics
-      await (prisma as any).forumTopic.deleteMany({ where: { id: { in: dChunk } } });
+      await prisma.forumTopic.deleteMany({ where: { id: { in: dChunk } } });
     }
 
     return NextResponse.json({

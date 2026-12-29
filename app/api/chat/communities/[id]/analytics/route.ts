@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (auth.errorResponse) return auth.errorResponse;
     const caller = auth.walletAddress;
 
-    const community = await (prisma as any).community.findUnique({
+    const community = await prisma.community.findUnique({
       where: { id: communityId },
       include: {
         members: {
@@ -59,14 +59,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // as "no activity".
     const since30d = new Date(Date.now() - 30 * 86_400_000);
     const countOrNull = (where: Record<string, unknown>): Promise<number | null> =>
-      (prisma as any).communityPost.count({ where }).then((n: number) => n).catch(() => null);
+      prisma.communityPost.count({ where }).then((n: number) => n).catch(() => null);
     const [totalPosts, totalChannelMessages, channelMessages30d] = await Promise.all([
       countOrNull({ communityId, control: false, NOT: { title: null } }),
       countOrNull({ communityId, title: null }),
       countOrNull({ communityId, title: null, createdAt: { gte: since30d } }),
     ]);
 
-    const recentPosts = await (prisma as any).communityPost.findMany({
+    const recentPosts = await prisma.communityPost.findMany({
       where: { communityId, control: false },
       orderBy: { createdAt: 'desc' },
       take: 10,
@@ -130,13 +130,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     let channelPostCounts: Record<string, number> | null = null;
     if (!isMls) {
       const since14 = new Date(Date.now() - 14 * 86_400_000);
-      const rows: Array<{ createdAt: Date; channelId: string | null }> | null = await (prisma as any).communityPost.findMany({
+      const rows: Array<{ createdAt: Date; channelId: string | null }> | null = await prisma.communityPost.findMany({
         where: { communityId, control: false, createdAt: { gte: since14 } },
         select: { createdAt: true, channelId: true },
         take: 20_000,
       }).catch(() => null);
       if (rows) dailyActivity14d = activityByDay(rows.map((r) => r.createdAt), 14);
-      const grouped: Array<{ channelId: string | null; _count: { _all: number } }> | null = await (prisma as any).communityPost.groupBy({
+      const grouped: Array<{ channelId: string | null; _count: { _all: number } }> | null = await prisma.communityPost.groupBy({
         by: ['channelId'], where: { communityId, control: false }, _count: { _all: true },
       }).catch(() => null);
       if (grouped) {

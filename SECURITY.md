@@ -53,11 +53,11 @@ We will not pursue legal action against research that stays within this policy, 
 
 | Property | Where | Test |
 |---|---|---|
-| Wallet keys, nullifier secrets and viewing keys stay in the browser; no server route receives them | [`lib/aztec/wallet/`](lib/aztec/wallet/) | [`test/key_custody.test.ts`](test/key_custody.test.ts), [`test/pxe_boundary_security.test.ts`](test/pxe_boundary_security.test.ts) |
+| Wallet keys, nullifier secrets and viewing keys stay in the browser; no server route receives them | [`lib/aztec/wallet/`](lib/aztec/wallet/) | [`test/key_custody.test.ts`](test/key_custody.test.ts) |
 | Proofs are built by the PXE on the device; no simulated or mock proofs in the tested paths | [`lib/aztec/wallet/client.ts`](lib/aztec/wallet/client.ts) | [`test/aztec_e2e_no_simulation.test.ts`](test/aztec_e2e_no_simulation.test.ts) |
 | The payee is the Aztec address verified in the conversation (G7), never typed or taken from a request | [`lib/aztec/peer-binding.ts`](lib/aztec/peer-binding.ts) | `test/unit/aztec/peer-binding*.test.ts` |
 | Client-supplied identity headers are removed before the server sets its own | [`middleware.ts`](middleware.ts) (`x-wallet-address`) | [`test/unit/security/resolve-caller.test.ts`](test/unit/security/resolve-caller.test.ts) |
-| Secret comparisons in constant time | [`lib/security/constant-time.ts`](lib/security/constant-time.ts) | [`test/sidechannel_timing.test.ts`](test/sidechannel_timing.test.ts) |
+| Secret comparisons in constant time | [`lib/security/constant-time.ts`](lib/security/constant-time.ts) | [`test/adversarial_inputs.test.ts`](test/adversarial_inputs.test.ts) |
 | Key buffers wiped after use | [`lib/security/zeroize.ts`](lib/security/zeroize.ts) | [`test/property_fuzz.test.ts`](test/property_fuzz.test.ts) |
 | No claim the code does not support reaches the README, docs or UI | [`scripts/check-forbidden-copy.mjs`](scripts/check-forbidden-copy.mjs) | CI |
 

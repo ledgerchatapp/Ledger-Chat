@@ -1,10 +1,12 @@
-# Reviewer start page: 23 December 2026
+# Reviewer start page: 29 December 2026
 
-This is the entry point for anyone reviewing Ledger Chat. It is current as of 23 December 2026 (`main`). The older audit documents listed in section 7 are history, and where they disagree with this page, this page is right.
+This is the entry point for anyone reviewing Ledger Chat. It is current as of 29 December 2026 (`main`). The older audit documents listed in section 7 are history, and where they disagree with this page, this page is right.
 
-**No external audit has started, and no auditor is engaged (confirmed 8 December 2026, unchanged 23 December 2026).** Earlier versions of this page gave 25 November 2026 as a start date; that was wrong. Until a report exists, `deployments/aztec-mainnet.json` keeps `"audit": null`, and any report will be published in full from `/docs/audits`. Aztec Labs, the Aztec Foundation and XMTP Labs have not reviewed, endorsed or audited this project. The internal reviews were written by the engineering assistant and the operator, and they do not replace an external one.
+**No external audit has started, and no auditor is engaged (confirmed 8 December 2026, unchanged 29 December 2026).** Earlier versions of this page gave 25 November 2026 as a start date; that was wrong. Until a report exists, `deployments/aztec-mainnet.json` keeps `"audit": null`, and any report will be published in full from `/docs/audits`. Aztec Labs, the Aztec Foundation and XMTP Labs have not reviewed, endorsed or audited this project. The internal reviews were written by the engineering assistant and the operator, and they do not replace an external one.
 
 **December 2026 updates since 6 December:**
+- **29 December:** no GPL package is left in `package-lock.json`, and CI stops any licence that nobody has read (`scripts/license-gate.mjs`); a build with a type or a lint error no longer finishes (`next.config.js`); the code of earlier products that the app did not import was deleted; and sixteen test files that check a model written inside the test, not the app, moved to `test/models` (`VERIFICATION_2026-12-29.md`). The origin of every image, video and font is in `ORIGEN_DE_MEDIOS_2026-12-29.md`, with those that still lack a written licence.
+- **27–28 December:** our own message engine (`engine/`, `lib/wire/`), which is to replace the network of XMTP Labs before it closes on 1 February 2027. Written, tested in three browsers and switched off (`NEXT_PUBLIC_WIRE`): nobody uses it. State, in Spanish: `../wire/STATUS.md`. Protocol: `../protocol/WIRE_SPEC.md`.
 - **7 December:** full Oxide mainnet pilot cycle (`oxide.stage: "spike"`, `enabled: false` for general users): 0.5821 DAI deposited, 0.2 DAI private payment (L2 block `82,317`), 0.2 DAI withdrawn (L2 block `82,366`, L1 block `26,580,071`), with client-side AWS Nitro attestation and signature checks (`docs/aztec/OXIDE_INTEGRATION.md`). Public layer-by-layer BN254 assessment generated from `lib/security/bn254.ts` at `/docs/bn254`.
 - **11–13 December:** Activity persistence across sign-out (`MAX_ACTIVITY = 2000`, `lib/aztec/wallet/history.ts`), client-side balance-delta detection for AIP-20 `cUSDC` (mitigates A-06 without sender/txHash), R6 Option B (`ethereumExitsOnly`: after `2026-12-31T23:59:59Z`, unverified accounts still open `/wallet` to withdraw), and XMTP staging moved to backend `8.0.0-rc5` with SDK 8 loader behind `NEXT_PUBLIC_XMTP_SELF_HOSTED` (off).
 - **21 December:** Coherence pass across docs, conference scripts, canonical GitHub URL (`ledgerchatapp/Ledger-Chat`), and Aztec Apps reviewer pack (`docs/aztec-listing/`).
@@ -24,6 +26,7 @@ This is the entry point for anyone reviewing Ledger Chat. It is current as of 23
 | Part | Where | State |
 |---|---|---|
 | Encrypted direct messages | XMTP v3 (MLS, browser SDK 5.2.0) | Live. We use XMTP's MLS and do not implement it |
+| Our own message engine (OpenMLS in Rust, our server) | `engine/`, `lib/wire/` | Written and switched off. No user has moved, no real phone has tried it and nobody outside has reviewed it. Of the 22 attacks on our list, 16 were tried and did not get through, 3 are half done and 3 are untried (`../wire/ATAQUES.md`) |
 | Private payments: send, shield, unshield | Aztec Alpha on Ethereum mainnet (v6.0.0 Tierra, rollup version 2070860440) | Live, in cUSDC for a closed beta of at most 100 invited members until 23 Feb 2027, with a cap on each payment |
 | Payment cards, requests and receipts in the chat | Client | Live |
 | Escrow and payment streams (aztec-nr) | Aztec test network only | **Refused on Alpha** in the client and in the scripts while `audit` is `null` |
@@ -70,7 +73,7 @@ These are small and each has its own unit tests:
 
 ### Out of scope
 
-The repository has a long history, and most of its directories are not Ledger Chat. Out of scope are the standalone circuits, retired on 25 November 2026 to `archive/standalone-circuits` (they have known soundness issues, section 4; nothing in the product, build or CI reaches them), the Solidity contracts outside `contracts/portal/`, and modules under `lib/` that the app does not import (Studio, BSV, the academic tooling and other experiments). If a file is not named in this section or reached from it, it is not part of the product.
+The repository has a long history, and most of its directories are not Ledger Chat. Out of scope are the standalone circuits, retired on 25 November 2026 to `archive/standalone-circuits` (they have known soundness issues, section 4; nothing in the product, build or CI reaches them), and the Solidity contracts outside `contracts/portal/`. The modules of earlier products (portfolio tracking, trading signals, news, the academic tooling) were deleted on 29 December 2026; the git history keeps them. If a file is not named in this section or reached from it, it is not part of the product.
 
 ## 3. How to reproduce
 
@@ -101,7 +104,7 @@ The read-only checks against Alpha are `aztec-mainnet-preflight.yml` and `aztec-
 | CI-RED | Hygiene | The four required checks pass on `main`. Non-required checks still fail for reasons outside the product code: `npm audit` and the dependency audits (prisma and effect rated high, next rated moderate), Lighthouse, and a check that the owner's name does not appear in files outside its exception list | Waiting on the operator |
 | SEND-UNRESOLVED | Function | Fixed 24 Nov 2026 (#273): replies in a chat filed under an XMTP id failed with "Not sent" | `test/unit/chat/send-to-unresolved-peer.test.ts` |
 | DOCS-500 | Availability | Fixed 25 Nov 2026 (#275): every `/docs` page returned 500 for about seven hours after the i18n merge | `test/unit/i18n/rsc-boundary.test.ts` |
-| XMTP-LABS-CLOSING | Dependency | XMTP announced on 22 Oct 2026 that the network hosted by XMTP Labs, which carries all our direct messages, shuts down in early 2027. Our own backend is planned in `docs/xmtp/SELF_HOSTED_MIGRATION.md`; backend authentication is in code and off | Plan, phases M0 to M7 |
+| XMTP-LABS-CLOSING | Dependency | The network of XMTP Labs carries all our direct messages and closes on 1 February 2027 (announced 22 Oct 2026). Our own engine replaces it (`docs/wire/STATUS.md`), with an XMTP backend that we run as plan B (`docs/xmtp/SELF_HOSTED_MIGRATION.md`) | Until the switch, a chat depends on that network. If the switch is late, nobody can send from that day |
 | G7-R8 | Test gap | The address binding has not been run between two different people | Unit tests only |
 | G7-POSSESSION | Design | v2 does not prove possession of the incoming viewing key; v3 answers it, off (`docs/aztec/G7_V3_IVSK_POSSESSION.md`) | On the payment path only when the build sets `NEXT_PUBLIC_G7_IVSK_POP=on` |
 | PASSKEY-DEVICE | Test gap | The passkey path (WebAuthn PRF) has not been tested on a real device | Unit tests only |
@@ -125,6 +128,7 @@ These are kept as written. Read them for context, not for the current state:
 - `docs/AUDIT_SCOPE.md` (31 Oct);
 - `docs/audit/JANUARY_2027_AUDIT_DOSSIER.md` (2 Nov);
 - `docs/AZTEC_AUDIT_MANIFEST.md` (10 Nov);
+- `docs/NORMATIVE_UPDATE_REPORT.md` (2 Nov);
 - `docs/audit/PROTOCOL_STATE_2026-11-14.md`;
 - `docs/AUDIT_DOSSIER.md` (18 Nov);
 - `docs/audit/INTERNAL_AUDIT_2026-11-18.md`;

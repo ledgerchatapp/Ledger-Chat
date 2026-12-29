@@ -12,7 +12,7 @@ import { readJson } from '@/lib/security/readJson';
  *   POST { key, resolution: "dismissed" | "actioned", note } → every report of that target is resolved and logged.
  */
 export const dynamic = 'force-dynamic';
-const db = prisma as any;
+const db = prisma;
 
 export async function GET(req: NextRequest) {
   const gate = await requireOperator(req);

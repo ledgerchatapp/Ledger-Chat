@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a username is taken, the sign-up says it in that step. It used to lose the name and the photo without a word.
 - `docs/audit/VERIFICATION_2026-12-29_NOMBRES_Y_SOLICITUDES.md`. Not tried on real phones yet.
 
+### The repository, ready for somebody from outside to read (29 December 2026)
+
+- No GPL package is left, and CI stops at any licence that nobody has read. The MetaMask SDK, for non-commercial use, no longer reaches the app.
+- A build with a type or a lint error does not finish, in CI or in the image.
+- Saving a profile for the first time without a username no longer loses the settings.
+- Four API routes that asked the database for tables and columns that do not exist answer 410.
+- The code of earlier products is gone, with the tests that only tested it. Tests that load nothing of the app are in `test/models` and say so.
+- `docs/REVIEWERS.md`, `CONTRIBUTING.md` and `docs/TESTING.md` are written again: every path and command in them exists.
+- What is still missing is in `docs/audit/VERIFICATION_2026-12-29.md` and `docs/audit/ORIGEN_DE_MEDIOS_2026-12-29.md`.
+
 ### Guess me: five picks a day (28 December 2026)
 
 - Pick five things and see who can guess them. The five questions are the same for everybody and change every day. In Spanish, «Adivíname».

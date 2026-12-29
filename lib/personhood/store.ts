@@ -12,7 +12,7 @@ import { PERSONHOOD_CHALLENGE_TTL_MS, PERSONHOOD_VERIFIED_TTL_MS } from './confi
 import { maskWallet } from './keys';
 import { findSuspensionForPerson } from '@/lib/moderation/store';
 
-const db = prisma as any;
+const db = prisma;
 
 export type BindingRow = { wallet: string; docKey: string; personKey: string | null; displayName?: string | null; method?: string; facematch?: boolean; createdAt: Date };
 
@@ -219,7 +219,8 @@ export async function recordChipCheck(wallet: string, c: ChipCheck): Promise<boo
 }
 
 export async function chipCheckOf(wallet: string): Promise<ChipCheck | null> {
-  return (await db.personhoodChipCheck?.findUnique?.({ where: { wallet: wallet.toLowerCase() } }).catch(() => null)) ?? null;
+  const row = await db.personhoodChipCheck.findUnique({ where: { wallet: wallet.toLowerCase() } }).catch(() => null);
+  return row ? { ...row, level: row.level === 'strong' ? 'strong' : 'legacy' } : null;
 }
 
 /** Verified names for a set of accounts (the gold tick). Only accounts that passed the face check appear. */

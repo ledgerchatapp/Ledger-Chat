@@ -14,7 +14,7 @@ import {
 
 // The Prisma client is generated in CI and on Railway; the sandbox cannot download engines, so the new
 // models are reached through one untyped handle, as lib/personhood/store.ts does.
-const db = prisma as any;
+const db = prisma;
 
 /** Keys of the person behind a wallet: every document key and the person key, if verified. */
 export async function personKeysForWallet(wallet: string): Promise<{ docKeys: string[]; personKey: string | null }> {
