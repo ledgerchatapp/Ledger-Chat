@@ -37,12 +37,14 @@ export function AlertsCard({ turnOn }: { turnOn: () => Promise<boolean> }) {
   if (!show) return null;
   const rest = () => { setShow(false); try { localStorage.setItem(ALERTS_CARD_KEY, String(Date.now())); } catch { /* it asks again */ } };
   return (
-    <div role="region" aria-label={t('Alerts')} data-testid="alerts-card" className="ld-card mx-3 mt-2" style={{ padding: '12px 8px 12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
-      <BellRing size={20} strokeWidth={1.9} aria-hidden="true" style={{ flex: 'none' }} />
-      <p className="ld-small" style={{ flex: 1, minWidth: 0 }}>{t('Messages and calls ring with Ledger Chat closed only if you turn on the alerts.')}</p>
-      <button type="button" disabled={busy} className="ld-btn ld-btn--primary" style={{ width: 'auto', minHeight: 44, padding: '0 14px', flex: 'none' }}
+    <div role="region" aria-label={t('Alerts')} data-testid="alerts-card" className="ld-card mx-3 mt-2" style={{ padding: '10px 14px 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <BellRing size={20} strokeWidth={1.9} aria-hidden="true" style={{ flex: 'none' }} />
+        <p className="ld-small" style={{ flex: 1, minWidth: 0 }}>{t('Turn on the alerts, and messages and calls ring with Ledger Chat closed.')}</p>
+        <button type="button" onClick={rest} aria-label={t('Dismiss')} className="ld-icon-btn" style={{ flex: 'none', marginRight: -10 }}><X size={16} strokeWidth={2.2} /></button>
+      </div>
+      <button type="button" disabled={busy} className="ld-btn ld-btn--primary" style={{ width: '100%', minHeight: 44, marginTop: 8 }}
         onClick={() => { setBusy(true); void turnOn().catch(() => false).finally(() => { setBusy(false); rest(); }); }}>{t('Turn on')}</button>
-      <button type="button" onClick={rest} aria-label={t('Dismiss')} className="ld-icon-btn" style={{ flex: 'none' }}><X size={16} strokeWidth={2.2} /></button>
     </div>
   );
 }

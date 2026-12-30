@@ -8,7 +8,7 @@
  "Choose \"Add to Home Screen\", leave \"Open as Web App\" on, and tap Add.": "Выберите «На экран „Домой“», оставьте включённым «Открыть как веб-приложение» и нажмите «Добавить».",
  "Open Ledger Chat from the new icon and sign in there. It does not share your session with Safari.": "Откройте Ledger Chat с нового значка и войдите там. Сеанс не общий с Safari.",
  "Turn on the alerts when it asks you.": "Включите уведомления, когда появится запрос.",
- "Messages and calls ring with Ledger Chat closed only if you turn on the alerts.": "Сообщения и звонки слышны при закрытом Ledger Chat, только если включить уведомления.",
+ "Turn on the alerts, and messages and calls ring with Ledger Chat closed.": "Включите уведомления, и сообщения и звонки будут слышны при закрытом Ledger Chat.",
  "Lock the phone now. The alert leaves in {n} s.": "Заблокируйте телефон. Уведомление уйдёт через {n} с.",
  "It has left. Wait for it with the phone locked.": "Уже отправлено. Подождите, не разблокируя телефон.",
  "It arrived {n} s after it left. Messages and calls take the same way.": "Пришло через {n} с после отправки. Сообщения и звонки идут тем же путём.",

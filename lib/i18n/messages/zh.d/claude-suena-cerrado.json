@@ -8,7 +8,7 @@
  "Choose \"Add to Home Screen\", leave \"Open as Web App\" on, and tap Add.": "选择“添加到主屏幕”，保持“作为网页 App 打开”开启，然后点按“添加”。",
  "Open Ledger Chat from the new icon and sign in there. It does not share your session with Safari.": "从新图标打开 Ledger Chat 并在那里登录。它不与 Safari 共享登录状态。",
  "Turn on the alerts when it asks you.": "出现提示时，打开通知。",
- "Messages and calls ring with Ledger Chat closed only if you turn on the alerts.": "只有打开通知，Ledger Chat 关闭时消息和来电才会响铃。",
+ "Turn on the alerts, and messages and calls ring with Ledger Chat closed.": "打开通知后，Ledger Chat 关闭时消息和来电也会响铃。",
  "Lock the phone now. The alert leaves in {n} s.": "现在锁定手机。通知将在 {n} 秒后发出。",
  "It has left. Wait for it with the phone locked.": "已发出。请在锁屏状态下等待。",
  "It arrived {n} s after it left. Messages and calls take the same way.": "发出 {n} 秒后送达。消息和来电走同一条路。",

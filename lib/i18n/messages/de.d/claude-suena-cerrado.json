@@ -8,7 +8,7 @@
  "Choose \"Add to Home Screen\", leave \"Open as Web App\" on, and tap Add.": "Wähle „Zum Home-Bildschirm“, lass „Als Web-App öffnen“ eingeschaltet und tippe auf „Hinzufügen“.",
  "Open Ledger Chat from the new icon and sign in there. It does not share your session with Safari.": "Öffne Ledger Chat über das neue Symbol und melde dich dort an. Es teilt deine Sitzung nicht mit Safari.",
  "Turn on the alerts when it asks you.": "Schalte die Hinweise ein, wenn du gefragt wirst.",
- "Messages and calls ring with Ledger Chat closed only if you turn on the alerts.": "Nachrichten und Anrufe klingeln bei geschlossenem Ledger Chat nur, wenn du die Hinweise einschaltest.",
+ "Turn on the alerts, and messages and calls ring with Ledger Chat closed.": "Schalte die Hinweise ein, und Nachrichten und Anrufe klingeln auch bei geschlossenem Ledger Chat.",
  "Lock the phone now. The alert leaves in {n} s.": "Sperre jetzt das Telefon. Der Hinweis geht in {n} s raus.",
  "It has left. Wait for it with the phone locked.": "Er ist unterwegs. Warte mit gesperrtem Telefon darauf.",
  "It arrived {n} s after it left. Messages and calls take the same way.": "Er kam {n} s nach dem Absenden an. Nachrichten und Anrufe nehmen denselben Weg.",
