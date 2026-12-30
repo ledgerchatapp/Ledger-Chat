@@ -19,7 +19,7 @@ const CAN = 'a[href], button:not([disabled]), input:not([disabled]):not([type="h
 /** What opens over a box and lives apart from it in the page. */
 const OVER = '[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="status"], [role="alert"]';
 
-const drawn = (el: Element): boolean => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]');
+export const drawn = (el: Element): boolean => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]');
 
 /** Starts looking after the page. What it returns stops it. `shown` is only changed by the tests, where nothing is drawn. */
 export function watchDialogs(doc: Document = document, shown: (el: Element) => boolean = drawn): () => void {

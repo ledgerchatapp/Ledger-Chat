@@ -235,7 +235,7 @@ describe('visibility', () => {
   it('settings sheets are capped at the screen and scroll inside', () => {
     const s = read('components/chat/LedgerSettingsFull.tsx');
     expect(s).toMatch(/maxHeight: 'calc\(100dvh - max\(12px, env\(safe-area-inset-top\)\)\)'/);
-    expect(s).toMatch(/className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="settings-sheet-scroll"/);
+    expect(s).toMatch(/className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2\.5" data-testid="settings-sheet-scroll"/);
     expect(read('components/link/LinkedDevicesPanel.tsx')).toMatch(/className="sticky top-0 z-10 -mx-6 mb-4 flex/);
   });
   it('the new screens respect safe areas and wrap long text (Frame and AskSheet in components/operator/kit.tsx)', () => {

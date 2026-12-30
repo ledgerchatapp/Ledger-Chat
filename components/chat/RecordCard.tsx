@@ -119,7 +119,7 @@ export function RecordCard({ message, members, arrive = false }: { message: stri
           {kind === 'file' ? <FileText size={16} strokeWidth={1.8} /> : <Lock size={16} strokeWidth={1.8} />}
         </span>
         <span className="min-w-0">
-          <span className="block text-[14px] font-semibold text-[#141900] truncate">{label}</span>
+          <span className="block text-[14px] font-semibold text-[#141900] truncate">{t(label)}</span>
           <span className="block text-[12px] text-[#626554] mt-0.5">
             {legacy ? t("Sealed in this encrypted chat") : t("Sealed record · version {generation}", { generation })}
           </span>

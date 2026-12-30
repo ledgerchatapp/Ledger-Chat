@@ -88,6 +88,14 @@ beforeEach(() => {
 afterEach(async () => { await close(); setHistoryStoreForTests(null); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('waiting for the encrypted channel', () => {
+  it('while earlier posts are on their way, it does not say that there are none', async () => {
+    const { n, client } = network(); n.inGroup = true;
+    await open(client); await flush(3_000);
+    expect(box.textContent).toContain('Earlier posts are on their way'); expect(box.textContent).not.toContain('No posts yet');
+    await flush(62_000);
+    expect(box.textContent).toContain('No posts yet'); expect(box.textContent).not.toContain('Earlier posts are on their way');
+  });
+
   it('with a network that never answers, the check ends by itself and can be tapped again', async () => {
     const { n, client } = network();
     n.answers = false;

@@ -583,7 +583,9 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           }
           if (!hadCache && myRank !== 'OWNER') {
             // Asked once (every 6 h at most): say for a minute that earlier posts are on their way.
-            void requestHistory(xmtpClient, me, mlsGroup).then((asked) => { if (asked) setHistoryPendingUntil(Date.now() + 60_000); }).catch(() => false);
+            const until = Date.now() + 60_000;
+            setHistoryPendingUntil((was) => was || until); // also while the question is on its way: until it is asked nobody knows
+            void requestHistory(xmtpClient, me, mlsGroup).catch(() => false).then((asked) => setHistoryPendingUntil((was) => (asked ? Date.now() + 60_000 : was === until ? 0 : was)));
           }
           if (absorbed.history.length > native.length + doors.length) setHistoryPendingUntil(0);
         }
@@ -1705,20 +1707,21 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
       {/* Design 125: on a wide screen the channels are a column beside the open one, not tabs. */}
       {channels.length > 1 && <ChannelColumn channels={channels} activeId={activeChannel?.id ?? null} onPick={setActiveChannelId} />}
       <div className="flex-1 flex flex-col h-full min-h-0 min-w-0">
-      <header className="lg-bar relative z-20 shrink-0 flex items-center gap-2 px-3 sm:px-5 py-3">
+      <header className="lg-bar relative z-20 shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 sm:px-5 py-3">
         <button type="button" onClick={onBack} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Back to your communities")}>
           <span aria-hidden="true" className="text-[22px] leading-none">‹</span>
           <span className="hidden sm:inline">{tr("Back")}</span>
         </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-[21px] sm:text-[22px] font-semibold leading-tight truncate" style={{ color: INK }}>{channelTitle ?? title}</h1>
+        {/* On a phone the name has its own line, under the buttons: beside them there was room for six letters. */}
+        <div className="flex-1 basis-full order-last sm:basis-0 sm:order-none min-w-0">
+          <h1 className="text-[21px] sm:text-[22px] font-semibold leading-tight line-clamp-2 sm:line-clamp-1 [overflow-wrap:anywhere]" style={{ color: INK }}>{channelTitle ?? title}</h1>
           {channelTitle ? (
             <p className="text-[16px] leading-snug truncate" style={{ color: INK_SOFT }}>{members !== null ? `${title} · ${members === 1 ? tr("1 member") : tr("{members} members", { members })}` : title}</p>
           ) : members !== null && (
             <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{members === 1 ? tr("1 member") : tr("{members} members", { members })}</p>
           )}
         </div>
-        <button type="button" onClick={() => { setSearchOpen((o) => !o); setQuery(''); }} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Search in this community")} aria-pressed={searchOpen} title={tr("Search in this community")}>
+        <button type="button" onClick={() => { setSearchOpen((o) => !o); setQuery(''); }} className={`${btn} lg-pill px-3 rounded-full ml-auto sm:ml-0`} style={{ color: INK }} aria-label={tr("Search in this community")} aria-pressed={searchOpen} title={tr("Search in this community")}>
           <Search size={21} strokeWidth={1.9} aria-hidden="true" />
         </button>
         <button type="button" onClick={() => setPanel('media')} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Shared media")} title={tr("Shared media")}>
@@ -1839,7 +1842,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
             <button type="button" onClick={() => { setLoad('loading'); fetchingPosts.current = null; if (!communityLoaded) void fetchCommunity(); void fetchPosts(); }} className={`${btn} mx-auto mt-4 bg-[#141900] lg-ink text-white hover:bg-[#292e17]`}>{tr("Try again")}</button>
           </div>
         )}
-        {load === 'ready' && posts.length === 0 && (
+        {load === 'ready' && posts.length === 0 && historyPendingUntil === 0 && (
           <div className="py-10 text-center">
             <p className="text-[18px] leading-snug" style={{ color: INK }}>{readOnly ? tr("There are no old posts in this community.") : tr("No posts yet. Write the first one below.")}</p>
           </div>

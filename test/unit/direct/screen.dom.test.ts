@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-import { DirectView, type DirectViewProps } from '@/components/direct/DirectScreen';
+import { DirectView, LATE_MS, type DirectViewProps } from '@/components/direct/DirectScreen';
 import { MAX_TEXT, readWire, sameDevice, type Call, type DirectView as View } from '@/lib/direct/link';
 import { write } from '@/lib/direct/code';
 
@@ -39,6 +39,16 @@ describe('the screen', () => {
     show(props({ state: 'answered', code: CODE }));
     expect(box.querySelector('[data-testid="direct-step"]')!.textContent).toMatch(/let the other device read/);
   });
+  it('with the code out and nobody there, it says after a while what the other device has to have', () => {
+    vi.useFakeTimers();
+    try {
+      const late = () => box.querySelector('[data-testid="direct-late"]')!.textContent;
+      show(props({ state: 'showing', code: CODE })); act(() => { vi.advanceTimersByTime(LATE_MS - 1); }); expect(late()).toBe('');
+      act(() => { vi.advanceTimersByTime(1); }); expect(late()).toContain('same Wi-Fi');
+      show(props({ state: 'answered', code: CODE })); expect(late()).toBe(''); // one step further: the wait begins again
+    } finally { vi.useRealTimers(); }
+  });
+  it('the button says at once that the camera is opening', () => { show(props({}, { busy: true })); expect(button('Opening the camera…').disabled).toBe(true); });
   it('a cut link keeps what was written and offers to connect again', () => {
     const p = show(props({ state: 'lost', messages: [{ id: '0'.repeat(16), mine: true, text: 'wait for me', at: 0, arrived: false }] }));
     expect(box.textContent).toContain('wait for me');

@@ -1,0 +1,16 @@
+{
+ "Send Crypto": "Отправить криптовалюту",
+ "Opening the camera…": "Открываем камеру…",
+ "Nothing yet? The other device has to be on this same screen, showing its own code, and both on the same Wi-Fi. Point each camera at the code of the other.": "Пока ничего? На другом устройстве должен быть открыт этот же экран со своим кодом, и оба должны быть в одной сети Wi-Fi. Наведите каждую камеру на код другого устройства.",
+ "Check that you are online: while a bar says “You are offline”, nothing arrives, and the messages you write are sent when you reconnect.": "Проверьте подключение: пока вверху есть полоса «Вы не в сети», ничего не приходит, а написанные сообщения отправятся, когда связь вернётся.",
+ "With no internet you can still talk with somebody next to you, on the same Wi-Fi: Settings › Direct link.": "Без интернета можно общаться с тем, кто рядом, в одной сети Wi-Fi: Настройки › Прямая связь.",
+ "{day}, {start} to {end}": "{day}, с {start} до {end}",
+ "In {n} min": "Через {n} мин",
+ "In {n} h": "Через {n} ч",
+ "In {n} days": "Через {n} дн.",
+ "The private wallet has not been set up on this server yet.": "Приватный кошелёк здесь пока недоступен.",
+ "The private wallet needs the Ethereum wallet you sign in with. Sign in with your wallet to use it.": "Приватному кошельку нужен кошелёк Ethereum, с которым вы входите. Войдите с ним, чтобы пользоваться приватным.",
+ "Connect the wallet you signed in with. Its signature creates the keys of your private wallet.": "Подключите кошелёк, с которым вы вошли. Его подпись создаёт ключи вашего приватного кошелька.",
+ "The connected wallet is a different account from the one you signed in with. Switch accounts in your wallet.": "Подключённый кошелёк относится к другому аккаунту, а не к тому, с которым вы вошли. Смените аккаунт в кошельке.",
+ "In this community only the owner, the admins and the moderators can invite. Ask one of them for the link.": "В этом сообществе приглашать могут только владелец, администраторы и модераторы. Попросите ссылку у кого-то из них."
+}

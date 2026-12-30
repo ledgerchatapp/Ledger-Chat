@@ -1,0 +1,16 @@
+{
+ "Send Crypto": "Enviar cripto",
+ "Opening the camera…": "Abriendo la cámara…",
+ "Nothing yet? The other device has to be on this same screen, showing its own code, and both on the same Wi-Fi. Point each camera at the code of the other.": "¿Aún nada? El otro dispositivo tiene que estar en esta misma pantalla, con su propio código a la vista, y los dos en la misma Wi-Fi. Apunta cada cámara al código del otro.",
+ "Check that you are online: while a bar says “You are offline”, nothing arrives, and the messages you write are sent when you reconnect.": "Comprueba que tienes conexión: mientras una barra diga «Estás sin conexión», no llega nada, y los mensajes que escribas se envían cuando vuelvas a conectarte.",
+ "With no internet you can still talk with somebody next to you, on the same Wi-Fi: Settings › Direct link.": "Sin internet puedes seguir hablando con alguien que esté a tu lado, en la misma Wi-Fi: Ajustes › Enlace directo.",
+ "{day}, {start} to {end}": "{day}, de {start} a {end}",
+ "In {n} min": "En {n} min",
+ "In {n} h": "En {n} h",
+ "In {n} days": "En {n} días",
+ "The private wallet has not been set up on this server yet.": "La cartera privada todavía no está disponible aquí.",
+ "The private wallet needs the Ethereum wallet you sign in with. Sign in with your wallet to use it.": "La cartera privada necesita la cartera de Ethereum con la que inicias sesión. Entra con tu cartera para usarla.",
+ "Connect the wallet you signed in with. Its signature creates the keys of your private wallet.": "Conecta la cartera con la que has iniciado sesión. Su firma crea las claves de tu cartera privada.",
+ "The connected wallet is a different account from the one you signed in with. Switch accounts in your wallet.": "La cartera conectada es de otra cuenta, no de la que has usado para entrar. Cambia de cuenta en tu cartera.",
+ "In this community only the owner, the admins and the moderators can invite. Ask one of them for the link.": "En esta comunidad solo pueden invitar la persona propietaria, los administradores y los moderadores. Pide el enlace a uno de ellos."
+}

@@ -35,6 +35,7 @@ export function HelpArticleView({ article, onBack, initialAnswer = null }: { art
         <ol className="m-0 pl-5 flex flex-col gap-2.5 list-decimal">
           {article.steps.map((s, i) => <li key={i} className="ld-body">{t(s)}</li>)}
         </ol>
+        {article.way ? <a className="ld-btn ld-btn--secondary w-full no-underline mt-4" style={{ minHeight: 44 }} href={article.way.href}>{t(article.way.label)}</a> : null}
       </LdCard>
       <section aria-labelledby={`${titleId}-helpful`} className="flex flex-col gap-2">
         <h3 id={`${titleId}-helpful`} className="ld-meta" style={{ fontWeight: 600 }}>{t('Was this helpful?')}</h3>

@@ -94,8 +94,10 @@ export function PaymentRequestComposer({ peerName, initialAmount, dmPeerInboxId,
       <div
         className="h-full w-full max-w-[420px] overflow-y-auto bg-white p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
         role="dialog"
+        aria-modal="true"
         aria-label={tr("Request a payment")}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
       >
         <h2 className="text-[17px] font-semibold text-[#141900]">{tr("Request a payment")}</h2>
         <p className="text-[13px] text-[#626554] leading-snug">

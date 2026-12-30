@@ -261,7 +261,7 @@ function DirectPaymentForm({ tokens, dmPeerInboxId, selfInboxId, peerName, peerA
   const who = peerName || 'This person';
 
   return (
-    <div className="h-full overflow-y-auto overscroll-contain bg-white p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4" role="dialog" aria-label={tr("Private payment")}>
+    <div className="h-full overflow-y-auto overscroll-contain bg-white p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4" role="dialog" aria-modal="true" aria-label={tr("Private payment")}>
       <h2 className="text-[17px] font-semibold text-[#141900]">{tr("Private payment")}</h2>
       <p className="text-[13px] text-[#626554] leading-snug">
         {payee === null

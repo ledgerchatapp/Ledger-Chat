@@ -484,7 +484,7 @@ function Choose(p: ConnectViewProps) {
           {p.showOtherWallets !== false && (
             <Option
               icon={Wallet}
-              name="Other wallets"
+              name={t("Other wallets")}
               hint={p.isMobile ? t("Choose any wallet app on this phone") : t("Connect with WalletConnect")}
               onClick={p.onOtherWallets}
             />
@@ -503,7 +503,7 @@ function Choose(p: ConnectViewProps) {
           {p.showOtherWallets !== false && (
             <Option
               icon={Wallet}
-              name="Other wallets"
+              name={t("Other wallets")}
               hint={p.isMobile ? t("Choose any wallet app on this phone") : t("Connect with WalletConnect")}
               onClick={p.onOtherWallets}
             />
@@ -522,7 +522,7 @@ function Choose(p: ConnectViewProps) {
             <Option icon={QrCode} name={t("Scan the code from your computer")} hint={t("Already signed in on your computer? Open Settings → Linked devices there and scan the code to open the same account here")} onClick={p.onScanComputer} />
           ) : null
         ) : (
-          <Option icon={QrCode} name="Use your phone" hint={t("Already verified on your phone? Scan a code with it to open the same account here")} onClick={p.onPhone} />
+          <Option icon={QrCode} name={t("Use your phone")} hint={t("Already verified on your phone? Scan a code with it to open the same account here")} onClick={p.onPhone} />
         )}
         {/* Temporary (lib/access/ethereum-wallet.ts): a page load, so the wallet mode starts from a clean state. */}
         {p.ethereumAccess ? (

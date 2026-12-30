@@ -1123,7 +1123,7 @@ function Invite({ joinCode, communityName, base, f, headers, isAdmin, requireApp
     return () => { live = false; };
   }, [isAdmin, requireApproval, base, f, headers]);
 
-  if (!link) return <p className={`${card} px-4 py-3 text-[18px]`} style={{ color: INK }}>{t("This community has no invite link yet.")}</p>;
+  if (!link) return <p className={`${card} px-4 py-3 text-[18px]`} style={{ color: INK }}>{isAdmin ? t("This community has no invite link yet.") : t("In this community only the owner, the admins and the moderators can invite. Ask one of them for the link.")}</p>;
   const code = String(joinCode || '');
   const share = async () => {
     const r = await shareLink(link, communityName, t('Join {name} on Ledger Chat', { name: communityName }));

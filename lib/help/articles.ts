@@ -5,7 +5,7 @@
  *
  * Every step names only what the app has, by the name it shows (test/unit/settings/
  * help-articles-board-288.test.ts looks each name up in the code):
- *  - the offline bar of LedgerChatV2;
+ *  - the offline bar of LedgerChatV2, and Settings › Direct link (/direct), for when there is no internet;
  *  - Settings › Privacy › Blocked addresses (messages from a blocked account are dropped);
  *  - a muted chat receives its messages without an alert (`ledger_muted_<chat>`);
  *  - Contact requests › Filtered, where the privacy shield holds a stranger's first message
@@ -22,6 +22,8 @@ export interface HelpArticle {
   readonly id: string;
   readonly title: string;
   readonly steps: readonly string[];
+  /** A screen that one of the steps names. */
+  readonly way?: { readonly href: string; readonly label: string };
 }
 
 /** Where the last step of every article sends you. */
@@ -32,12 +34,14 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     id: 'messages-not-arriving',
     title: 'Messages from someone do not arrive',
     steps: [
-      'Check that you are online: while a bar says “You are offline”, nothing arrives or leaves.',
+      'Check that you are online: while a bar says “You are offline”, nothing arrives, and the messages you write are sent when you reconnect.',
+      'With no internet you can still talk with somebody next to you, on the same Wi-Fi: Settings › Direct link.',
       'A first message from someone new can wait in Contact requests › Filtered until you accept it.',
       'Check that you did not block them in Settings › Privacy › Blocked addresses. A muted chat still gets its messages, without an alert.',
       'If one of you changed device, compare your safety numbers: in the chat, tap their name and then Verify encryption.',
       'If it still happens, write to us from Settings › Support and reports.',
     ],
+    way: { href: '/direct', label: 'Direct link' },
   },
   {
     id: 'alerts-not-arriving',
@@ -60,5 +64,5 @@ export function helpArticle(id: string | null | undefined): HelpArticle | null {
 
 /** Every string the articles show, for the dictionaries. */
 export function helpArticleStrings(articles: readonly HelpArticle[] = HELP_ARTICLES): string[] {
-  return articles.flatMap((a) => [a.title, ...a.steps]);
+  return articles.flatMap((a) => [a.title, ...a.steps, ...(a.way ? [a.way.label] : [])]);
 }

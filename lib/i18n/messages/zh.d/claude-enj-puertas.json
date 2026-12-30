@@ -1,0 +1,16 @@
+{
+ "Send Crypto": "发送加密货币",
+ "Opening the camera…": "正在打开摄像头…",
+ "Nothing yet? The other device has to be on this same screen, showing its own code, and both on the same Wi-Fi. Point each camera at the code of the other.": "还没有反应？另一台设备也要打开这个页面并显示它自己的代码，而且两台设备要在同一个 Wi-Fi 下。让每个摄像头对准对方的代码。",
+ "Check that you are online: while a bar says “You are offline”, nothing arrives, and the messages you write are sent when you reconnect.": "检查是否已联网：只要有提示条显示“你已离线”，就收不到任何内容，你写的消息会在重新联网后发送。",
+ "With no internet you can still talk with somebody next to you, on the same Wi-Fi: Settings › Direct link.": "没有互联网时，仍可与身边的人交谈，只要在同一个 Wi-Fi 下：设置 › 直接连接。",
+ "{day}, {start} to {end}": "{day} {start} 至 {end}",
+ "In {n} min": "{n} 分钟后",
+ "In {n} h": "{n} 小时后",
+ "In {n} days": "{n} 天后",
+ "The private wallet has not been set up on this server yet.": "私密钱包在这里暂时还不可用。",
+ "The private wallet needs the Ethereum wallet you sign in with. Sign in with your wallet to use it.": "私密钱包需要你登录时使用的以太坊钱包。请用你的钱包登录后再使用。",
+ "Connect the wallet you signed in with. Its signature creates the keys of your private wallet.": "请连接你登录时使用的钱包。它的签名会生成你私密钱包的密钥。",
+ "The connected wallet is a different account from the one you signed in with. Switch accounts in your wallet.": "当前连接的钱包属于另一个账户，不是你登录时使用的那个。请在钱包中切换账户。",
+ "In this community only the owner, the admins and the moderators can invite. Ask one of them for the link.": "在这个社区中，只有所有者、管理员和版主可以邀请他人。请向他们索要链接。"
+}

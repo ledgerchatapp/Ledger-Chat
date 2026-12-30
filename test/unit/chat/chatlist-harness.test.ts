@@ -50,7 +50,7 @@ describe('LedgerChatV2 draws the same pieces as the harness', () => {
     expect(v2).not.toContain('placeholder={tr("Search or start a new chat")}');
     expect(v2).not.toContain('data-testid="verify-button"');
     expect(v2).not.toContain('{tr("Your inbox is empty")}');
-    expect(v2).toMatch(/conversations\.length === 0 && isInitializing \? \(/);
+    expect(v2).toMatch(/conversations\.length === 0 && chatsUnknown\(\{ opening: isInitializing/);
     expect(v2).not.toMatch(/\['payments', 'Payments'\]\] as const\)\.map/);
   });
 });
