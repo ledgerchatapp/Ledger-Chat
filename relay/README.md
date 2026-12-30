@@ -1,6 +1,6 @@
 # Ledger Relay
 
-`Status: in design. Reference implementation v0.2.0, not deployed for users. Internal review only.`
+`Status: in design. Reference implementation v0.3.0, not deployed for users. Internal review only.`
 
 Ledger Relay is a small, stateless service that anyone can run: a company on its own domain, a community, or Ledger Chat. It carries only what Ledger Chat cannot end-to-end encrypt away, and never plaintext:
 
@@ -9,7 +9,7 @@ Ledger Relay is a small, stateless service that anyone can run: a company on its
 | TURN credentials | Hands out short-lived credentials for a coturn server, so calls work across strict networks | That a client asked, and when. The username carries no identity |
 | Signalling | PeerJS-compatible WebSocket hub for call set-up, as a fallback to ringing over XMTP | Peer ids (derived by the app, no wallet address), timing, and the SDP the two browsers exchange |
 | Encrypted files | Stores ciphertext addressed by its SHA-256, deleted on expiry | Opaque bytes, their size and the time of upload and download |
-| Notifications | Sends empty Web Push wake-ups to a device that registered an opaque token | A push endpoint, an opaque token and the time of each wake |
+| Notifications | Wakes a device whose app is closed: «a message» or «a call», and nothing else ([protocol](../docs/protocol/WAKE_SPEC.md)) | A push endpoint, hashes of random tokens, and the time and address of each wake |
 
 It never sees message content, keys, wallet addresses or amounts, and **it never carries payments**: those are proved on the user's device and settle on Aztec Network.
 
@@ -53,7 +53,11 @@ On Railway, create a service from this repository (not from a copy of it) and se
 - Variables: `PORT=8080` and `RELAY_ALLOWED_ORIGINS` with the origins your users open Ledger Chat from
 - Custom domain on port 8080
 
-The deploy is healthy when `https://<your relay domain>/health` answers `{"ok":true}`. If it answers with a web page instead, the service is building something other than `relay/`. Railway runs one replica without a volume, so stored blobs and push subscriptions are lost on restart unless you attach a volume at `/data`.
+The deploy is healthy when `https://<your relay domain>/health` answers `{"ok":true}`. If it answers with a web page instead, the service is building something other than `relay/`. Railway runs one replica without a volume, so stored blobs are lost on restart unless you attach a volume at `/data`.
+
+## Notifications
+
+Set `RELAY_PUSH=1`. The relay makes its own VAPID key the first time and keeps it, with the devices, in `RELAY_PUSH_DIR` (`/data/push` in the image). That directory has to survive a restart: on Railway the relay looks for the volume and does not offer notifications without one. Its volumes belong to root, so there it also needs `RAILWAY_RUN_UID=0`. If something is missing, `/v0/info` says what in `pushNeeds`. Step by step, in Spanish: [`docs/runbooks/avisos-app-cerrada.md`](../docs/runbooks/avisos-app-cerrada.md).
 
 ## Point Ledger Chat at it
 
@@ -79,13 +83,13 @@ With the flag on, the app asks the first healthy relay for TURN credentials and 
 | `PUT /v0/blobs/{sha256}` | Ciphertext. Optional `X-Relay-TTL` in seconds | `201 { hash, expiresAt, deleteToken }`; `422` if the body does not match its hash or looks like an unencrypted file; `507` when full |
 | `GET` or `HEAD /v0/blobs/{sha256}` | | The bytes, as `application/octet-stream`, `no-store` |
 | `DELETE /v0/blobs/{sha256}` | `X-Delete-Token` header | `204` |
-| `POST /v0/push/register` | `{ subscription: { endpoint } }` | `201 { token, expiresAt, publicKey }` |
-| `POST /v0/push/wake` | `{ token }` | `202`; at most one push every two seconds per token |
-| `DELETE /v0/push/{token}` | | `204` |
+| `PUT /v0/push/device` | `{ secret, endpoint, p256dh, auth, wakers: [[hash, 0 or 1], …] }`: the whole list, 1 for paused | `201` or `200 { expiresAt }`; `507` when full |
+| `DELETE /v0/push/device` | `{ secret }` | `204` |
+| `POST /v0/push/wake` | `{ tokens: […], kind: "message" or "call" }` | `202 { gone: [tokens of nobody] }`; at most one message push every two seconds per token |
 | `GET /peerjs/{key}/id`, WebSocket `/peerjs/peerjs` | | PeerJS server protocol |
 | `GET /metrics` | Bearer `RELAY_METRICS_TOKEN` | Counters, Prometheus text format |
 
-With `RELAY_ACCESS_TOKENS` set, `/v0/turn`, uploads and push registration need `Authorization: Bearer <token>`. Downloads and wake-ups do not: the hash and the token are the capability, and they travel only inside MLS messages.
+With `RELAY_ACCESS_TOKENS` set, `/v0/turn` and uploads need `Authorization: Bearer <token>`, and so does registering a device when `RELAY_PUSH=token`. Downloads and wake-ups do not: the hash and the token are the capability, and they travel only inside MLS messages.
 
 ## Privacy and operations
 
@@ -107,7 +111,7 @@ The same cases run in the repository suite through `test/unit/relay/relay.test.t
 * No lockfile: generate `package-lock.json` with `npm install` before building images you deploy.
 * No reproducible image build, SBOM or signed release yet.
 * No load test. The target is a decision for the operator; the method and results will be published with it.
-* The service worker answers an empty wake-up push with «New message» (30 December 2026). The app does not register with the push relay yet, so nothing sends one.
+* Wake-ups have not been tried on real phones yet.
 * No relay is deployed for users. The landing labels Ledger Relay "In design" until the Phase 2 exit criteria are met: two users on an organisation's own relay message, call and post Status with ledgerchat.org's backend blocked.
 
 ## Licence

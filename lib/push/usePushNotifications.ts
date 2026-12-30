@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { serviceWorkerUrl } from '@/lib/pwa/sw-url';
 import { previewText } from './previewText';
 import { forgetThisBrowser, tellAgain } from './this-browser';
+import { canWake, turnOff, turnOn, wakeIsOn } from './wake/mine';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -18,6 +19,8 @@ export interface PushState {
   isSubscribed: boolean;
   permission: NotificationPermission;
   isLoading: boolean;
+  /** They arrive with Ledger Chat closed too (lib/push/wake). */
+  whenClosed: boolean;
 }
 
 export function usePushNotifications(walletAddress?: string) {
@@ -25,7 +28,8 @@ export function usePushNotifications(walletAddress?: string) {
     isSupported: false,
     isSubscribed: false,
     permission: 'default',
-    isLoading: false
+    isLoading: false,
+    whenClosed: false,
   });
 
   useEffect(() => {
@@ -41,7 +45,8 @@ export function usePushNotifications(walletAddress?: string) {
       const reg = await navigator.serviceWorker.getRegistration('/sw.js');
       if (!reg) return;
       const sub = await reg.pushManager.getSubscription();
-      setState(s => ({ ...s, isSubscribed: !!sub }));
+      const closed = wakeIsOn();
+      setState(s => ({ ...s, isSubscribed: !!sub || closed, whenClosed: closed }));
       if (sub && walletAddress) await tellAgain(sub, walletAddress);
     } catch {}
   };
@@ -75,7 +80,9 @@ export function usePushNotifications(walletAddress?: string) {
         body: JSON.stringify({ subscription: sub.toJSON(), walletAddress })
       });
 
-      setState(s => ({ ...s, isSubscribed: true, isLoading: false }));
+      // And with Ledger Chat closed. The chat fills in what is muted when it is left (components/push/useWake.ts).
+      const whenClosed = canWake() && await turnOn(walletAddress, () => false, true).catch(() => false);
+      setState(s => ({ ...s, isSubscribed: true, whenClosed, isLoading: false }));
       return true;
     } catch (e) {
       console.error('[push] subscribe failed:', e);
@@ -88,7 +95,8 @@ export function usePushNotifications(walletAddress?: string) {
     try {
       const sub = await forgetThisBrowser();
       if (sub) await sub.unsubscribe();
-      setState(s => ({ ...s, isSubscribed: false }));
+      await turnOff(true);
+      setState(s => ({ ...s, isSubscribed: false, whenClosed: false }));
     } catch {}
   }, []);
 
@@ -97,6 +105,8 @@ export function usePushNotifications(walletAddress?: string) {
   // worker for its own words ("New message", in the person's language) and never sees the text. Never
   // the sender's name, also with «Only the name» (design 290): that one is written by this device only.
   const notifyIfHidden = useCallback((senderAddress: string, content: string | null) => {
+    // Whoever wrote has already woken every device of this person, and our server does not learn when a message comes.
+    if (wakeIsOn()) return;
     if (!document.hidden || !walletAddress || senderAddress.toLowerCase() === walletAddress.toLowerCase()) return;
     const body = content ? previewText(content) : '';
     fetch('/api/push/send', {

@@ -2,7 +2,7 @@
  * lib/relay/client.ts
  *
  * What the app asks a Ledger Relay for (protocol ledger-relay/0, relay/README.md): TURN
- * credentials, encrypted file storage and opaque push wake-ups. Every function takes the relay
+ * credentials and encrypted file storage (wake-ups: lib/push/wake/relay.ts). Every function takes the relay
  * and fetch explicitly, so it is testable and never reaches a relay the user did not configure.
  *
  * Files must already be encrypted on the device (AES-256-GCM) before uploadCiphertext; the key
@@ -71,27 +71,4 @@ export async function downloadCiphertext(url: string, expectedHash: string, fetc
   const bytes = new Uint8Array(await res.arrayBuffer());
   if ((await sha256Hex(bytes)) !== expectedHash.toLowerCase()) throw new Error('The file does not match its address.');
   return bytes;
-}
-
-/** Registers this device's Web Push subscription; the token is shared only inside MLS messages. */
-export async function registerWakeups(relay: Relay, subscription: PushSubscriptionJSON, fetchImpl: typeof fetch = fetch, token?: string): Promise<string> {
-  const res = await fetchImpl(`${relay.url}/v0/push/register`, {
-    method: 'POST',
-    credentials: 'omit',
-    headers: { 'Content-Type': 'application/json', ...auth(token) },
-    body: JSON.stringify({ subscription: { endpoint: subscription.endpoint } }),
-  });
-  const body = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
-  if (!res.ok || !body.token) throw new Error(body.error || `Registration refused (${res.status})`);
-  return body.token;
-}
-
-/** Wakes a contact's device. Carries the token only: no sender, no content. */
-export async function wake(relayUrl: string, token: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
-  try {
-    const res = await fetchImpl(`${relayUrl}/v0/push/wake`, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
-    return res.status === 202;
-  } catch {
-    return false;
-  }
 }

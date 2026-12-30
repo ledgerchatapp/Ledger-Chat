@@ -1,6 +1,6 @@
 image:
   repository: ledger-relay
-  tag: "0.2.0"
+  tag: "0.3.0"
   pullPolicy: IfNotPresent
 
 replicaCount: 1
@@ -13,7 +13,7 @@ env:
   RELAY_ALLOWED_ORIGINS: "https://ledgerchat.org"
   RELAY_TRUST_PROXY: "1"
   RELAY_TURN_URLS: ""
-  RELAY_VAPID_PUBLIC_KEY: ""
+  RELAY_PUSH: ""
   RELAY_VAPID_SUBJECT: ""
 existingSecret: ledger-relay
 

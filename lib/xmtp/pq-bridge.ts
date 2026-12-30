@@ -20,6 +20,8 @@
 import type { ChatClient as Client } from '@/lib/xmtp/contract';
 import { movedView, withoutMoved } from '@/lib/xmtp/settle';
 import { isNearMessage, nearHere } from '@/lib/nearby/mark';
+import { isWakeSignal } from '@/lib/push/wake/signal';
+import { hearWake } from '@/lib/push/wake/theirs';
 import { isPqMessage, PqConversation, unavailableText, type PqStatus } from '@/lib/crypto/pq-envelope/session';
 
 /** Read by its literal name so Next.js inlines it in the client bundle. */
@@ -236,6 +238,7 @@ export async function pqTransform<T extends Record<string, any>>(client: AnyClie
   if (!read) return null;
   // The keys of nearby messages (lib/nearby) are never a message of the chat. And one that already came that way is one, not two.
   const keys = isNearMessage(read.content);
+  if (isWakeSignal(read.content)) hearWake(client, read); // hidden, like every __SIGNAL_: whoever draws the chat skips it
   if (nearHere()) void import('@/lib/nearby/live').then((l) => (keys ? l.nearControl(client, read) : l.arrivedTwice(read))).catch(() => undefined);
   return keys ? null : read;
 }
@@ -279,7 +282,7 @@ async function opened<T extends Record<string, any>>(client: AnyClient, m: T): P
 export async function pqTransformList<T extends Record<string, any>>(client: AnyClient, list: T[] | null | undefined): Promise<T[]> {
   if (!Array.isArray(list) || list.length === 0) return list ?? [];
   list = withoutMoved(list);
-  if (!PQ_DM_ENABLED && !nearHere() && !list.some((m) => isPqMessage(m?.content) || isNearMessage(m?.content)) && !list.some((m) => known(client, String(m?.conversationId ?? '')))) return list;
+  if (!PQ_DM_ENABLED && !nearHere() && !list.some((m) => isPqMessage(m?.content) || isNearMessage(m?.content) || isWakeSignal(m?.content)) && !list.some((m) => known(client, String(m?.conversationId ?? '')))) return list;
   // Read from the oldest on, whatever the order of the list: what opens a message was sent before it.
   const at = (m: any): bigint => { try { return BigInt(m?.sentAtNs ?? 0); } catch { return 0n; } };
   const byAge = list.map((m, i) => ({ m, i, at: at(m) })).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.i - b.i));

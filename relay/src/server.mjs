@@ -8,9 +8,9 @@
  *   PUT  /v0/blobs/:sha256           store ciphertext (body), expiring; returns a delete token
  *   GET  /v0/blobs/:sha256           read it back (HEAD too)
  *   DELETE /v0/blobs/:sha256         with X-Delete-Token
- *   POST /v0/push/register           a Web Push subscription in, an opaque token out
- *   POST /v0/push/wake               { token }: one empty push
- *   DELETE /v0/push/:token           forget a subscription
+ *   PUT  /v0/push/device             a device with who may wake it, under a secret of its own
+ *   DELETE /v0/push/device           { secret }: forget it
+ *   POST /v0/push/wake               { tokens, kind }: «a message» or «a call», and nothing else
  *   GET  /peerjs/:key/id             PeerJS id, then WebSocket at /peerjs/peerjs (signalling)
  *   GET  /metrics                    counters only, with RELAY_METRICS_TOKEN
  *
@@ -22,14 +22,14 @@ import http from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { isIP } from 'node:net';
-import { readConfig, capabilities } from './config.mjs';
+import { readConfig, capabilities, pushNeeds } from './config.mjs';
 import { turnCredentials } from './turn.mjs';
 import { BlobStore, HASH_RE } from './blobs.mjs';
-import { PushRegistry } from './push.mjs';
+import { ownVapid, PushRegistry } from './push.mjs';
 import { PeerHub } from './signalling.mjs';
 
 export const PROTOCOL = 'ledger-relay/0';
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 /** A token bucket per client address, in memory, forgotten after a minute of silence. */
 export class RateLimiter {
@@ -79,13 +79,17 @@ export function line(/** @type {string} */ ip) {
 export function createRelay(config, deps = {}) {
   const caps = capabilities(config);
   const blobs = caps.blobs ? new BlobStore(config.blobs, deps.clock) : null;
-  const push = caps.push ? new PushRegistry(config.push, deps.fetchImpl, deps.clock) : null;
+  const vapid = !caps.push ? null : config.push.privateKey ? { publicKey: config.push.publicKey, privateKey: config.push.privateKey } : ownVapid(config.push.dir);
+  const push = vapid ? new PushRegistry({ ...config.push, ...vapid }, deps.fetchImpl, deps.clock) : null;
   const hub = caps.signalling ? new PeerHub(config.signalling, deps.clock) : null;
   const limiter = new RateLimiter(240, deps.clock);
   // Joining the call signalling has its own, wider limit. A mobile operator puts thousands of people behind one
   // address, and after a restart they all come back in the same minute: 120 of them fitted (26 Dec 2026). The places
   // one address can hold are bounded in PeerHub.
   const joins = new RateLimiter(6_000, deps.clock);
+  // The same for wake-ups: one for each message that somebody of that operator writes. What a phone can receive is bounded
+  // for each token and each device (push.mjs).
+  const wakes = new RateLimiter(6_000, deps.clock);
   /** @type {Record<string, number>} */
   const counters = {};
   const count = (/** @type {string} */ k) => { counters[k] = (counters[k] ?? 0) + 1; };
@@ -135,14 +139,36 @@ export function createRelay(config, deps = {}) {
       req.on('error', reject);
     });
 
-  const readJson = async (/** @type {http.IncomingMessage} */ req) => {
-    const b = /** @type {Buffer} */ (await readBody(req, 16 * 1024));
+  const readJson = async (/** @type {http.IncomingMessage} */ req, max = 16 * 1024) => {
+    const b = /** @type {Buffer} */ (await readBody(req, max));
     try {
       return JSON.parse(b.toString('utf8') || '{}');
     } catch {
       return null;
     }
   };
+
+  const needs = pushNeeds(config);
+  /** @param {http.IncomingMessage} req @param {http.ServerResponse} res @param {string} p */
+  async function wakeUps(req, res, p) {
+    // A device that changes its list costs a write to the disk; a wake-up, nothing here.
+    if (!wakes.take(clientKey(req), p === '/v0/push/device' ? 10 : 1)) { count('rate_limited'); return json(res, 429, { error: 'Too many requests. Slow down.' }); }
+    if (!push) return json(res, 404, { error: 'This relay sends no notifications.' });
+    if (p === '/v0/push/wake' && req.method === 'POST') {
+      const r = await push.wake(await readJson(req));
+      count(`push_wake_${r.status}`);
+      return json(res, r.status, r.body);
+    }
+    if (p === '/v0/push/device' && (req.method === 'PUT' || req.method === 'DELETE')) {
+      if (config.push.access === 'token' && !authorised(req)) return json(res, 401, { error: 'This relay needs an access token.' });
+      const body = await readJson(req, 64 * 1024);
+      if (req.method === 'DELETE') { await push.forget(body?.secret); count('push_forget'); res.writeHead(204); return res.end(); }
+      const r = await push.put(body);
+      count(`push_put_${r.status}`);
+      return json(res, r.status, r.body);
+    }
+    return json(res, 404, { error: 'Not found.' });
+  }
 
   /** @param {http.IncomingMessage} req @param {http.ServerResponse} res */
   async function handle(req, res) {
@@ -163,6 +189,7 @@ export function createRelay(config, deps = {}) {
 
     const p = url.pathname;
     if (p === '/health') return json(res, 200, { ok: true });
+    if (p.startsWith('/v0/push/')) return wakeUps(req, res, p);
     if (!limiter.take(clientKey(req))) { count('rate_limited'); return json(res, 429, { error: 'Too many requests. Slow down.' }); }
 
     if (p === '/v0/info' && req.method === 'GET') {
@@ -176,7 +203,8 @@ export function createRelay(config, deps = {}) {
         capabilities: caps,
         limits: { blobMaxBytes: config.blobs.maxBytes, blobTtlSeconds: config.blobs.defaultTtlSeconds, blobMaxTtlSeconds: config.blobs.maxTtlSeconds },
         signalling: caps.signalling ? { path: '/peerjs/', key: config.signalling.key } : null,
-        pushPublicKey: caps.push ? config.push.publicKey : null,
+        pushPublicKey: vapid?.publicKey ?? null,
+        ...(config.push.on && !push ? { pushNeeds: needs } : {}),
         never: ['plaintext', 'keys', 'wallet addresses', 'amounts', 'payments'],
       });
     }
@@ -234,31 +262,6 @@ export function createRelay(config, deps = {}) {
       return json(res, 405, { error: 'Method not allowed.' });
     }
 
-    if (p.startsWith('/v0/push/')) {
-      if (!push) return json(res, 404, { error: 'This relay sends no notifications.' });
-      if (p === '/v0/push/register' && req.method === 'POST') {
-        if (!authorised(req)) return json(res, 401, { error: 'This relay needs an access token.' });
-        const r = await push.register(await readJson(req));
-        count(`push_register_${r.status}`);
-        return json(res, r.status, r.body);
-      }
-      if (p === '/v0/push/wake' && req.method === 'POST') {
-        const body = await readJson(req);
-        if (!limiter.take(`${clientKey(req)}:wake`, 2)) return json(res, 429, { error: 'Too many wake-ups. Slow down.' });
-        const r = await push.wake(String(body?.token ?? ''));
-        count(`push_wake_${r.status}`);
-        return json(res, r.status, r.body);
-      }
-      const del = /^\/v0\/push\/([A-Za-z0-9_-]{16,64})$/.exec(p);
-      if (del && req.method === 'DELETE') {
-        await push.unregister(del[1]);
-        count('push_unregister');
-        res.writeHead(204);
-        return res.end();
-      }
-      return json(res, 404, { error: 'Not found.' });
-    }
-
     const peerId = /^\/peerjs\/([^/]+)\/id$/.exec(p);
     if (peerId && hub && req.method === 'GET') {
       if (peerId[1] !== config.signalling.key) return json(res, 401, { error: 'Invalid key provided' });
@@ -273,7 +276,7 @@ export function createRelay(config, deps = {}) {
       const lines = Object.entries(counters).map(([k, v]) => `ledger_relay_requests_total{kind="${k}"} ${v}`);
       if (hub) lines.push(`ledger_relay_peers ${hub.stats().peers}`, `ledger_relay_peer_queue ${hub.stats().waiting}`);
       if (blobs) lines.push(`ledger_relay_blob_bytes ${blobs.used}`);
-      if (push) lines.push(`ledger_relay_push_subscriptions ${push.subs.size}`);
+      if (push) lines.push(`ledger_relay_push_devices ${push.devices.size}`);
       res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4', 'Cache-Control': 'no-store' });
       return res.end(`${lines.join('\n')}\n`);
     }
@@ -294,7 +297,7 @@ export function createRelay(config, deps = {}) {
   /** @type {NodeJS.Timeout[]} */
   const timers = [];
   if (hub) timers.push(setInterval(() => hub.tick(), 1000));
-  timers.push(setInterval(() => { limiter.sweep(); joins.sweep(); }, 60_000));
+  timers.push(setInterval(() => { limiter.sweep(); joins.sweep(); wakes.sweep(); }, 60_000));
   if (blobs) timers.push(setInterval(() => void blobs.sweep().catch(() => {}), 10 * 60_000));
   if (push) timers.push(setInterval(() => void push.sweep().catch(() => {}), 60 * 60_000));
   for (const t of timers) t.unref();
@@ -358,6 +361,7 @@ if (process.argv[1]?.endsWith('server.mjs') && import.meta.url === pathToFileURL
   await relay.attachSignalling();
   relay.server.listen(config.port, () => {
     const on = Object.entries(relay.caps).filter(([, v]) => v).map(([k]) => k);
+    if (config.push.on && !relay.push) console.error(`[relay] wake-ups were asked for and are off. Missing: ${pushNeeds(config)}`);
     console.log(`[relay] ${config.name} ${VERSION} listening on :${config.port}; offers ${on.join(', ') || 'nothing yet'}; access ${config.access}`);
   });
   const stop = () => void relay.close().then(() => process.exit(0));

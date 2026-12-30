@@ -177,6 +177,7 @@ ARG NEXT_PUBLIC_PEERJS_KEY
 ARG NEXT_PUBLIC_LEDGER_RELAY
 ARG NEXT_PUBLIC_LEDGER_RELAYS
 ARG NEXT_PUBLIC_LEDGER_RELAY_PIN
+ARG NEXT_PUBLIC_WAKE_RELAY
 # Ledger Chat client settings. Without an ARG the Railway variable never reaches `next build` and the
 # bundle silently uses the code default (web push, for one, needs NEXT_PUBLIC_VAPID_PUBLIC_KEY here).
 # Names read by the code but deliberately not passed to the build are listed, with the reason, in

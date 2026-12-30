@@ -129,7 +129,7 @@ Cifrado en tránsito: sí. Se puede pedir el borrado: sí. Se comparte con terce
 | Búsquedas en la app | Sí, efímero | No | Funciones | Búsqueda de GIF |
 | Registros de fallos | Sí | Sí | Funciones, análisis de fallos | `app/api/chat/delivery-report` |
 | Diagnóstico | Sí | Sí | Análisis de fallos | `delivery-report`, `sync-report` |
-| ID del dispositivo u otros | Sí | No | Funciones | Suscripción a notificaciones, dispositivos enlazados |
+| ID del dispositivo u otros | Sí | No | Funciones | Suscripción a notificaciones (también la del relé, para avisar con la app cerrada: `docs/protocol/WAKE_SPEC.md`), dispositivos enlazados |
 | Ubicación, calendario, SMS, historial web, apps instaladas, salud | No | | | La ubicación que alguien comparte va en un mensaje cifrado |
 
 ### Categoría y contacto

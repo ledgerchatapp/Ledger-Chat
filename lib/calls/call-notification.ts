@@ -26,13 +26,15 @@ export interface CallNoteData {
   kind: 'call';
   /** The caller's address, lower case, or '' when the page did not know it. */
   peer: string;
+  /** When it was drawn: public/wake-sw.js does not say the same call again. */
+  at?: number;
 }
 
 const lc = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 
 /** The options of the alert drawn through the service worker. */
 export function callNoteOptions(body: string, peer: string | null | undefined, declineLabel: string) {
-  const data: CallNoteData = { kind: 'call', peer: lc(peer) };
+  const data: CallNoteData = { kind: 'call', peer: lc(peer), at: Date.now() };
   return {
     body,
     tag: CALL_NOTE_TAG,

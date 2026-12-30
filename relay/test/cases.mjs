@@ -5,15 +5,15 @@
  * Keys and secrets here are generated for the test and thrown away.
  */
 import assert from 'node:assert/strict';
-import { createHash, generateKeyPairSync, randomBytes, verify } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { createDecipheriv, createECDH, createHash, generateKeyPairSync, hkdfSync, randomBytes, verify } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { readConfig, capabilities } from '../src/config.mjs';
+import { readConfig, capabilities, pushNeeds } from '../src/config.mjs';
 import { turnCredentials, verifyTurnCredential } from '../src/turn.mjs';
 import { BlobStore, looksLikePlaintext } from '../src/blobs.mjs';
 import { PeerHub } from '../src/signalling.mjs';
-import { PushRegistry, isPushEndpoint, vapidAuthorization } from '../src/push.mjs';
+import { PushRegistry, isPushEndpoint, ownVapid, vapidAuthorization, wakerId } from '../src/push.mjs';
 import { createRelay, line, RateLimiter } from '../src/server.mjs';
 
 const sha = (/** @type {Uint8Array} */ b) => createHash('sha256').update(b).digest('hex');
@@ -33,6 +33,31 @@ function vapidKeys() {
   const priv = /** @type {any} */ (privateKey.export({ format: 'jwk' }));
   const raw = Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, 'base64url'), Buffer.from(pub.y, 'base64url')]);
   return { publicKey: raw.toString('base64url'), privateKey: priv.d, subject: 'https://relay.example', keyObject: publicKey };
+}
+
+/** A browser with its keys, and a registry whose pushes are kept instead of sent. */
+function pushLab(/** @type {{ dir?: string; maxDevices?: number; registry?: PushRegistry }} */ o = {}) {
+  const ecdh = createECDH('prime256v1'), pub = ecdh.generateKeys(), authSecret = randomBytes(16);
+  const phone = {
+    endpoint: `https://fcm.googleapis.com/fcm/send/${randomBytes(6).toString('hex')}`, p256dh: pub.toString('base64url'), auth: authSecret.toString('base64url'),
+    /** RFC 8291 from the side of the browser. */
+    open(/** @type {Buffer} */ b) {
+      const salt = b.subarray(0, 16), theirs = b.subarray(21, 21 + b[20]), sealed = b.subarray(21 + b[20]);
+      const h = (/** @type {Uint8Array} */ ikm, /** @type {Uint8Array} */ sa, /** @type {Uint8Array | string} */ info, /** @type {number} */ n) => Buffer.from(hkdfSync('sha256', ikm, sa, info, n));
+      const ikm = h(ecdh.computeSecret(theirs), authSecret, Buffer.concat([Buffer.from('WebPush: info\0'), pub, theirs]), 32);
+      const d = createDecipheriv('aes-128-gcm', h(ikm, salt, 'Content-Encoding: aes128gcm\0', 16), h(ikm, salt, 'Content-Encoding: nonce\0', 12));
+      d.setAuthTag(sealed.subarray(-16));
+      const text = Buffer.concat([d.update(sealed.subarray(0, -16)), d.final()]);
+      assert.equal(text.at(-1), 2);
+      return text.subarray(0, -1).toString();
+    },
+  };
+  /** @type {any[]} */
+  const calls = [];
+  const clock = { now: 1_000_000 }, answer = { status: 201 }, secret = randomBytes(32).toString('base64url'), token = randomBytes(16).toString('base64url');
+  const reg = o.registry ?? new PushRegistry({ ...vapidKeys(), subject: 'https://relay.example', ttlDays: 30, dir: o.dir ?? '', maxDevices: o.maxDevices, againMs: 1 }, /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => { calls.push({ url, init }); return { status: answer.status }; }), () => clock.now);
+  const put = (/** @type {object} */ more) => reg.put({ secret, endpoint: phone.endpoint, p256dh: phone.p256dh, auth: phone.auth, ...more });
+  return { reg, calls, clock, answer, secret, token, phone, put };
 }
 
 /** @type {{ name: string; fn: () => Promise<void> | void }[]} */
@@ -218,8 +243,8 @@ export const CASES = [
     },
   },
   {
-    name: 'push: only browser push services; VAPID JWT verifies; wakes are coalesced; gone subscriptions are removed',
-    async fn() {
+    name: 'push: only browser push services, and a VAPID signature that verifies',
+    fn() {
       assert.ok(isPushEndpoint('https://fcm.googleapis.com/fcm/send/abc'));
       assert.ok(isPushEndpoint('https://web.push.apple.com/QABC'));
       assert.ok(!isPushEndpoint('http://fcm.googleapis.com/x'));
@@ -232,23 +257,138 @@ export const CASES = [
       const claims = JSON.parse(Buffer.from(m[2], 'base64url').toString());
       assert.equal(claims.aud, 'https://fcm.googleapis.com');
       assert.ok(verify('sha256', Buffer.from(`${m[1]}.${m[2]}`), { key: keys.keyObject, dsaEncoding: 'ieee-p1363' }, Buffer.from(m[3], 'base64url')));
-      /** @type {any[]} */
-      const calls = [];
-      let status = 201;
-      let now = 1_000_000;
-      const reg = new PushRegistry({ ...keys, ttlDays: 30, file: '' }, /** @type {any} */ (async (url, init) => { calls.push({ url, init }); return { status }; }), () => now);
-      assert.equal((await reg.register({ subscription: { endpoint: 'https://evil.example/x' } })).status, 400);
-      const r = await reg.register({ subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc' } });
-      assert.equal(r.status, 201);
-      const token = String(r.body.token);
-      assert.equal((await reg.wake(token)).status, 202);
+    },
+  },
+  {
+    name: 'push: a browser opens what the relay sends, a call and a message weigh the same, and neither says who',
+    async fn() {
+      const { reg, calls, phone, token, put } = pushLab();
+      assert.equal((await put({ wakers: [[wakerId(token), 0]] })).status, 201);
+      assert.deepEqual(await reg.wake({ tokens: [token], kind: 'message' }), { status: 202, body: { gone: [] } });
+      assert.equal((await reg.wake({ tokens: [token], kind: 'call' })).status, 202);
+      await reg.idle();
+      assert.deepEqual(calls.map((c) => phone.open(c.init.body)), ['{"k":"m"}', '{"k":"c"}']);
+      assert.equal(calls[0].init.body.length, calls[1].init.body.length);
+      assert.deepEqual(calls.map((c) => [c.url, c.init.headers.TTL, c.init.headers.Urgency, c.init.headers.Topic]), [[phone.endpoint, '259200', 'high', 'message'], [phone.endpoint, '30', 'high', 'call']]);
+      assert.ok(!JSON.stringify(calls.map((c) => c.init.headers)).includes(token));
+    },
+  },
+  {
+    name: 'push: muted, gone and unknown; whoever is muted is not told',
+    async fn() {
+      const { reg, calls, token, put } = pushLab();
+      const other = randomBytes(16).toString('base64url');
+      await put({ wakers: [[wakerId(token), 1], [wakerId(other), 0]] });
+      const muted = await reg.wake({ tokens: [token], kind: 'message' }), heard = await reg.wake({ tokens: [other], kind: 'message' });
+      assert.deepEqual(muted, heard);
+      await reg.idle();
       assert.equal(calls.length, 1);
-      assert.equal(calls[0].init.headers['Content-Length'], '0', 'no payload');
-      assert.deepEqual((await reg.wake(token)).body, { coalesced: true });
-      now += 3000;
-      status = 410;
-      assert.equal((await reg.wake(token)).status, 410);
-      assert.equal((await reg.wake(token)).status, 404);
+      // The list is the whole of it: what is not on it any more is nobody.
+      await put({ wakers: [[wakerId(token), 0]] });
+      assert.deepEqual((await reg.wake({ tokens: [other, 'x'.repeat(22)], kind: 'message' })).body, { gone: [other, 'x'.repeat(22)] });
+      assert.deepEqual((await reg.wake({ tokens: [token], kind: 'message' })).body, { gone: [] });
+    },
+  },
+  {
+    name: 'push: a burst is one alert, a flood ends, and a call still rings',
+    async fn() {
+      const { reg, calls, token, put, clock } = pushLab();
+      await put({ wakers: [[wakerId(token), 0]] });
+      for (let i = 0; i < 5; i++) await reg.wake({ tokens: [token], kind: 'message' });
+      await reg.idle();
+      assert.equal(calls.length, 1);
+      for (let i = 0; i < 100; i++) { clock.now += 2_000; await reg.wake({ tokens: [token], kind: 'message' }); } // 200 s without a rest
+      await reg.idle();
+      assert.ok(calls.length > 20 && calls.length < 50, String(calls.length));
+      const before = calls.length;
+      await reg.wake({ tokens: [token], kind: 'call' });
+      await reg.idle();
+      assert.equal(calls.length, before + 1);
+    },
+  },
+  {
+    name: 'push: a subscription that ended is forgotten, a bad moment of the push service is tried again',
+    async fn() {
+      const { reg, calls, token, put, clock, answer } = pushLab();
+      await put({ wakers: [[wakerId(token), 0]] });
+      answer.status = 503;
+      await reg.wake({ tokens: [token], kind: 'message' }); await reg.idle();
+      assert.equal(calls.length, 2);
+      clock.now += 5_000; answer.status = 410;
+      assert.deepEqual((await reg.wake({ tokens: [token], kind: 'message' })).body, { gone: [] });
+      await reg.idle();
+      assert.deepEqual((await reg.wake({ tokens: [token], kind: 'message' })).body, { gone: [token] });
+      assert.equal(reg.wakers.size, 0);
+    },
+  },
+  {
+    name: 'push: survives a restart, a device is its secret, and nobody takes the waker of another',
+    async fn() {
+      const dir = tmp();
+      const { reg, token, put, secret } = pushLab({ dir });
+      await put({ wakers: [[wakerId(token), 0]] });
+      const thief = pushLab({ registry: reg });
+      assert.equal((await thief.put({ wakers: [[wakerId(token), 1]] })).status, 201);
+      assert.equal(reg.wakers.get(wakerId(token))?.paused, false);
+      const files = readdirSync(dir).map((f) => readFileSync(path.join(dir, f), 'utf8')).join();
+      assert.ok(!files.includes(token) && !files.includes(secret), 'neither the token nor the secret is on the disk');
+      const again = pushLab({ dir });
+      assert.deepEqual((await again.reg.wake({ tokens: [token], kind: 'message' })).body, { gone: [] });
+      await again.reg.idle();
+      assert.equal(again.calls.length, 1);
+      assert.equal(await again.reg.forget(randomBytes(32).toString('base64url')), false);
+      assert.equal(await again.reg.forget(secret), true);
+      assert.deepEqual((await again.reg.wake({ tokens: [token], kind: 'message' })).body, { gone: [token] });
+      assert.equal(readdirSync(dir).length, 1, 'only the other device is left');
+    },
+  },
+  {
+    name: 'push: what is not well made is refused',
+    async fn() {
+      const { reg, put, token } = pushLab({ maxDevices: 1 });
+      const ok = [[wakerId(token), 0]];
+      for (const bad of [{ secret: 'short' }, { endpoint: 'https://evil.example/x' }, { p256dh: `B${'A'.repeat(86)}` }, { auth: 'x' }, { wakers: 'all' }, { wakers: [['x', 0]] }, { wakers: [[wakerId(token), 2]] }, { wakers: Array.from({ length: 601 }, () => ok[0]) }]) {
+        assert.equal((await put({ wakers: ok, ...bad })).status, 400, JSON.stringify(bad).slice(0, 60));
+      }
+      for (const bad of [null, {}, { tokens: [], kind: 'message' }, { tokens: [token], kind: 'x' }, { tokens: [token], kind: '__proto__' }, { tokens: Array(65).fill(token), kind: 'call' }, { tokens: [1], kind: 'call' }]) assert.equal((await reg.wake(bad)).status, 400);
+      assert.equal((await put({ wakers: ok })).status, 201);
+      assert.equal((await pushLab({ registry: reg }).put({ wakers: ok })).status, 507);
+    },
+  },
+  {
+    name: 'push: it makes its own key once, and says what is missing instead of promising',
+    async fn() {
+      const dir = tmp();
+      const key = ownVapid(dir);
+      assert.deepEqual(ownVapid(dir), key);
+      assert.match(key.publicKey, /^B[A-Za-z0-9_-]{86}$/);
+      const needs = (/** @type {Record<string, string>} */ env) => pushNeeds(readConfig(env));
+      assert.equal(needs({}), null);
+      assert.equal(needs({ RELAY_PUSH: '1' }), 'RELAY_PUSH_DIR');
+      assert.equal(needs({ RELAY_PUSH: '1', RELAY_PUSH_DIR: '/data/push', RAILWAY_PROJECT_ID: 'p' }), 'volume');
+      assert.equal(needs({ RELAY_PUSH: '1', RELAY_PUSH_DIR: path.join(dir, 'push'), RAILWAY_PROJECT_ID: 'p', RAILWAY_VOLUME_MOUNT_PATH: dir }), null);
+      assert.equal(needs({ RELAY_PUSH: '1', RELAY_PUSH_DIR: path.join(dir, 'vapid.json', 'x') }), 'write permission');
+      assert.equal(needs({ RELAY_PUSH: '1', RELAY_PUSH_DIR: dir, RELAY_VAPID_PUBLIC_KEY: 'x' }), 'RELAY_VAPID_PUBLIC_KEY and RELAY_VAPID_PRIVATE_KEY');
+      assert.equal(capabilities(readConfig({ RELAY_PUSH: '1', RELAY_PUSH_DIR: dir })).push, true);
+      assert.equal(capabilities(readConfig({ RELAY_PUSH_DIR: dir })).push, false, 'off until it is asked for');
+
+      const { phone, token, secret, calls } = pushLab();
+      const relay = createRelay(readConfig({ RELAY_PUSH: '1', RELAY_PUSH_DIR: dir, RELAY_ACCESS_TOKENS: 'not-for-browsers' }), { fetchImpl: /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => { calls.push({ url, init }); return { status: 201 }; }) });
+      await new Promise((r) => relay.server.listen(0, '127.0.0.1', () => r(undefined)));
+      const base = `http://127.0.0.1:${/** @type {any} */ (relay.server.address()).port}`;
+      const ask = (/** @type {string} */ p, /** @type {string} */ method, /** @type {unknown} */ body) => fetch(base + p, { method, body: JSON.stringify(body) });
+      try {
+        assert.equal((await (await fetch(`${base}/v0/info`)).json()).pushPublicKey, key.publicKey);
+        assert.equal((await ask('/v0/push/device', 'PUT', { secret, endpoint: phone.endpoint, p256dh: phone.p256dh, auth: phone.auth, wakers: [[wakerId(token), 0]] })).status, 201, 'a browser has no access token');
+        assert.equal((await ask('/v0/push/wake', 'POST', { tokens: [token], kind: 'message' })).status, 202);
+        await relay.push?.idle();
+        assert.equal(calls.length, 1);
+        assert.equal((await ask('/v0/push/device', 'DELETE', { secret })).status, 204);
+        assert.deepEqual(await (await ask('/v0/push/wake', 'POST', { tokens: [token], kind: 'message' })).json(), { gone: [token] });
+      } finally { await relay.close(); }
+      const closed = createRelay(readConfig({ RELAY_PUSH: 'token', RELAY_PUSH_DIR: dir, RELAY_ACCESS_TOKENS: 'ours' }));
+      await new Promise((r) => closed.server.listen(0, '127.0.0.1', () => r(undefined)));
+      try { assert.equal((await fetch(`http://127.0.0.1:${/** @type {any} */ (closed.server.address()).port}/v0/push/device`, { method: 'PUT', body: '{}' })).status, 401); } finally { await closed.close(); }
     },
   },
   {
@@ -294,7 +434,7 @@ export const CASES = [
         assert.equal(got.headers.get('x-content-type-options'), 'nosniff');
         assert.deepEqual(Buffer.from(await got.arrayBuffer()), bytes);
         assert.equal((await fetch(`${base}/v0/blobs/not-a-hash`)).status, 400);
-        assert.equal((await fetch(`${base}/v0/push/register`, { method: 'POST', body: '{}' })).status, 404, 'push not configured');
+        assert.equal((await fetch(`${base}/v0/push/wake`, { method: 'POST', body: '{}' })).status, 404, 'push not configured');
         assert.equal((await fetch(`${base}/nope`)).status, 404);
         // PeerJS compatibility: an id on request, never the list of peers.
         const id = await fetch(`${base}/peerjs/peerjs/id`);

@@ -9,7 +9,7 @@ RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY src ./src
 RUN mkdir -p /data/blobs && chown -R node:node /data
 USER node
-ENV PORT=8080 RELAY_BLOB_DIR=/data/blobs RELAY_PUSH_FILE=/data/push.json
+ENV PORT=8080 RELAY_BLOB_DIR=/data/blobs RELAY_PUSH_DIR=/data/push
 # No volume declared here: some hosts (Railway) refuse that instruction. Mount /data yourself to keep blobs and
 # push subscriptions across restarts (docker compose and the Helm chart already do).
 EXPOSE 8080
