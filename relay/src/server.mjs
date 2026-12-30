@@ -29,7 +29,7 @@ import { ownVapid, PushRegistry } from './push.mjs';
 import { PeerHub } from './signalling.mjs';
 
 export const PROTOCOL = 'ledger-relay/0';
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 /** A token bucket per client address, in memory, forgotten after a minute of silence. */
 export class RateLimiter {
@@ -159,6 +159,11 @@ export function createRelay(config, deps = {}) {
       count(`push_wake_${r.status}`);
       return json(res, r.status, r.body);
     }
+    if (p === '/v0/push/test' && req.method === 'POST') {
+      const r = await push.test(await readJson(req));
+      count(`push_test_${r.status}`);
+      return json(res, r.status, r.body);
+    }
     if (p === '/v0/push/device' && (req.method === 'PUT' || req.method === 'DELETE')) {
       if (config.push.access === 'token' && !authorised(req)) return json(res, 401, { error: 'This relay needs an access token.' });
       const body = await readJson(req, 64 * 1024);
@@ -276,7 +281,7 @@ export function createRelay(config, deps = {}) {
       const lines = Object.entries(counters).map(([k, v]) => `ledger_relay_requests_total{kind="${k}"} ${v}`);
       if (hub) lines.push(`ledger_relay_peers ${hub.stats().peers}`, `ledger_relay_peer_queue ${hub.stats().waiting}`);
       if (blobs) lines.push(`ledger_relay_blob_bytes ${blobs.used}`);
-      if (push) lines.push(`ledger_relay_push_devices ${push.devices.size}`);
+      if (push) lines.push(`ledger_relay_push_devices ${push.devices.size}`, ...Object.entries(push.answers).map(([k, v]) => `ledger_relay_push_answers_total{answer="${k}"} ${v}`));
       res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4', 'Cache-Control': 'no-store' });
       return res.end(`${lines.join('\n')}\n`);
     }
@@ -341,6 +346,7 @@ export function createRelay(config, deps = {}) {
   /** Stops timers, ends every WebSocket (upgraded sockets are not tracked by the HTTP server) and closes. */
   function close() {
     for (const t of timers) clearInterval(t);
+    push?.stop();
     if (sockets) {
       for (const ws of sockets.clients) { try { ws.terminate(); } catch { /* already gone */ } }
       try { sockets.close(); } catch { /* already closed */ }

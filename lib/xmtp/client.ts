@@ -1174,8 +1174,9 @@ export async function sendMessage(
       activeDmCache.delete(cacheKey);
       forgetDmHealth(selfInbox, dm?.id);
     }
+    // Whoever has Ledger Chat closed is told when it is out. A call too, if it still rings by then (told below).
+    if (wakeKind(content)) wakeWhenOut.set(cacheKey, { content, at: Date.now() });
     // A call is of now: it is never written again later, when it would ring for a call that is over.
-    if (wakeKind(content) === 'message') wakeWhenOut.set(cacheKey, content); // a call is of now, and is not told later
     schedulePublishRetry(cacheKey, dm, 0, client, ephemeral || isCallSignalText(content) ? undefined : sentId);
     diag('send_pending', { conv: short(dm?.id) });
     if (!isSignal(content)) reportDelivery('publish_pending', lastError);
@@ -1390,10 +1391,12 @@ export async function retryUndelivered(): Promise<number> {
 
 /** Keep publishing a conversation's unpublished messages until the network confirms them. */
 /** Chats with a message that was not out yet: whoever is on the other side is woken when it is, once for all of them. */
-const wakeWhenOut = new Map<string, string>();
+const wakeWhenOut = new Map<string, { content: string; at: number }>();
+/** An offer that got out later than this rings for too short a time to pick the phone up. One that ended meanwhile does not go (endRing). */
+const CALL_LATE_MS = 40_000;
 function wakeNowOut(cacheKey: string, entry: { client?: Client; dm: any }) {
-  const content = wakeWhenOut.get(cacheKey);
-  if (content && wakeWhenOut.delete(cacheKey)) void wakeAfter(entry.client, entry.dm, content);
+  const owed = wakeWhenOut.get(cacheKey);
+  if (owed && wakeWhenOut.delete(cacheKey) && (wakeKind(owed.content) !== 'call' || Date.now() - owed.at < CALL_LATE_MS)) void wakeAfter(entry.client, entry.dm, owed.content);
 }
 function schedulePublishRetry(cacheKey: string, dm: any, attempt = 0, client?: Client, ...ids: (string | undefined)[]) {
   if (client) retryClients.set(cacheKey, client);

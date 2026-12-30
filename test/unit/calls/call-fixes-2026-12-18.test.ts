@@ -121,7 +121,10 @@ describe('B01-B10: starting and answering', () => {
 describe('B17-B32: the rest of a call', () => {
   it('B17 listeners, B20 ring, B21 alert, B23 IP setting, B30 page leave, B31 tracks, B32 screen', () => {
     expect(ui).toContain('goLiveDetachRef.current?.();');
-    expect(ui).toContain("if (ctx.state === 'suspended') void ctx.resume()");
+    // 30 Dec 2026: the ring uses the sound of the whole page, awake from its first tap; where there was none, the system alert sounds.
+    expect(ui).toContain('ctx = ringVoice();');
+    expect(ui).toContain('useEffect(() => keepSoundAwake(), []);');
+    expect(ui).toMatch(/!ctx\.audible\(\) && callStateRef\.current === 'ringing'\) notifyIncomingCallRef\.current\(.*, true\);/);
     expect(ui).toContain("notifyIncomingCallRef.current(msgConvPeer, offerCallType);");
     // B23 is covered by L04: one effect compares the policy PeerJS was built with and the setting.
     expect(ui).toContain('}, [ipMaskingOn, callState]);');

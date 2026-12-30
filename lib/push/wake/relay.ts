@@ -30,19 +30,41 @@ export async function relayKey(relay: string): Promise<string | null> {
   return i.capabilities?.push === true && typeof i.pushPublicKey === 'string' && /^B[A-Za-z0-9_-]{86}$/.test(i.pushPublicKey) ? i.pushPublicKey : null;
 }
 
-export interface DeviceList { secret: string; endpoint: string; p256dh: string; auth: string; wakers: [string, 0 | 1][] }
+export interface DeviceList { v: 2; secret: string; endpoint: string; p256dh: string; auth: string; wakers: [string, 0 | 1 | 2][] }
 /** The whole list of this device. `leaving`: the page is going to the background, and it goes out all the same. */
 export async function putDevice(relay: string, d: DeviceList, leaving = false): Promise<boolean> {
   const res = await ask(`${relay}/v0/push/device`, 'PUT', d, leaving && JSON.stringify(d).length < 60_000);
   return res.ok;
 }
 export async function forgetDevice(relay: string, secret: string): Promise<void> { await ask(`${relay}/v0/push/device`, 'DELETE', { secret }, true); }
-/** Asks for the wake-up, and says which tokens are no longer of anybody. It goes out even if the page is left at once. */
-export async function askWake(relay: string, tokens: string[], kind: 'message' | 'call'): Promise<string[]> {
-  const res = await ask(`${relay}/v0/push/wake`, 'POST', { tokens, kind }, true);
+export type WakeKind = 'message' | 'call' | 'group' | 'over' | 'taken';
+/**
+ * Asks for the wake-up, and says which tokens are no longer of anybody. It goes out even if the page is left at once.
+ * Null: the relay did not take it (no network, a restart, too many at once), and it can be asked again.
+ */
+export async function askWake(relay: string, tokens: string[], kind: WakeKind, call?: string): Promise<string[] | null> {
+  let res: Response;
+  try { res = await ask(`${relay}/v0/push/wake`, 'POST', { tokens, kind, ...(call ? { call } : {}) }, true); } catch { return null; }
+  if (res.status === 429 || res.status >= 500) return null;
   if (!res.ok) return [];
   const gone = ((await res.json()) as { gone?: unknown }).gone;
   return Array.isArray(gone) ? gone.filter((t): t is string => typeof t === 'string') : [];
+}
+
+/** Asks the relay for an alert on this very device, in a moment. Says in how many seconds, or why not. */
+export async function askTest(relay: string, secret: string, wait: number): Promise<{ wait: number } | 'unknown' | 'later' | 'none'> {
+  try {
+    const res = await ask(`${relay}/v0/push/test`, 'POST', { secret, wait });
+    if (res.status === 202) return { wait: Number(((await res.json()) as { wait?: unknown }).wait) || 0 };
+    return res.status === 404 ? 'unknown' : res.status === 429 ? 'later' : 'none';
+  } catch { return 'none'; }
+}
+/** What Google or Apple answered to it: 201 is «taken», not «seen». Null while nobody has. */
+export async function testAnswer(relay: string, secret: string): Promise<number | null> {
+  try {
+    const a = ((await (await ask(`${relay}/v0/push/test`, 'POST', { secret, look: true })).json()) as { answer?: unknown }).answer;
+    return typeof a === 'number' ? a : null;
+  } catch { return null; }
 }
 
 /** What the relay keeps of a token instead of the token (wakerId in relay/src/push.mjs). */

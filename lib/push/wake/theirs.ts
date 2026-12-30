@@ -4,8 +4,9 @@
  * A token is kept under who sent it, which the encryption of the chat says, so nobody can put theirs in the place of
  * another person's. It is of a chat of two or of one group, and serves for that chat only.
  */
-import { askWake, wakeRelay } from './relay';
-import { isWakeSignal, readOffer, wakeKind } from './signal';
+import { parseCallSignal } from '@/lib/calls/signals';
+import { askWake, wakeRelay, type WakeKind } from './relay';
+import { callNumber, isWakeSignal, readOffer, wakeKind } from './signal';
 
 type Token = { t: string; at: number };
 type Kept = Record<string, Record<string, Token>>;
@@ -40,22 +41,58 @@ export function hearWake(client: AnyClient, m: Read): void {
   write(me, kept);
 }
 
-/** After a message is out: whoever gave a token for this chat is woken. Nothing waits for it, and it never throws. */
-export async function wakeAfter(client: AnyClient, dm: { id?: unknown; peerInboxId?: () => Promise<string> | string } | string | null | undefined, content: unknown): Promise<void> {
+/** A relay that restarts, or a network that goes, is asked again. A call, only while it is of any use. */
+export const AGAIN: Record<'message' | 'call', number[]> = { message: [1_000, 4_000, 15_000, 45_000], call: [700, 2_000, 5_000] };
+async function insist(relay: string, tokens: string[], kind: WakeKind, call: string | undefined, still: () => boolean): Promise<string[]> {
+  for (const wait of [0, ...AGAIN[kind === 'message' ? 'message' : 'call']]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    if (!still()) return [];
+    const gone = await askWake(relay, tokens, kind, call);
+    if (gone) return gone;
+  }
+  return [];
+}
+
+/** The calls that ring somewhere else because of this device, by their id: what it takes to silence them, at hand when the page is being left. */
+const ringing = new Map<string, { relay: string; tokens: string[]; number: string; asked: Promise<unknown> }>();
+const over = new Set<string>();
+/**
+ * The call that this device made is not ringing any more. `over`: nobody picked up. `taken`: somebody did, or said no, and
+ * their other devices go quiet. It asks at once, because hanging up is often the last thing a page does.
+ */
+export function endRing(callId: string, how: 'over' | 'taken'): void {
+  if (!callId || over.has(callId)) return;
+  over.add(callId); // one whose ring has not gone out yet does not go out
+  if (over.size > 50) over.delete(over.values().next().value!);
+  const r = ringing.get(callId);
+  if (!ringing.delete(callId) || !r) return;
+  // After the ring that is on its way, or the relay would hear of an end before it hears of the call.
+  void r.asked.then(() => { for (let i = 0; i < r.tokens.length; i += AT_ONCE) void insist(r.relay, r.tokens.slice(i, i + AT_ONCE), how, r.number, () => true); });
+}
+
+/** After a message is out: whoever gave a token for this chat is woken. Nothing waits for it, and it never throws. `group`: a group call begins. */
+export async function wakeAfter(client: AnyClient, dm: { id?: unknown; peerInboxId?: () => Promise<string> | string } | string | null | undefined, content: unknown, group = false): Promise<void> {
   try {
-    const relay = wakeRelay(), kind = wakeKind(content), me = low(client?.inboxId);
+    const relay = wakeRelay(), kind: WakeKind | null = group ? 'group' : wakeKind(content), me = low(client?.inboxId);
     if (!relay || !kind || !me || !dm) return;
     const kept = read(me);
     if (!Object.keys(kept).length) return;
     const chat = typeof dm === 'string' ? `g:${low(dm)}` : `i:${low(await dm.peerInboxId?.())}`;
     const tokens = Object.values(kept[chat] ?? {}).map((x) => x.t);
-    for (let i = 0; i < tokens.length; i += AT_ONCE) {
-      const gone = new Set(await askWake(relay, tokens.slice(i, i + AT_ONCE), kind));
+    if (!tokens.length) return;
+    const id = kind === 'call' ? parseCallSignal(content)?.callId ?? '' : '', number = id ? await callNumber(id) : undefined;
+    let asked = () => {};
+    if (id && number && !over.has(id)) {
+      ringing.set(id, { relay, tokens, number, asked: new Promise<void>((ok) => { asked = ok; }) });
+      if (ringing.size > 8) ringing.delete(ringing.keys().next().value!);
+    }
+    try { for (let i = 0; i < tokens.length; i += AT_ONCE) {
+      const gone = new Set(await insist(relay, tokens.slice(i, i + AT_ONCE), kind, number, () => !id || !over.has(id)));
       if (!gone.size) continue;
       const now = read(me);
       for (const [who, x] of Object.entries(now[chat] ?? {})) if (gone.has(x.t)) delete now[chat][who];
       if (now[chat] && !Object.keys(now[chat]).length) delete now[chat];
       write(me, now);
-    }
+    } } finally { asked(); }
   } catch { /* the message is out: that is what counts */ }
 }

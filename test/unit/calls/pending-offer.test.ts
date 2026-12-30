@@ -42,10 +42,10 @@ describe('pendingCallOffer', () => {
 });
 
 describe('ringWindowMs', () => {
-  it('rings 35 s for a new offer and never past the caller', () => {
+  it('rings as long as the caller for a new offer and never past the caller', () => {
     expect(ringWindowMs(0)).toBe(RING_MS);
     expect(ringWindowMs(30_000)).toBe(OFFER_FRESH_MS - 30_000);
-    expect(ringWindowMs(44_000)).toBe(MIN_RING_MS);
+    expect(ringWindowMs(OFFER_FRESH_MS - 1_000)).toBe(MIN_RING_MS);
     expect(ringWindowMs(-20_000)).toBe(RING_MS);
   });
 });

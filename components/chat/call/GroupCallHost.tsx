@@ -5,7 +5,8 @@
  * It holds one GroupCallSession (lib/calls/group-call-session.ts), hands it the signals heard in its
  * group (lib/calls/group-call-bus.ts), plays the others' sound, and works out who is speaking.
  *
- * Nobody's phone rings: the others see «Call in progress · Join» in the group (GroupCallLine).
+ * Nobody's phone rings: the others see «Call in progress · Join» in the group (GroupCallLine). Whoever has Ledger Chat closed
+ * gets one alert when a call begins (lib/push/wake, decision E-05), with the name of the group only if their device may say it.
  */
 import { createPortal } from 'react-dom';
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from 'react';
@@ -17,6 +18,7 @@ import type { Want } from '@/lib/calls/group-send';
 import { BUDGET, shareOut } from '@/lib/calls/sfu/layers';
 import { callSfuOn, cloudParts } from '@/lib/calls/sfu/media';
 import { onNetworkChange } from '@/lib/calls/network';
+import { wakeAfter } from '@/lib/push/wake/theirs';
 import { pickSpeaker, type GroupCallMedia, type Speaker } from '@/lib/calls/group-call';
 import { groupCallsVersion, localGroupCall, ongoingGroupCall, onGroupCallSignal, setLocalGroupCall, watchGroupCalls } from '@/lib/calls/group-call-bus';
 import { postToGroup, readCallMembers, readRecentCallSignals, relayServersFor, type GroupCallMember } from '@/lib/calls/group-call-client';
@@ -215,7 +217,7 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
       setMinimised(false);
       setLocalGroupCall(gid);
       void readCallMembers(client, gid).then((list) => { if (list) setMembers(list); });
-      void s.start();
+      void Promise.resolve(s.start()).then(() => { if (!going && !s.ended) void wakeAfter(client as { inboxId?: string }, gid, null, true); }).catch(() => undefined);
     },
     inCall: () => !!session.current && !session.current.ended,
     leave: () => { void session.current?.leave(); },

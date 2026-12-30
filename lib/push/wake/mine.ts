@@ -6,7 +6,8 @@
  * token goes to that chat, inside its encryption. A chat that is muted or blocked is paused in the relay, so the phone is
  * not even woken, and nobody is told.
  */
-import { forgetDevice, putDevice, relayKey, wakerId, wakeRelay } from './relay';
+import { forgetBook, keepBook } from './book';
+import { askTest, forgetDevice, putDevice, relayKey, testAnswer, wakerId, wakeRelay } from './relay';
 import { packOffer, randomId } from './signal';
 
 export const WAKE_SCOPE = '/wake/';
@@ -15,6 +16,8 @@ const WORKER = '/wake-sw.js';
 const OFF = 'hl.wake.off';
 /** It is on here: read by who draws the alerts, without loading this. */
 export const WAKE_ON = 'hl.wake.on';
+/** On the window, when the person turns the alerts on: the chat gives its tokens then, and not the next time it opens. */
+export const WAKE_BEGINS = 'hl-wake-begins';
 const place = (account: string) => `hl.wake.mine.v1.${account.toLowerCase()}`;
 /** A list that did not change is sent again: the relay forgets a device it has not heard from in two months. */
 const AGAIN_MS = 12 * 3600_000;
@@ -24,7 +27,12 @@ const MOST = 600;
 
 interface Chat { t: string; told: number; g?: 1; at: number }
 interface Mine { secret: string; dev: string; key: string; chats: Record<string, Chat>; put: string; at: number }
-export type Paused = (chat: string) => boolean;
+/** True: nothing of this chat wakes the device. 'messages': only its calls do, which is what «Do not disturb» says. */
+export type Paused = (chat: string) => boolean | 'messages';
+const weight = (p: boolean | 'messages'): 0 | 1 | 2 => (p === 'messages' ? 2 : p ? 1 : 0);
+/** What an alert may call a chat, or null when it shows no names. Said by the chat, which knows the settings and the contacts. */
+let naming: (() => ((chat: string) => string) | null) = () => null;
+export const alertsSay = (names: typeof naming): void => { naming = names; };
 
 const storage = (): Storage | null => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
 function read(account: string): Mine | null {
@@ -70,12 +78,14 @@ async function subscription(reg: ServiceWorkerRegistration, key: string): Promis
 async function send(account: string, m: Mine, sub: PushSubscription, paused: Paused, leaving: boolean): Promise<boolean> {
   const relay = wakeRelay(), j = sub.toJSON();
   if (!relay || !j.endpoint || !j.keys?.p256dh || !j.keys.auth) return false;
-  const wakers: [string, 0 | 1][] = [];
-  for (const [chat, c] of Object.entries(m.chats)) wakers.push([await wakerId(c.t), paused(chat) ? 1 : 0]);
+  const wakers: [string, 0 | 1 | 2][] = [];
+  const pages: [string, string, boolean][] = [];
+  for (const [chat, c] of Object.entries(m.chats)) { const id = await wakerId(c.t); wakers.push([id, weight(paused(chat))]); pages.push([id, chat, !!c.g]); }
+  await keepBook(account, pages, naming());
   wakers.sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  const now = JSON.stringify([j.endpoint, wakers]);
+  const now = JSON.stringify([2, j.endpoint, wakers]);
   if (m.put === now && Date.now() - m.at < AGAIN_MS) return true;
-  if (!(await putDevice(relay, { secret: m.secret, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, wakers }, leaving))) return false;
+  if (!(await putDevice(relay, { v: 2, secret: m.secret, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, wakers }, leaving))) return false;
   write(account, { ...(read(account) ?? m), put: now, at: Date.now() });
   return true;
 }
@@ -116,6 +126,23 @@ export function refresh(account: string, paused: Paused, leaving = false): Promi
   }).catch(() => undefined);
 }
 
+/** Which of these chats have no token yet, or were told long ago. */
+export function untold(account: string, chats: string[]): string[] {
+  const m = read(account), now = Date.now();
+  return m ? chats.filter((c) => now - (m.chats[c.toLowerCase()]?.told ?? 0) > TOLD_MS) : [];
+}
+
+/** An alert on this device in a moment, to see it arrive with the phone locked. */
+export async function tryAlert(account: string, wait = 10): Promise<{ wait: number } | 'unknown' | 'later' | 'none'> {
+  const relay = wakeRelay(), m = read(account);
+  return relay && m && wakeIsOn() ? askTest(relay, m.secret, wait) : 'none';
+}
+/** What Google or Apple said to the last one of those (201: taken). */
+export async function tryAnswer(account: string): Promise<number | null> {
+  const relay = wakeRelay(), m = read(account);
+  return relay && m ? testAnswer(relay, m.secret) : null;
+}
+
 /**
  * Gives these chats a token, those that do not have one or were told long ago. The relay knows it before they do. `tell`
  * writes the hidden message in the chat; one that fails is told the next time.
@@ -124,7 +151,7 @@ export function give(account: string, chats: { chat: string; group: boolean }[],
   return inLine(async () => {
     const m = read(account), now = Date.now();
     if (!m || !wakeIsOn()) return 0;
-    const due = chats.map((c) => ({ ...c, chat: c.chat.toLowerCase() })).filter((c) => !paused(c.chat) && now - (m.chats[c.chat]?.told ?? 0) > TOLD_MS);
+    const due = chats.map((c) => ({ ...c, chat: c.chat.toLowerCase() })).filter((c) => paused(c.chat) !== true && now - (m.chats[c.chat]?.told ?? 0) > TOLD_MS);
     if (!due.length) return 0;
     for (const c of due) m.chats[c.chat] = { t: m.chats[c.chat]?.t ?? randomId(), told: 0, at: now, ...(c.group ? { g: 1 as const } : {}) };
     const over = Object.keys(m.chats).length - MOST;
@@ -153,6 +180,7 @@ async function othersOut(account: string | null, relay: string | null): Promise<
   const s = storage();
   for (const k of s ? Object.keys(s) : []) {
     if (!k.startsWith('hl.wake.mine.v1.') || (account && k === place(account))) continue;
+    await forgetBook(); // the names of whoever was here before
     try { const m = JSON.parse(s!.getItem(k) || 'null'); if (relay && typeof m?.secret === 'string') await forgetDevice(relay, m.secret); } catch { /* without an answer it is forgotten in two months */ }
     s!.removeItem(k);
   }
@@ -163,6 +191,7 @@ export function turnOff(asked: boolean): Promise<void> {
     flag(WAKE_ON, false);
     if (asked) flag(OFF, true);
     await othersOut(null, wakeRelay());
+    await forgetBook();
     try {
       const reg = await worker(false);
       for (const n of (await reg?.getNotifications()) ?? []) n.close();

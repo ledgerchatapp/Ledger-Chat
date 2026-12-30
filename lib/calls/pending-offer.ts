@@ -17,13 +17,17 @@ export interface CallSignalLike {
   fromPeer: boolean;
 }
 
-/** How long a caller rings before giving up; an offer older than this never rings. */
-export const OFFER_FRESH_MS = 45_000;
+/**
+ * How long a caller rings before giving up; an offer older than this never rings. 60 s and not 45 since 30 Dec 2026: a phone
+ * that is locked with Ledger Chat closed hears of it, is picked up, unlocked, and the app opens from nothing. The same time is
+ * in public/wake-sw.js (RINGS_MS) and in the relay (KINDS.call.lasts); test/unit/push/wake checks the three.
+ */
+export const OFFER_FRESH_MS = 60_000;
 /** Clocks differ between devices: an offer stamped up to two minutes in the future is still fresh. */
 export const CLOCK_SKEW_MS = 120_000;
 /**
  * How long this device rings for an offer it hears about at once: as long as the caller calls. It was 35 s
- * against the caller's 45: for ten seconds someone was calling a phone that had gone quiet (24 Dec 2026).
+ * against the caller's 45 of then: for ten seconds someone was calling a phone that had gone quiet (24 Dec 2026).
  */
 export const RING_MS = OFFER_FRESH_MS;
 /** Shortest ring for an offer found late, so the screen does not flash and vanish. */

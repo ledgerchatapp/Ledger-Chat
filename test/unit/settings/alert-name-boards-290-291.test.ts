@@ -105,9 +105,11 @@ describe('the call alert (291)', () => {
     expect(o.actions).toEqual([{ action: 'decline', title: 'Rechazar' }]);
     expect(JSON.stringify(o)).not.toMatch(/answer|accept/i);
   });
-  it('only a CALL_ACTION decline from the worker counts', () => {
+  it('only a CALL_ACTION from the worker counts, to decline or to answer', () => {
     expect(parseCallAction({ type: 'CALL_ACTION', action: 'decline', peer: '0xAB' })).toEqual({ action: 'decline', peer: '0xab' });
-    expect(parseCallAction({ type: 'CALL_ACTION', action: 'answer', peer: '0xab' })).toBeNull();
+    // 30 Dec 2026: «Answer», on the alert that comes with Ledger Chat closed. The app still asks its own worker which call it was (answerWasTapped).
+    expect(parseCallAction({ type: 'CALL_ACTION', action: 'answer', peer: '0xab' })).toEqual({ action: 'answer', peer: '0xab' });
+    expect(parseCallAction({ type: 'CALL_ACTION', action: 'hangup', peer: '0xab' })).toBeNull();
     expect(parseCallAction({ type: 'NAVIGATE_CHAT', peerAddress: '0xab' })).toBeNull();
     expect(parseCallAction(null)).toBeNull();
     expect(parseCallAction('CALL_ACTION')).toBeNull();

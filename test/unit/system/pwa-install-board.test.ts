@@ -11,7 +11,13 @@ describe('PWAInstallBanner (293)', () => {
   });
   it('on iPhone opens the steps; elsewhere calls the browser\'s install prompt', () => {
     expect(b).toContain('onClick={() => setSteps(true)}');
-    expect(b).toContain('data-testid="pwa-install-steps"');
+    expect(b).toContain('<InstallSteps open={steps}');
+    const steps = fs.readFileSync('components/push/InstallSteps.tsx', 'utf8');
+    expect(steps).toContain('data-testid="pwa-install-steps"');
+    // iOS 26 put Share behind the three dots, and the app of the Home Screen has its own session.
+    expect(steps).toMatch(/three dots and then Share/);
+    expect(steps).toMatch(/leave "Open as Web App" on/);
+    expect(steps).toMatch(/does not share your session with Safari/);
     expect(b).toMatch(/onClick=\{handleInstallClick\}/);
   });
 });

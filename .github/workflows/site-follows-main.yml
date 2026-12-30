@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Which version the site runs, and which one is on main
+      - name: Which version the site and the relay run, and which one is on main
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SITE: ${{ vars.SITE_URL || 'https://ledgerchat.org' }}

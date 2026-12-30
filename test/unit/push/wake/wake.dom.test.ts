@@ -10,8 +10,10 @@ import { readFileSync } from 'node:fs';
 import { PushRegistry } from '../../../../relay/src/push.mjs';
 import { isWakeSignal, packOffer, randomId, readOffer, wakeKind, WAKE_SIGNAL } from '@/lib/push/wake/signal';
 import { wakerId, wakeRelay } from '@/lib/push/wake/relay';
-import { hearWake, wakeAfter } from '@/lib/push/wake/theirs';
-import { give, leaveWake, refresh, turnOff, turnOn, wakeIsOn } from '@/lib/push/wake/mine';
+import { AGAIN, endRing, hearWake, wakeAfter } from '@/lib/push/wake/theirs';
+import { answerWasTapped, callServer, heardLately, noteCall } from '@/lib/push/wake/book';
+import { callNumber } from '@/lib/push/wake/signal';
+import { alertsSay, give, leaveWake, refresh, tryAlert, tryAnswer, turnOff, turnOn, untold, wakeIsOn } from '@/lib/push/wake/mine';
 import { CONTROL_PREFIXES } from '@/lib/communities/media-index';
 import { pushDeviceText, PUSH_DEVICE_COPY } from '@/lib/push/pushStatus';
 
@@ -20,14 +22,15 @@ const ana = { inboxId: 'a1'.repeat(32) }, bea = { inboxId: 'b2'.repeat(32) };
 const vapid = () => { const e = createECDH('prime256v1'); e.generateKeys(); return { publicKey: e.getPublicKey('base64url'), privateKey: e.getPrivateKey('base64url') }; };
 
 /** The relay, and everything a browser of one person has. The two of them live in one jsdom: each has its own localStorage. */
-let relay: { registry: InstanceType<typeof PushRegistry>; key: string; offers: boolean; down: boolean; pushes: string[]; asked: { url: string; init: RequestInit }[]; now: number };
+let relay: { registry: InstanceType<typeof PushRegistry>; key: string; offers: boolean; down: boolean; busy: number; slowCalls: number; pushes: string[]; asked: { url: string; init: RequestInit }[]; now: number };
 function newRelay() {
   const k = vapid();
-  relay = { key: k.publicKey, offers: true, down: false, pushes: [], asked: [], now: 1_000_000, registry: null as never };
+  relay = { key: k.publicKey, offers: true, down: false, busy: 0, slowCalls: 0, pushes: [], asked: [], now: 1_000_000, registry: null as never };
   relay.registry = new PushRegistry({ ...k, subject: 'https://r.example', ttlDays: 60, dir: '', againMs: 1 }, async (url: string) => { relay.pushes.push(url); return { status: 201 }; }, () => relay.now);
 }
 class Browser {
   store = new Map<string, string>();
+  cache = new Map<string, unknown>();
   sub: any = null;
   registered = false;
   permission: NotificationPermission = 'granted';
@@ -49,6 +52,7 @@ class Browser {
   };
   use() {
     vi.stubGlobal('localStorage', this.storage);
+    vi.stubGlobal('caches', { open: async (name: string) => ({ match: async (k: string) => (this.cache.has(name + k) ? new Response(JSON.stringify(this.cache.get(name + k))) : undefined), put: async (k: string, v: Response) => void this.cache.set(name + k, JSON.parse(await v.text())), delete: async (k: string) => this.cache.delete(name + k) }), delete: async (name: string) => { for (const k of [...this.cache.keys()]) if (k.startsWith(name)) this.cache.delete(k); return true; } });
     vi.stubGlobal('Notification', { permission: this.permission });
     vi.stubGlobal('PushManager', class {});
     Object.defineProperty(window, 'PushManager', { value: class {}, configurable: true });
@@ -72,10 +76,13 @@ beforeEach(() => {
     if (url.endsWith('/info')) return answer(200, { capabilities: { push: relay.offers }, pushPublicKey: relay.offers ? relay.key : null });
     if (url.endsWith('/device') && init.method === 'PUT') { const r = await relay.registry.put(body); return answer(r.status, r.body); }
     if (url.endsWith('/device')) { await relay.registry.forget(body.secret); return answer(204); }
+    if (url.endsWith('/test')) { const r = await relay.registry.test(body); return answer(r.status, r.body); }
+    if (relay.busy > 0) { relay.busy--; return answer(429, { error: 'Slow down' }); }
+    if (relay.slowCalls && body.kind === 'call') await new Promise((ok) => setTimeout(ok, relay.slowCalls));
     const r = await relay.registry.wake(body); return answer(r.status, r.body);
   });
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { relay.registry.stop(); alertsSay(() => null); vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 /** Ana's phone gives its token to these chats; what it writes in them comes back. */
 async function anaIsTold(chats: { chat: string; group: boolean }[], paused = loud): Promise<{ chat: string; text: string }[]> {
@@ -127,6 +134,15 @@ describe('two people', () => {
     other.use(); await wakeAfter(bea, dmWithAna, 'two'); await relay.registry.idle();
     expect(relay.pushes).toHaveLength(1);
   });
+  it('«Do not disturb»: a message does not wake it and a call does; a chat that began meanwhile has its token all the same', async () => {
+    const said = await anaIsTold([{ chat: BEA, group: false }], () => 'messages' as never);
+    expect(said).toHaveLength(1);
+    hears(said[0].text);
+    await wakeAfter(bea, dmWithAna, 'one'); await relay.registry.idle();
+    expect(relay.pushes).toHaveLength(0);
+    await wakeAfter(bea, dmWithAna, '__CALL_OFFER__:ledgeraaaaaaaaaa:audio:a-call-id'); await relay.registry.idle();
+    expect(relay.pushes).toHaveLength(1);
+  });
   it('a group has its own token: whoever mutes the group is still told by its people', async () => {
     const said = await anaIsTold([{ chat: BEA, group: false }, { chat: GROUP, group: true }]);
     expect(said.map((s) => readOffer(s.text)!.g)).toEqual([undefined, 1]);
@@ -151,6 +167,134 @@ describe('two people', () => {
     hears(packOffer({ d, t: newer }), 2n); hears(packOffer({ d, t: older }), 1n);
     await wakeAfter(bea, dmWithAna, 'x');
     expect(JSON.parse(String(relay.asked[0].init.body)).tokens).toEqual([newer]);
+  });
+});
+
+const kinds = () => relay.asked.filter((a) => a.url.endsWith('/wake')).map((a) => { const b = JSON.parse(String(a.init.body)); return [b.kind, b.call]; });
+const offer = (id: string) => `__CALL_OFFER__:ledgeraaaaaaaaaa:audio:${id}`;
+const settle = () => new Promise((r) => setTimeout(r, 30));
+
+describe('a call that rings on a closed phone has an end', () => {
+  const calls = async (id: string) => { hears((await anaIsTold([{ chat: BEA, group: false }]))[0].text); relay.asked.length = 0; await wakeAfter(bea, dmWithAna, offer(id)); };
+  it('nobody picks up, or somebody does: her devices are told once, with the number of that call and nothing that names it', async () => {
+    for (const how of ['over', 'taken'] as const) {
+      newRelay(); phone = new Browser(); other = new Browser();
+      const id = `call-of-${how}`; await calls(id);
+      endRing(id, how); endRing(id, 'over'); await settle();
+      const n = await callNumber(id);
+      expect(n).toMatch(/^[A-Za-z0-9_-]{11}$/);
+      expect(kinds()).toEqual([['call', n], [how, n]]);
+      await relay.registry.idle();
+      expect(relay.pushes).toHaveLength(2);
+      expect(JSON.stringify(relay.asked.map((a) => a.init.body))).not.toContain(id);
+    }
+  });
+  it('a call of somebody who gave no token has nothing to end; neither has one that was never made', async () => {
+    other.use(); await wakeAfter(bea, dmWithAna, offer('to-nobody')); endRing('to-nobody', 'over'); endRing('', 'over'); endRing('never-made', 'taken'); await settle();
+    expect(relay.asked).toHaveLength(0);
+  });
+  it('hung up before its ring went out: it never rings', async () => {
+    hears((await anaIsTold([{ chat: BEA, group: false }]))[0].text); relay.asked.length = 0;
+    endRing('too-late', 'over'); await wakeAfter(bea, dmWithAna, offer('too-late')); await settle();
+    expect(kinds()).toEqual([]);
+  });
+  it('hung up while the ring is on its way: the end goes after it, and is heard', async () => {
+    hears((await anaIsTold([{ chat: BEA, group: false }]))[0].text); relay.asked.length = 0;
+    relay.slowCalls = 250;
+    const going = wakeAfter(bea, dmWithAna, offer('in-flight'));
+    await vi.waitFor(() => expect(kinds()).toHaveLength(1), { interval: 5 }); endRing('in-flight', 'over'); await going; await settle(); await settle(); await settle(); await relay.registry.idle();
+    expect(kinds().map((k) => k[0])).toEqual(['call', 'over']);
+    expect(relay.pushes).toHaveLength(2);
+  });
+  it('a group call that begins is told to the group, and only then', async () => {
+    const said = await anaIsTold([{ chat: GROUP, group: true }]);
+    hears(said[0].text, 1n, GROUP); relay.asked.length = 0;
+    await wakeAfter(bea, GROUP, '__SIGNAL_GCALL_V1__{}'); expect(kinds()).toEqual([]);
+    await wakeAfter(bea, GROUP, null, true); expect(kinds()).toEqual([['group', undefined]]);
+  });
+});
+
+describe('nothing of ours is lost without trying', () => {
+  it('a relay that restarts or is busy is asked again until it takes it; a no is not', async () => {
+    hears((await anaIsTold([{ chat: BEA, group: false }]))[0].text); relay.asked.length = 0;
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    relay.busy = 2;
+    let done = wakeAfter(bea, dmWithAna, 'one'); await vi.advanceTimersByTimeAsync(6_000); await done;
+    expect(kinds()).toHaveLength(3);
+    relay.down = true; done = wakeAfter(bea, dmWithAna, 'two'); await vi.advanceTimersByTimeAsync(2_000); relay.down = false; relay.now += 10_000;
+    await vi.advanceTimersByTimeAsync(5_000); await done;
+    expect(kinds()).toHaveLength(4);
+    relay.busy = 99; done = wakeAfter(bea, dmWithAna, 'three'); await vi.advanceTimersByTimeAsync(300_000); await done;
+    expect(kinds()).toHaveLength(4 + 1 + AGAIN.message.length);
+    // The tokens are kept: that it did not answer does not mean that they are nobody's.
+    expect([...other.store.values()].join()).toContain('"t":');
+  });
+  it('a call is asked again only while they call', async () => {
+    hears((await anaIsTold([{ chat: BEA, group: false }]))[0].text); relay.asked.length = 0;
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    relay.busy = 99; const done = wakeAfter(bea, dmWithAna, offer('they-left'));
+    while (!kinds().length) await new Promise((r) => setImmediate(r)); // its number is worked out
+    await vi.advanceTimersByTimeAsync(800);
+    expect(kinds()).toHaveLength(2);
+    endRing('they-left', 'over'); await vi.advanceTimersByTimeAsync(0); relay.busy = 0; await vi.advanceTimersByTimeAsync(60_000); await done;
+    expect(kinds().filter((k) => k[0] === 'call')).toHaveLength(2);
+    expect(relay.pushes).toHaveLength(0);
+  });
+});
+
+describe('what this page leaves for its worker', () => {
+  const book = () => phone.cache.get('hl-wake/__wake/book') as any;
+  it('whose each token is, with the name only if the person lets the alerts say it, and none of it goes to the relay', async () => {
+    alertsSay(() => (c) => (c === GROUP ? 'Climbing' : 'Bea Ruiz'));
+    vi.stubEnv('NEXT_PUBLIC_PEERJS_PATH', '/peerjs/');
+    const said = await anaIsTold([{ chat: BEA, group: false }, { chat: GROUP, group: true }]);
+    const [w, g] = await Promise.all(said.map((s) => wakerId(readOffer(s.text)!.t)));
+    expect(book()).toEqual({ chats: { [w]: { c: BEA, n: 'Bea Ruiz', p: 'ledgerbbbbbbbbbb' }, [g]: { c: GROUP, n: 'Climbing', g: 1 } }, s: 'wss://relay.example.org/peerjs/peerjs?key=peerjs', i: 'ledgeraaaaaaaaaa' });
+    expect(JSON.stringify(relay.asked.map((a) => a.init.body))).not.toMatch(/Bea|Climbing|0xb|ledgerb/);
+    alertsSay(() => null); await refresh(ANA, loud);
+    expect(JSON.stringify(book())).not.toMatch(/Bea|Climbing/);
+    expect(Object.values(book().chats).map((x: any) => 'n' in x)).toEqual([false, false]);
+  });
+  it('gone with the account, and with whoever used this browser before', async () => {
+    await anaIsTold([{ chat: BEA, group: false }]);
+    await turnOn(CAT, loud);
+    expect(JSON.stringify(book())).not.toContain(BEA);
+    await leaveWake();
+    expect([...phone.cache.keys()].filter((k) => k.startsWith('hl-wake'))).toEqual([]);
+    // Also when nothing else is left that says whose it was.
+    await anaIsTold([{ chat: BEA, group: false }]); phone.store.clear(); await turnOff(true);
+    expect([...phone.cache.keys()].filter((k) => k.startsWith('hl-wake'))).toEqual([]);
+  });
+  it('where a call is declined: the server that sets them up, or nowhere', () => {
+    expect(callServer({ host: 'r.example', port: 8443, path: 'peerjs' })).toBe('wss://r.example:8443/peerjs/peerjs?key=peerjs');
+    expect(callServer({ host: 'r.example', port: 443, path: '/', key: 'k y' })).toBe('wss://r.example/peerjs?key=k%20y');
+    expect(callServer({})).toBeUndefined();
+  });
+  it('«Answer» on the alert serves for that call, once, and not for long', async () => {
+    phone.use();
+    const left = async (id: string, at = Date.now()) => phone.cache.set('hl-wake/__wake/answer', { n: await callNumber(id), at });
+    await left('one-call'); expect(await answerWasTapped('another')).toBe(false); expect(await answerWasTapped('')).toBe(false);
+    expect(await answerWasTapped('one-call')).toBe(true); expect(await answerWasTapped('one-call')).toBe(false);
+    await left('one-call', Date.now() - 91_000); expect(await answerWasTapped('one-call')).toBe(false);
+  });
+  it('what this device did with a call, by its number', async () => {
+    phone.use(); await noteCall('one-call', 'declined'); await noteCall('', 'answered');
+    expect(phone.cache.get('hl-wake/__wake/calls')).toEqual({ [await callNumber('one-call')]: { how: 'declined', at: expect.any(Number) } });
+  });
+  it('the test of this device: the relay is asked with its secret, and says what Google or Apple answered', async () => {
+    expect(await (phone.use(), tryAlert(ANA, 0))).toBe('none');
+    await anaIsTold([{ chat: BEA, group: false }]);
+    expect(await tryAlert(ANA, 0)).toEqual({ wait: 0 }); await settle(); await relay.registry.idle();
+    expect(relay.pushes).toEqual([phone.sub.endpoint]);
+    expect(await tryAnswer(ANA)).toBe(201);
+    await relay.registry.forget(JSON.parse(phone.store.get(`hl.wake.mine.v1.${ANA}`)!).secret);
+    expect(await tryAlert(ANA)).toBe('unknown');
+    phone.cache.set('hl-wake/__wake/diary', [{ k: 'x', at: 5, seen: true }, null, { k: 1 }]);
+    expect(await heardLately()).toEqual([{ k: 'x', at: 5, seen: true }]);
+  });
+  it('which chats have no token yet', async () => {
+    await anaIsTold([{ chat: BEA, group: false }]);
+    expect(untold(ANA, [BEA, CAT, GROUP])).toEqual([CAT, GROUP]);
   });
 });
 

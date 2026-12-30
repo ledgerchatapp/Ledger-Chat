@@ -49,6 +49,12 @@ La 1.1.0 pide permisos que la 1.0 no pedía. Mientras no se suba, nada de esto s
 - **Ubicación**: solo hasta Android 11 (`maxSdkVersion="30"`), porque allí Android la exige para buscar por Bluetooth. No se lee ninguna posición. Si la consola pregunta: no se recoge ni se comparte.
 - **Seguridad de los datos**: `SEGURIDAD_DE_LOS_DATOS.md`, «Mensajes de cerca».
 
+### Llamadas con la app cerrada (solo si se sube la versión 1.2.0 o posterior)
+
+- **Pantalla completa** (`USE_FULL_SCREEN_INTENT`). Desde Android 14, Google solo la da a apps de llamadas y de alarmas. Se declara en Contenido de la aplicación, en la declaración de «full-screen intent». Qué contestar: la función principal que la necesita es «Realizar y recibir llamadas». Texto: «Ledger Chat places and receives end-to-end encrypted voice and video calls. The full-screen intent is used only to show an incoming call with Answer and Decline when the phone is locked».
+- Sin ese permiso la llamada sale como un aviso grande, con el mismo tono.
+- Seguridad de los datos: no cambia. La app no recibe nada nuevo: dibuja el aviso que le pasa Chrome.
+
 ### Acceso a la aplicación
 
 «Toda o parte de la funcionalidad está restringida». Usuario y contraseña: ninguno. Texto:

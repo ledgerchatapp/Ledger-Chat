@@ -3,6 +3,5 @@
  "Alerts arrive while Ledger Chat is open or in the background.": "Ledger Chat 打开或在后台运行时会收到通知。",
  "Turn them on to know when someone writes to you.": "开启后，有人给您发消息时您会知道。",
  "Open Ledger Chat to answer.": "打开 Ledger Chat 接听。",
- "When something arrives for you with Ledger Chat closed": "Ledger Chat 关闭时有内容到达您的时间",
- "Our relay wakes your device: it sees when, whether it is a message or a call, and the IP address of whoever writes. Not who writes, to which account or what.": "我们的中继会唤醒您的设备：它能看到时间、是消息还是通话，以及发送者的 IP 地址。看不到是谁发送的、发给哪个账户或内容是什么。"
+ "When something arrives for you with Ledger Chat closed": "Ledger Chat 关闭时有内容到达您的时间"
 }

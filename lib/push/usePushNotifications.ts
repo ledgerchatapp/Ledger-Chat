@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { serviceWorkerUrl } from '@/lib/pwa/sw-url';
 import { previewText } from './previewText';
 import { forgetThisBrowser, tellAgain } from './this-browser';
-import { canWake, turnOff, turnOn, wakeIsOn } from './wake/mine';
+import { WAKE_BEGINS, canWake, turnOff, turnOn, wakeIsOn } from './wake/mine';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -59,31 +59,33 @@ export function usePushNotifications(walletAddress?: string) {
       setState(s => ({ ...s, permission }));
       if (permission !== 'granted') { setState(s => ({ ...s, isLoading: false })); return false; }
 
-      const reg = await navigator.serviceWorker.register(serviceWorkerUrl(), { scope: '/' });
-      await navigator.serviceWorker.ready;
-
-      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (!vapidKey) {
-        console.warn('[push] NEXT_PUBLIC_VAPID_PUBLIC_KEY not set');
-        setState(s => ({ ...s, isLoading: false }));
-        return false;
-      }
-
-      const sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey)
-      });
-
-      await fetch('/api/push/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subscription: sub.toJSON(), walletAddress })
-      });
+      // The account's own notices, through our server. The alerts with Ledger Chat closed go another way, and do not wait for this one.
+      let ours = false;
+      try {
+        const reg = await navigator.serviceWorker.register(serviceWorkerUrl(), { scope: '/' });
+        await navigator.serviceWorker.ready;
+        const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+        if (!vapidKey) console.warn('[push] NEXT_PUBLIC_VAPID_PUBLIC_KEY not set');
+        else {
+          const sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidKey)
+          });
+          await fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: sub.toJSON(), walletAddress })
+          });
+          ours = true;
+        }
+      } catch (e) { console.error('[push] subscribe failed:', e); }
 
       // And with Ledger Chat closed. The chat fills in what is muted when it is left (components/push/useWake.ts).
       const whenClosed = canWake() && await turnOn(walletAddress, () => false, true).catch(() => false);
-      setState(s => ({ ...s, isSubscribed: true, whenClosed, isLoading: false }));
-      return true;
+      const on = ours || whenClosed;
+      setState(s => ({ ...s, isSubscribed: on, whenClosed, isLoading: false }));
+      if (whenClosed) window.dispatchEvent(new Event(WAKE_BEGINS));
+      return on;
     } catch (e) {
       console.error('[push] subscribe failed:', e);
       setState(s => ({ ...s, isLoading: false }));

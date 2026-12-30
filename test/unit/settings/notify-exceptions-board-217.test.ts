@@ -135,9 +135,14 @@ describe('device sync carries it, and only it (217)', () => {
 });
 
 describe('where it applies (217)', () => {
-  it('the four Do not disturb checks of the chat ask quietForChat with the chat\'s exception', () => {
+  it('the Do not disturb checks of the chat ask quietForChat with the chat\'s exception, and none of them is of calls', () => {
     expect(chat).toContain("import { chatAlwaysNotifies, quietForChat } from '@/lib/chat/notify-exceptions';");
-    expect(chat).toContain('if (quietForChat(settings?.do_not_disturb, chatAlwaysNotifies(p, localStorage)) || settings?.notifications_private === false) return;');
+    // Settings says «No message alerts or banners. Calls still ring»: until 30 Dec 2026 a call with the app behind said nothing.
+    const calls = chat.slice(chat.indexOf('notifyIncomingCallRef.current = ('), chat.indexOf('announceMissedCallRef.current = ('));
+    expect(calls).toContain("if (p && localStorage.getItem('ledger_muted_' + p)) return;");
+    expect(calls).not.toMatch(/quietForChat\(|notifications_private/);
+    // With it closed the relay hears the same: only the messages of that chat rest (lib/push/wake/mine.ts).
+    expect(chat).toContain("return (s?.notifications_private === false || quietForChat(s?.do_not_disturb, chatAlwaysNotifies(chat, localStorage))) && 'messages';");
     expect(chat).toMatch(/pushRelayText\(ledgerSettings, chatMuted, [^\n]*chatAlwaysNotifies\(msgConvPeer,/);
     expect(chat).toContain('const dndOn = quietForChat((ledgerSettings as any)?.do_not_disturb, chatAlwaysNotifies(msgConvPeer,');
     expect(chat).toContain('const dnd = quietForChat((ledgerSettings as any)?.do_not_disturb, chatAlwaysNotifies(bgPeerLower,');

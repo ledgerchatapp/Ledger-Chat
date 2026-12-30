@@ -6,7 +6,7 @@ La política ya dice que se guarda la dirección de notificación de cada dispos
 
 | Dónde | Texto propuesto (inglés, el que manda) |
 |---|---|
-| Datos que se tratan | «Notification address of each device that gets alerts with Ledger Chat closed, with hashes of random codes. Kept by our relay, apart from your account. Until you turn alerts off, sign out, or 60 days after the device last opened Ledger Chat.» |
+| Datos que se tratan | «Notification address of each device that gets alerts with Ledger Chat closed, with hashes of random codes, and, for a call, when it stops ringing and whether it was picked up. Kept by our relay, apart from your account. Until you turn alerts off, sign out, or 60 days after the device last opened Ledger Chat.» |
 | Direcciones IP | «Our relay sees the IP address of the device that asks for an alert to be sent. It uses it to limit abuse, in memory, for one minute.» |
 
 **Que decida el abogado:** si basta con el permiso de notificaciones del navegador como consentimiento. La app no pide nada nuevo: quien ya lo había permitido empieza a recibirlos con la app cerrada, y se apagan en Ajustes › Notificaciones.

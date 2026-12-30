@@ -17,6 +17,41 @@ const getCtx = (): AudioContext => {
 /** In a tap: from then on this page may make a sound without one, which is how a call has to ring. */
 export const wakeSound = (): void => { try { getCtx(); } catch { /* it rings in silence, and the screen says it */ } };
 
+/**
+ * From the first tap on, and each time the person comes back, the page may make a sound: a message and a call that arrive later
+ * do not come in a tap. On an iPhone a sound that starts outside one is not heard, also in the app of the Home Screen.
+ */
+export function keepSoundAwake(): () => void {
+  const wake = () => { if (audioCtx?.state !== 'running') wakeSound(); };
+  const back = () => { if (document.visibilityState === 'visible' && audioCtx) wake(); };
+  const taps = ['pointerup', 'touchend', 'keydown'] as const;
+  for (const t of taps) window.addEventListener(t, wake, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', back);
+  return () => { for (const t of taps) window.removeEventListener(t, wake, { capture: true }); document.removeEventListener('visibilitychange', back); };
+}
+
+/** The ring of a call, with the sound of the whole page: one of its own, made outside a tap, rang in silence on an iPhone. */
+export interface RingVoice { /** Whether it is heard now. */ audible(): boolean; beat(): void; /** Cut at once, also in the middle of a beat. */ close(): Promise<void> }
+export function ringVoice(): RingVoice {
+  const ctx = getCtx(), out = ctx.createGain();
+  out.connect(ctx.destination);
+  return {
+    audible: () => ctx.state === 'running',
+    beat: () => {
+      if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.connect(gain); gain.connect(out);
+      osc.frequency.setValueAtTime(480, ctx.currentTime);
+      osc.frequency.setValueAtTime(380, ctx.currentTime + 0.5);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 1);
+    },
+    close: async () => { try { out.disconnect(); } catch { /* already cut */ } },
+  };
+}
+
 function tone(
   ctx: AudioContext,
   freq: number,

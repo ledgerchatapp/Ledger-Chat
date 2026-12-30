@@ -3,12 +3,13 @@
  * scripts/ops/behind.mjs: does the site run what is on main? Public data only, nothing is written.
  *
  *   node scripts/ops/behind.mjs https://ledgerchat.org ledgerchatapp/Ledger-Chat
+ *   RELAY=<url> or RELAY=off: which relay is asked whether it is well (relay.ledgerchat.org).
  *
  * On 25 December 2026 the GitHub organization changed its name and Railway stopped deploying. Five merges never reached the site and
  * nothing said so: every other check looks at a deployment, and there was none. Run by .github/workflows/site-follows-main.yml; when it
  * fails, the server tells the operator once (lib/ops/github.ts). What to do: docs/runbooks/rollback.md, «The site does not follow main».
  */
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** A build, its checks and the change of version take about a quarter of an hour. */
@@ -35,6 +36,18 @@ export function verdict({ served, compare, now = Date.now() }) {
   return { ok: waits * 60_000 < LATE_MS, line: what };
 }
 
+/**
+ * The relay is another service, with its own source and its own settings: it stood five days on the version of 25 December, looking at
+ * a repository that has no relay, and nothing said so (C2-012). `info`: its /v0/info. `wanted`: the version in relay/package.json.
+ */
+export function relayVerdict({ info, wanted }) {
+  if (!info || info.unanswered) return { ok: false, line: `the relay does not answer${info?.unanswered ? ` (${info.unanswered})` : ''}: no calls and no alerts` };
+  if (info.capabilities?.push !== true) return { ok: false, line: `the relay (${info.version}) wakes nobody${info.pushNeeds ? `: ${info.pushNeeds}` : ''}: with Ledger Chat closed nothing rings (docs/runbooks/avisos-app-cerrada.md)` };
+  if (info.capabilities?.signalling !== true) return { ok: false, line: `the relay (${info.version}) sets no calls up` };
+  if (info.version !== wanted) return { ok: false, line: `the relay runs ${info.version} and main has ${wanted}: look at its last deployment in Railway` };
+  return { ok: true, line: `the relay runs ${info.version}, and wakes devices` };
+}
+
 /** 404 is an answer (null). Anything else that is not a 2xx (a limit, a bad minute of GitHub) is asked again, and then said as it is. */
 export async function json(url, headers = {}, waits = [5_000, 30_000]) {
   for (let n = 0; ; n++) {
@@ -56,5 +69,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const compare = /^[0-9a-f]{7,40}$/.test(served ?? '') ? await json(`https://api.github.com/repos/${repo}/compare/${served}...main`, { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) }) : null;
   const v = verdict({ served, compare });
   console.log(`${v.ok ? 'ok  ' : 'FAIL'} ${v.line}`);
-  process.exit(v.ok ? 0 : 1);
+  // A change of version takes a while to be built there too: asked when the site is not in the middle of one.
+  const relay = process.env.RELAY ?? 'https://relay.ledgerchat.org', fresh = compare?.ahead_by === 0;
+  const r = relay === 'off' ? { ok: true, line: 'the relay is not asked' } : relayVerdict({ info: await json(`${new URL(relay).origin}/v0/info`), wanted: JSON.parse(readFileSync(new URL('../../relay/package.json', import.meta.url), 'utf8')).version });
+  console.log(`${r.ok ? 'ok  ' : fresh ? 'FAIL' : 'wait'} ${r.line}`);
+  process.exit(v.ok && (r.ok || !fresh) ? 0 : 1);
 }

@@ -31,6 +31,8 @@
         <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s"/>
         <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
         <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+        <!-- A call over the locked screen (scripts/android/java/call). From Android 14 the phone gives it to apps of calls and alarms. -->
+        <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
         <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
         <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
         <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
@@ -255,6 +257,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
             </intent-filter>
         </activity>
+
+        <!-- A call that arrives with the app closed. Only this app opens it, from the alert. -->
+        <activity android:name=".call.CallActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true"
+            android:excludeFromRecents="true" android:taskAffinity="" android:launchMode="singleInstance" tools:targetApi="o_mr1"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
 
         <!-- Chrome holds on to it while the page and the app have a channel. It answers to nobody. -->
         <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" />

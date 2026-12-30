@@ -38,7 +38,11 @@ Marca cada casilla. Si algo no sale como dice la flecha, no lo pienses: apunta e
 - [ ] **14.** Pulsa «atrás» en un chat, en un menú abierto y en Ajustes. → Cierra lo de encima; no te saca de la app.
 - [ ] **15.** Que te manden un archivo, y diez mensajes seguidos con la app cerrada. → El archivo se abre. Un solo aviso por persona, no diez.
 - [ ] **16.** En mitad de una llamada con datos, enciende tu wifi. → No se corta, o vuelve sola.
-- [ ] **17.** Que te llamen con tu app cerrada. → Apunta qué pasa: suena / no suena. Si suena, recházala: a la otra persona le dice que la has rechazado.
+- [ ] **17.** Ajustes › Notificaciones › «¿Me va a sonar?» › Pruébalo, y bloquea el teléfono. → Llega, y al volver dice en cuántos segundos: ____
+- [ ] **17b.** Cierra la app del todo (quítala de Recientes) y bloquea el teléfono. Que te llamen. → Suena con el tono del teléfono y se ve sobre la pantalla bloqueada. Segundos desde que llaman: ____
+- [ ] **17c.** Que cuelguen mientras suena. → Se calla en dos segundos y queda «Llamada perdida».
+- [ ] **17d.** Otra vez, y **recházala** sin desbloquear. → No se abre nada, y a la otra persona le dice que la has rechazado.
+- [ ] **17e.** Otra vez, y **contéstala**. → Pide tu huella, se abre en la llamada y os oís. Segundos desde que tocas: ____
 - [ ] **18.** En un ordenador abre ledgerchat.org, «Usa tu móvil», y lee el código con el tuyo. → Se abre tu misma cuenta y ves un mensaje nuevo en los dos sitios. Cierra la sesión en el ordenador. → Se cierra también en las otras pestañas.
 - [ ] **19.** Abre ledgerchat.org en el Chrome del mismo teléfono. → Ahí tu cartera de siempre sigue estando.
 - [ ] **20.** Comparte un texto desde otra app y elige Ledger Chat. → Se abre con ese texto puesto y no lo envía solo. Con la 1.1.2 o posterior: comparte una foto, tres fotos y un PDF. → Eliges el chat, tocas «Enviar aquí» y llegan enteros.
