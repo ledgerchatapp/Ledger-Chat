@@ -9,6 +9,9 @@ import { ArrowDownLeft, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { LiveActivityLayer } from '@/components/activities/LiveActivityLayer';
 import { AudioCallStage, IncomingCallScreen, OutgoingCallScreen } from '@/components/chat/call/CallScreens';
 import { CallDock } from '@/components/chat/call/CallChrome';
+import { BrandedQr } from '@/components/chat/profile/BrandedQr';
+import { HumanIdCard } from '@/components/chat/profile/HumanIdCard';
+import { QrFrame } from '@/components/communities/CommunityManage';
 import ChatError from '@/app/chat/error';
 import { GlobalErrorBoundary } from '@/components/ui/GlobalErrorBoundary';
 import { ExpressionPicker } from '@/components/chat/ExpressionPicker';
@@ -71,7 +74,8 @@ function Wallet() {
 }
 
 function Pay({ stage }: { stage: PaymentStage }) {
-  return <PaymentProgress stage={stage} amount="1.20" symbol="cUSDC" recipient="Ana" network="Aztec Alpha" startedAt={Date.now() - 9000} txHash={stage === 'settled' ? HASH : undefined} blockNumber={stage === 'settled' ? 123456 : undefined} error={stage === 'failed' ? 'The node did not answer.' : undefined} onDone={no} onRetry={no} />;
+  // With the margin of the wallet's sheet, where it lives.
+  return <div className="p-4"><PaymentProgress stage={stage} amount="1.20" symbol="cUSDC" recipient="Ana" network="Aztec Alpha" startedAt={Date.now() - 9000} txHash={stage === 'settled' ? HASH : undefined} blockNumber={stage === 'settled' ? 123456 : undefined} error={stage === 'failed' ? 'The node did not answer.' : undefined} onDone={no} onRetry={no} /></div>;
 }
 
 /** The island and the floating call window, in each state they have. */
@@ -118,6 +122,15 @@ const SCENES: Record<string, () => React.ReactNode> = {
   human: () => <div className="p-6"><HumanGateCard onPassed={no} /></div>,
   devices: () => <LinkedDevicesPanel address={ANA} onClose={no} />,
   phonelink: () => <PhoneLinkScreen invite={null as never} busy={false} onRoot={no as never} onCancel={no} onScanAgain={no} />,
+  /** The code in every frame it has, with a short link and a long one: its corners and its logo are looked at here. */
+  qr: () => (
+    <div className="p-6 grid gap-8 justify-items-center md:grid-cols-2 xl:grid-cols-3">
+      <HumanIdCard address={ANA} link="https://ledgerchat.org/u#AbCdEfGhIjKlMnOpQrStUv" handle="ana" card="#141900" onCopyHandle={no} />
+      <HumanIdCard address={ANA} link={ANA} handle="0x1111…1111" card="#c8fa00" kind="address" onCopyHandle={no} />
+      <ReceiveIdentityCard holder="Ana G." verified note="Only you see what arrives."><BrandedQr value={`aztec:${HASH}?token=${HASH}&amount=1.20`} title="Payment request QR code" style={{ width: 220 }} /></ReceiveIdentityCard>
+      <QrFrame value="https://ledgerchat.org/join/AbCdEfGh12" title="Invite QR code" />
+    </div>
+  ),
   identity: () => <div className="p-6"><IdentityCard identity={null} wallet={ANA} verifiedSince="2026-12-01T00:00:00Z" large /></div>,
   offline: () => <OfflineNotice />,
   chaterror: () => <ChatError error={Object.assign(new Error('example'), { digest: '2a2a2a2a' })} reset={no} />,
@@ -128,7 +141,7 @@ export default function BrandHarness() {
   const scene = new URLSearchParams(window.location.search).get('scene') ?? '';
   const island = scene.startsWith('island-') ? scene.slice(7) : null;
   return (
-    <div className="min-h-[100dvh] w-full" style={{ background: 'var(--ld-canvas)' }} data-harness-ready="true">
+    <div className="h-[100dvh] w-full overflow-y-auto" style={{ background: 'var(--ld-canvas)' }} data-harness-ready="true">
       {island ? <Island what={island} /> : SCENES[scene]?.() ?? <p>{Object.keys(SCENES).join(' ')}</p>}
       <LiveActivityLayer />
     </div>

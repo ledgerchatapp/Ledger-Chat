@@ -116,8 +116,8 @@ export default async function TrustPage() {
                   {PROVIDERS.map((p) => (
                     <tr key={p.name}>
                       <th scope="row">{t(p.name)}</th>
-                      <td data-k="What for">{t(p.role)}</td>
-                      <td data-k="What they can see">{t(p.sees)}</td>
+                      <td data-k={t("What for")}>{t(p.role)}</td>
+                      <td data-k={t("What they can see")}>{t(p.sees)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -139,7 +139,7 @@ export default async function TrustPage() {
                   {STORED.map((d) => (
                     <tr key={d.what}>
                       <th scope="row">{t(d.what)}</th>
-                      <td data-k="Why">{t(d.why)}</td>
+                      <td data-k={t("Why")}>{t(d.why)}</td>
                     </tr>
                   ))}
                 </tbody>

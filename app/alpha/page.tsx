@@ -97,7 +97,7 @@ export default function AlphaJoin() {
   return (
     <main id="main-content" style={{ minHeight: '100dvh', background: SOFT, padding: '32px 12px', fontFamily: 'var(--font-text)', color: INK }}>
       <div style={card}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 36, fontWeight: 400, lineHeight: 1.06, margin: 0, letterSpacing: '-0.045em' }}>{tr("Join the closed alpha")}</h1>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 9.4vw, 36px)', fontWeight: 400, lineHeight: 1.06, margin: 0, letterSpacing: '-0.045em' }}>{tr("Join the closed alpha")}</h1>
         <p style={{ fontSize: 15, color: '#4b4f3b', marginTop: 8 }}>
           {tr("Ledger Chat on Aztec Alpha, an early network. Private payments use cUSDC in a closed beta, with a cap on every payment. Network fees are paid in Fee Juice, which does have value. Our contracts have had an internal security review, not an external audit.")}
         </p>

@@ -14,12 +14,13 @@ export function LanguageSelect({ onPick = setLocale }: { onPick?: (next: Locale)
   const t = useT();
   const locale = useLocale();
   return (
+    <span className="relative inline-flex shrink-0">
     <select
       aria-label={t('Language')}
       data-testid="language-picker"
       value={locale}
       onChange={(e) => { void onPick(e.target.value as Locale); }}
-      className="lg-pill h-9 rounded-full border border-[#e8e8e6] bg-white px-3 text-[13.5px] text-[#141900]"
+      className="lg-pill h-9 appearance-none rounded-full border border-[#e8e8e6] bg-white pl-3 pr-8 text-[13.5px] text-[#141900]"
     >
       {LOCALES.map((l) => (
         <option key={l} value={l} lang={l === 'zh' ? 'zh-Hans' : l}>
@@ -27,5 +28,8 @@ export function LanguageSelect({ onPick = setLocale }: { onPick?: (next: Locale)
         </option>
       ))}
     </select>
+      {/* The arrow of the device sits on the curve of the pill: this one keeps its distance. */}
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#141900]"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </span>
   );
 }

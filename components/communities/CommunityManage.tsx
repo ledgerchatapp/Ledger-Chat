@@ -1085,7 +1085,7 @@ async function shareLink(link: string, title: string, text: string): Promise<'sh
   try { await navigator.clipboard.writeText(link); return 'copied'; } catch { return 'failed'; }
 }
 
-function QrFrame({ value, title }: { value: string; title: string }) {
+export function QrFrame({ value, title }: { value: string; title: string }) {
   return (
     <div className="self-center p-4 rounded-2xl lg-card shadow-[var(--hl-shadow-xs)]">
       <BrandedQr value={value} title={title} className="mx-auto" style={{ width: 216, height: 216 }} />

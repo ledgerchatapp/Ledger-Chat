@@ -418,8 +418,9 @@ body:has([data-site="public"]) {
    }
    /* Native look removed from text fields only. On checkboxes and radios it made them invisible on
       iPhone, so consent boxes (e.g. the Fee Juice deposit acknowledgement) could not be seen or
-      checked and their buttons stayed disabled. */
-   input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+      checked and their buttons stayed disabled. On a select it took the arrow away, and the fifteen of
+      the app looked like a label that does nothing (30 Dec 2026). */
+   input:not([type="checkbox"]):not([type="radio"]), textarea {
      -webkit-appearance: none;
      -moz-appearance: none;
      appearance: none;

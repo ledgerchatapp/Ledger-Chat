@@ -27,7 +27,7 @@ export const PAGES = {
   'h-conversation': `${H}conversation`, 'h-typing': `${H}conversation&state=typing`, 'h-media': `${H}conversation&state=media`, 'h-devices': `${H}conversation&state=devices`, 'h-viewer': `${H}conversation&state=viewer`, 'h-files': `${H}conversation&sheet=files`,
   'h-group': `${H}group`, 'h-group-info': `${H}group&view=info`, 'h-communities': `${H}communities`, 'h-reader': `${H}communities&view=reader`, 'h-members': `${H}communities&view=members`, 'h-member': `${H}communities&view=member`, 'h-manage': `${H}communities&view=manage`, 'h-create': `${H}communities&view=create-channels`, 'h-channels': `${H}communities&view=channels`, 'h-request': `${H}communities&view=request-sent`, 'h-open': `${H}communities&view=open`,
   'h-settings': `${H}settings`, 'h-support': `${H}support`, 'h-appeal': `${H}support&category=appeal&community=cm_hola`, 'h-gifts': `${H}gifts`, 'h-payments': `${H}payments`, 'h-r8': `${H}r8`, 'h-glass': `${H}glass`, 'h-operator': `${H}operator`, 'h-connect': `${H}connect`,
-  ...Object.fromEntries('incoming incomingvideo outgoing audio wallet preparing proving settled failed creating createfail pin passkeylock onboarding picker stickers callstab updates composer meeting human devices phonelink identity offline chaterror boundary sending island-incoming island-outgoing island-active island-reconnecting island-proof island-prooffail island-received island-recording island-message island-missed island-session island-success island-error island-warning island-info island-loading'.split(' ').map((x) => [`b-${x}`, `${H}brand&scene=${x}`])),
+  ...Object.fromEntries('incoming incomingvideo outgoing audio wallet preparing proving settled failed creating createfail pin passkeylock onboarding picker stickers callstab updates composer meeting human devices phonelink identity offline chaterror boundary sending qr island-incoming island-outgoing island-active island-reconnecting island-proof island-prooffail island-received island-recording island-message island-missed island-session island-success island-error island-warning island-info island-loading'.split(' ').map((x) => [`b-${x}`, `${H}brand&scene=${x}`])),
 };
 /** Pictures, other people's marks and the logos of Ledger Chat, which are the operator's: they have colours of their own. */
 const IGNORE = 'defs, [role="img"][aria-label="Ledger Chat"], [style*="22.37%"], [data-harness-hues], img, canvas, video, iframe, picture, [data-brand-free], [class*="WalletGlyph"], [data-testid="gift-card"] svg, svg[data-token], nextjs-portal';
@@ -40,17 +40,21 @@ export const ofTheBrand = (hex) => {
   return c < 0.006 ? false : h > 50 && h < 135 && (c < 0.03 || h > 105);
 };
 
+/** With SESSION=<JWT_SECRET of the server>, the pages open as a signed-in person. Also for scripts/ui/visual-audit.mjs. */
+export async function signedIn(c, base) {
+  if (!process.env.SESSION) return;
+  const { SignJWT } = await import('jose'), me = '0x1111111111111111111111111111111111111111', host = new URL(base).hostname;
+  const jwt = await new SignJWT({ walletAddress: me, sub: me }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setIssuer('ledgerchat.org').setAudience('ledgerchat.org').setExpirationTime('1h').sign(new TextEncoder().encode(process.env.SESSION));
+  await c.addCookies([{ name: 'hl_session', value: jwt, domain: host, path: '/' }, { name: 'system_handshake', value: me, domain: host, path: '/' }]);
+}
+
 if (process.argv[1]?.endsWith('brand-audit.mjs')) {
   const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const seen = new Map(); let pages = 0;
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   for (const [w, h, tag] of [[390, 844, 'phone'], [1440, 900, 'desk']]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500, reducedMotion: 'reduce', locale: 'en-US' });
-    if (process.env.SESSION) {
-      const { SignJWT } = await import('jose'), me = '0x1111111111111111111111111111111111111111', host = new URL(BASE).hostname;
-      const jwt = await new SignJWT({ walletAddress: me, sub: me }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setIssuer('ledgerchat.org').setAudience('ledgerchat.org').setExpirationTime('1h').sign(new TextEncoder().encode(process.env.SESSION));
-      await c.addCookies([{ name: 'hl_session', value: jwt, domain: host, path: '/' }, { name: 'system_handshake', value: me, domain: host, path: '/' }]);
-    }
+    await signedIn(c, BASE);
     const p = await c.newPage(); p.setDefaultTimeout(20_000);
     for (const [name, url] of Object.entries(PAGES)) {
       if (ONLY && !ONLY.split(',').includes(name)) continue;

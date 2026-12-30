@@ -38,8 +38,9 @@
 
 .boardWrap {
   position: relative;
-  width: 220px;
-  height: 220px;
+  /* The board is 220: with its border, 222. At 220 the board came 1.4 px out of the corners. */
+  width: 222px;
+  height: 222px;
   border-radius: 24px;
   background: #fff9f2;
   border: 1px solid rgba(20, 25, 0, 0.08);
@@ -51,7 +52,7 @@
   display: block;
   width: 220px;
   height: 220px;
-  border-radius: 24px;
+  border-radius: 23px;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
