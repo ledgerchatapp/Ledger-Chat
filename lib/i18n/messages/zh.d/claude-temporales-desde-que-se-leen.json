@@ -1,0 +1,10 @@
+{
+  "New messages are deleted this long after they are read": "新消息会在被阅读后经过这段时间被删除",
+  "The time starts when the other person reads the message. Your own copy goes that long after you send it. Until then they can still copy it or photograph the screen, and a modified app could ignore the timer.": "对方阅读消息后开始计时。你自己的那一份会在发送后经过同样的时间消失。在此之前，对方仍可复制或拍下屏幕，修改过的应用也可能忽略计时器。",
+  "Secret chat is on for both of you. Each message disappears 15 seconds after it is read.": "私密聊天已对你们双方开启。每条消息在被阅读 15 秒后消失。",
+  "Secret chat is on for what you write in this group. Your messages disappear for each person 15 seconds after they read them.": "私密聊天已对你在此群组中发送的消息开启。每个人阅读后 15 秒，你的消息就会在其设备上消失。",
+  "{name} turned on the secret chat for both of you": "{name} 已为你们双方开启私密聊天",
+  "{name} turned off the secret chat for both of you": "{name} 已为你们双方关闭私密聊天",
+  "Choose a time for each chat. In a secret chat, each message goes 15 seconds after it is read.": "为每个聊天选择一个时间。在私密聊天中，每条消息被阅读 15 秒后消失。",
+  "Messages disappear 1 hour after they are read": "消息在被阅读 1 小时后消失"
+}

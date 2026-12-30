@@ -51,7 +51,7 @@ export function BurnTimerSheet({ isOpen, currentTimer, onSelect, onClose, isGrou
       open={isOpen}
       onClose={onClose}
       title={t("Disappearing messages")}
-      subtitle={isGroup ? t("Your new messages in this group") : t("New messages are deleted this long after they are sent")}
+      subtitle={isGroup ? t("Your new messages in this group") : t("New messages are deleted this long after they are read")}
       footer={<PrimaryButton onClick={save} className="w-full">{t("Save")}</PrimaryButton>}
     >
       <div className="px-5 pb-4 flex flex-col gap-3" data-testid="burn-timer-sheet">
@@ -62,7 +62,7 @@ export function BurnTimerSheet({ isOpen, currentTimer, onSelect, onClose, isGrou
           options={TIMER_OPTIONS.map(o => ({ value: key(o.value), label: t(o.label) }))}
         />
         <LdNote icon="clock">
-          {t("Ledger Chat removes them from both devices when the timer ends. Before that, the other person can still copy them or photograph the screen, and a modified app could ignore the timer.")}
+          {t("The time starts when the other person reads the message. Your own copy goes that long after you send it. Until then they can still copy it or photograph the screen, and a modified app could ignore the timer.")}
         </LdNote>
       </div>
     </Sheet>

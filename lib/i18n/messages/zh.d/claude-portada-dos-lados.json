@@ -112,7 +112,6 @@
   "Search, pin and save": "搜索、置顶和收藏",
   "The search runs on your device. Our server has no messages to search.": "搜索在你的设备上进行。我们的服务器上没有可供搜索的消息。",
   "Messages that disappear": "会消失的消息",
-  "Choose a time for each chat. In a secret chat, each message goes 15 seconds after it is sent.": "为每个聊天选择一个时间。在私密聊天中，每条消息发送 15 秒后消失。",
   "A film, a dataset, an archive. Each one is encrypted on your device, in pieces, before anything uploads.": "一部影片、一份数据集、一个档案。每个文件都先在你的设备上分块加密，再开始上传。",
   "Articles": "文章",
   "A long text with headings, tables and formulas, written and read inside a chat.": "带标题、表格和公式的长文，在聊天里撰写和阅读。",

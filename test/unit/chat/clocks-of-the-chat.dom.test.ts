@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessageBubble } from '@/components/chat/MessageBubble';
 import { describeCountdown, type MeetingInvite } from '@/lib/chat/meeting';
+import { onceRead } from '@/lib/chat/burn';
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 30, 6, 6) });
@@ -37,6 +38,44 @@ describe('the time left of a message that disappears', () => {
     expect(before).toBeGreaterThan(0);
     await m.end();
     expect(vi.getTimerCount()).toBeLessThan(before);
+  });
+});
+
+describe('a message that waits to be read', () => {
+  const draw = async (onSeen: (m: any) => void, over: () => Element | null = () => null) => {
+    let look!: (all: { isIntersecting: boolean }[]) => void;
+    (globalThis as any).IntersectionObserver = class { constructor(f: typeof look) { look = f; } observe() {} disconnect() {} unobserve() {} };
+    (document as any).elementFromPoint = over;
+    const box = document.body.appendChild(document.createElement('div')), root = createRoot(box);
+    await act(async () => { root.render(React.createElement(MessageBubble as any, {
+      msg: { id: 'm1', content: 'la clave es 4417', senderInboxId: 'peer', sentAtNs: Date.now(), burnAtNs: onceRead(15) }, isMe: false, showDate: false, dateStr: '', isSecretChat: true, bubbleTheme: undefined,
+      clientInboxId: 'me', onReply() {}, onReact() {}, onContextMenu() {}, onOpenLightbox() {}, onSeen, formatMessagePreview: (c: string) => c,
+    })); });
+    return { text: () => box.querySelector('[aria-label^="Disappears in"]')!.textContent, on: (yes: boolean) => act(async () => look([{ isIntersecting: yes }])), end: async () => { await act(async () => root.unmount()); box.remove(); delete (document as any).elementFromPoint; } };
+  };
+  const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  it('says how long it will last, and its time starts once, when it is on the screen', async () => {
+    const seen = vi.fn(), m = await draw(seen);
+    await wait(60_000);
+    expect(m.text()).toBe('15s');
+    expect(seen).not.toHaveBeenCalled();
+    await m.on(false); expect(seen).not.toHaveBeenCalled();
+    await m.on(true); await wait(5_000);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen.mock.calls[0][0]).toMatchObject({ id: 'm1' });
+    await m.end();
+  });
+  it('not while something covers it, like a call or the lock, nor with the page behind another', async () => {
+    const lid = document.createElement('div'); let covered = true;
+    const seen = vi.fn(), m = await draw(seen, () => (covered ? lid : null));
+    await m.on(true); await wait(20_000);
+    expect(seen).not.toHaveBeenCalled();
+    const behind = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    covered = false; await wait(2_000);
+    expect(seen).not.toHaveBeenCalled();
+    behind.mockRestore(); await wait(1_000);
+    expect(seen).toHaveBeenCalledTimes(1);
+    await m.end();
   });
 });
 

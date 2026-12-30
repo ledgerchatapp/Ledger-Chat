@@ -1,7 +1,8 @@
 # Adding money: from Revolut to cUSDC in the private wallet
 
-State on 30 December 2026: **built and tested, switched off.** It turns on with `NEXT_PUBLIC_ADD_MONEY=on` at build time,
-while `shield.pins.verifiedOnChain` is true in `deployments/aztec-mainnet.json`; without it, the wallet looks as before.
+State on 30 December 2026: **on in production, by order of the operator; no real deposit has been made yet.** The switch is
+`NEXT_PUBLIC_ADD_MONEY=on` at build time, while `shield.pins.verifiedOnChain` is true in `deployments/aztec-mainnet.json`. In the code it
+is still off by default: without the variable, the wallet looks as before.
 
 ## What the person does
 
@@ -80,16 +81,17 @@ It is worth asking human.tech for it.
   answers the wallet's own check, a claim of nothing, with the assertion it must (`0xea4a236c8c4d5693`, in function `0xf858ba0c`).
 - `test/live/add-money-preflight.live.test.ts` (workflow `add-money-preflight.yml`) asks the real networks and Shield's service, read-only.
 
-## Before turning it on
+## Turning it on: what was done
 
-1. Run the preflight. All four lines must pass; they do since #1014 (30 December 2026).
-2. Check that **the Ethereum server of the app** gives logs since block 26578000. The preflight asks other servers, and the public one of
-   publicnode only gives the last day. The app asks for them before every deposit, so if its server refuses, nobody can deposit.
-3. The operator decides about BN254 (`docs/beta/BN254_DECISION_2026-12.md`): cUSDC on Aztec depends on it.
-4. `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and build again.
-5. The operator makes the first real deposit, of a few USDC, and records both transactions here.
+| | Step | State on 30 December 2026 |
+|---|---|---|
+| 1 | The preflight passes, all its lines | Done. Green since #1014. |
+| 2 | **The Ethereum server of the app** gives logs since block 26578000. The app asks for them before every deposit, so without them nobody can deposit | Done. The preflight asks that server too: it gave them in 11 seconds. |
+| 3 | The operator decides about BN254 | Done: see "The decision" in `docs/beta/BN254_DECISION_2026-12.md`. cUSDC on Aztec depends on that curve. |
+| 4 | `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and build again | Done. The preflight reads it in the code that ledgerchat.org serves. |
+| 5 | The operator makes the first real deposit, of a few USDC, and records both transactions here | **Not done.** Until then, the whole way with real money has not been seen to work. |
 
-To stop it: build with `NEXT_PUBLIC_ADD_MONEY=finish`. No deposit starts, and the ones on their way can still be finished. Remove the
+To stop it: set `NEXT_PUBLIC_ADD_MONEY=finish` in Railway and build again. No deposit starts, and the ones on their way can still be finished. Remove the
 variable only when none is left. Exits-only mode (`AZTEC_VALUE_MODE`) also stops new deposits, at once and without a build.
 
 ## When something goes wrong

@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Only a device that holds the account says which ones are yours (30 December 2026)
+
+- A computer linked from the phone no longer asks «Is this new device yours?». It had no passkey to ask for, so a tap was enough. The phone asks.
+- Signing in with a passkey or a wallet ends the link that computer had. One that had run out without signing out made the app go on
+  as a linked computer, and with the account of before.
+- The address to write to is on the page for whoever has no JavaScript too, also in child safety and in deleting the account.
+- `docs/audit/VERIFICATION_2026-12-30_SOLO_QUIEN_TIENE_LA_CUENTA.md`.
+
 ### «Is this new device yours?» answers at once (30 December 2026)
 
 - «Yes, it is mine» no longer waits until every chat has been told, which never ended when one of them did not answer. The chats are
@@ -16,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The question shows over Settings on a phone. It was behind it, and held back «Send your chat history to your other device?».
 - «Decline» on a computer, and «Not me» on a new device, are respected also while the passkey is being asked for.
 - `docs/audit/VERIFICATION_2026-12-30_DISPOSITIVO_NUEVO.md`. Not tried on real phones yet.
+
+### Adding money is on (30 December 2026)
+
+- Members of the closed beta can add money to the private wallet from Revolut or an exchange, up to 100 cUSDC. By order of the operator.
+- **No real deposit has been made yet.** cUSDC on Aztec relies on the BN254 curve, which the Ethereum Foundation advised on 6 December to
+  treat as insecure (`/docs/bn254`).
+- The preflight asks two things more, read-only: whether the app's own Ethereum server gives old deposits, without which nobody could make
+  one, and whether the app that people have says "on".
 
 ### Adding money, when something goes wrong (30 December 2026)
 

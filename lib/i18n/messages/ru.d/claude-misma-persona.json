@@ -26,7 +26,7 @@
   "Your other device said that this one is yours.": "Ваше другое устройство подтвердило, что это ваше.",
   "You passed the same document as before.": "Вы прошли проверку с тем же документом, что и раньше.",
   "People who know you have confirmed it.": "Это подтвердили люди, которые вас знают.",
-  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device and say that this one is yours.": "Ваши контакты видят предупреждение и не могут платить вам в чате, пока не проверят. Откройте Ledger Chat на другом устройстве и подтвердите, что это ваше.",
+  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device, not on a linked computer, and say that this one is yours.": "Ваши контакты видят предупреждение и не могут платить вам в чате, пока не проверят. Откройте Ledger Chat на другом устройстве, не на привязанном компьютере, и подтвердите, что это ваше.",
   "No longer have it? Talk to two people who know you and ask them to press “Check it is them” in your chat. So far: {n}.": "Его больше нет? Поговорите с двумя людьми, которые вас знают, и попросите их нажать «Проверить, кто это» в вашем чате. Пока: {n}.",
   "Their other device confirmed it.": "Это подтвердило другое устройство этого человека.",
   "{people} have confirmed it.": "{people} это подтвердили.",

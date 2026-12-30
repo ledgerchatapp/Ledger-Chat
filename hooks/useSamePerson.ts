@@ -1,6 +1,8 @@
 'use client';
 /** "Is it still the same person?" for the chat that is open, and "is this new device yours?" (docs/design/SAME_PERSON.md). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isPasskeySession } from '@/lib/g8/passkeySession';
+import { getSelfLink } from '@/lib/link/channel';
 import type { Status } from '@/lib/same-person/core';
 import { SAME_PERSON_EVENT, answerFor, askDocument, checkPeer, confirmPeer, finishTelling, lastStatus, myDevices, samePersonOn, setCurrent, shareWith, type MyDevices } from '@/lib/same-person/service';
 
@@ -22,6 +24,12 @@ export interface SamePerson {
   answer: (id: string, yes: boolean) => Promise<void>;
   later: (id: string) => void;
 }
+
+/**
+ * Only a device that holds the account says which ones are yours. A computer linked from the phone has no passkey to ask for, so
+ * whoever sat at it could let in another device, or throw one out of your contacts' trust, with a tap (30 Dec 2026). The phone asks.
+ */
+export const holdsAccount = (owner: string): boolean => !getSelfLink(owner) || isPasskeySession(owner);
 
 const NOTHING: MyDevices = { asks: [], self: null, passport: false };
 /** Devices of mine are looked at on opening, on coming back and when something is said; not more often than this. */
@@ -51,7 +59,7 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
   useEffect(() => { failed.current.clear(); setMine(NOTHING); }, [me]);
   const asks = useRef<MyDevices['asks']>([]);
   asks.current = mine.asks;
-  const open = useCallback((list: MyDevices['asks']) => [...list, ...[...failed.current.values()].filter((f) => !list.some((a) => a.id === f.id))].filter((a) => !closed.current.has(a.id)), []);
+  const open = useCallback((list: MyDevices['asks']) => !holdsAccount(me) ? [] : [...list, ...[...failed.current.values()].filter((f) => !list.some((a) => a.id === f.id))].filter((a) => !closed.current.has(a.id)), [me]);
 
   const check = useCallback((who: string, devices: Devices, before: { inbox: string; ids: string[] } | null) => {
     if (!on) return;
@@ -112,6 +120,7 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
   const answer = useCallback(async (id: string, yes: boolean) => {
     const ask = asks.current.find((a) => a.id === id);
     try {
+      if (!holdsAccount(me)) throw new Error('LINKED_DEVICE'); // linked while the question was on the screen
       await answerFor(client, me, id, yes);
       // The question leaves the screen now. It used to stay until all the chats had been read again, after saying «Done» (28 Dec 2026).
       closed.current.add(id);
