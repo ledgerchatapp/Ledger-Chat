@@ -30,7 +30,7 @@ export async function openFees(over: Partial<FeeDepositsHost> = {}) {
   const aztec = { arrived: new Set<string>(), used: { latest: new Set<string>(), proven: new Set<string>() } };
   const node: any = { findLeavesIndexes: vi.fn(async (tip: 'latest' | 'proven', _tree: number, [n]: any[]) => [aztec.used[tip].has(n.toString()) ? { data: 1n } : undefined]) };
   const arrived = async (h: string) => aztec.arrived.has(h.toLowerCase());
-  const make = (storage: Pick<Storage, 'getItem' | 'setItem'> = store, o: Partial<FeeDepositsHost> = {}) => new FeeDeposits({ me: ME, storage, secrets: 16, reserved: 15, secret: secretOf, shared: () => null, pins, now: () => t, ...over, ...o });
+  const make = (storage: Pick<Storage, 'getItem' | 'setItem'> = store, o: Partial<FeeDepositsHost> = {}) => new FeeDeposits({ me: ME, storage, secrets: 16, reserved: 15, secret: secretOf, shared: () => null, spares: [], pins, now: () => t, ...over, ...o });
   const store = memory();
   /** Somebody else's deposit for this account, or this person's from another device. */
   const deposit = async (amount: bigint, secretHash: string, to = ME, from = w.person) => {

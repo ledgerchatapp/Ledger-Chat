@@ -11,6 +11,7 @@ import type { DepositSearch } from '../deposits/search';
 import { FAILED_MS } from '../deposits/store';
 import { ASK_MS, ago, alone, answered, inWords, lost, shortOfJuice, unknownTransaction } from './patience';
 import type { ShieldPins } from './pins';
+import { withSpares, type LogServer } from '../l1-logs';
 import { ShieldApi, deadlineOf, hasTime, type DepositPermission, type ShieldSigner } from './shield-api';
 
 export { REPLACED_MS, SENT_MS } from '../deposits/send';
@@ -21,6 +22,8 @@ export interface AddMoneyHost {
   node: any;
   me: any;
   pins: ShieldPins;
+  /** Who is asked for the earlier deposits when the app's own server of Ethereum refuses (l1-logs.ts). */
+  spares: readonly LogServer[];
   /** Secret number i of this account's deposits (deposit.ts depositSecret): derived again on any device. */
   secret: (index: number) => Promise<bigint>;
   /** False: only deposits already on their way can be finished (flag.ts). */
@@ -60,7 +63,7 @@ export class AddMoneyWallet {
   constructor(private readonly host: AddMoneyHost, private readonly l1: DepositL1, storage: Pick<Storage, 'getItem' | 'setItem'>, api?: ShieldApi, private readonly now: () => number = Date.now) {
     this.record = depositStore(storage, host.me.toString());
     this.follower = new Follower(this.record, (e, receipt) => settleDeposit(this.find(), e, receipt));
-    this.search = depositSearch(l1, host.pins, host.me.toString(), now);
+    this.search = depositSearch(withSpares(l1, host.spares), host.pins, host.me.toString(), now);
     this.api = api ?? new ShieldApi();
   }
 

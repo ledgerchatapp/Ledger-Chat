@@ -9,6 +9,7 @@
  *   - One at a time. Whoever asks meanwhile waits for it and then looks at the last blocks, so nobody gets an old answer.
  *   - Every hour it starts from the beginning: a server that forgot its old logs and said "none" must not be believed for ever.
  */
+import type { LogServer } from '../l1-logs';
 import { answered } from './patience';
 
 /** Most servers refuse more than 10,000 blocks in one question. */
@@ -20,8 +21,6 @@ export const AGAIN_BLOCKS = 300n;
 /** After this long, everything again. */
 export const FROM_THE_START_MS = 3_600_000;
 const AT_ONCE = 4;
-
-export interface LogServer { getLogs(a: any): Promise<any[]>; getBlockNumber(): Promise<bigint> }
 
 export class DepositSearch {
   private logs: any[] = [];
@@ -67,10 +66,14 @@ export class DepositSearch {
       const windows = Array.from({ length: AT_ONCE }, (_, i) => at + BigInt(i) * WINDOW).filter((a) => a <= latest);
       const end = (a: bigint) => a + WINDOW - 1n;
       // The last window has no end: a deposit in a block that came after the question is there too.
-      const got = await Promise.all(windows.map((a) => this.ask(a, end(a) < latest ? end(a) : undefined)));
-      const to = end(windows[windows.length - 1]);
-      this.took(at, got.flat(), to < latest ? to : latest);
-      at = to + 1n;
+      const got = await Promise.allSettled(windows.map((a) => this.ask(a, end(a) < latest ? end(a) : undefined)));
+      // Each one that was read stays read, up to the first that was not: what comes after a gap would hide it.
+      for (const [i, a] of windows.entries()) {
+        const r = got[i];
+        if (r.status === 'rejected') throw r.reason;
+        this.took(a, r.value, end(a) < latest ? end(a) : latest);
+      }
+      at = end(windows[windows.length - 1]) + 1n;
     }
     this.inWindows = true; // this server gives them so: the whole range is not asked for again on this page
     return this.logs;

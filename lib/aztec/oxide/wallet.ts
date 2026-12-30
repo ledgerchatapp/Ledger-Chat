@@ -6,6 +6,7 @@
 import type { PublicClient } from 'viem';
 import { PrivateFeeUnavailableError, feeFallbackDecision } from '../private-fees';
 import { parseUnits } from '../wallet/amounts';
+import { withSpares, type LogServer } from '../l1-logs';
 import { viemChainReads } from './chain';
 import { Follower } from '../deposits/send';
 import type { DepositSearch } from '../deposits/search';
@@ -32,6 +33,8 @@ export interface OxideHost {
   me: any;
   keys: SpendKeys;
   pins: OxidePins;
+  /** Who is asked for the earlier deposits when the app's own server of Ethereum refuses (l1-logs.ts). */
+  spares: readonly LogServer[];
   /** Salts of this account's deposits (keys.ts deriveOxideDepositSalts). */
   depositSalts: readonly bigint[];
   /** Only the accounts that the server names see Oxide. */
@@ -170,7 +173,7 @@ export class OxideWallet {
   private async depositContext() {
     const { host, asset } = this;
     const l1 = this.l1 as unknown as DepositL1;
-    this.search ??= depositSearch(l1, asset, host.me, host.depositSalts);
+    this.search ??= depositSearch(withSpares(l1, host.spares), asset, host.me, host.depositSalts);
     return { l1, asset, pins: host.pins, me: host.me, salts: host.depositSalts, store: this.deposited, search: await this.search };
   }
 

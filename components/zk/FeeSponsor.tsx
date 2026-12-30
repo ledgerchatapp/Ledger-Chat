@@ -27,6 +27,7 @@ import { ago } from '@/lib/aztec/deposits/patience';
 import { FAILED_MS, same } from '@/lib/aztec/deposits/store';
 import { useReading } from '@/lib/aztec/deposits/useReading';
 import { ERC20_ABI, pinnedFeeJuice, type BridgeStep } from '@/lib/aztec/fee-juice';
+import { SPARE_SERVERS, withSpares } from '@/lib/aztec/l1-logs';
 import { FEE_DEPOSITS_FROM_BLOCK, FEE_DEPOSIT_MESSAGES, feePins, feeSearch, lookForFees, paidFeesStore, runFeeDeposit, settleFeeDeposit, unsettledFees, type FeeContext, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
 import { useT } from '@/lib/i18n/client';
 import { linkAmount } from '@/lib/aztec/fund-links';
@@ -76,7 +77,7 @@ export function FeeSponsor() {
   const paid = useMemo((): { ctx: FeeContext; follower: Follower<FeeDeposit> } | null => {
     if (!l1 || !address || !HEX32.test(to) || !HEX32.test(secretHash)) return null;
     const pins = feePins(), store = paidFeesStore(localStorage, address);
-    const ctx: FeeContext = { l1, pins, store, by: address, search: feeSearch(l1, pins, [to], FEE_DEPOSITS_FROM_BLOCK), ours: async () => [{ recipient: to, secretHash }] };
+    const ctx: FeeContext = { l1, pins, store, by: address, search: feeSearch(withSpares(l1, SPARE_SERVERS), pins, [to], FEE_DEPOSITS_FROM_BLOCK), ours: async () => [{ recipient: to, secretHash }] };
     return { ctx, follower: new Follower(store, (e, receipt) => settleFeeDeposit(ctx, e, receipt)) };
   }, [l1, address, to, secretHash]);
   const [earlier, setEarlier] = useState<FeeDeposit[]>([]);

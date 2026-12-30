@@ -16,6 +16,7 @@ import { DepositSearch } from './deposits/search';
 import { Follower, approveExact, sendOnce, settle, type EthereumWallet, type SentReader } from './deposits/send';
 import { FAILED_MS, amountText, hex32, isUnconfirmed, listStore, same, sameNumber, takeIn, wellFormedDeposit, type Deposit, type ListStore } from './deposits/store';
 import { ERC20_ABI, FEE_JUICE_PORTAL_ABI, L1_GAS_BUDGET, pinnedFeeJuice, type BridgeStep, type FeeJuiceClaim } from './fee-juice';
+import { withSpares, type LogServer } from './l1-logs';
 import { AZTEC_NETWORKS } from './sequencer/networks';
 import { singleFlight } from './single-flight';
 
@@ -126,7 +127,7 @@ export interface FeeL1 extends SentReader {
 }
 
 /** The deposits of the portal to these accounts, since `from`. */
-export const feeSearch = (l1: Pick<FeeL1, 'getLogs' | 'getBlockNumber'>, pins: FeePins, recipients: readonly string[], from: bigint, now?: () => number): DepositSearch =>
+export const feeSearch = (l1: LogServer, pins: FeePins, recipients: readonly string[], from: bigint, now?: () => number): DepositSearch =>
   new DepositSearch(l1, { address: pins.portal, event: FEE_JUICE_PORTAL_ABI[1], args: { to: recipients.length === 1 ? recipients[0] : [...recipients] } }, from, now);
 
 export interface FeeContext {
@@ -287,6 +288,8 @@ export interface FeeDepositsHost {
   secret: (index: number, kind: 'own' | 'private') => Promise<bigint>;
   /** That shared contract, when private fees are on. */
   shared: () => string | null;
+  /** Who is asked for the earlier deposits when the app's own server of Ethereum refuses (l1-logs.ts). */
+  spares: readonly LogServer[];
   /** First Ethereum block to look from, when the build says one. */
   from?: bigint;
   pins?: FeePins;
@@ -334,7 +337,7 @@ export class FeeDeposits {
   private context(l1: FeeL1): FeeContext {
     const to = this.kinds().map((k) => this.to(k));
     let s = this.searches.get(l1);
-    if (!s || s.of !== to.join()) this.searches.set(l1, (s = { of: to.join(), search: feeSearch(l1, this.pins, to, this.host.from && this.host.from > 0n ? this.host.from : FEE_DEPOSITS_FROM_BLOCK, this.now) }));
+    if (!s || s.of !== to.join()) this.searches.set(l1, (s = { of: to.join(), search: feeSearch(withSpares(l1, this.host.spares), this.pins, to, this.host.from && this.host.from > 0n ? this.host.from : FEE_DEPOSITS_FROM_BLOCK, this.now) }));
     return {
       l1, pins: this.pins, store: this.store, search: s.search, now: this.now,
       ours: async () => (await Promise.all(this.kinds().map((kind) => Promise.all(Array.from({ length: this.host.secrets }, async (_, index) => ({ recipient: this.to(kind), secretHash: await this.hash(index, kind), index })))))).flat(),

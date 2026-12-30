@@ -65,6 +65,7 @@ import { oxideAvailability } from '../oxide/flag';
 import { DEPOSIT_SALTS } from '../oxide/deposit';
 import { askOxidePilot } from '../oxide/pilot';
 import type { OxideHost } from '../oxide/wallet';
+import { SPARE_SERVERS } from '../l1-logs';
 import { AddMoneyError } from '../add-money/errors';
 import { addMoneyAvailability } from '../add-money/flag';
 import type { AddMoneyHost } from '../add-money/wallet';
@@ -734,7 +735,7 @@ class PrivateWallet {
   /** The secrets are lent one by one, and only while this wallet is open. */
   private async openFeeDeposits(): Promise<FeeDeposits> {
     const deposits = new FeeDeposits({
-      me: this.me.toString(), storage: localStorage, secrets: CLAIM_SECRETS, reserved: SPONSOR_SECRET_INDEX, from: AZTEC_WALLET_CONFIG.l1FromBlock,
+      me: this.me.toString(), storage: localStorage, secrets: CLAIM_SECRETS, reserved: SPONSOR_SECRET_INDEX, from: AZTEC_WALLET_CONFIG.l1FromBlock, spares: SPARE_SERVERS,
       shared: () => (this.privateFpc ? PRIVATE_FPC_ADDRESS : null),
       secret: async (index, kind) => {
         const own = this.claimSecrets[index];
@@ -2097,6 +2098,7 @@ class PrivateWallet {
       me,
       pins: a.pins,
       newDeposits: a.newDeposits,
+      spares: SPARE_SERVERS,
       secret: async (index) => (await import('../add-money/deposit')).depositSecret(root, me, index),
       held: async () => {
         still();
@@ -2147,6 +2149,7 @@ class PrivateWallet {
       pins: a.pins,
       pilot: a.pilot,
       depositSalts: this.oxideSalts,
+      spares: SPARE_SERVERS,
       privateFeesOffered: PRIVATE_FEES_BUILD_ON,
       assertCanSend: async () => {
         await assertNewValueAllowed();
