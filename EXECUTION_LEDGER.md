@@ -1492,14 +1492,6 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: licences of the stickers, videos and animations; whether Stripe stays (`lib/queues/bullmq.ts`); the evidence of the payment between two people (`docs/alpha/R8_LEVEL2_RECORD.md`).
 - Contract tests cannot run in this container (no Solidity compiler); they pass on GitHub. Not verified: Docker itself, Railway, a phone, production after this.
 
-## 30 Dec 2026 — What a search engine gets from each page (claude/seo-f01-indexacion)
-- Asked for by the operator. The order is `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`, its state `docs/seo/ESTADO.md`; this is phases 1 and 2.
-- 46 of the 51 addresses of the sitemap said that they were a copy of the landing (the canonical address was in the root layout). /chat could be indexed. An address that did not exist, and an invitation to a community, answered with the sign-in page.
-- `lib/seo/routes.ts` is the one list of pages; `test/unit/seo/routes.test.ts` compares it with `app/`. `scripts/seo/crawl.mjs` reads the built site as a crawler does, in the Lighthouse workflow.
-- `/join/<code>` opens with no session. Of a private community it says nothing to whoever is signed out, and its preview never does.
-- Nothing about payments, limits, closed countries or legal texts changed. No migration, no new variable.
-- Evidence: docs/audit/VERIFICATION_2026-12-30_SEO_INDEXACION.md. Not verified: production, a phone, the previews in other apps.
-
 ## 30 Dec 2026 — The public pages at an address of their own in each language (claude/seo-f03-idiomas)
 - Phase 3 of `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`. The site was written in five languages and a crawler, which has no cookie, only got English.
 - `/es/docs/overview`, `/de/trust`…: `lib/seo/languages.ts` says which pages (not the legal texts, which bind in English), `middleware.ts` draws them, `lib/seo/metadata.ts` names the others (hreflang). The address with no language answers as it did.
@@ -1524,6 +1516,15 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: a wallet's -32002 means "busy", and an Ethereum server's -32002 means "no answer in time". Only with the word "pending" is it certain that nothing left.
 - For the operator: whether the Ethereum server of the app gives logs since block 26578000 (the preflight, green since #1014, asks others); the first real deposit. Not verified: Shield with a real person, a phone, the server that production uses.
 
+ claude/seo-f01-indexacion
+## 30 Dec 2026 — What a search engine gets from each page (claude/seo-f01-indexacion)
+- Asked for by the operator. The order is `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`, its state `docs/seo/ESTADO.md`; this is phases 1 and 2.
+- 46 of the 51 addresses of the sitemap said that they were a copy of the landing (the canonical address was in the root layout). /chat could be indexed. An address that did not exist, and an invitation to a community, answered with the sign-in page.
+- `lib/seo/routes.ts` is the one list of pages; `test/unit/seo/routes.test.ts` compares it with `app/`. `scripts/seo/crawl.mjs` reads the built site as a crawler does, in the Lighthouse workflow.
+- `/join/<code>` opens with no session. Of a private community it says nothing to whoever is signed out, and its preview never does.
+- Nothing about payments, limits, closed countries or legal texts changed. No migration, no new variable.
+- Evidence: docs/audit/VERIFICATION_2026-12-30_SEO_INDEXACION.md. Not verified: production, a phone, the previews in other apps.
+
 
 ## 30 Dec 2026 — What was red after the morning's pull requests (claude/azar-de-anadir-dinero, nombre-al-entrar, preflight-depositos-antiguos, un-solo-contestar)
 - Asked for by the operator: everything that was left, fixed and in pull requests. Each red check was read to its cause; two of the four were faults of the app.
@@ -1535,3 +1536,4 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: the three questions of the swarm, still open; BN254 and the first real deposit before «Add money» is turned on; and whether the Ethereum node of the wallet gives events older than a day.
 - Seed 48023 played again on main with the fix: 12 of 12 (run 52744890105).
 - Not verified: any real phone, and Safari or Firefox for the calls.
+ main
