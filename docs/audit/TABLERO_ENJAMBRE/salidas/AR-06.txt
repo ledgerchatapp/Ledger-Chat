@@ -1,0 +1,8 @@
+Participante · modelo · tokens · minutos
+P-05 a sonnet 65.958 2,1 | P-05 b haiku 67.558 2,0 | P-06 a opus 113.322 8,3 | P-06 b sonnet 107.760 7,5
+P-07 a haiku 70.406 3,6 | P-07 b sonnet 92.979 8,6 | P-10 a sonnet 66.163 1,6 | P-10 b opus 65.392 12,7
+P-01 a sonnet 69.435 2,5 | P-01 b haiku 79.083 6,0 | P-03 a opus 108.516 15,5 | P-03 b sonnet, parado antes de acabar
+P-08 a sonnet 63.145 2,3 | P-08 b sonnet 71.946 4,3 | P-09 a opus 71.086 5,7 | P-09 b sonnet 79.638 3,8
+Total de 15: 1.192.387 tokens. Media: 79.492 tokens y 5,8 minutos.
+Ocho navegadores a la vez en dos núcleos y 8 GB: carga 10, y la app respondía.
+Sin hacer: P-02 y P-04.

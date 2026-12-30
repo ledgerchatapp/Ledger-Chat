@@ -1,0 +1,17 @@
+$ node scripts/enjambre/situaciones.mjs --semilla 1
+331.914.240 situaciones · 3672 pares · 315 sesiones · faltan 0
+$ node scripts/enjambre/situaciones.mjs --semilla 2
+331.914.240 situaciones · 3672 pares · 316 sesiones · faltan 0
+$ node scripts/enjambre/situaciones.mjs --cadena
+47.416.320 situaciones · 1872 pares · 87 sesiones · faltan 0
+$ node scripts/enjambre/situaciones.mjs --fuerza 3 --cadena
+47.416.320 situaciones · 31.350 tríos · 897 sesiones · faltan 0
+$ node scripts/enjambre/situaciones.mjs --fuerza 3
+331.914.240 situaciones · 78.510 tríos · 3280 sesiones · faltan 0
+$ la misma lista sin su fila 100
+331.914.240 situaciones · 3672 pares · 314 sesiones · faltan 7
+  falta: aparato=chromium + funcion=agent
+  falta: red=P6 + funcion=agent
+  falta: idioma=ru + funcion=agent
+  falta: viene=historial-antiguo + funcion=agent
+  falta: maneja=letra-200 + funcion=agent

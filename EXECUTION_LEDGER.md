@@ -1474,3 +1474,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: `jsdom` came with a package that was removed; without it 62 test files do not start and Vitest counts them as absent, not as failed. Compare the number of files, not only the failures.
 - For the operator: licences of the stickers, videos and animations; whether Stripe stays (`lib/queues/bullmq.ts`); the evidence of the payment between two people (`docs/alpha/R8_LEVEL2_RECORD.md`).
 - Contract tests cannot run in this container (no Solidity compiler); they pass on GitHub. Not verified: Docker itself, Railway, a phone, production after this.
+
+## 30 Dec 2026 — The swarm: agents who use the app, two at a time, and what the first eight talks found (claude/enj-registro)
+- Asked for by the operator: many agents talking about the product, and everything they find done. `docs/plan/PROMPT_ENJAMBRE.md` is the order; this is its first part. Result in `docs/audit/ENJAMBRE.md`, each cause with its destination in `docs/audit/TABLERO_ENJAMBRE/causas.jsonl`.
+- `scripts/enjambre/`: the situations (every pair of circumstances in 315 sessions, counted again from the file), the room (one browser each, its own network, no way out to the internet), what each one is told, and the check of what they write. Only on this computer: it refuses any other address.
+- Fixed, each in its own pull request: #999 (expires on 1 January: the bench of our engine and the test copy would ask for a passport), #1000 (three screens said that a message can go through our server in the clear), #1001 (the text of a message that disappears stayed in the list and on the disk), #1002 (a new account was told of a new device).
+- Twelve defects put on purpose: eight seen. Slowness is not: agents have no sense of time, so the room measures it.
+- For the operator: from when the time of a disappearing message counts, whether a secret chat is for both, whether production has a relay, and how much to spend on the next part.
+- Not verified: anything on a phone, Firefox, WebKit, the way in, calls, payments, groups. What agents say is not what users say.
