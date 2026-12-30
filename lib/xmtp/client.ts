@@ -2092,6 +2092,8 @@ export async function scanGroupsForActivity(
         // Sort ascending (oldest→newest) so chronological iteration and `last` are always consistent.
         if (msgs.length > 1) msgs.sort((a: any, b: any) => { try { const da = BigInt(a?.sentAtNs ?? 0), db = BigInt(b?.sentAtNs ?? 0); return da < db ? -1 : da > db ? 1 : 0; } catch { return 0; } });
         const last = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+        // Its name is still on its way, and with it whether this is a chat at all (lib/wire/client.ts, newOnes).
+        if (!g.name && !g.description && !last) continue;
         entries.push({ groupId: gid, name: String(g.name || 'Group Chat'), messages: msgs, lastMessage: last });
       } catch { /* skip transient group failure */ }
     }

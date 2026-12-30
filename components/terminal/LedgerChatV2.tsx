@@ -7832,7 +7832,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               communityGroupIdsRef.current = latestComm;
               saveCachedCommunityGroupIds(address, latestComm);
             }
-            if (communityGroupIdsRef.current.has(gid)) continue;
+            // Its name may have arrived while we asked: what is not a chat is not listed.
+            if (communityGroupIdsRef.current.has(gid) || hasSyncGroupName(g) || isCommunityGroup(g)) continue;
             standaloneGroupIdsRef.current.add(gid);
             const gName = typeof g.name === 'string' && g.name.trim() && g.name.trim() !== 'Group Chat' ? g.name.trim() : undefined;
             if (gName) {
@@ -8950,7 +8951,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   if (st !== 1) await Promise.resolve(conv.updateConsentState(1)).catch(() => {});
                 }
                 const gName = typeof (conv as any).name === 'string' && (conv as any).name.trim() ? (conv as any).name.trim() : '';
-                if (gName && gName !== 'Group Chat' && !hasSyncGroupName(gName)) {
+                if (gName && gName !== 'Group Chat' && !hasSyncGroupName({ name: gName })) {
                   setProfileNames(prev => {
                     if (prev[gIdLower] === gName) return prev;
                     const next = { ...prev, [gIdLower]: gName };
@@ -10401,7 +10402,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // before its community was known is hidden here too).
     .filter(conv => !communityGroupIdsRef.current.has(String(conv.peerAddress || '').toLowerCase()))
     // …and a community group saved as a chat earlier, recognised by the name the app gave it.
-    .filter(conv => /^0x[0-9a-f]{40}$/i.test(conv.peerAddress || '') || !isLegacyCommunityGroupName(profileNames[String(conv.peerAddress || '').toLowerCase()]));
+    .filter(conv => /^0x[0-9a-f]{40}$/i.test(conv.peerAddress || '') || !isLegacyCommunityGroupName(profileNames[String(conv.peerAddress || '').toLowerCase()]))
+    // …and the group between one's own devices, if it was saved before its name was known.
+    .filter(conv => !hasSyncGroupName({ name: profileNames[String(conv.peerAddress || '').toLowerCase()] }));
 
   const chatIsLocked = (peer: string) => {
     try { return typeof window !== 'undefined' && !!localStorage.getItem('ledger_locked_' + peer.toLowerCase()); } catch { return false; }

@@ -19,6 +19,7 @@ vi.mock('@/lib/same-person/service', () => ({
 import { useSamePerson } from '@/hooks/useSamePerson';
 import { SamePersonLayer } from '@/components/chat/same-person/SamePersonSheets';
 import { NewDeviceNotice } from '@/components/link/NewDeviceNotice';
+import { HistoryRequestSheet } from '@/components/link/HistoryRequestSheet';
 import { BETWEEN_MS } from '@/lib/chat/sheet-turn';
 import { SEEN_LINKED_KEY } from '@/lib/link/new-device-notice';
 
@@ -120,6 +121,22 @@ describe('a computer that has just been linked', () => {
     await press('Not now');
     await wait(BETWEEN_MS * 3);
     expect(sheets()).toEqual([]);
+  });
+});
+
+describe('a device that signs in and asks for the history', () => {
+  // 30 December 2026: with the same account on two devices, «Send your chat history…» opened over «Is this new device yours?».
+  it('is asked about first, and the history comes after the answer', async () => {
+    s.devices.mockResolvedValueOnce(found('one')).mockResolvedValue(found());
+    const respond = vi.fn(), all = () => [...document.querySelectorAll('[role="dialog"],[role="alertdialog"]')].map((d) => d.querySelector('h2')!.textContent);
+    await act(async () => { root.render(React.createElement(React.Fragment, null, React.createElement(Phone), React.createElement(HistoryRequestSheet))); });
+    await wait(0);
+    await act(async () => { window.dispatchEvent(new CustomEvent('hl:history-request', { detail: { inst: 'ab'.repeat(16), at: Date.now(), respond } })); });
+    expect(all()).toEqual([MINE]);
+    await press('Yes, it is mine');
+    await wait(BETWEEN_MS + 50);
+    expect(all()).toEqual(['Send your chat history to your other device?']);
+    expect(respond).not.toHaveBeenCalled();
   });
 });
 
