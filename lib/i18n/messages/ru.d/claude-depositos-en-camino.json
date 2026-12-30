@@ -11,7 +11,6 @@
   "The connection failed before the deposit was sent. Your AZTEC is still in your Ethereum wallet. Check your connection and try again.": "Соединение прервалось до отправки внесения. Ваши AZTEC остались в кошельке Ethereum. Проверьте соединение и попробуйте ещё раз.",
   "The connection failed before the deposit was sent. Your DAI is still in your Ethereum wallet. Check your connection and try again.": "Соединение прервалось до отправки внесения. Ваши DAI остались в кошельке Ethereum. Проверьте соединение и попробуйте ещё раз.",
   "The deposit would not have been claimable on Aztec, so it was stopped. Your AZTEC is still in your Ethereum wallet.": "Это внесение нельзя было бы получить в Aztec, поэтому оно остановлено. Ваши AZTEC остались в кошельке Ethereum.",
-  "The {value} AZTEC you tried to send to this account did not leave your wallet.": "{value} AZTEC, которые вы пытались отправить на этот аккаунт, не покинули ваш кошелёк.",
   "There are no other deposits to this account on Ethereum.": "В Ethereum нет других внесений на этот аккаунт.",
   "This device could not record the deposit, so it was not made. Your AZTEC is still in your Ethereum wallet.": "Это устройство не смогло записать внесение, поэтому оно не сделано. Ваши AZTEC остались в кошельке Ethereum.",
   "You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.": "Вы уже отправили {value} AZTEC на этот аккаунт из этого кошелька. Ethereum это подтвердил.",

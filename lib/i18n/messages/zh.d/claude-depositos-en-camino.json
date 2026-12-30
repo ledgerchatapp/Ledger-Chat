@@ -11,7 +11,6 @@
   "The connection failed before the deposit was sent. Your AZTEC is still in your Ethereum wallet. Check your connection and try again.": "存款发出之前连接中断了。你的 AZTEC 仍在你的以太坊钱包中。请检查网络连接后重试。",
   "The connection failed before the deposit was sent. Your DAI is still in your Ethereum wallet. Check your connection and try again.": "存款发出之前连接中断了。你的 DAI 仍在你的以太坊钱包中。请检查网络连接后重试。",
   "The deposit would not have been claimable on Aztec, so it was stopped. Your AZTEC is still in your Ethereum wallet.": "这笔存款在 Aztec 上将无法领取，因此已停止。你的 AZTEC 仍在以太坊钱包中。",
-  "The {value} AZTEC you tried to send to this account did not leave your wallet.": "你尝试向该账户发送的 {value} AZTEC 没有离开你的钱包。",
   "There are no other deposits to this account on Ethereum.": "以太坊上没有其他存入此账户的存款。",
   "This device could not record the deposit, so it was not made. Your AZTEC is still in your Ethereum wallet.": "此设备无法记录这笔存款，因此没有执行。你的 AZTEC 仍在以太坊钱包中。",
   "You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.": "你已从此钱包向该账户发送了 {value} AZTEC。以太坊已确认。",

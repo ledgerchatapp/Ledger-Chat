@@ -33,7 +33,7 @@ import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
 import { useAztecWallet } from '@/lib/aztec/wallet/useAztecWallet';
 import { fmtAztecExact, getPrivateWallet, humanError } from '@/lib/aztec/wallet/client';
 import { ERC20_ABI, pinnedFeeJuice, type BridgeStep, type FeeJuiceClaim } from '@/lib/aztec/fee-juice';
-import { FEE_DEPOSIT_MESSAGES, FeeDepositError, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSIT_MESSAGES, FEE_DEPOSIT_WHY, FeeDepositError, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
 import { ethereumWallet } from '@/lib/aztec/deposits/send';
 import { useReading } from '@/lib/aztec/deposits/useReading';
 import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
@@ -55,9 +55,6 @@ const STEP_LABEL: Record<BridgeStep, string> = {
   'deposit-confirming': 'Depositing on Ethereum. Waiting for the block',
   deposited: 'Deposited on Ethereum',
 };
-
-/** Of a deposit that was not made in the end. */
-const WHY_TEXT = { refused: 'Ethereum refused it. Your AZTEC is still in your Ethereum wallet.', cancelled: SAID.cancelled, unknown: SAID.unknown } as const;
 
 const shortHash = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : '');
 
@@ -474,7 +471,7 @@ function UnsettledRow({ deposit: d }: { deposit: FeeDeposit }) {
         </span>
         <span className="shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-[#F2EDE4] text-[#4b4f3b]">{t(d.state === 'failed' ? SAID.notMade : SAID.waiting)}</span>
       </div>
-      {d.state === 'failed' && d.why && <p className="text-[12.5px] leading-snug text-[#4b4f3b]">{t(WHY_TEXT[d.why])}</p>}
+      {d.state === 'failed' && d.why && <p className="text-[12.5px] leading-snug text-[#4b4f3b]">{t(FEE_DEPOSIT_WHY[d.why])}</p>}
     </li>
   );
 }

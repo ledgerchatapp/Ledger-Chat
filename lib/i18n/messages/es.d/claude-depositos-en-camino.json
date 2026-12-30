@@ -11,7 +11,6 @@
   "The connection failed before the deposit was sent. Your AZTEC is still in your Ethereum wallet. Check your connection and try again.": "La conexión falló antes de enviar el depósito. Tus AZTEC siguen en tu billetera de Ethereum. Comprueba tu conexión e inténtalo de nuevo.",
   "The connection failed before the deposit was sent. Your DAI is still in your Ethereum wallet. Check your connection and try again.": "La conexión falló antes de enviar el depósito. Tus DAI siguen en tu billetera de Ethereum. Comprueba tu conexión e inténtalo de nuevo.",
   "The deposit would not have been claimable on Aztec, so it was stopped. Your AZTEC is still in your Ethereum wallet.": "El depósito no se habría podido cobrar en Aztec, así que se ha detenido. Tus AZTEC siguen en tu billetera de Ethereum.",
-  "The {value} AZTEC you tried to send to this account did not leave your wallet.": "Los {value} AZTEC que intentaste enviar a esta cuenta no salieron de tu billetera.",
   "There are no other deposits to this account on Ethereum.": "No hay más depósitos a esta cuenta en Ethereum.",
   "This device could not record the deposit, so it was not made. Your AZTEC is still in your Ethereum wallet.": "Este dispositivo no ha podido anotar el depósito, así que no se ha hecho. Tus AZTEC siguen en tu billetera de Ethereum.",
   "You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.": "Ya enviaste {value} AZTEC a esta cuenta desde esta billetera. Ethereum lo ha confirmado.",

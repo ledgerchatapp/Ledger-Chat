@@ -26,9 +26,10 @@ import { Follower, ethereumWallet } from '@/lib/aztec/deposits/send';
 import { ago } from '@/lib/aztec/deposits/patience';
 import { FAILED_MS, same } from '@/lib/aztec/deposits/store';
 import { useReading } from '@/lib/aztec/deposits/useReading';
+import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
 import { ERC20_ABI, pinnedFeeJuice, type BridgeStep } from '@/lib/aztec/fee-juice';
 import { SPARE_SERVERS, withSpares } from '@/lib/aztec/l1-logs';
-import { FEE_DEPOSITS_FROM_BLOCK, FEE_DEPOSIT_MESSAGES, feePins, feeSearch, lookForFees, paidFeesStore, runFeeDeposit, settleFeeDeposit, unsettledFees, type FeeContext, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSITS_FROM_BLOCK, FEE_DEPOSIT_MESSAGES, FEE_DEPOSIT_WHY, feePins, feeSearch, lookForFees, paidFeesStore, runFeeDeposit, settleFeeDeposit, unsettledFees, type FeeContext, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
 import { useT } from '@/lib/i18n/client';
 import { linkAmount } from '@/lib/aztec/fund-links';
 
@@ -156,7 +157,7 @@ export function FeeSponsor() {
           {earlier.map((e) => (
             <p key={e.id} role="status" className="mt-3 text-[13px] leading-relaxed text-[#4b4f3b]" data-testid="fees-paid-before">
               {e.state === 'mined' ? t("You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.", { value: formatUnits(BigInt(e.amount), 18) })
-                : e.state === 'failed' ? t("The {value} AZTEC you tried to send to this account did not leave your wallet.", { value: formatUnits(BigInt(e.amount), 18) })
+                : e.state === 'failed' ? `${t("{formatUnits} AZTEC", { formatUnits: formatUnits(BigInt(e.amount), 18) })}. ${t(SAID.notMade)}. ${t(FEE_DEPOSIT_WHY[e.why!])}`
                 : t(FEE_DEPOSIT_MESSAGES.open)}{' '}
               {e.l1TxHash && <a href={`https://etherscan.io/tx/${e.l1TxHash}`} target="_blank" rel="noreferrer" className="underline">{t("View on Etherscan")}</a>}
             </p>
@@ -174,6 +175,9 @@ export function FeeSponsor() {
               {busy ? t(STEP_TEXT[step!]) : self ? t("Add {value} AZTEC", { value: units ? typed.text : '0' }) : t("Pay {value} AZTEC of fees", { value: units ? typed.text : '0' })}
             </button>
           )}
+          {/* A closed button always says why. What is on its way is said above. */}
+          {isConnected && chainId === MAINNET && !busy && !waiting && (!walletClient ? <p role="status" className="mt-2 text-[13px] text-[#4b4f3b]">{t(SAID.noSigner)}</p>
+            : units && !ack && !(typeof held === 'bigint' && units > held) ? <p role="status" className="mt-2 text-[13px] text-[#4b4f3b]">{t(SAID.tick)}</p> : null)}
         </>
       )}
       {tx && (
