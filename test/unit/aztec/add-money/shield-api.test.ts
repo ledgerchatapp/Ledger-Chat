@@ -56,6 +56,15 @@ describe('the sign-in', () => {
     await s.ask();
     expect(s.signed).toHaveLength(3);
   });
+  it('carries the time of Ethereum when the clock of this device is wrong, and is not older than its five minutes', async () => {
+    const s = setup();
+    const api = new ShieldApi(s.shield.ask, () => Date.now() - 3 * 86_400_000);
+    await api.permission(s.who, 10n * USDC, seconds);
+    const m = parseSiweMessage(s.signed[0]);
+    const chain = Number(await seconds()) * 1000;
+    expect(Math.abs(m.issuedAt!.getTime() - chain)).toBeLessThan(60_000);
+    expect(m.expirationTime!.getTime() - m.issuedAt!.getTime()).toBe(300_000);
+  });
   it('a no, a refusal or a session for someone else stops there', async () => {
     expect(await reason(setup({}, async () => { throw Object.assign(new Error('x'), { code: 4001 }); }).ask())).toBe('rejected');
     expect(await reason(setup({}, (message) => w.other.signMessage({ message })).ask())).toBe('signin');
@@ -126,7 +135,7 @@ describe('Shield says no, or nothing', () => {
     expect(await reason(setup({ passport: () => new Response('<html>') }).ask())).toBe('answer');
     expect(await reason(setup({ passport: () => new Response(`"${'a'.repeat(30_000)}"`) }).ask())).toBe('service'); // our server cuts it
     const down = new ShieldApi(async () => { throw new TypeError('Failed to fetch'); });
-    expect(await reason(down.permission(setup().who, 1n, seconds))).toBe('service');
+    expect(await reason(down.permission(setup().who, 1n, seconds))).toBe('network'); // not Shield's fault, and the person can do something about it
   });
   it('the identity route is used when it answers, and then the other is not asked', async () => {
     const s = setup({ poch: () => new Response(JSON.stringify({ l1Signature: `0x${'11'.repeat(65)}`, nonce: 4, maxAmount: '10000000', deadline: '99999999999' })) });

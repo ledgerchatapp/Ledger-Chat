@@ -54,16 +54,33 @@ export function shieldRequest(pins: Pick<ShieldPins, 'apiUrl' | 'l1Portal'>, op:
   return make(`/api/attestation/${op}`, { portalAddress: pins.l1Portal, direction: 'L1_TO_L2', amount: p.amount }, p.token);
 }
 
+/** The answer as text, and never more than `max` bytes of it: the rest is not read, whatever its header says or leaves out. */
+async function readAtMost(res: Response, max: number): Promise<string> {
+  const tooMuch = () => new Error('Shield answered too much');
+  if (Number(res.headers.get('content-length') || 0) > max) {
+    await res.body?.cancel().catch(() => {});
+    throw tooMuch();
+  }
+  const reader = res.body?.getReader();
+  if (!reader) return '';
+  const text = new TextDecoder();
+  let out = '';
+  for (let size = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return out + text.decode();
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      throw tooMuch();
+    }
+    out += text.decode(value, { stream: true });
+  }
+}
+
 /** Asks Shield. Throws when there is no answer; null when the question was not allowed. */
 export async function askShield(pins: Pick<ShieldPins, 'apiUrl' | 'l1Portal'>, op: unknown, p: ShieldPayload, fetchImpl: (url: string, init: RequestInit) => Promise<Response> = (u, i) => fetch(u, i)): Promise<ShieldReply | null> {
   const q = shieldRequest(pins, op, p);
   if (!q) return null;
   const res = await fetchImpl(q.url, { ...q.init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
-  if (Number(res.headers.get('content-length') || 0) > MAX_ANSWER_CHARS) {
-    await res.body?.cancel().catch(() => {});
-    throw new Error('Shield answered too much');
-  }
-  const text = await res.text();
-  if (text.length > MAX_ANSWER_CHARS) throw new Error('Shield answered too much');
-  return { status: res.status, text };
+  return { status: res.status, text: await readAtMost(res, MAX_ANSWER_CHARS) };
 }

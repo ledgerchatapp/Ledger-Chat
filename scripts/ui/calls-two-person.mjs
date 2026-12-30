@@ -586,6 +586,25 @@ Object.assign(CASES, {
     const end = await bothEnd(await press(ana, 'End call'), ana, bruno, 1500);
     return { ok: up && got.every((g) => g.packets > 40 && g.energy > 0) && end.ok && says.every((w) => SEALED.test(w)), why: `one call, ${up ? 'and it stays up' : 'and it fell'}; ${says.join(' / ')}; the end: ${end.why}` };
   },
+  // Whoever we were calling calls us: the app answers by itself, and a finger may press Answer at that moment. It is one answer. When
+  // it was two, the microphone was opened twice and the second forgot the first: it could not be muted and stayed open after the
+  // call (30 Dec 2026, call-storm, SEED=48023).
+  'both call and one also taps Answer': async ({ ana, bruno }, kind) => {
+    // The first one is of Bruno's own call. The next two open together, as when they are asked for at the same moment.
+    await bruno.evaluate(() => {
+      const m = navigator.mediaDevices; const real = m.getUserMedia; let go; const third = new Promise((ok) => { go = ok; }); window.__asked = 0;
+      m.getUserMedia = async (c) => { const n = (window.__asked += 1); const got = await real(c); if (n === 3) go(); if (n > 1) await Promise.race([third, new Promise((ok) => setTimeout(ok, 7000))]); return got; };
+    });
+    preflightMs = 5000; // Bruno's call waits, and in the meantime Ana's rings
+    try { await dial(bruno, kind); await until(bruno, /<outgoing>/, 8000); await bruno.waitForTimeout(500); } finally { preflightMs = 0; }
+    await dial(ana, kind); await until(bruno, /<incoming>/, 4500); await answer(bruno);
+    await until(ana, /<call-screen>.*TIME/, 30000); await until(bruno, /<call-screen>.*TIME/); await ana.waitForTimeout(1500);
+    await press(bruno, 'Mute'); await bruno.waitForTimeout(500);
+    const mics = await bruno.evaluate(() => window.__tracks.filter((t) => t.kind === 'audio' && t.readyState === 'live').map((t) => t.enabled));
+    const end = await bothEnd(await press(ana, 'End call'), ana, bruno, 1500);
+    const left = (await openTracks(bruno, 'audio')) + (await openTracks(bruno, 'video')); const asked = await bruno.evaluate(() => window.__asked);
+    return { ok: end.ok && asked === 2 && left === 0 && mics.length === 1 && !mics[0], why: `asked for the microphone ${asked} times; muted: ${mics.length > 0 && mics.every((on) => !on)}; left open after the call: ${left}; the end: ${end.why}`, fresh: true };
+  },
   // The second finger was already on its way when the call left the screen: what is under it must not call them again.
   'both hang up at the same time': async ({ ana, bruno }, kind) => {
     const said = [];

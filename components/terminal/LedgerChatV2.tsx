@@ -1819,6 +1819,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const callSeal = useCallSeal(address, () => (peerInstanceRef.current ? Promise.resolve(peerIdentityRef.current) : callIdentity()), (why) => callRefusedRef.current(why));
   /** Which call this is, counted on this page. When it began is no name for it: the signed offer corrects that time. */
   const callNoRef = useRef(0);
+  /** The last call that was answered here, by a tap or by itself. */
+  const answeredNoRef = useRef(0);
   /** The name both devices give this call ('' with an app that does not send it), and the calls that are over. */
   const callIdRef = useRef('');
   /** When both call each other at once it is one call with two names. */
@@ -5228,6 +5230,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       toast.error(tr("Hiding your IP address in calls needs a relay, and none is available right now. Turn it off in Settings, Calls, to answer."), { duration: 7000 });
       return;
     }
+    // Once for each call. The app answers by itself whoever we were calling, and Answer may be pressed at that moment: the second one opened
+    // the microphone again and forgot the first, which could not be muted and stayed open after the call (30 Dec 2026, call-storm, SEED=48023).
+    if (answeredNoRef.current === answering) return;
+    answeredNoRef.current = answering;
     // Designs 163 and 172: one call at a time. Answering one person leaves the group call.
     groupCallRef.current?.leave();
     callMetricsRef.current = startCallMetrics('callee', callTypeRef.current === 'video' ? 'video' : 'audio');
@@ -5294,7 +5300,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (!stillThisCall()) {
         sealed?.end();
         stream.getTracks().forEach(t => t.stop());
-        setLocalStream(null);
+        if (localStreamRef.current === stream) setLocalStream(null); // not the one of another call
         return;
       }
 
