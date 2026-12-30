@@ -1,6 +1,7 @@
 /**
- * An Ethereum in memory for the Fee Juice deposits: Aztec's own FeeJuicePortal bytecode (@aztec-foundation/l1-artifacts), with the doubles of the
- * token and of the Inbox that adding money uses; and an Aztec that knows which messages arrived and which were used.
+ * An Ethereum in memory for the Fee Juice deposits: Aztec's own Inbox and FeeJuicePortal (@aztec-foundation/l1-artifacts, the bytecode that
+ * mainnet has), with the double of the token that adding money uses; and an Aztec that knows which messages arrived and which were used.
+ * The Inbox must be the real one: it treats this portal unlike any other, and with a double of it a wrong message passed every test.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,8 +10,9 @@ import type { Abi, Hex } from 'viem';
 import { FeeDeposits, feeMessageUsed, type FeeDepositsHost, type FeePins } from '@/lib/aztec/fee-juice-deposits';
 import { memory, openWorld } from '../add-money/world';
 
-const json = JSON.parse(fs.readFileSync(path.resolve('node_modules/@aztec-foundation/l1-artifacts/l1-contracts/out/FeeJuicePortal.sol/FeeJuicePortal.json'), 'utf8'));
-export const PORTAL = { abi: json.abi as Abi, bytecode: json.bytecode.object as Hex };
+const artifact = (name: string) => { const json = JSON.parse(fs.readFileSync(path.resolve(`node_modules/@aztec-foundation/l1-artifacts/l1-contracts/out/${name}.sol/${name}.json`), 'utf8')); return { abi: json.abi as Abi, bytecode: json.bytecode.object as Hex }; };
+export const PORTAL = artifact('FeeJuicePortal');
+const INBOX = artifact('Inbox');
 export const ME = '0x1cf28fb5c786f5d7587c3a97790cef3d5e4dc453d485efd0b463cb1a8e81fe42';
 export const SHARED = '0x2bf28fb5c786f5d7587c3a97790cef3d5e4dc453d485efd0b463cb1a8e81fe42';
 export const AZTEC = 10n ** 18n;
@@ -19,7 +21,8 @@ export const secretOf = async (i: number, kind: 'own' | 'private') => BigInt(100
 export async function openFees(over: Partial<FeeDepositsHost> = {}) {
   const w = await openWorld();
   const token = await w.deploy(w.doubles.TestUSDC, []);
-  const portal = await w.deploy(PORTAL, [w.rollup, token, w.inbox, 2070860440n]);
+  const inbox = await w.deploy(INBOX, [w.rollup, token, 2070860440n, 1024n]);
+  const portal = (await w.pub.readContract({ address: inbox, abi: INBOX.abi, functionName: 'getFeeAssetPortal' })) as Hex; // the Inbox deploys it
   await w.send(token, w.usdcAbi, 'mint', [w.person.address, 1000n * AZTEC]);
   const pins: FeePins = { portal, token, l1ChainId: 1, rollupVersion: 2070860440 };
   const client = w.as(w.person);

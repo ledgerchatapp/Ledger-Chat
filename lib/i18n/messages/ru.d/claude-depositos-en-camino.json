@@ -13,6 +13,8 @@
   "The deposit would not have been claimable on Aztec, so it was stopped. Your AZTEC is still in your Ethereum wallet.": "Это внесение нельзя было бы получить в Aztec, поэтому оно остановлено. Ваши AZTEC остались в кошельке Ethereum.",
   "There are no other deposits to this account on Ethereum.": "В Ethereum нет других внесений на этот аккаунт.",
   "This device could not record the deposit, so it was not made. Your AZTEC is still in your Ethereum wallet.": "Это устройство не смогло записать внесение, поэтому оно не сделано. Ваши AZTEC остались в кошельке Ethereum.",
+  "Waiting for deposit": "Ожидание внесения",
+  "Waiting for the approval on Ethereum": "Ожидание одобрения в Ethereum",
   "You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.": "Вы уже отправили {value} AZTEC на этот аккаунт из этого кошелька. Ethereum это подтвердил.",
   "You declined it in your Ethereum wallet. Your AZTEC is still there.": "Вы отклонили это в кошельке Ethereum. Ваши AZTEC остались там.",
   "Your Ethereum wallet did not answer. Open it and look for a request that is waiting there, then try again. Your AZTEC is still in your Ethereum wallet.": "Ваш кошелёк Ethereum не ответил. Откройте его, проверьте, не ждёт ли там запрос, и попробуйте ещё раз. Ваши AZTEC остались в кошельке Ethereum.",
@@ -20,5 +22,6 @@
   "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your AZTEC is still in your Ethereum wallet.": "Ваш кошелёк Ethereum не принял запрос. Разблокируйте его, проверьте, что выбран этот же аккаунт и что там не ждёт другой запрос, и попробуйте ещё раз. Ваши AZTEC остались в кошельке Ethereum.",
   "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your DAI is still in your Ethereum wallet.": "Ваш кошелёк Ethereum не принял запрос. Разблокируйте его, проверьте, что выбран этот же аккаунт и что там не ждёт другой запрос, и попробуйте ещё раз. Ваши DAI остались в кошельке Ethereum.",
   "Your Ethereum wallet does not hold enough AZTEC. Nothing was moved.": "В кошельке Ethereum недостаточно AZTEC. Ничего не перемещено.",
+  "Your Fee Juice": "Ваш Fee Juice",
   "Your deposits could not be looked up on Ethereum right now. Nothing is lost: try again in a few minutes.": "Сейчас не удалось найти ваши внесения в Ethereum. Ничего не потеряно: попробуйте снова через несколько минут."
 }

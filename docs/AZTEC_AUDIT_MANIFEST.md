@@ -57,7 +57,10 @@ v6.0.0 offers encrypted stores (OPFS SQLite with an encryption key, `wallets/src
    - **Deposit.** `depositToAztecPublic` is sent with twice its gas estimate, as aztec.js does for Inbox deposits.
    - **Claim details.** They are taken from the `DepositToAztecPublic` event, matched on recipient, amount and secret hash.
 4. **New accounts.** A new account deploys by claiming in the same transaction (`FeeJuicePaymentMethodWithClaim`). Later transactions pay from the account's Fee Juice balance, and the next transaction claims any deposit that has become ready (`isL1ToL2MessageReady`).
-5. **No stuck deposits.** Claim secrets are derived, never only stored. `recoverFeeJuiceClaims` finds this account's deposits in L1 logs and re-derives their secrets, so Fee Juice bridged from one device can be claimed from another. Secret indexes are never reused.
+5. **No stuck deposits, and none made twice** (`lib/aztec/fee-juice-deposits.ts`, since 30 December 2026).
+   - Each one is written down before the wallet is asked, and signing out keeps it. The message is computed here before the deposit and for each one that is found.
+   - Claim secrets are derived, never only stored. The screen looks for this account's deposits in L1 logs and re-derives their secrets, so Fee Juice bridged from one device can be claimed from another.
+   - Whether one was used is asked of Aztec by its nullifier, not remembered by the index of its secret. An index serves again only when there is none left without a deposit: each message has its own leaf index, so two deposits with one secret are two messages.
 6. **Privacy, as the user is told.** Amounts, senders, recipients and private balances stay private. The L1 deposit and the account's role as fee payer are public, so an account's transactions can be linked. A private FPC would remove that link; the documented example is community code that needs review.
 7. **Status.** Not yet run against Alpha. The first run is a small deposit, made by the operator.
 

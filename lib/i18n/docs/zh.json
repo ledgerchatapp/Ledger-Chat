@@ -1881,6 +1881,7 @@
  "Your keys stay on your devices. We cannot read your direct messages and cannot recover them for you.": "你的密钥保留在你的设备上。我们无法读取你的私信，也无法为你恢复它们。",
  "Your message history. The browser keeps it without encrypting it: the lock of your device protects it. You can export it as a file sealed with a passphrase from Settings, Data and backup.": "你的消息历史记录。浏览器保存它时不加密，由你的设备锁保护。你可以在“设置 > 数据与备份”中将其导出为一个以密码短语密封的文件。",
  "The record of your private payments: amounts, dates, the other accounts and the balance it starts from. This browser is the only place that has it, so signing out keeps it. It is not encrypted.": "你的私密付款记录：金额、日期、对方账户以及起始余额。只有这个浏览器保存着它，因此退出登录后仍会保留。它未加密。",
+ "What is still on its way: deposits from your Ethereum wallet, gifts whose message has not gone out, and the payment limits you set on this device. Signing out keeps them, without the note of a gift, so that nothing is sent twice. They are not encrypted.": "仍在途中的内容：来自你的以太坊钱包的存款、消息尚未发出的礼物，以及你在此设备上设置的付款限额。退出登录后仍会保留（不含礼物的附言），以免重复发送。它们未加密。",
  "Your messages are encrypted on your device, so no server can send them for you. A scheduled message is sent by the device where you scheduled it. If Ledger Chat is closed at that time, it goes the next time you open it there.": "你的消息在你的设备上加密，因此没有任何服务器能够代你发送。定时消息由你设置定时的那台设备发送。如果届时 Ledger Chat 处于关闭状态，消息会在你下次在该设备上打开它时发出。",
  "Your name, photo and bio, your wallet address, and the computers linked to your phone.": "你的名称、头像和个人简介，你的钱包地址，以及关联到你手机的电脑。",
  "Your network": "你的网络",

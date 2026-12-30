@@ -1,13 +1,13 @@
 # PROMPT · Añadir dinero, y que en cada situación en que algo falle nadie pierda dinero ni se quede sin saber dónde está
 
-> Versión 2 · 30-dic-2026 · después de dos pasadas. Lo que salió: `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md` y `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_SEGUNDA_PASADA.md`.
+> Versión 3 · 30-dic-2026 · después de tres pasadas. Lo que salió, en `docs/audit/`: `VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md`, `…_ANADIR_DINERO_SEGUNDA_PASADA.md`, `…_BUSCAR_DEPOSITOS.md` y `…_DEPOSITOS_EN_CAMINO.md` (Fee Juice y Oxide, con las mismas leyes).
 > `CLAUDE.md` y `docs/plan/PROTOCOLO_MAESTRO.md` mandan sobre este documento. Cómo funciona la función: `docs/payments/ADD_MONEY.md`.
 
 ## Dónde está
 
 | Encargo | Estado |
 |---|---|
-| **1 · Romperlo** | Dos pasadas: un fallo cada vez, y dos a la vez. Las tablas de la Parte 4, con su prueba al lado |
+| **1 · Romperlo** | Tres pasadas: un fallo cada vez, dos y tres a la vez, y los otros dos depósitos. Las tablas de la Parte 4, con su prueba al lado |
 | **2 · Arreglarlo** | Arreglado todo lo encontrado en el código. Lo que queda está en la Parte 8 |
 | **3 · En la red y en móviles de verdad** | **Sin empezar.** Necesita al operador |
 
@@ -182,6 +182,21 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | X11 | Alguien manda una millonésima de USDC a otra persona, con el dato público de un depósito suyo, para cerrarle el formulario | Menos de 1 USDC no cierra nada. Más, sale caro: es dinero regalado | 2 |
 | X12 | Un servidor de Ethereum manda un registro mal formado para tapar los demás | Se salta ese y se leen los otros | 2 |
 
+### 4.7 Los otros dos depósitos: Fee Juice y Oxide
+
+Hay tres maneras de que salga dinero de una wallet de Ethereum hacia aquí, y las tres usan la misma pieza (`lib/aztec/deposits/`): apuntar, autorizar, enviar una vez, buscar y rehacer la lista. **Un arreglo de las tablas de arriba se hace ahí, y vale para las tres.** Lo que es propio de cada una:
+
+| # | Si pasa esto | Tiene que pasar esto | Daño | Prueba |
+|---|---|---|---:|---|
+| J1 | Se cierra la página antes de que Ethereum confirme un depósito de Fee Juice | Al volver está en la lista, y no se hace otro. El Fee Juice no se puede devolver | 5 | `fee-juice/deposit` |
+| J2 | Un depósito de Fee Juice ya se usó en otro dispositivo | No se ofrece: todos los pagos de aquí fallarían en él | 5 | `fee-juice/wallet`, `fee-juice/deposit` |
+| J3 | Dos depósitos comparten secreto | Son dos. Usar uno no esconde el otro | 5 | `fee-juice/deposit` |
+| J4 | Se han hecho quince | Se puede hacer otro | 4 | `fee-juice/deposit` |
+| J5 | El nodo de Aztec no contesta mientras se espera el depósito | Se vuelve a preguntar. La wallet no se queda en error | 4 | `fee-juice/wallet` |
+| J6 | Un contacto paga las comisiones desde un enlace, y se le cierra la página | Al volver a abrir el enlace ve lo que ya envió | 5 | `fee-juice/screen.dom`, `every-call` |
+| J7 | Cada pregunta de un depósito de Fee Juice o de Oxide falla, de una en una y de dos en dos | Las leyes 1, 2 y 3 | 5 | `fee-juice/every-call`, `oxide/deposit` |
+| J8 | Se cierra sesión con algo a medias | Se conserva todo lo que hace falta para no pagar dos veces, y nada más | 5 | `kept-on-sign-out` |
+
 ---
 
 ## 5. Cómo se busca lo que no está en la tabla
@@ -193,7 +208,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | Leer saldos · precio · buscar depósitos · puente · Fee Juice · sesión en Shield · permiso · aprobar · esperar la aprobación · simular · depositar · confirmar · cruzar · último paso | No contesta nunca · tarda dos minutos · dice que no · responde basura · responde algo de hace una hora · responde a otra pregunta · **lo hace y se pierde la respuesta** | Una vez · desde ahí en adelante · al cambiar de cuenta · al cerrar la página · al volver a los tres días · con otra pestaña abierta · con el reloj mal · sin espacio en el disco |
 
 1. **`every-call.test.ts` ya hace el grueso:** cuenta las preguntas de un depósito y rompe cada una, de cinco maneras, comprobando las leyes 1, 2 y 3. **Si añades una pregunta nueva al código, entra sola.** Amplíalo antes de escribir pruebas sueltas.
-2. **`every-pair.test.ts` rompe dos.** En la CI, una muestra pequeña. Antes de cada PR, una larga y con otra semilla: `PAIRS=700 SEED=<la que quieras> npx vitest run test/unit/aztec/add-money/every-pair.test.ts` (unos ocho minutos). La segunda pasada encontró así un fallo que nadie había imaginado. `every-finish.test.ts` hace lo mismo con el último paso (`PAIRS=1000` son todas). Queda por hacer: tres a la vez.
+2. **`every-pair.test.ts` rompe dos, y tres.** En la CI, una muestra pequeña. Antes de cada PR, una larga y con otra semilla: `PAIRS=700 SEED=<la que quieras> npx vitest run test/unit/aztec/add-money/every-pair.test.ts` (unos ocho minutos). La segunda pasada encontró así un fallo que nadie había imaginado. `every-finish.test.ts` hace lo mismo con el último paso (`PAIRS=1000` son todas), y `../fee-juice/every-call.test.ts` con el Fee Juice.
 3. **Lee el código al revés.** Busca cada `catch`, cada valor por defecto y cada `?? 0`: ¿qué cree la persona cuando pasa por ahí? El peor fallo de la primera pasada era un `catch(() => false)`.
 4. **Busca cada frase que promete algo** («siguen en tu billetera», «no se pierde nada») y demuestra que es falsa. Si no puedes, está bien.
 
@@ -202,7 +217,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 Una prueba que no falla cuando el código está mal no prueba nada. Por cada arreglo, quita la línea que lo arregla y ejecuta la carpeta entera:
 
 ```bash
-npx vitest run test/unit/aztec/add-money --retry=0
+npx vitest run test/unit/aztec/add-money test/unit/aztec/fee-juice test/unit/aztec/oxide --retry=0
 ```
 
 Si pasa, falta una prueba. Se apunta el número en el informe: puestos y notados.

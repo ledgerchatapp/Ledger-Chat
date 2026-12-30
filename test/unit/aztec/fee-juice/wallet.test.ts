@@ -109,6 +109,13 @@ describe('Fee Juice in the open wallet', () => {
     expect(await s.aztecOf(s.w.person.address)).toBe(984n * AZTEC);
   });
 
+  it('the deposits that this device kept until 30 December 2026 are there when the wallet opens', async () => {
+    const s = await setup();
+    const at = memory();
+    at.setItem(`hl.aztec.feejuice.claims.${ME}`, JSON.stringify([{ recipient: ME, claimAmount: T(9n), secretIndex: 3, messageHash: `0x${'0a'.repeat(32)}`, messageLeafIndex: '12', l1TxHash: `0x${'aa'.repeat(32)}`, createdAt: 1_700_000_000_000 }]));
+    expect(await s.shown(await s.open(at))).toEqual([T(9n)]);
+  });
+
   it('looking again finds nothing new: it does not say "found" each time', async () => {
     const s = await setup();
     await s.bridge(await s.open(memory()), AZTEC);

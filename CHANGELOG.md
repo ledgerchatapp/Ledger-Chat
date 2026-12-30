@@ -14,7 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A photo, a voice note, a reply or a sticker in a chat that is not open brings its alert too.
 - `docs/protocol/WAKE_SPEC.md`. Not tried on real phones yet.
 
- claude/depositos-en-camino
+### Fee Juice and DAI on their way are never lost sight of (30 December 2026)
+
+- AZTEC sent to Fee Juice is written down before the wallet is asked, and shown until it can pay a fee. A page closed before Ethereum
+  confirmed it forgot it, and Fee Juice cannot be sent back.
+- A deposit that was used on another device is no longer offered. Every payment failed on it.
+- Two deposits with the same secret no longer hide each other, and there is always a next one after fifteen.
+- The page where a contact pays your fees shows what they already sent, so nobody pays twice.
+- Signing out keeps what is on its way: Fee Juice, Oxide, gifts whose message has not gone out, and your payment limits. No secret stays.
+- Adding money, Fee Juice and Oxide now share one piece of code for deposits (`lib/aztec/deposits`): what is repaired in one is repaired in all.
+- For some hours of that day Fee Juice could not be added: a wrong check, merged before it was finished, stopped it before the AZTEC left.
+- `docs/audit/VERIFICATION_2026-12-30_DEPOSITOS_EN_CAMINO.md`. Not tried with a real deposit yet.
 
 ### On Android, messages say that they have arrived (30 December 2026)
 
@@ -24,7 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The screen that turns Nearby on no longer stays on top, unseen, after the phone turns (Android 1.1.1, not on Google Play yet).
 - `docs/audit/VERIFICATION_2026-12-30_ANDROID.md`. With Ledger Chat closed no alert arrives yet. Not tried on real phones yet.
 
- main
 ### Adding money goes on when an Ethereum server refuses (30 December 2026)
 
 - Before every deposit the earlier ones are looked for on Ethereum. The server that was asked refused 7 of every 100 questions, and one

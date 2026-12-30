@@ -13,6 +13,8 @@
   "The deposit would not have been claimable on Aztec, so it was stopped. Your AZTEC is still in your Ethereum wallet.": "Die Einzahlung wäre auf Aztec nicht abrufbar gewesen, deshalb wurde sie gestoppt. Deine AZTEC sind noch in deiner Ethereum-Wallet.",
   "There are no other deposits to this account on Ethereum.": "Auf Ethereum gibt es keine weiteren Einzahlungen für dieses Konto.",
   "This device could not record the deposit, so it was not made. Your AZTEC is still in your Ethereum wallet.": "Dieses Gerät konnte die Einzahlung nicht festhalten, deshalb wurde sie nicht gemacht. Deine AZTEC sind noch in deiner Ethereum-Wallet.",
+  "Waiting for deposit": "Warten auf die Einzahlung",
+  "Waiting for the approval on Ethereum": "Warten auf die Freigabe auf Ethereum",
   "You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.": "Du hast diesem Konto aus dieser Wallet bereits {value} AZTEC gesendet. Ethereum hat es bestätigt.",
   "You declined it in your Ethereum wallet. Your AZTEC is still there.": "Du hast es in deiner Ethereum-Wallet abgelehnt. Deine AZTEC sind noch dort.",
   "Your Ethereum wallet did not answer. Open it and look for a request that is waiting there, then try again. Your AZTEC is still in your Ethereum wallet.": "Deine Ethereum-Wallet hat nicht geantwortet. Öffne sie, sieh nach, ob dort eine Anfrage wartet, und versuche es erneut. Deine AZTEC sind noch in deiner Ethereum-Wallet.",
@@ -20,5 +22,6 @@
   "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your AZTEC is still in your Ethereum wallet.": "Deine Ethereum-Wallet hat die Anfrage nicht angenommen. Entsperre sie, prüfe, ob dasselbe Konto ausgewählt ist und keine andere Anfrage wartet, und versuche es erneut. Deine AZTEC sind noch in deiner Ethereum-Wallet.",
   "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your DAI is still in your Ethereum wallet.": "Deine Ethereum-Wallet hat die Anfrage nicht angenommen. Entsperre sie, prüfe, ob dasselbe Konto ausgewählt ist und keine andere Anfrage wartet, und versuche es erneut. Deine DAI sind noch in deiner Ethereum-Wallet.",
   "Your Ethereum wallet does not hold enough AZTEC. Nothing was moved.": "Deine Ethereum-Wallet hat nicht genug AZTEC. Es wurde nichts bewegt.",
+  "Your Fee Juice": "Dein Fee Juice",
   "Your deposits could not be looked up on Ethereum right now. Nothing is lost: try again in a few minutes.": "Deine Einzahlungen konnten gerade nicht auf Ethereum gesucht werden. Es geht nichts verloren: Versuche es in ein paar Minuten noch einmal."
 }
