@@ -1,6 +1,6 @@
 # Verificación, 30 de diciembre de 2026: la app de Android y sus avisos
 
-Pedida por el operador. Revisión interna; no sustituye a una externa. Sin transacciones, sin tocar producción, claves de cuentas ni textos legales. Rama `claude/android-avisos-y-app` (#1031).
+Pedida por el operador. Revisión interna; no sustituye a una externa. Sin transacciones, sin tocar producción, claves de cuentas ni textos legales. #1031 (fusionado) y `claude/android-remate`, con lo que faltaba: la pantalla de Cerca, el aviso vacío y este documento.
 
 ## Fallos encontrados y arreglados
 
@@ -36,6 +36,6 @@ Pedida por el operador. Revisión interna; no sustituye a una externa. Sin trans
 
 ## Sin verificar
 
-- **Nada se ha probado en un teléfono.** Tampoco cómo dibuja Chrome estos avisos dentro de la app instalada, ni si la primera huella de `assetlinks.json` es la de Google Play.
+- **Nada se ha probado en un teléfono.** Tampoco cómo dibuja Chrome estos avisos dentro de la app instalada, ni si una de las tres huellas de `assetlinks.json` es la de Google Play.
 - Qué versión hay en Google Play. En el flujo de GitHub solo se ha firmado la 1.0, el 25 de diciembre: lo que cambia en `android/` desde entonces necesita firmarse y subirse. Los avisos no: van en la web.
 - Velocidad, memoria y batería, y la comparación con otras apps: `PROMPT_ANDROID_2026-12-30.md`, F6, F7 y parte 6.

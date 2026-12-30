@@ -1,6 +1,6 @@
 # PROMPT · Ledger Chat para Android, de principio a fin
 
-> 30-dic-2026 · escrito leyendo el código de `main` en `d770a29` y después de los arreglos de la rama `claude/android-avisos-y-app`.
+> 30-dic-2026 · escrito leyendo el código de `main` en `d770a29` y después de los arreglos de #1031 y `claude/android-remate`.
 > Sitio en el repo: `docs/plan/PROMPT_ANDROID_2026-12-30.md`.
 > Mandan `CLAUDE.md` y `docs/plan/PROTOCOLO_MAESTRO.md`. Las llamadas siguen en sus prompts (`PROMPT_LLAMADAS_V2_2026-12-26.md` y `PROMPT_LLAMADA_DE_GRUPO_2026-12-28.md`).
 
@@ -50,7 +50,7 @@ Lo que una TWA sola no puede hacer: sonar como una llamada de teléfono con la p
 
 ## 4. De dónde se parte (30-dic-2026)
 
-**Arreglado en `claude/android-avisos-y-app`. No lo repitas: compruébalo en un teléfono.**
+**Arreglado en #1031 y `claude/android-remate`. No lo repitas: compruébalo en un teléfono.**
 
 | Fallo | Causa | Prueba |
 |---|---|---|
