@@ -95,6 +95,9 @@ import { groupMembersLine, type GroupRoster, type GroupSummary } from '@/lib/cha
 import { createChatMessageRecord } from '@/lib/chat/messageRecord';
 import { frameBudget } from '@/lib/perf/scheduler';
 import { sendBurnSeconds } from '@/lib/chat/autoDelete';
+import { BurnClock, isOver, settleStored, waitsToBeRead } from '@/lib/chat/burn';
+import { SECRET_SECONDS } from '@/lib/chat/secret-chat';
+import { useSecretChats } from '@/hooks/useSecretChats';
 import { deriveCallLog, callLogMessages, decodeCallEntry, callEntryLabel, isCallSignal, CALL_LOG_PREFIX, latestCall, callEntryAt, encodeCallEntry, type CallSignal } from '@/lib/chat/callLog';
 import { startDeviceSync, stopDeviceSync, handleDeviceSyncMessage, syncDeviceSync, setSynced, getSynced, getDeviceStore, DEVICE_SYNC_EVENT, type DeviceSyncEventDetail } from '@/lib/sync/runtime';
 import { bellCount } from '@/lib/notifications/inbox';
@@ -1148,6 +1151,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const [reactionMenu, setReactionMenu] = useState<string | null>(null); // Phase 2: Emoji Reactions
   const [pinnedMessageId, setPinnedMessageId] = useState<string | null>(null); // Phase 3: Pinned
   const [burnTimer, setBurnTimer] = useState<number | null>(null); // Phase 3: Self-Destruct TTL
+  // When each message that disappears was read (lib/chat/burn.ts). A ref too: the stream outlives a render.
+  const burns = useMemo(() => new BurnClock(address && typeof window !== 'undefined' ? window.localStorage : undefined, address || ''), [address]);
+  const burnsRef = useRef(burns); burnsRef.current = burns;
   const [isFetchingChat, setIsFetchingChat] = useState<boolean>(false);
   // The "Loading messages" line appears only when opening a chat takes longer than 400 ms: the
   // cached messages usually arrive sooner. It is the only thing shown while loading: the two
@@ -1166,7 +1172,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
   // Phase 3: Self-Destruct Timer — runs only while a message on screen can burn, on the shared
   // visibility-gated clock (lib/perf/clock.ts); no 1 s timer for chats without disappearing messages.
-  const hasBurning = useMemo(() => messages.some(m => !!m.burnAtNs), [messages]);
+  const hasBurning = useMemo(() => messages.some(m => !!m.burnAtNs && !waitsToBeRead(m.burnAtNs)), [messages]);
   // Sidebar fallback previews: the newest few non-system text messages per conversation, from ONE
   // pass over the working set (was a full filter of every message for every row, every render).
   const previewCandidates = useMemo(() => {
@@ -1212,14 +1218,22 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (!hasBurning) return;
     return every(1000, (now) => {
       // Off this device's store too: until 30 Dec 2026 it only left the screen, and its text stayed on the disk.
-      const gone = messagesRef.current.filter(m => m.id && m.burnAtNs && m.burnAtNs <= now).map(m => String(m.id));
+      const gone = messagesRef.current.filter(m => m.id && isOver(m.burnAtNs, now)).map(m => String(m.id));
       if (gone.length) chatDB.deleteMessages(gone).catch(() => {});
       setMessages(prev => {
-        if (!prev.some(m => m.burnAtNs && m.burnAtNs <= now)) return prev;
-        return prev.filter(m => !m.burnAtNs || m.burnAtNs > now);
+        if (!prev.some(m => isOver(m.burnAtNs, now))) return prev;
+        return prev.filter(m => !isOver(m.burnAtNs, now));
       });
     });
   }, [hasBurning]);
+  // A message that disappears is in front of the person: its time starts here, and on their other devices (lib/chat/burn.ts).
+  const startBurning = useCallback((msg: any) => {
+    const now = Date.now(), peer = activePeerRef.current?.toLowerCase();
+    burnsRef.current.seen(msg.id, now);
+    setMessages(prev => prev.map(m => (m.id === msg.id ? burnsRef.current.settle(m) : m)));
+    chatDB.saveMessages([burnsRef.current.settle(msg)]).catch(() => {});
+    if (address && peer) { try { setSynced(address, { [`burnread:${peer}`]: BurnClock.tell(getSynced(address, `burnread:${peer}`), msg.id, now) }); } catch { /* the other devices count by themselves */ } }
+  }, [address]);
 
   const [inputText, setInputText] = useState('');
   const [peerInput, setPeerInput] = useState('');
@@ -1349,26 +1363,15 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const [showClearConfirm, setShowClearConfirm] = useState(false); // clear chat confirmation
 
   // ─── v2 + Phase 5: Chat Features ──────────────────────────────────────────────
-  // Secret chat is per conversation and kept on this device (29 Nov 2026). It used to be one switch for
-  // the whole app, so turning it on in one chat silently made every other chat secret too.
-  const [secretPeers, setSecretPeers] = useState<Set<string>>(() => {
-    try { return new Set<string>(JSON.parse(localStorage.getItem('hl_secret_chats_v1') || '[]')); } catch { return new Set<string>(); }
+  // A secret chat is of the two people in it, and either turns it on or off for both (hooks/useSecretChats.ts).
+  const secretChats = useSecretChats({
+    keep: (peer, on) => { if (address) { try { setSynced(address, { [`secret:${peer}`]: on ? true : null }); } catch { /* this device keeps it */ } } },
+    send: (peer, content) => { void executeSendRef.current?.(content, { to: peer }); },
+    told: (peer, on) => { toast(tr(on ? "{name} turned on the secret chat for both of you" : "{name} turned off the secret chat for both of you", { name: getDisplayNameRef.current(peer) })); },
   });
-  const isSecretChat = !!activePeer && secretPeers.has(activePeer.toLowerCase());
-  const setIsSecretChat = useCallback((on: boolean) => {
-    if (!activePeer) return;
-    const k = activePeer.toLowerCase();
-    setSecretPeers((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(k); else next.delete(k);
-      try { localStorage.setItem('hl_secret_chats_v1', JSON.stringify([...next])); } catch { /* storage unavailable */ }
-      // ── Sync secret-chat toggle to other devices ──
-      if (address) {
-        try { setSynced(address, { [`secret:${k}`]: on ? true : null }); } catch {}
-      }
-      return next;
-    });
-  }, [activePeer, address]);
+  const secretChatsRef = useRef(secretChats); secretChatsRef.current = secretChats;
+  const isSecretChat = secretChats.has(activePeer);
+  const setIsSecretChat = (on: boolean) => { if (activePeer) secretChats.set(activePeer, on); };
   const [showEncryptionInfo, setShowEncryptionInfo] = useState(false);
   // Design 083: the other person's devices changed since this chat was last opened on this device
   // (lib/chat/device-change.ts). Only their devices: one you add or remove raises nothing.
@@ -3125,18 +3128,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         }
       }
       // ── Secret chats synced from another device ──
-      const secretKeys = keys.filter(k => k.startsWith('secret:'));
-      if (secretKeys.length) {
-        setSecretPeers(prev => {
-          const next = new Set(prev);
-          for (const k of secretKeys) {
-            const peer = k.slice('secret:'.length);
-            const val = store.get(k);
-            if (val === true) next.add(peer); else next.delete(peer);
-          }
-          try { localStorage.setItem('hl_secret_chats_v1', JSON.stringify([...next])); } catch {}
-          return next;
-        });
+      for (const k of keys) if (k.startsWith('secret:')) secretChatsRef.current.sync(k.slice('secret:'.length), store.get(k) === true);
+      // ── Messages that disappear, read on another device: they go from this one too ──
+      for (const k of keys) {
+        if (!k.startsWith('burnread:') || !burnsRef.current.hear(store.get(k))) continue;
+        setMessages(prev => prev.map(m => burnsRef.current.settle(m)));
+        void settleStored(chatDB, `dm-${k.slice('burnread:'.length)}`, burnsRef.current);
       }
       // ── Saved messages synced from another device ──
       const savedKeys = keys.filter(k => k.startsWith('savedmsg:'));
@@ -3377,6 +3374,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // A message that XMTP had left behind was written again (lib/xmtp/settle.ts): its bubble is that of the copy now.
       const handleMoved = (e: any) => {
         const { from, to, by } = e.detail;
+        burnsRef.current.moved(from, to);
         setMessages(prev => {
           // Only a bubble of whoever wrote both (settle.ts checked them): nothing of anybody else changes.
           const first = prev.find(m => m.id === from);
@@ -7072,17 +7070,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               const surviving = entry.messages
                 .map((m: any) => {
                   const rawContent = contentText(m);
-                  let mappedContent = rawContent;
-                  let burnAtNs: number | undefined = undefined;
                   const msgMs = toMs(m.sentAtNs ?? m.sentAt ?? m.sent);
-                  if (rawContent.startsWith('__BURN_')) {
-                    const parts = rawContent.split('__::');
-                    if (parts.length >= 2) {
-                      const seconds = parseInt(parts[0].replace('__BURN_', ''), 10);
-                      mappedContent = parts.slice(1).join('__::');
-                      burnAtNs = msgMs + seconds * 1000;
-                    }
-                  }
+                  const { content: mappedContent, burnAtNs } = burnsRef.current.open(m.id, rawContent, msgMs, String(m.senderInboxId ?? '').toLowerCase() === myInboxId);
                   return { raw: m, rawContent, mappedContent, burnAtNs, msgMs };
                 })
                 .filter(({ raw, rawContent, burnAtNs, msgMs }) => {
@@ -7265,15 +7254,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   !isSystemSignal(text) && !text.startsWith('__CALL_') && !text.startsWith('__HL_HIST_') &&
                   (cutMs === 0 || survivesClear(msgMs, cutMs) || isRescuedMessage(peer, String(m.id), [effectiveAddress, address])))
                 .map(({ m, text, msgMs }) => {
-                  let content = text;
-                  let burnAtNs: number | undefined;
-                  if (content.startsWith('__BURN_')) {
-                    const parts = content.split('__::');
-                    if (parts.length >= 2) {
-                      burnAtNs = msgMs + parseInt(parts[0].replace('__BURN_', ''), 10) * 1000;
-                      content = parts.slice(1).join('__::');
-                    }
-                  }
+                  const { content, burnAtNs } = burnsRef.current.open(m.id, text, msgMs, String(m.senderInboxId ?? '').toLowerCase() === myInboxId);
                   return createChatMessageRecord({
                     id: m.id,
                     conversationId: `dm-${peer}`,
@@ -7341,16 +7322,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   // shows messages immediately, mirroring the DM scan behaviour.
                   if (surviving.length > 0) {
                     const groupRecs = surviving.map((m: any) => {
-                      let content = contentText(m);
-                      let burnAtNs: number | undefined;
                       const msgMs = toMs(m.sentAtNs ?? m.sentAt ?? m.sent);
-                      if (content.startsWith('__BURN_')) {
-                        const parts = content.split('__::');
-                        if (parts.length >= 2) {
-                          burnAtNs = msgMs + parseInt(parts[0].replace('__BURN_', ''), 10) * 1000;
-                          content = parts.slice(1).join('__::');
-                        }
-                      }
+                      const { content, burnAtNs } = burnsRef.current.open(m.id, contentText(m), msgMs, String(m.senderInboxId ?? '').toLowerCase() === myInboxId);
                       return createChatMessageRecord({
                         id: m.id,
                         conversationId: `dm-${gid}`,
@@ -7387,15 +7360,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     const bumpUnread = isFromPeer && !isActive && readTs < msgMs;
                     // Persist the latest group message to IndexedDB for visible groups too,
                     // so multi-device convergence works for group chats.
-                    let grpContent = rawC;
-                    let grpBurnAtNs: number | undefined;
-                    if (grpContent.startsWith('__BURN_')) {
-                      const parts = grpContent.split('__::');
-                      if (parts.length >= 2) {
-                        grpBurnAtNs = msgMs + parseInt(parts[0].replace('__BURN_', ''), 10) * 1000;
-                        grpContent = parts.slice(1).join('__::');
-                      }
-                    }
+                    const { content: grpContent, burnAtNs: grpBurnAtNs } = burnsRef.current.open(m.id, rawC, msgMs, !isFromPeer);
                     if (!grpBurnAtNs || grpBurnAtNs > Date.now()) {
                       chatDB.saveMessages([createChatMessageRecord({
                         id: m.id,
@@ -7494,7 +7459,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                    const mid = m?.id ? String(m.id) : '';
                    if (!mid || processedPollSignalIdsRef.current.has(mid)) continue;
                    const sig = contentText(m);
-                   if (!sig) continue;
+                   if (!sig || secretChatsRef.current.hear(peerNowAtStart, sig, toMs(m.sentAtNs ?? m.sentAt))) continue;
                    const isSig =
                      sig.startsWith('__EDIT__') || sig.startsWith('__REVOKE__') ||
                      sig.startsWith('__READ__') || sig.startsWith('__DELIVERED__') ||
@@ -7618,17 +7583,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     const mapped = newRaw.map((m: any) => {
                        const senderLower = String(m.senderInboxId ?? '').toLowerCase();
                        const isFromPeer = senderLower !== selfIdLower;
-                       let content = contentText(m);
-                       let burnAtNs: number | undefined = undefined;
                        const msgMs = nsToDate(m.sentAtNs ?? m.sentAt).getTime();
-                       if (typeof content === 'string' && content.startsWith('__BURN_')) {
-                         const parts = content.split('__::');
-                         if (parts.length >= 2) {
-                           const seconds = parseInt(parts[0].replace('__BURN_', ''), 10);
-                           content = parts.slice(1).join('__::');
-                           burnAtNs = msgMs + seconds * 1000;
-                         }
-                       }
+                       const { content, burnAtNs } = burnsRef.current.open(m.id, contentText(m), msgMs, !isFromPeer);
                        const editedContent = pollEdits.get(m.id);
                        return {
                           id: m.id,
@@ -8044,6 +8000,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     // Never resurrect or deliver for blocked peers
                     if (fromPeer && blockedPeersRef.current.has(resolvedLower)) return;
                     if (isHidden(resolvedLower, realId)) return;
+                    if (secretChatsRef.current.hear(resolvedLower, content, sentAtNs, { mine: !fromPeer })) return;
+                    const late = burnsRef.current.open(realId, content, sentAtNs, !fromPeer); // it went into the chat with its wrapper, and stayed
                     const lateDelAt = deletedAtMs(resolvedLower, [effectiveAddress, address]);
                     const lateVerdict = decideIncoming({
                       blocked: false, msgMs: sentAtNs, deletedAt: lateDelAt,
@@ -8088,7 +8046,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                           return prev.map(m => m.id === realId ? { ...m, conversationId: `dm-${resolvedLower}` } : m);
                         }
                         // Insert the missing message.
-                        return [...prev, { id: realId, senderInboxId: msg.senderInboxId ?? '', senderAddress: resolvedLower, content, sentAtNs, conversationId: `dm-${resolvedLower}`, status: 'sent' as const }].sort((a: any, b: any) => (a.sentAtNs || 0) - (b.sentAtNs || 0));
+                        return [...prev, { id: realId, senderInboxId: msg.senderInboxId ?? '', senderAddress: resolvedLower, ...late, sentAtNs, conversationId: `dm-${resolvedLower}`, status: 'sent' as const }].sort((a: any, b: any) => (a.sentAtNs || 0) - (b.sentAtNs || 0));
                       });
                     } else {
                       setMessages(prev => prev.map(m =>
@@ -8097,7 +8055,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     }
                     // Persist to IndexedDB with the correct peer
                     if (!isSystemSignal(content)) {
-                      chatDB.saveMessages([{ id: realId, senderInboxId: msg.senderInboxId ?? '', senderAddress: resolvedLower, content, sentAtNs, conversationId: `dm-${resolvedLower}`, status: 'sent' }]).catch(() => {});
+                      chatDB.saveMessages([{ id: realId, senderInboxId: msg.senderInboxId ?? '', senderAddress: resolvedLower, ...late, sentAtNs, conversationId: `dm-${resolvedLower}`, status: 'sent' }]).catch(() => {});
                       chatDB.saveConversation({ peerAddress: resolvedLower, lastAt: sentAtNs }).catch(() => {});
                     }
                   } else {
@@ -8275,6 +8233,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             // A person's device adding their new device to this chat (lib/xmtp/own-installations.ts,
             // OWN_DEVICE_SIGNAL): data for the SDK, never a message, never a notification.
             if (typeof content === 'string' && content.startsWith('__SIGNAL_')) {
+              if (secretChatsRef.current.hear(msgConvPeer, content, sentAtNs, { mine: !fromPeer })) continue;
               // "This device is mine too", or what a contact says of mine (lib/same-person).
               if (content.startsWith(SAME_PERSON_SIGNAL)) void hearSamePerson(client, address || '', msg.senderInboxId, content).catch(() => {});
               else hearNames(String(msg.senderInboxId ?? ''), content); // lib/transparency/gossip.ts
@@ -8490,18 +8449,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               continue;
             }
 
-            let mappedContent = content || msg.fallback || 'Encrypted Data';
-            let burnAtNs: number | undefined = undefined;
-
-            // Phase 3: Intercept Self-Destruct
-            if (typeof mappedContent === 'string' && mappedContent.startsWith('__BURN_')) {
-              const parts = mappedContent.split('__::');
-              if (parts.length >= 2) {
-                const seconds = parseInt(parts[0].replace('__BURN_', ''), 10);
-                mappedContent = parts.slice(1).join('__::');
-                burnAtNs = sentAtNs + (seconds * 1000);
-              }
-            }
+            // Without its wrapper, and with the time at which it goes, or waiting to be read (lib/chat/burn.ts).
+            const { content: mappedContent, burnAtNs } = burnsRef.current.open(realId, String(content || msg.fallback || 'Encrypted Data'), sentAtNs, !fromPeer);
 
             const mappedMsg = {
               id: realId,
@@ -8887,13 +8836,15 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           // under its real XMTP id. Drop and delete the temporary copies so
           // conversations that already show duplicates heal on this load.
           // Signals kept as messages by an earlier build go too.
-          const stale = (m: any) => typeof m.id === 'string' && (m.id.startsWith('optimistic-') || (isSystemSignal(m.content) && !String(m.content).startsWith(CALL_LOG_PREFIX)));
+          const stale = (m: any) => typeof m.id === 'string' && (m.id.startsWith('optimistic-') || (isSystemSignal(m.content) && !String(m.content).startsWith(CALL_LOG_PREFIX))
+            // Read, and its time went by with the chat closed: its text does not stay on the disk either.
+            || isOver(burnsRef.current.settle(m).burnAtNs, Date.now()));
           const staleIds = (rawLocal || []).filter(stale).map((m: any) => m.id);
           if (staleIds.length) chatDB.deleteMessages(staleIds).catch(() => {});
           const localMsgs = (rawLocal || [])
             .filter((m: any) => !stale(m))
             .filter((m: any) => !isHidden(activePeer, m.id))
-            .map((m: any) => ({ ...m, sentAtNs: toMs(m.sentAtNs ?? m.sentAt ?? m.sent) }))
+            .map((m: any) => burnsRef.current.settle({ ...m, sentAtNs: toMs(m.sentAtNs ?? m.sentAt ?? m.sent) }))
             .filter((m: any) => clearTsMsInit === 0 || survivesClear(m.sentAtNs, clearTsMsInit) || isRescuedMessage(activePeer, m.id, [effectiveAddress, address]));
           if (localMsgs && localMsgs.length > 0 && !cancelled) {
             setMessages(prev => {
@@ -9130,7 +9081,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               }
             }
           };
-          if (typeof content === 'string' && content.startsWith('__REACT__')) {
+          if (secretChatsRef.current.hear(activePeer, content, m.sentAtNs)) {
+            recordSig();
+          } else if (typeof content === 'string' && content.startsWith('__REACT__')) {
             recordSig();
             const parts = content.split('__::');
             if (parts.length >= 2) {
@@ -9188,14 +9141,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
              if (isFromPeer) {
                lastPeerMsgId = m.id;
              }
-             if (content.startsWith('__BURN_')) {
-               const parts = content.split('__::');
-               if (parts.length >= 2) {
-                 const seconds = parseInt(parts[0].replace('__BURN_', ''), 10);
-                 m.content = parts.slice(1).join('__::');
-                 m.burnAtNs = m.sentAtNs + (seconds * 1000);
-               }
-             }
+             if (content.startsWith('__BURN_')) Object.assign(m, burnsRef.current.open(m.id, content, m.sentAtNs, !isFromPeer));
              // [CRITICAL FIX] Apply historical poll votes to POLL messages.
              // The pollId in a VOTE is the deterministic parts[0] of the POLL payload,
              // NOT m.id. So we must look up votes by extracting pollPayloadId from content.
@@ -9683,8 +9629,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (!isSignal && !isAgreementMsg && !isRecordMsg) {
       let chatTimer = 'off';
       try { chatTimer = localStorage.getItem('ledger_disappearing_' + activePeer.toLowerCase()) || 'off'; } catch {}
-      const secs = sendBurnSeconds(chatTimer, ledgerSettings?.auto_delete_timer);
-      if (secs) finalContent = `__BURN_${secs}__::${finalContent}`;
+      // In a secret chat everything goes, also what is not typed: until 30 Dec 2026 a photo or a voice message stayed. Not a payment.
+      const secs = secretChats.has(activePeer) && !parsePaymentMessage(content) ? SECRET_SECONDS : sendBurnSeconds(chatTimer, ledgerSettings?.auto_delete_timer);
+      // One that has its own time keeps it: with a second wrapper the other person read "__BURN_10__::" in the message.
+      if (secs && !finalContent.startsWith('__BURN_')) finalContent = `__BURN_${secs}__::${finalContent}`;
     }
 
     // ── Messages are 100% free — no QD deduction per message (Axel strategy) ──
@@ -9704,14 +9652,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     let sentNear = false;
     let displayContent = finalContent;
     let burnAtNs: number | undefined = undefined;
-    if (finalContent.startsWith('__BURN_')) {
-      const parts = finalContent.split('__::');
-      if (parts.length >= 2) {
-        const seconds = parseInt(parts[0].replace('__BURN_', ''), 10);
-        displayContent = parts.slice(1).join('__::');
-        burnAtNs = Date.now() + (seconds * 1000);
-      }
-    }
+    if (finalContent.startsWith('__BURN_')) ({ content: displayContent, burnAtNs } = burnsRef.current.open(optimisticId, finalContent, Date.now(), true));
 
     try {
       if (!isReaction && !isSignal) {
@@ -10144,7 +10085,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       setReplyingTo(null);
     }
     if (isSecretChat) {
-      txt = `__BURN_15__::${txt}`;
+      txt = `__BURN_${SECRET_SECONDS}__::${txt}`;
     } else if (burnTimer) {
       txt = `__BURN_${burnTimer}__::${txt}`;
       setBurnTimer(null);
@@ -11537,6 +11478,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                           threadCount={threads.shownCountOf(String(msg.id))}
                           onOpenThread={() => setOpenThreadId(threads.anchorOf(String(msg.id)))}
                           onReact={(msgId, emoji) => executeSend(`__REACT__${msgId}__::${emoji}`)}
+                          onSeen={startBurning}
                           onContextMenu={(e, id, content) => {
                             if (e?.type === 'revoke') {
                               executeSend(`__REVOKE__${id}`);
@@ -11666,7 +11608,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {isSecretChat && !isRecording && (
                 <div className="flex items-center gap-2 px-4 h-10 bg-[#fdeeec] border-b border-[#f1c7c3]" role="status">
                   <Flame size={15} strokeWidth={2} className="text-[#c0362c] shrink-0" aria-hidden="true" />
-                  <span className="text-[13px] text-[#a82e25]">{tr("Secret chat is on for what you write. Your messages disappear 15 seconds after they are sent. What the other person writes stays, unless they turn it on too.")}</span>
+                  <span className="text-[13px] text-[#a82e25]">{activePeer && isXmtpConversationId(activePeer) ? tr("Secret chat is on for what you write in this group. Your messages disappear for each person 15 seconds after they read them.") : tr("Secret chat is on for both of you. Each message disappears 15 seconds after it is read.")}</span>
                   <button
                     type="button"
                     onClick={() => setIsSecretChat(false)}

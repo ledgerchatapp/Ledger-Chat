@@ -325,11 +325,13 @@ try {
   await ana.page.getByRole('button', { name: 'More options' }).first().click();
   await ana.page.getByText('Secret chat', { exact: true }).first().click();
   await ana.page.keyboard.press('Escape');
+  const both = (p) => p.page.getByText('Secret chat is on for both of you').first();
+  check('Ben is told that the chat is secret, and it is for him too', await both(ben).waitFor({ timeout: 30_000 }).then(() => true, () => false));
   await write(ana, secret);
   check('Ben reads what Ana writes in a secret chat', await sees(ben, secret));
   await ana.page.waitForTimeout(18_000);
   /** Everywhere the text could be left, except inside the engine's own store, which is encrypted. */
-  const left = (p) => p.page.evaluate(async (text) => {
+  const left = (p, words = secret) => p.page.evaluate(async (text) => {
     const where = [];
     if (document.body.innerText.includes(text)) where.push('the screen');
     for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if (String(s.getItem(k)).includes(text)) where.push(`storage: ${k.slice(0, 40)}`);
@@ -342,10 +344,30 @@ try {
       db?.close();
     }
     return where;
-  }, secret);
+  }, words);
   const kept = { ana: await left(ana), ben: await left(ben) };
   check('and after its fifteen seconds it is nowhere, for either of them', !kept.ana.length && !kept.ben.length, JSON.stringify(kept));
   await ana.shot('5-secret'); await ben.shot('5-secret');
+
+  // Ben turned nothing on. Then he goes away, longer than the fifteen seconds: they count from when he reads.
+  await write(ben, 'and what Ben writes goes too');
+  check('Ana reads what Ben writes in it', await sees(ana, 'and what Ben writes goes too'));
+  await ben.page.waitForTimeout(18_000);
+  const his = { ana: await left(ana, 'and what Ben writes goes too'), ben: await left(ben, 'and what Ben writes goes too') };
+  check('and it goes as well', !his.ana.length && !his.ben.length, JSON.stringify(his));
+  await ben.page.close();
+  await write(ana, 'read this whenever you come back');
+  await ana.page.waitForTimeout(20_000);
+  ben.page = await ben.ctx.newPage(); ben.listen(ben.page);
+  await chatWith(ben, ana);
+  await box(ben).waitFor({ timeout: 240_000 });
+  check('whoever opens the chat later than that can read it', await sees(ben, 'read this whenever you come back'));
+  await ben.shot('6-late');
+  await ben.page.waitForTimeout(18_000);
+  const late = { ana: await left(ana, 'read this whenever you come back'), ben: await left(ben, 'read this whenever you come back') };
+  check('and then it goes', !late.ana.length && !late.ben.length, JSON.stringify(late));
+  await ben.page.getByRole('button', { name: 'Turn off', exact: true }).first().click();
+  check('Ben turns it off, and it is off for Ana', await both(ana).waitFor({ state: 'detached', timeout: 30_000 }).then(() => true, () => false));
 
   // Nothing of XMTP was asked for.
   const said = fs.existsSync(path.join(out, 'console.txt')) ? fs.readFileSync(path.join(out, 'console.txt'), 'utf8') : '';

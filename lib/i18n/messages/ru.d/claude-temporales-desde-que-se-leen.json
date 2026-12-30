@@ -1,0 +1,10 @@
+{
+  "New messages are deleted this long after they are read": "Новые сообщения удаляются через это время после прочтения",
+  "The time starts when the other person reads the message. Your own copy goes that long after you send it. Until then they can still copy it or photograph the screen, and a modified app could ignore the timer.": "Время начинает идти, когда собеседник прочитает сообщение. Ваша копия исчезает через то же время после отправки. До этого он ещё может скопировать сообщение или сфотографировать экран, а изменённое приложение может проигнорировать таймер.",
+  "Secret chat is on for both of you. Each message disappears 15 seconds after it is read.": "Секретный чат включён для вас обоих. Каждое сообщение исчезает через 15 секунд после прочтения.",
+  "Secret chat is on for what you write in this group. Your messages disappear for each person 15 seconds after they read them.": "Секретный чат включён для того, что вы пишете в этой группе. Ваши сообщения исчезают у каждого через 15 секунд после того, как он их прочитает.",
+  "{name} turned on the secret chat for both of you": "{name} включил(а) секретный чат для вас обоих",
+  "{name} turned off the secret chat for both of you": "{name} выключил(а) секретный чат для вас обоих",
+  "Choose a time for each chat. In a secret chat, each message goes 15 seconds after it is read.": "Выберите время для каждого чата. В секретном чате каждое сообщение исчезает через 15 секунд после прочтения.",
+  "Messages disappear 1 hour after they are read": "Сообщения исчезают через 1 час после прочтения"
+}

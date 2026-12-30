@@ -1,0 +1,10 @@
+{
+  "New messages are deleted this long after they are read": "Los mensajes nuevos se borran al pasar este tiempo desde que se leen",
+  "The time starts when the other person reads the message. Your own copy goes that long after you send it. Until then they can still copy it or photograph the screen, and a modified app could ignore the timer.": "El tiempo empieza cuando la otra persona lee el mensaje. Tu copia se va al pasar ese mismo tiempo desde que lo envías. Hasta entonces aún puede copiarlo o fotografiar la pantalla, y una app modificada podría ignorar el temporizador.",
+  "Secret chat is on for both of you. Each message disappears 15 seconds after it is read.": "El chat secreto está activado para los dos. Cada mensaje desaparece 15 segundos después de leerse.",
+  "Secret chat is on for what you write in this group. Your messages disappear for each person 15 seconds after they read them.": "El chat secreto está activado para lo que escribes en este grupo. Tus mensajes desaparecen para cada persona 15 segundos después de que los lea.",
+  "{name} turned on the secret chat for both of you": "{name} ha activado el chat secreto para los dos",
+  "{name} turned off the secret chat for both of you": "{name} ha desactivado el chat secreto para los dos",
+  "Choose a time for each chat. In a secret chat, each message goes 15 seconds after it is read.": "Elige un tiempo para cada chat. En un chat secreto, cada mensaje se va 15 segundos después de leerse.",
+  "Messages disappear 1 hour after they are read": "Los mensajes desaparecen 1 hora después de leerse"
+}

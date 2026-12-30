@@ -110,7 +110,7 @@ export const guide: DocPage = {
     { t: "h3", text: "Disappearing and secret chats" },
     {
       t: "p",
-      text: "Set a timer for a chat and new messages delete themselves after it. **Secret chat** goes further while it is on: each message you send disappears 15 seconds after it is sent.",
+      text: "Set a timer for a chat and what you write there deletes itself. The time counts from when the other person reads it; your own copy goes that long after you send it. A **secret chat** is for both of you, whichever one turns it on or off: while it is on, each message disappears 15 seconds after it is read. In a group it is only for what you write.",
     },
 
     { t: "h2", text: "Voice and video calls", id: "calls" },
