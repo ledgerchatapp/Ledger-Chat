@@ -29,7 +29,7 @@ describe('the reports of the wallet library', () => {
 
 describe('where the library is started', () => {
   it('everywhere but on pages that are only read', () => {
-    for (const p of ['/', '/docs', '/docs/privacy', '/status', '/u']) expect(isPageWithoutWallet(p), p).toBe(true);
+    for (const p of ['/', '/docs', '/docs/privacy', '/status', '/u', '/es', '/es/docs/overview', '/zh/trust', '/join/ABC']) expect(isPageWithoutWallet(p), p).toBe(true);
     for (const p of ['/connect', '/chat', '/wallet', '/scan', '/fees', '/dashboard', '/account/delete', '/users', '/documents', null]) expect(isPageWithoutWallet(p), String(p)).toBe(false);
   });
   it('no page without it, nor the shell around them, opens its window', () => {

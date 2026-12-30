@@ -8,7 +8,7 @@
  * before it takes the page over, so nothing is ever drawn in another language first. useT() returns t for that language; outside the provider it falls back to the
  * module-level t (lib/i18n/runtime.ts), which the provider also sets in the browser.
  */
-import React, { createContext, use, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, createContext, use, useContext, useEffect, useMemo, useState } from 'react';
 import { useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { messagingText } from '@/lib/edition/copy';
 import { inLanguage, pageInLanguage } from '@/lib/seo/languages';
@@ -91,7 +91,7 @@ export function useLocale(): Locale {
 /** Links that stay in the language of the address: at /es/docs/overview, '/docs/pin' is '/es/docs/pin'. On the server: getHref (lib/seo/url-language.ts). */
 export function useHref(): (href: string) => string {
   const { urlLocale } = useContext(I18nContext);
-  return (href) => inLanguage(urlLocale, href);
+  return useCallback((href: string) => inLanguage(urlLocale, href), [urlLocale]);
 }
 
 /**

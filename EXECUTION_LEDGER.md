@@ -1512,3 +1512,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `/join/<code>` opens with no session. Of a private community it says nothing to whoever is signed out, and its preview never does.
 - Nothing about payments, limits, closed countries or legal texts changed. No migration, no new variable.
 - Evidence: docs/audit/VERIFICATION_2026-12-30_SEO_INDEXACION.md. Not verified: production, a phone, the previews in other apps.
+
+## 30 Dec 2026 — The public pages at an address of their own in each language (claude/seo-f03-idiomas)
+- Phase 3 of `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`. The site was written in five languages and a crawler, which has no cookie, only got English.
+- `/es/docs/overview`, `/de/trust`…: `lib/seo/languages.ts` says which pages (not the legal texts, which bind in English), `middleware.ts` draws them, `lib/seo/metadata.ts` names the others (hreflang). The address with no language answers as it did.
+- `usePagePath` instead of `usePathname` wherever the path is compared with a list: the browser reads /es/trust where the server draws /trust.
+- `getHref` (server) and `useHref` (browser): links that stay in the language. A new public page uses `publicMetadata`.
+- Evidence: test/unit/seo, `scripts/seo/crawl.mjs` over the built site. Not verified: native readers of the new titles and descriptions, a phone, production.
