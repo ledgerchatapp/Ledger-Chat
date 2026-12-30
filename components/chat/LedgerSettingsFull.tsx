@@ -2035,9 +2035,9 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   </div>
                   {[
                     ['Direct messages', 'Sent with XMTP using MLS (Messaging Layer Security). Only you and the other person can read them.'],
-                    ['Server fallback', 'If XMTP is unavailable, a message can go through our server. Those messages are not end to end encrypted and are marked in the chat.'],
+                    ['Server fallback', 'Until 29 October 2026, when XMTP was unavailable, a message could go through our server, not end to end encrypted. That path is closed; those old messages are still marked in the chat.'],
                     ['Calls', 'Voice and video use WebRTC with DTLS-SRTP. With IP masking on, media goes through a TURN relay only when the server has one configured; it stays encrypted either way.'],
-                    ['Communities', 'Community posts are stored on our server and are not end to end encrypted.'],
+                    ['Communities', 'Contacts, Status and the posts of public communities and of those created before 24 November 2026 are stored on our server and are not end-to-end encrypted today. Our server also knows the name, description and members of every community.'],
                     ['Your account', 'Your wallet is your account. To use another device, sign in with the same wallet there.'],
                     ['Payments', `Private payments run on Aztec Alpha in ${PRIVATE_ASSET.phrase}, with a cap per payment and no external audit. ${FEE_PRIVACY.long}`],
                   ].filter(([t]) => money || t !== 'Payments').map(([t, d]) => (

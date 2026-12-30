@@ -55,7 +55,7 @@
   "ru": "Личные сообщения: только их участники, шифрование MLS. Публикации сообществ хранятся на нашем сервере.",
   "zh": "私信：仅限参与者，使用 MLS 加密。社区帖子存储在我们的服务器上。"
  },
- "End to end, with MLS over XMTP. The network still sees when messages are sent. Messages delivered by our server fallback are marked in the chat and are not end to end encrypted.": {
+ "End to end, with MLS over XMTP. The network still sees when messages are sent. Messages of before 29 October 2026 that went through our server without this encryption are marked in the chat.": {
   "en": "End to end, with MLS. Our server still sees who writes to whom and when, and not what. Old messages that went through our server without this encryption are marked in the chat.",
   "es": "De extremo a extremo, con MLS. Nuestro servidor sí ve quién escribe a quién y cuándo, y no qué. Los mensajes antiguos que pasaron por nuestro servidor sin este cifrado están marcados en el chat.",
   "de": "Ende-zu-Ende, mit MLS. Unser Server sieht weiterhin, wer wem wann schreibt, aber nicht was. Alte Nachrichten, die ohne diese Verschlüsselung über unseren Server gingen, sind im Chat markiert.",
@@ -75,13 +75,6 @@
   "de": "Ende-zu-Ende-verschlüsselt mit MLS. Nur die Personen im Chat können sie lesen.",
   "ru": "Сквозное шифрование MLS. Прочитать их могут только участники чата.",
   "zh": "使用 MLS 端到端加密。只有聊天中的人可以阅读。"
- },
- "If the network cannot deliver a message over XMTP, it can go through our server instead. Those messages are not end to end encrypted and carry a mark in the chat.{value}": {
-  "en": "If the network cannot deliver a message, it waits on your device and goes out by itself. It never goes without end-to-end encryption.{value}",
-  "es": "Si la red no puede entregar un mensaje, espera en tu dispositivo y sale solo. Nunca va sin cifrado de extremo a extremo.{value}",
-  "de": "Kann das Netz eine Nachricht nicht zustellen, wartet sie auf Ihrem Gerät und geht von selbst raus. Ohne Ende-zu-Ende-Verschlüsselung geht sie nie.{value}",
-  "ru": "Если сеть не может доставить сообщение, оно ждёт на вашем устройстве и уходит само. Без сквозного шифрования оно не отправляется никогда.{value}",
-  "zh": "如果网络无法送达消息，它会在您的设备上等待并自动发送。消息绝不会在没有端到端加密的情况下发送。{value}"
  },
  "Ledger Chat. Not a bank, broker or exchange; nothing here is financial advice. XMTP, Aztec and Ethereum are trademarks of their respective owners.": {
   "en": "Ledger Chat. Not a bank, broker or exchange; nothing here is financial advice. Aztec and Ethereum are trademarks of their respective owners.",
