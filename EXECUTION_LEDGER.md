@@ -1578,7 +1578,6 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: the first real deposit, better after this is deployed. Before an upgrade of Aztec or a change of `shield.pins`: `finish`, and wait until no deposit is on its way.
 - Not verified: a real deposit, Shield with a real person, any real phone, a screen reader, three faults at once.
 
- claude/buscar-depositos-sin-limite
 ## 30 Dec 2026 — Looking for deposits when the Ethereum server of the app refuses (claude/buscar-depositos-sin-limite)
 - Asked for by the operator, after a red "Add money preflight" on #1028: not a quick fix, a complete one.
 - Reown's server hands a question to a provider that takes 100 blocks when its usual one fails: 13 refusals of 188. The app's second server takes 800. One refusal stopped a deposit.
@@ -1598,4 +1597,3 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `lib/brand/retired.json`: pictures taken out and where their addresses lead. `test/unit/brand/one-logo.test.ts` looks for the world map by its drawing, not by its name.
 - Pitfall: the harness of Settings had the containers of November, and hid a fault that people saw. A harness copies `ChatSurface`.
 - For the operator: the icons that «How it works» asks DuckDuckGo for, which no document mentions; the social preview of GitHub. Not verified: any real phone, Safari, Firefox, native readers of 14 texts.
- main
