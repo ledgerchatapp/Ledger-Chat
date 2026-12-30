@@ -222,20 +222,7 @@ export function searchNotes(notes: readonly Note[], q: string): Note[] {
   return notes.filter((n) => n.text.toLowerCase().includes(needle) || (n.name ?? '').toLowerCase().includes(needle));
 }
 
-const URL_RE = /\bhttps?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/gi;
-/** Split text into plain and link parts for rendering. */
-export function linkify(text: string): { text: string; href?: string }[] {
-  const out: { text: string; href?: string }[] = [];
-  let last = 0;
-  for (const m of text.matchAll(URL_RE)) {
-    const i = m.index ?? 0;
-    if (i > last) out.push({ text: text.slice(last, i) });
-    out.push({ text: m[0], href: m[0] });
-    last = i + m[0].length;
-  }
-  if (last < text.length) out.push({ text: text.slice(last) });
-  return out;
-}
+export { linkify } from './linkify';
 
 export type ExportFormat = 'md' | 'txt' | 'json';
 
