@@ -71,7 +71,7 @@ export function feeRunway(balance: bigint | undefined, minForTx: bigint | undefi
 }
 
 /** Money that came in to this wallet (shielding moves your own money into private notes). */
-export const isInbound = (a: Activity) => a.kind === 'receive' || a.kind === 'faucet' || a.kind === 'issue';
+export const isInbound = (a: Activity) => a.kind === 'receive' || a.kind === 'faucet' || a.kind === 'issue' || a.kind === 'add';
 export const isInFlight = (a: Activity) => a.status === 'proving' || a.status === 'pending';
 
 

@@ -68,6 +68,8 @@ import { oxideAvailability } from '../oxide/flag';
 import { DEPOSIT_SALTS } from '../oxide/deposit';
 import { askOxidePilot } from '../oxide/pilot';
 import type { OxideHost } from '../oxide/wallet';
+import { addMoneyAvailability } from '../add-money/flag';
+import type { AddMoneyHost } from '../add-money/wallet';
 import { BINDING_SCHEME_V2, bindingStatement, networkTagOf, sdkBindingCrypto, valueBindingContext, verifyAddressProof, type AddressProof, type BindingNetworkContext } from '../peer-binding';
 import { withProvingWakeLock } from '../prover/wake-lock';
 import { classifyError, recordErrorId } from '../../errors/catalog';
@@ -2093,6 +2095,57 @@ class PrivateWallet {
           this.inflight--;
           this.set({});
         }
+      },
+    };
+  }
+
+  /**
+   * What adding money from Ethereum needs from the open wallet (lib/aztec/add-money/wallet.ts), or null while it is
+   * switched off, the wallet is not ready or cUSDC is not in it. The same rules as any new value, and the deposit
+   * secrets are derived here: what they come from never leaves this class.
+   */
+  addMoneyHost(): AddMoneyHost | null {
+    const a = addMoneyAvailability();
+    const root = this.claimSecrets[0];
+    if (!a.ok || AZTEC_WALLET_CONFIG.network !== 'mainnet' || root === undefined || this.snapshot.phase !== 'ready' || !this.wallet || !this.me || !this.sdk) return null;
+    // Leaving the beta takes cUSDC off the list while the wallet is open: then there is nothing to lend, and no error.
+    const slot = AZTEC_WALLET_CONFIG.tokens.find((t) => t.key === 'CUSDC');
+    if (!slot || !this.tokens.has('CUSDC') || slot.address.toLowerCase() !== a.pins.l2Token.toLowerCase()) return null;
+    const me = this.me;
+    const assertCanClaim = async () => {
+      await this.assertSameNetwork();
+      await this.assertNodeStillPinned();
+    };
+    return {
+      wallet: this.wallet,
+      node: this.node,
+      me,
+      pins: a.pins,
+      newDeposits: a.newDeposits,
+      secret: async (index) => (await import('../add-money/deposit')).depositSecret(root, me, index),
+      held: async () => {
+        await this.refresh();
+        const b = this.snapshot.balances.find((x) => x.key === 'CUSDC');
+        if (!b) throw new Error('Your cUSDC balance could not be read. Tap Sync, then try again. Nothing was sent.');
+        return b.privateUnits + b.publicUnits;
+      },
+      assertCanDeposit: async () => {
+        await assertNewValueAllowed();
+        await assertCusdcBetaAllows('CUSDC');
+        await assertCanClaim();
+      },
+      assertCanClaim,
+      canPay: async (gas) => {
+        const [fees, juice] = [await this.maxFeesPerGas(), await this.refreshFeeJuice()];
+        if (!fees) return false;
+        const need = maxFeeOf(gas, fees);
+        return juice.balance >= need || (juice.privateBalance ?? 0n) >= need;
+      },
+      // The claim names this account in public, as the deposit on Ethereum did: paying its fee as the public fee
+      // payer tells nothing new. The screen says before the deposit that this account is public (A-9: for this call only).
+      claimAndShield: async (units, claim) => {
+        const { BatchCall } = await import('@aztec-labs/aztec.js/contracts');
+        return this.run('add', 'CUSDC', units, undefined, (c) => new BatchCall(this.wallet, [claim, TOKEN_CALLS[this.dialectOf('CUSDC')].shield(c, me, units)]), undefined, true);
       },
     };
   }

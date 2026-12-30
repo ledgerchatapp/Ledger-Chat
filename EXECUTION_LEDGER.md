@@ -12,6 +12,9 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 30-Dic-ANADIR-DINERO (Claude, asked by the operator: add money from Revolut to the private wallet, as cUSDC) | claude/anadir-dinero
+  - Built and off: `NEXT_PUBLIC_ADD_MONEY`. The pinned contracts were read on the real networks. `npx vitest run test/unit/aztec/add-money`: green (Shield's own portal bytecode, Aztec's own virtual machine).
+  - Missing: the BN254 decision, and the first real deposit, approved by the operator.
 - [~] SESSION 28-Dic-WIRE-ATAQUES (Claude, asked by the operator: everything that is needed to leave XMTP and work with fly.io) | claude/wire-copia-de-prueba
   - The operator deployed the server (`wss://ledgerchat-wire.fly.dev/`) and put its key on Railway. The app stays on XMTP.
   - F8 begun: `engine/attack-the-server.sh` tries fifteen attacks on the real server, in GitHub on each change of the engine. Fixed what it found: memory and work taken by strangers or by one person, a group of more than 51 devices that could not write (pg_notify), a phone with the wrong year that could not come into groups (the server says the hour: `Hello.now`, the protocol changes and the server has to be deployed again), devices that asked again at once when told to wait, everybody cut twice a second while the database was away.

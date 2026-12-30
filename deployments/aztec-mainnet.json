@@ -145,6 +145,24 @@
       ]
     }
   },
+  "$shieldComment": "Shield (human.tech), the bridge that issues cUSDC. Values for lib/aztec/add-money/pins.ts: adding money from Ethereum inside the wallet, behind NEXT_PUBLIC_ADD_MONEY, off by default. verifiedOnChain: every value was read on Ethereum (block 26741797) and on Aztec on readOn, read-only: docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO.md. test/live/add-money-preflight.live.test.ts reads them again every week. Set it to false if one changes: nothing uses them then.",
+  "shield": {
+    "pins": {
+      "readOn": "2026-12-30",
+      "verifiedOnChain": true,
+      "source": "Addresses: https://support.shield.human.tech/contracts, equal to the active deployment 6.0.0_2026-11-02 of @human.tech/clean.sdk 0.3.0. Class of the bridge on Aztec: https://aztecscan.xyz, read in a browser on readOn. Evidence and what is still unread: docs/payments/ADD_MONEY.md.",
+      "l1ChainId": 1,
+      "rollupVersion": 2070860440,
+      "usdc": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "l1Portal": "0x6c34d66633ffc36be2dfddc7b0c652fbb305e74c",
+      "inbox": "0x603b06cecc1d537aad83f1d46651e32014c5b6ad",
+      "l2Bridge": "0x023aafff7595c5698625486a010e385144a4a960d268df8ccb205f9134afd775",
+      "l2BridgeClass": "0x28fe903cd306bbc46fd908cc03989601c32368c4694b508499f18516062fefd3",
+      "l2Token": "0x30112e52178143b74cf6037d047bbba924f4b0db8aab587a340aacfc6ecb4f38",
+      "maxFeeBps": 100,
+      "apiUrl": "https://shield.human.tech"
+    }
+  },
   "$portalProofGuardComment": "BN254 gate (7 Dec 2026, lib/portal/config.ts portalAllowedOnChain): HLPortal on Ethereum mainnet is offered only when this records a second, independent check of each withdrawal ({ kind: second-check, ref }) or a proof system that does not rely on BN254 ({ kind: post-bn254-proofs, ref }). ref names the document or PR that shows it. In addition to the internal release portal-l1 (ADR 007, which replaced the external audit), never instead of it. Only the operator sets it, in a pull request.",
   "portalProofGuard": null,
   "firstPrivatePayment": {

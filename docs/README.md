@@ -38,6 +38,7 @@ says which one is the source. The words to use and to avoid are in [GLOSSARY.md]
 - [audit/INTERNAL_SECURITY_REVIEW_2026-11-19.md](audit/INTERNAL_SECURITY_REVIEW_2026-11-19.md): internal review 2 (R2-1 to R2-10). It is not an audit.
 - [audit/EXTERNAL_REVIEW_PACKAGE.md](audit/EXTERNAL_REVIEW_PACKAGE.md): preparation for an external review (NLnet D-4, D-5). No external review exists.
 - [payments/CUSDC_INTEGRATION.md](payments/CUSDC_INTEGRATION.md): cUSDC, planned and off.
+- [payments/ADD_MONEY.md](payments/ADD_MONEY.md): adding money from Revolut or an exchange to the private wallet, built and off.
 
 ## ADR
 

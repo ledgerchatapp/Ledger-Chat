@@ -106,7 +106,7 @@ export const DAYS = 90;
 const DAY = 86_400_000;
 const STUCK_MS = 10 * 60_000;
 
-const INBOUND: ReadonlySet<ActivityKind> = new Set(['receive', 'faucet', 'issue']);
+const INBOUND: ReadonlySet<ActivityKind> = new Set(['receive', 'faucet', 'issue', 'add']);
 const OUTBOUND: ReadonlySet<ActivityKind> = new Set(['send']);
 
 function startOfDay(t: number): number {

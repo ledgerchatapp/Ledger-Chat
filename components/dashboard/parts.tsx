@@ -13,7 +13,7 @@ import type { DashEvent, Provenance } from '@/lib/dashboard/model';
 /** What each kind of record is called. */
 export const KIND: Record<string, string> = {
   send: 'Sent', receive: 'Received', shield: 'Made private', unshield: 'Made public',
-  faucet: 'Test tokens', issue: 'Issued', deploy: 'Account created', operator: 'Operator',
+  faucet: 'Test tokens', issue: 'Issued', add: 'Added from Ethereum', deploy: 'Account created', operator: 'Operator',
 };
 export const STATUS: Record<string, string> = { settled: 'Settled', pending: 'Pending', proving: 'Proving', failed: 'Failed' };
 

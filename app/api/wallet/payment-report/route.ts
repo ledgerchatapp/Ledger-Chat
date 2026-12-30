@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 const STAGES = new Set<string>(PAYMENT_STAGES);
 const REASONS = new Set<string>(PAYMENT_REASONS);
-const KINDS = new Set(['shield', 'unshield', 'send', 'faucet', 'deploy', 'issue', 'operator']);
+const KINDS = new Set(['shield', 'unshield', 'send', 'faucet', 'deploy', 'issue', 'operator', 'add']);
 const NETWORKS = new Set(['mainnet', 'testnet', 'local']);
 
 export async function POST(req: NextRequest) {

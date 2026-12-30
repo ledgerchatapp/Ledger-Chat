@@ -11,7 +11,8 @@
 
 import type { TokenKey } from './config';
 
-export type ActivityKind = 'shield' | 'unshield' | 'send' | 'receive' | 'faucet' | 'deploy' | 'issue' | 'operator';
+/** add: money added from Ethereum (lib/aztec/add-money), claimed and made private in one transaction. */
+export type ActivityKind = 'shield' | 'unshield' | 'send' | 'receive' | 'faucet' | 'deploy' | 'issue' | 'operator' | 'add';
 export type ActivityStatus = 'proving' | 'pending' | 'settled' | 'failed';
 
 export interface Activity {
@@ -76,7 +77,7 @@ export function trimActivity(items: ReadonlyArray<Activity>, max: number = MAX_A
   return [...keep, ...failed].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 }
 
-const KINDS: ReadonlySet<string> = new Set(['shield', 'unshield', 'send', 'receive', 'faucet', 'deploy', 'issue', 'operator']);
+const KINDS: ReadonlySet<string> = new Set(['shield', 'unshield', 'send', 'receive', 'faucet', 'deploy', 'issue', 'operator', 'add']);
 const STATUSES: ReadonlySet<string> = new Set(['proving', 'pending', 'settled', 'failed']);
 
 /** W18: an entry is used only with the fields every reader of the activity relies on. */
@@ -235,7 +236,7 @@ export interface BalanceBaseline {
 /** An unexplained fall older than this is taken as real (spent on another device). */
 export const FLOOR_TTL_MS = 30 * 60_000;
 
-const OWN_IN: ReadonlyArray<ActivityKind> = ['shield', 'faucet', 'issue'];
+const OWN_IN: ReadonlyArray<ActivityKind> = ['shield', 'faucet', 'issue', 'add'];
 const OWN_OUT: ReadonlyArray<ActivityKind> = ['send', 'unshield'];
 
 /**
