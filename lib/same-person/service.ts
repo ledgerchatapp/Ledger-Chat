@@ -14,10 +14,14 @@ import type { PassportBlob } from './passport';
 export const SAME_PERSON_KEY = 'hl.same-person.v1';
 /** A statement arrived, or something was decided here: whoever is on the screen looks again. */
 export const SAME_PERSON_EVENT = 'hl:same-person';
+/** My devices have just been looked at: for a screen that only shows what was found (Settings, Linked devices). */
+export const MY_DEVICES_EVENT = 'hl:same-person:mine';
 const PEOPLE_MAX = 1000;
 /** Hidden messages sent at a time when a device of yours is confirmed. */
 const LANES = 4;
 const SHARE_MAX = 400;
+/** A chat that does not answer in this time leaves its lane to the next one. What it was sending may still go out. */
+const SEND_WAIT_MS = 30_000;
 /** How far back a statement is looked for in a chat. */
 const LOOK_BACK_NS = 45n * 86_400_000_000_000n;
 
@@ -36,6 +40,8 @@ interface Mine {
   approved?: string[];
   /** What each chat already has, so it is not sent twice. */
   sent: Record<string, string>;
+  /** Not every chat has been told yet: it goes on the next time the application opens (finishTelling). */
+  telling?: true;
 }
 interface Kept { people: Record<string, Person>; mine: Mine }
 type All = Record<string, Kept>;
@@ -56,7 +62,7 @@ function change(owner: string, f: (k: Kept) => void): void {
   all[low(owner)] = k;
   try { store()?.setItem(SAME_PERSON_KEY, JSON.stringify(all)); } catch { /* full or blocked: the chat still shows that a device changed */ }
 }
-const tell = () => { try { window.dispatchEvent(new Event(SAME_PERSON_EVENT)); } catch { /* not in a page */ } };
+const tell = (what = SAME_PERSON_EVENT) => { try { window.dispatchEvent(new Event(what)); } catch { /* not in a page */ } };
 
 const idOf = (client: any) => cleanIds([client?.installationId])[0] ?? '';
 const inboxOf = (client: any) => low(client?.inboxId);
@@ -149,8 +155,8 @@ export function noteApproved(owner: string, text: unknown): void {
 }
 
 export interface MyDevices {
-  /** Devices that joined my account and nobody of mine has spoken about. */
-  asks: { id: string; at: number }[];
+  /** Devices that joined my account and nobody of mine has spoken about. `refused`: I said here that it is not mine, and it is still in. */
+  asks: { id: string; at: number; refused?: true }[];
   /** This device, if it is new: who has spoken for it. Null: nothing to say. */
   self: { by: 'device' | 'passport' | 'document' | 'contacts' | null; contacts: number; others: number } | null;
   /** This device has sent its contacts a proof of its passport. */
@@ -161,13 +167,14 @@ let lastMine: { owner: string; mine: MyDevices } | null = null;
 /** What myDevices found last, for a screen that has no client (Settings, Linked devices). */
 export const myDevicesNow = (owner: string): MyDevices | null => (lastMine?.owner === low(owner) ? lastMine.mine : null);
 
-/** My own devices, seen from this one. */
+/** My own devices, seen from this one. Throws when the network does not say which they are: that is not «there is nothing to ask». */
 export async function myDevices(client: any, owner: string, now = Date.now()): Promise<MyDevices> {
   const none: MyDevices = { asks: [], self: null, passport: false };
   const inbox = inboxOf(client), here = idOf(client);
   if (!inbox || !here || !owner) return none;
-  const state = await client.preferences?.inboxState?.(true).catch(() => null);
-  const list: any[] = Array.isArray(state?.installations) ? state.installations : [];
+  const state = await client.preferences?.inboxState?.(true);
+  if (!state) throw new Error('NO_DEVICES');
+  const list: any[] = Array.isArray(state.installations) ? state.installations : [];
   const ids = cleanIds(list.map((i) => i?.id)), others = ids.filter((i) => i !== here);
   if (!ids.includes(here)) return none;
   const k = kept(owner), first = !k.mine.me;
@@ -187,20 +194,36 @@ export async function myDevices(client: any, owner: string, now = Date.now()): P
     delete me.pending[id];
     me.known[id] = { how: 'me', at: now };
   }
-  change(owner, (x) => { x.mine.me = me; x.mine.said = x.mine.said.filter((s) => ids.includes(s.id)); });
-  const mine = kept(owner).mine, about = mine.said.filter((s) => s.id === here);
+  change(owner, (x) => {
+    // Answered here while the chats were being read: what was read before the answer does not undo it.
+    for (const [id, k] of Object.entries(x.mine.me?.known ?? {})) if (k.how === 'me' && (me.known[id] || me.pending[id])) { me.known[id] = k; delete me.pending[id]; }
+    x.mine.me = me;
+    x.mine.said = x.mine.said.filter((s) => ids.includes(s.id));
+  });
+  const mine = kept(owner).mine, refused = (id: string) => mine.said.some((s) => s.k === 'deny' && s.id === id && s.by === here), about = mine.said.filter((s) => s.id === here);
   const contacts = new Set(about.flatMap((s) => (s.k === 'contact' ? [s.from] : []))).size;
   const byDevice = (await Promise.all(about.map(async (s) => s.k === 'device' && s.by !== here && ids.includes(s.by) && await checks(client, s)))).includes(true);
   const found: MyDevices = {
-    asks: Object.entries(me.pending).filter(([id, x]) => !x.denied && !mine.answered.includes(id)).map(([id, x]) => ({ id, at: x.at })),
+    // One I refused and that could not be removed reads what I am sent until it is out: it is asked about again.
+    asks: Object.entries(me.pending).filter(([id, x]) => refused(id) || (!x.denied && !mine.answered.includes(id))).map(([id, x]) => ({ id, at: x.at, ...(refused(id) ? { refused: true as const } : {}) })),
     self: mine.fresh && others.length ? { by: byDevice ? 'device' : about.some((s) => s.k === 'passport') ? 'passport' : about.some((s) => s.k === 'document') ? 'document' : contacts >= CONTACTS_NEEDED ? 'contacts' : null, contacts, others: others.length } : null,
     passport: about.some((s) => s.k === 'passport'),
   };
   lastMine = { owner: low(owner), mine: found };
+  tell(MY_DEVICES_EVENT);
   return found;
 }
 
-/** Yes or no, about a device that joined my account. Signed with the key of this device and told to my chats. */
+/** Devices I said here are not mine, since the application opened: what is said of a device that is gone is not kept. */
+const refusedNow = new Set<string>();
+/** I said on this device that that one is not mine: nothing else is asked about it, and nothing is given to it (HistoryRequestSheet). */
+export const refusedHere = (id: string): boolean => cleanIds([id]).some((i) => refusedNow.has(i));
+
+/**
+ * Yes or no, about a device that joined my account. Signed with the key of this device and told to my chats, which goes on behind:
+ * with many chats, or one that never answers, the question used to stay on the screen, and the device that is not mine was not
+ * removed until the last chat had been told (30 Dec 2026).
+ */
 export async function answerFor(client: any, owner: string, id: string, yes: boolean): Promise<void> {
   const s = await sign(client, { k: yes ? 'device' as const : 'deny' as const, inbox: inboxOf(client), id, by: idOf(client), at: Date.now() });
   change(owner, (k) => {
@@ -208,8 +231,9 @@ export async function answerFor(client: any, owner: string, id: string, yes: boo
     k.mine.answered = [...k.mine.answered.filter((x) => x !== id), id].slice(-60);
     if (yes && k.mine.me?.pending[id]) { delete k.mine.me.pending[id]; k.mine.me.known[id] = { how: 'me', at: s.at }; }
   });
+  if (yes) refusedNow.delete(id); else refusedNow.add(id);
   tell();
-  await shareAll(client, owner);
+  void tellAll(client, owner);
   // Out of my inbox too, so it stops receiving my messages. XMTP asks for the signature of the account.
   if (!yes) await client.revokeInstallations([hexToBytes(id)]);
 }
@@ -251,14 +275,36 @@ async function shareNow(client: any, owner: string, dm: any): Promise<boolean> {
   change(owner, (k) => { k.mine.sent[id] = mark; });
   return true;
 }
+/** The chats that have not been told what there is to say now. Throws when they cannot be read: that is not «everybody knows». */
+async function untold(client: any, owner: string): Promise<any[]> {
+  const mark = stamp(owner);
+  if (!mark) return [];
+  const dms: any[] = ((await client.conversations?.listDms?.()) ?? []).slice(0, SHARE_MAX), { sent } = kept(owner).mine;
+  return dms.filter((d) => sent[String(d?.id ?? '')] !== mark);
+}
 export async function shareAll(client: any, owner: string): Promise<number> {
-  const dms: any[] = ((await client.conversations?.listDms?.().catch(() => [])) ?? []).slice(0, SHARE_MAX);
+  const dms = await untold(client, owner).catch(() => [] as any[]);
   let next = 0, sent = 0;
   await Promise.all(Array.from({ length: Math.min(LANES, dms.length) }, async () => {
-    while (next < dms.length) if (await shareIn(client, owner, dms[next++]).catch(() => false)) sent++;
+    while (next < dms.length) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<boolean>((go) => { timer = setTimeout(() => go(false), SEND_WAIT_MS); });
+      if (await Promise.race([shareIn(client, owner, dms[next++]).catch(() => false), late])) sent++;
+      clearTimeout(timer);
+    }
   }));
   return sent;
 }
+/** News of mine for everybody. If the application closes half way, or a chat does not answer, the rest are told the next time. */
+async function tellAll(client: any, owner: string): Promise<void> {
+  change(owner, (k) => { k.mine.telling = true; });
+  try {
+    await shareAll(client, owner);
+    if (!(await untold(client, owner)).length) change(owner, (k) => { delete k.mine.telling; });
+  } catch { /* the next time */ }
+}
+/** The application opens: whoever was left without the last news gets it now. */
+export const finishTelling = async (client: any, owner: string): Promise<void> => { if (kept(owner).mine.telling) await tellAll(client, owner); };
 /** Opening a chat gives them what they do not have yet. */
 export async function shareWith(client: any, owner: string, inbox: string): Promise<void> {
   if (!kept(owner).mine.said.length) return;
@@ -280,7 +326,7 @@ export async function linkPassport(blob: PassportBlob, store?: (b: PassportBlob)
   const st: PassportStatement = { k: 'passport', inbox, id, att };
   change(owner, (k) => { k.mine.said = add(k.mine.said.filter((x) => !(x.k === 'passport' && x.id === id)), [st]); });
   tell();
-  await shareAll(client, owner);
+  void tellAll(client, owner);
 }
 
 /** This device was opened with the document of the account a moment ago: our server says so, and the contacts are told. */
@@ -289,7 +335,7 @@ export async function askDocument(client: any, owner: string): Promise<void> {
   if (!token) return;
   change(owner, (k) => { k.mine.said = add(k.mine.said, [{ k: 'document', id, token }]); });
   tell();
-  await shareAll(client, owner);
+  void tellAll(client, owner);
 }
 
 /** What a hidden message says of my devices: my own devices, or a contact in their own name. With its signature checked. */
@@ -303,13 +349,21 @@ async function aboutMe(client: any, senderInbox: unknown, content: unknown): Pro
   return good;
 }
 
+/** What my own devices have said and this one has already heard: they say it once in every chat, and the stream brings them all. */
+const heardOfMine = new Set<string>();
 /** A hidden message arrived. What it says of my devices is kept, to show it to others; the rest is read when needed. */
 export async function hear(client: any, owner: string, senderInbox: unknown, content: unknown): Promise<void> {
   if (typeof content !== 'string' || !content.startsWith(SIGNAL)) return;
+  const from = low(senderInbox), key = from && from === inboxOf(client) ? `${idOf(client)}|${content}` : '';
+  // One yes with four hundred chats was four hundred looks at the devices, each with a question to the network (30 Dec 2026).
+  if (key && heardOfMine.has(key)) return;
+  if (heardOfMine.size > 50) heardOfMine.clear();
+  if (key) heardOfMine.add(key);
   // A contact's proof of their own passport, from one of their devices I know: remembered, checked only if one day it matters.
-  const from = low(senderInbox), proofs = unpack(content).filter((s): s is PassportStatement => s.k === 'passport' && s.inbox === from && from !== inboxOf(client));
+  const proofs = unpack(content).filter((s): s is PassportStatement => s.k === 'passport' && s.inbox === from && from !== inboxOf(client));
   if (proofs.length) change(owner, (k) => { for (const [a, p] of Object.entries(k.people)) if (p.inbox === from) k.people[a] = remember(p, proofs); });
   const good = await aboutMe(client, senderInbox, content);
+  if (!good.length) heardOfMine.delete(key); // it could not be checked: the copy in the next chat may be
   if (good.length) change(owner, (k) => { k.mine.said = add(k.mine.said, good); });
   tell();
   if (good.some((s) => s.k === 'contact')) await shareAll(client, owner).catch(() => {});

@@ -5,25 +5,37 @@
  * over everything; it was a notice at the top that closed like any other, and closing it was a no.
  * Nothing is sent without "Send"; closing it, or ten minutes without an answer, is a no.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MessagesSquare } from 'lucide-react';
 import { HISTORY_REQUEST_EVENT, type HistoryRequestDetail } from '@/lib/sync/history-relay-runtime';
 import { HISTORY_APPROVAL_TIMEOUT_MS } from '@/lib/sync/history-relay';
 import { TopSheet } from '@/components/link/TopSheet';
 import { useSheetTurn } from '@/lib/chat/sheet-turn';
+import { SAME_PERSON_EVENT, refusedHere } from '@/lib/same-person/service';
 import { useT } from '@/lib/i18n/client';
 
 export function HistoryRequestSheet() {
   const tr = useT();
   const [asks, setAsks] = useState<HistoryRequestDetail[]>([]);
+  const waiting = useRef(asks);
+  waiting.current = asks;
 
   useEffect(() => {
     const onRequest = (e: Event) => {
       const d = (e as CustomEvent<HistoryRequestDetail>).detail;
-      if (d && typeof d.respond === 'function') setAsks((all) => [...all, d]);
+      if (!d || typeof d.respond !== 'function') return;
+      if (refusedHere(d.inst)) d.respond(false); else setAsks((all) => [...all, d]);
+    };
+    // «It is not mine» is also the answer to «send it your chats?», which waited behind that question (30 Dec 2026).
+    const onSaid = () => {
+      const out = waiting.current.filter((a) => refusedHere(a.inst));
+      if (!out.length) return;
+      for (const a of out) a.respond(false);
+      setAsks((all) => all.filter((a) => !out.includes(a)));
     };
     window.addEventListener(HISTORY_REQUEST_EVENT, onRequest);
-    return () => window.removeEventListener(HISTORY_REQUEST_EVENT, onRequest);
+    window.addEventListener(SAME_PERSON_EVENT, onSaid);
+    return () => { window.removeEventListener(HISTORY_REQUEST_EVENT, onRequest); window.removeEventListener(SAME_PERSON_EVENT, onSaid); };
   }, []);
 
   const ask = asks[0];

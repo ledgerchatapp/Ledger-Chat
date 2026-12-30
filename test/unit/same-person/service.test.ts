@@ -49,8 +49,12 @@ class Phone {
   async do<T>(f: (c: any) => Promise<T>): Promise<T> {
     vi.setSystemTime(this.net.now);
     vi.stubGlobal('window', { localStorage: { getItem: (k: string) => this.disk.get(k) ?? null, setItem: (k: string, v: string) => { this.disk.set(k, v); } }, dispatchEvent: () => true });
-    return f(this.client);
+    try { return await f(this.client); } finally {
+      // The chats are told behind the answer (30 Dec 2026): here, before the next phone takes the only `window` there is.
+      for (let i = 0; i < 200 && this.telling(); i++) await new Promise((go) => setImmediate(go));
+    }
   }
+  telling() { return Object.values(JSON.parse(this.disk.get('hl.same-person.v1') ?? '{}') as Record<string, { mine?: { telling?: true } }>).some((k) => k.mine?.telling); }
   open(o: { inbox: string; address: string; name?: string }) {
     return this.do(async (c) => {
       await shareWith(c, this.address, o.inbox);
