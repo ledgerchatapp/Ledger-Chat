@@ -68,10 +68,14 @@ export class DepositSearch {
       const windows = Array.from({ length: AT_ONCE }, (_, i) => at + BigInt(i) * WINDOW).filter((a) => a <= latest);
       const end = (a: bigint) => a + WINDOW - 1n;
       // The last window has no end: a deposit in a block that came after the question is there too.
-      const got = await Promise.all(windows.map((a) => this.ask(a, end(a) < latest ? end(a) : undefined)));
-      const to = end(windows[windows.length - 1]);
-      this.took(at, got.flat(), to < latest ? to : latest);
-      at = to + 1n;
+      const got = await Promise.allSettled(windows.map((a) => this.ask(a, end(a) < latest ? end(a) : undefined)));
+      // Each one that was read stays read, up to the first that was not: what comes after a gap would hide it.
+      for (const [i, a] of windows.entries()) {
+        const r = got[i];
+        if (r.status === 'rejected') throw r.reason;
+        this.took(a, r.value, end(a) < latest ? end(a) : latest);
+      }
+      at = end(windows[windows.length - 1]) + 1n;
     }
     this.inWindows = true; // this server gives them so: the whole range is not asked for again on this page
     return this.logs;

@@ -39,7 +39,7 @@ function setup(over: Partial<OxideHost> = {}, receipt: () => any = () => ({ isMi
     };
   }) as any;
   const host: OxideHost = {
-    wallet: {}, node: { getTxReceipt: async () => receipt() }, me: ME, keys: {} as any, pins: oxidePins()!, depositSalts: [1n, 2n], pilot: false, privateFeesOffered: false,
+    wallet: {}, node: { getTxReceipt: async () => receipt() }, me: ME, keys: {} as any, pins: oxidePins()!, spares: [], depositSalts: [1n, 2n], pilot: false, privateFeesOffered: false,
     assertCanSend: async () => {}, assertCanExit: async () => {}, validAddress: async (v) => address(v), limitProblem: () => null, feeBalance: async () => 1n, exclusive: (fn) => fn(), ...over,
   };
   return { w: new OxideWallet(host, { readContract } as any, storage, make), made, submit, journal: storageJournal(storage, ME.toString()), depositedOf: (account: string) => depositStore(storage, account) };

@@ -9,6 +9,7 @@ import { messageArrived } from '@/lib/aztec/add-money/claim';
 import { DEPOSITS_FROM_BLOCK as START, depositSecret } from '@/lib/aztec/add-money/deposit';
 import { AGAIN_BLOCKS, DepositSearch, FROM_THE_START_MS, WHOLE_MS, WINDOW } from '@/lib/aztec/add-money/search';
 import { ShieldApi } from '@/lib/aztec/add-money/shield-api';
+import { WITNESS } from '@/lib/aztec/l1-logs';
 import { ARRIVED_MS, AddMoneyWallet, type AddMoneyHost } from '@/lib/aztec/add-money/wallet';
 import { ORIGIN, USDC, memory, openWorld, shieldService } from './world';
 
@@ -81,7 +82,21 @@ describe('looking for the deposits on Ethereum', () => {
     left = Infinity;
     const from = c.asked.length;
     expect(seen(await s.read())).toEqual([1n, 100_000n]);
-    expect(c.asked[from][0]).toBe(START + 8n * WINDOW - AGAIN_BLOCKS); // two rounds of four were read
+    expect(c.asked[from][0]).toBe(START + 11n * WINDOW - AGAIN_BLOCKS); // two rounds of four were read, and three windows of the next
+  });
+
+  it('one window that is refused does not undo those before it, nor hide a deposit in it behind those that were read after', async () => {
+    const c = chain([START + 1n, START + 5n * WINDOW, START + 6n * WINDOW], FAR);
+    short(c);
+    const { before } = c;
+    let bad = true;
+    c.before = async (from, to) => { if (bad && from === START + 5n * WINDOW) throw new Error('ranges over 100 blocks are not supported on free plan'); return before(from, to); };
+    const s = search(c);
+    await expect(s.read()).rejects.toThrow('ranges over 100 blocks');
+    bad = false;
+    const from = c.asked.length;
+    expect(seen(await s.read())).toEqual([1n, 5n * WINDOW, 6n * WINDOW]);
+    expect(c.asked[from][0]).toBe(START + 5n * WINDOW - AGAIN_BLOCKS);
   });
 
   it('two at a time: the second waits for the first, and still sees what came meanwhile', async () => {
@@ -140,12 +155,12 @@ describe('the wallet, with a search that takes long', () => {
     const w = await openWorld();
     const storage = memory();
     const client = w.as(w.person);
-    const host: AddMoneyHost = { wallet: {}, node: {}, me, pins: w.pins, newDeposits: true, secret: (i) => depositSecret(7n, me, i), held: async () => 0n, assertCanDeposit: async () => {}, assertCanClaim: async () => {}, canPay: async () => true, claimAndShield: async () => ({}) };
+    const host: AddMoneyHost = { wallet: {}, node: {}, me, pins: w.pins, newDeposits: true, spares: [], secret: (i) => depositSecret(7n, me, i), held: async () => 0n, assertCanDeposit: async () => {}, assertCanClaim: async () => {}, canPay: async () => true, claimAndShield: async () => ({}) };
     const l1 = { ...w.pub } as any;
     const make = (s: Pick<Storage, 'getItem' | 'setItem'> = storage) => new AddMoneyWallet(host, l1, s, new ShieldApi(shieldService(w).ask));
     const signer: any = { account: w.person.address, chainId: 1, writeContract: (a: any) => client.writeContract(a), signMessage: (message: string) => client.signMessage({ message }) };
     const deposit = (from = make()) => from.deposit({ amount: 10n * USDC, shown: 9_950_000n, wallet: signer, origin: ORIGIN });
-    return { w, l1, make, deposit };
+    return { w, l1, host, make, deposit };
   }
 
   it('what this device knows is there at once', async () => {
@@ -155,6 +170,39 @@ describe('the wallet, with a search that takes long', () => {
     const w = s.make();
     void w.deposits();
     expect((await w.known()).map((d) => d.phase)).toEqual(['crossing']);
+  });
+
+  describe('the server of the app refuses every search, as on 30 December 2026', () => {
+    const refusal = Object.assign(new Error('ranges over 100 blocks are not supported on free plan'), { name: 'RpcRequestError', code: 35 });
+    /** This Ethereum as a spare server gives it: with everybody's Fee Juice in it, and `more`. */
+    const spareOf = (w: Awaited<ReturnType<typeof openWorld>>, more: (logs: any[]) => any[] = (l) => l) => ({
+      getBlockNumber: () => w.pub.getBlockNumber(),
+      getLogs: async (q: any) => [{ address: WITNESS.address, blockNumber: q.fromBlock, args: {} }, ...more(await w.pub.getLogs({ address: q.address[0], event: q.events[0], fromBlock: q.fromBlock, toBlock: q.toBlock } as any))],
+    });
+    const refused = async (more?: (logs: any[]) => any[]) => {
+      const s = await setup();
+      s.l1.getLogs = async () => { throw refusal; };
+      return { ...s, lend: () => { s.host.spares = [spareOf(s.w, more)]; } };
+    };
+
+    it('before, nobody could deposit; with a spare one the deposit is made, and it is found on another device', async () => {
+      const s = await refused();
+      await expect(s.deposit()).rejects.toMatchObject({ reason: 'search' });
+      expect(await s.w.usdcOf(s.w.person.address)).toBe(1000n * USDC);
+      s.lend();
+      await s.deposit();
+      expect(await s.w.usdcOf(s.w.person.address)).toBe(990n * USDC);
+      expect((await s.make(memory()).deposits()).map((d) => d.phase)).toEqual(['crossing']);
+      // Not even from another device, that knows nothing of the first one.
+      await expect(s.deposit(s.make(memory()))).rejects.toMatchObject({ reason: 'open' });
+    });
+
+    it('a spare one that makes deposits up is not believed', async () => {
+      const s = await refused((logs) => logs.flatMap((l) => [l, { ...l, args: { ...l.args, amount: 99_000_000n } }, { ...l, args: { ...l.args, key: `0x${'12'.repeat(32)}` } }]));
+      s.lend();
+      await s.deposit();
+      expect((await s.make(memory()).deposits()).map((d) => d.net)).toEqual(['9950000']);
+    });
   });
 
   it('a list that is asked for again meanwhile does not begin the search again', async () => {

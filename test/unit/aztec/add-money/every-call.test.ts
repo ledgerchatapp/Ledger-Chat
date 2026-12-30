@@ -16,18 +16,19 @@ const MODES: Array<[string, (at: number) => Plan]> = [
   ['done, and the answer is lost', (at) => (n) => (n === at ? 'lost' : null)],
   ['answered with nothing at all', (at) => (n) => (n === at ? 'garbage' : null)],
 ];
-const questions = async () => {
-  const s = await openStage();
+const questions = async (o = {}) => {
+  const s = await openStage(o);
   expect(await s.deposit(s.open())).toBeNull();
   expect(s.count()).toBeGreaterThan(25);
   return s.count();
 };
 
+const SERVERS = [['', {}], [', and the server of the app refuses every search', { refused: true }]] as const;
 describe('every question of a deposit fails, by turns', () => {
-  it.each(MODES)('%s', async (mode, plan) => {
-    const count = await questions();
+  it.each(SERVERS.flatMap(([also, o]) => MODES.map(([mode, plan]) => [mode + also, plan, o] as const)))('%s', async (mode, plan, o) => {
+    const count = await questions(o);
     for (let at = 1; at <= count; at++) {
-      const s = await openStage();
+      const s = await openStage(o);
       const wallet = s.open();
       s.fail(plan(at));
       const error = await s.deposit(wallet);
