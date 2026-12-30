@@ -142,12 +142,15 @@ export function DeviceKeyApprover({ wallet }: { wallet?: string | null }) {
         if (/different Ledger Chat account/.test(String((e as Error)?.message || ''))) throw new Error(tr('That passkey belongs to a different Ledger Chat account.'));
         throw e;
       });
+      // «Not me» while the passkey was being asked for: what opens the account does not leave this device.
+      if (done.current.has(req.id)) { root.fill(0); return; }
       const card = await loadLocalIdentity(me).catch(() => null);
       const extra = card ? new TextEncoder().encode(JSON.stringify({
         firstname: card.firstname, lastname: card.lastname, birthdate: card.birthdate, nationality: card.nationality, verifiedAt: card.verifiedAt, method: card.method,
       })) : undefined;
       const sealed = await dk.sealRoot(root, dk.fromB64u(req.pub), { id: req.id, wallet: me }, extra);
       root.fill(0);
+      if (done.current.has(req.id)) return;
       const r = await post({ id: req.id, ...sealed });
       if (!r.ok) throw new Error(r.status === 404 || r.status === 409 ? tr('The request expired. Ask again from the new device.') : tr('The answer could not be sent.'));
       done.current.add(req.id);
@@ -155,6 +158,7 @@ export function DeviceKeyApprover({ wallet }: { wallet?: string | null }) {
       announce(true, req.label);
       toast.success(tr('{device} can now open your account with its own passkey.', { device: req.label }));
     } catch (e: any) {
+      if (done.current.has(req.id)) return;
       const m = String(e?.name || '') + ' ' + String(e?.message || '');
       toast.error(/NotAllowed|Abort|CANCELLED/.test(m) ? tr('The passkey request was closed. Tap Confirm to try again.') : String(e?.message || '') || tr('Could not confirm.'));
     } finally {

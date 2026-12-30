@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### «Is this new device yours?» answers at once (30 December 2026)
+
+- «Yes, it is mine» no longer waits until every chat has been told, which never ended when one of them did not answer. The chats are
+  told behind, and whoever is left is told the next time the app opens.
+- «It is not mine» removes the device first. If it could not be removed, the question comes back the next time the app opens.
+- With two new devices, each question says which one it is, the second waits a moment, and a removal that failed is never tried on the other.
+- One answer no longer makes the app read your devices once per chat, and a moment without network no longer closes the question.
+- The question shows over Settings on a phone. It was behind it, and held back «Send your chat history to your other device?».
+- «Decline» on a computer, and «Not me» on a new device, are respected also while the passkey is being asked for.
+- `docs/audit/VERIFICATION_2026-12-30_DISPOSITIVO_NUEVO.md`. Not tried on real phones yet.
+
 ### Adding money, when something goes wrong (30 December 2026)
 
 - Still **off by default**, and no real deposit has been made.

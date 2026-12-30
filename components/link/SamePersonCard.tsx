@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n/client';
 import { LdStatus } from '@/components/ledger-ds';
-import { SAME_PERSON_EVENT, myDevicesNow, samePersonOn, type MyDevices } from '@/lib/same-person/service';
+import { MY_DEVICES_EVENT, myDevicesNow, samePersonOn, type MyDevices } from '@/lib/same-person/service';
 import { PassportLink } from './PassportLink';
 
 export function SamePersonCard({ address }: { address?: string | null }) {
@@ -13,10 +13,9 @@ export function SamePersonCard({ address }: { address?: string | null }) {
   useEffect(() => {
     const read = () => setMine(samePersonOn() && address ? myDevicesNow(address) : null);
     read();
-    // The event says something changed; the chat works it out a moment later.
-    const soon = () => { setTimeout(read, 1500); };
-    window.addEventListener(SAME_PERSON_EVENT, soon);
-    return () => window.removeEventListener(SAME_PERSON_EVENT, soon);
+    // When the chat has worked it out, not a second and a half after something was said: with many chats that was too soon.
+    window.addEventListener(MY_DEVICES_EVENT, read);
+    return () => window.removeEventListener(MY_DEVICES_EVENT, read);
   }, [address]);
   // Only where the chat has looked at this device's account: that is where the passport would be linked.
   if (!mine) return null;

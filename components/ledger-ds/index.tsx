@@ -15,6 +15,7 @@
  *   - motion only in answer to the person (ld-m-* classes, app/ledger-ds.css), off with reduced motion.
  */
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { GlassTabs } from '@/components/ui/GlassTabs';
 import { useT } from '@/lib/i18n/client';
 
@@ -204,7 +205,10 @@ export function LdSegmented<T extends string>({ label, options, value, onChange 
 /** A bottom sheet. Escape and the scrim close it; focus moves into it when it opens. */
 /** From how near the top of a sheet it is pulled, and how far, in points. */
 const PULL_FROM = 64, PULL_BY = 70;
-export function LdSheet({ open, title, onClose, children }: Children & { open: boolean; title: string; onClose: () => void }) {
+/** Over Settings, which covers the whole phone (1000), and under the app lock (300000): the layer of components/link/TopSheet.tsx. */
+const LD_SHEET_OVER = 2000;
+/** `over`: it opens by itself and must be seen whatever is open, so it is drawn on the page itself and not inside the chat. */
+export function LdSheet({ open, title, onClose, over = false, children }: Children & { open: boolean; title: string; onClose: () => void; over?: boolean }) {
   const t = useT();
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
@@ -218,10 +222,10 @@ export function LdSheet({ open, title, onClose, children }: Children & { open: b
   // The bar at the top says that it can be pulled down, so it can. Only from there: what is below scrolls.
   const pull = useRef<{ x: number; y: number } | null>(null);
   if (!open) return null;
-  return (
+  const sheet = (
     <>
-      <button type="button" className="ld-scrim" aria-label={t('Close')} onClick={onClose} />
-      <div ref={ref} className="ld-sheet" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}
+      <button type="button" className="ld-scrim" aria-label={t('Close')} style={over ? { zIndex: LD_SHEET_OVER } : undefined} onClick={onClose} />
+      <div ref={ref} className="ld-sheet" style={over ? { zIndex: LD_SHEET_OVER + 1 } : undefined} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}
         onTouchStart={(e) => { const t0 = e.touches[0], top = ref.current?.getBoundingClientRect().top ?? 0; pull.current = e.touches.length === 1 && t0.clientY - top < PULL_FROM && !ref.current?.scrollTop ? { x: t0.clientX, y: t0.clientY } : null; }}
         onTouchEnd={(e) => { const from = pull.current, to = e.changedTouches[0]; pull.current = null; if (from && to.clientY - from.y > PULL_BY && Math.abs(to.clientX - from.x) < to.clientY - from.y) onClose(); }}
         onTouchCancel={() => { pull.current = null; }}>
@@ -231,6 +235,7 @@ export function LdSheet({ open, title, onClose, children }: Children & { open: b
       </div>
     </>
   );
+  return over && typeof document !== 'undefined' ? createPortal(sheet, document.body) : sheet;
 }
 
 /** A short confirmation that leaves by itself after 4 s. Never for an error the person must act on. */
