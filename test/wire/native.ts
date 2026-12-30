@@ -17,16 +17,20 @@ export const built = ['wire-app-host', 'wire-door'].every((b) => fs.existsSync(p
 class Program {
   private readonly p: ChildProcess;
   private readonly waiting: ((line: any) => void)[] = [];
+  private ended = false;
   constructor(name: string) {
     this.p = spawn(path.join(BIN, name), { stdio: ['pipe', 'pipe', 'inherit'] });
     this.p.stdin!.on('error', () => {}); // ended by a test while somebody was asking
-    createInterface({ input: this.p.stdout! }).on('line', (l) => this.waiting.shift()?.(JSON.parse(l)));
+    createInterface({ input: this.p.stdout! }).on('line', (l) => {
+      if (this.ended) return; // cut in the middle of a line: nobody waits for it, and it is not JSON
+      this.waiting.shift()?.(JSON.parse(l));
+    });
   }
   /** It answers each line with a line, in order. */
   ask(q: object): Promise<any> {
     return new Promise((resolve) => { this.waiting.push(resolve); this.p.stdin!.write(`${JSON.stringify(q)}\n`); });
   }
-  end() { this.p.kill(); }
+  end() { this.ended = true; this.p.kill(); }
 }
 
 export class NativeCore implements WireCore {

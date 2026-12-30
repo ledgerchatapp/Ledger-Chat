@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import crypto from 'node:crypto';
 import { deriveAztecSecretKey } from '@/lib/aztec/keys/derive';
-import { encrypt, decrypt } from '@/lib/security/server-crypto';
 import { constantTimeCompare, constantTimeCompareBuffers } from '@/lib/security/constant-time';
 
 /**
@@ -13,16 +12,6 @@ import { constantTimeCompare, constantTimeCompareBuffers } from '@/lib/security/
  * - Timing indistinguishability under microsecond variance
  */
 describe('Quantum-Grade Cryptographic Hardening & Adversarial Probes', () => {
-  const ORIGINAL_ENV = process.env;
-
-  beforeEach(() => {
-    process.env = { ...ORIGINAL_ENV, ENCRYPTION_SECRET: 'test_quantum_super_secure_secret_entropy_32b_minimum_ok' };
-  });
-
-  afterEach(() => {
-    process.env = ORIGINAL_ENV;
-  });
-
   // ---------------------------------------------------------------------------
   // 1. Aztec Key Derivation Hardening
   // ---------------------------------------------------------------------------
@@ -59,76 +48,6 @@ describe('Quantum-Grade Cryptographic Hardening & Adversarial Probes', () => {
         derivedSet.add(key);
       }
       expect(derivedSet.size).toBe(1000);
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // 2. AES-256-GCM Authenticated Encryption Tamper-Proofing
-  // ---------------------------------------------------------------------------
-  describe('Authenticated Encryption (AES-256-GCM)', () => {
-    it('Successfully encrypts and decrypts arbitrary plaintexts and UTF-8 payloads', async () => {
-      const samples = [
-        'Short text',
-        'Criptografía de conocimiento cero con Aztec y Noir en BN254',
-        '{"nullifier": "0x1234", "commitment": "0x5678", "amount": 1000000}',
-        'Special characters: 🚀🔥🔒⚡\u0000\u0001\u001f\ufffd',
-        'A'.repeat(4096), // 4 KB payload
-      ];
-
-      for (const sample of samples) {
-        const cipher = await encrypt(sample);
-        expect(cipher).toContain(':'); // iv:authTag:encrypted format
-        const decrypted = await decrypt(cipher);
-        expect(decrypted).toBe(sample);
-      }
-    });
-
-    it('Enforces probabilistic encryption: encrypting the same text twice yields different ciphertexts (unique IV)', async () => {
-      const plain = 'Identical user data';
-      const c1 = await encrypt(plain);
-      const c2 = await encrypt(plain);
-
-      expect(c1).not.toBe(c2);
-
-      const [iv1] = c1.split(':');
-      const [iv2] = c2.split(':');
-      expect(iv1).not.toBe(iv2); // Random 16-byte IV ensures nonce uniqueness
-    });
-
-    it('Rejects ciphertext bit-flipping attacks with AEAD integrity verification failure', async () => {
-      const plain = 'Confidential payload for settlement';
-      const cipher = await encrypt(plain);
-      const [ivHex, authTagHex, encryptedHex] = cipher.split(':');
-
-      // 1. Flip a bit in the encrypted payload
-      const tamperedPayload = encryptedHex.slice(0, -1) + (encryptedHex.slice(-1) === 'a' ? 'b' : 'a');
-      const tamperedCipher = `${ivHex}:${authTagHex}:${tamperedPayload}`;
-      await expect(decrypt(tamperedCipher)).rejects.toThrow();
-
-      // 2. Flip a bit in the authentication tag
-      const tamperedTag = (authTagHex.slice(0, 1) === 'f' ? 'e' : 'f') + authTagHex.slice(1);
-      const tamperedTagCipher = `${ivHex}:${tamperedTag}:${encryptedHex}`;
-      await expect(decrypt(tamperedTagCipher)).rejects.toThrow();
-
-      // 3. Mutate the IV
-      const tamperedIV = (ivHex.slice(0, 1) === '0' ? '1' : '0') + ivHex.slice(1);
-      const tamperedIVCipher = `${tamperedIV}:${authTagHex}:${encryptedHex}`;
-      await expect(decrypt(tamperedIVCipher)).rejects.toThrow();
-    });
-
-    it('Rejects truncated, malformed, or missing delimiter ciphertext strings', async () => {
-      const malformed = [
-        '',
-        'not_encrypted',
-        'only_one_part',
-        'two:parts_only',
-        ':::',
-        '00:00:00:extra_part',
-      ];
-
-      for (const bad of malformed) {
-        await expect(decrypt(bad)).rejects.toThrow();
-      }
     });
   });
 

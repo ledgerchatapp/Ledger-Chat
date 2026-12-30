@@ -14,12 +14,7 @@ export const SAID: Record<string, string> = {
   'Request was declined. You can try again after 24 hours.': 'They declined your request. You can send another one after 24 hours.',
   // Joining a community, or leaving it
   'Too many attempts to join. Wait a minute and try again.': 'Too many attempts to join. Wait a minute and try again.',
-  'This invite is not valid.': 'This invite is not valid. Ask for a new one.',
-  'This invite has no expiry and is not accepted.': 'This invite is not valid. Ask for a new one.',
-  'The community associated with this invite no longer exists.': 'This community no longer exists.',
-  'This invite was revoked: its author is no longer an admin of the community.': 'This invite has expired or was withdrawn. Ask for a new one.',
   'This invite link has expired or was revoked by the administrator.': 'This invite has expired or was withdrawn. Ask for a new one.',
-  'This one-time invite has already been used.': 'Someone already used this invite, and it works only once. Ask for a new one.',
   'This community has too many pending requests. Try again later.': 'This community has too many requests waiting. Try again later.',
   'Only admins can change this.': 'Only admins can change this.',
   'Only the owner can delete this community': 'Only the owner can delete this community',

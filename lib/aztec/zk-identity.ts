@@ -83,22 +83,3 @@ export function isOwner(evmAddress: string, aztecAddress: string): boolean {
     return false;
   }
 }
-
-/**
- * Salted IP hash for Sybil-resistance (anti-farming).
- * Uses JWT_SECRET as the HMAC key so the hash is tied to the server secret.
- * This prevents rainbow-table reversal of IP hashes stored in the DB.
- *
- * @param rawIp   Raw IP address string (from x-forwarded-for)
- * @returns       Hex HMAC string
- */
-export function hashIpAddress(rawIp: string): string {
-  const secret = (() => { const s = process.env.JWT_SECRET; if (!s) throw new Error('JWT_SECRET is not set.'); return s; })();
-  // Take only the first IP from x-forwarded-for proxy chains
-  const cleanIp = (rawIp || '127.0.0.1').split(',')[0].trim();
-  return crypto
-    .createHash('sha256')
-    .update(cleanIp + secret)
-    .digest('hex');
-}
-

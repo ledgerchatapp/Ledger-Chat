@@ -3,15 +3,10 @@ import { refuseIfSuspended, refuseJoin } from '@/lib/moderation/gates';
 import { canFollowSuccessor, legacyPostsClosed } from '@/lib/communities/legacy';
 import { prisma } from '@/lib/prisma';
 import { resolveVerifiedCaller } from '@/lib/security/resolveCaller';
-import { verifyCryptographicInvite } from '@/lib/crypto/CommunityInviteEngine';
-import { setOnce } from '@/lib/security/qrLogin';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter, retryIn } from '@/lib/security/retryAfter';
 import { addJoinRequest } from '@/lib/communities/join-requests';
 import { readJson } from '@/lib/security/readJson';
-
-/** Roles an invite may grant. ADMIN is never handed out by a link. */
-const INVITE_ROLES = new Set(['MEMBER', 'VIP', 'CONTRIBUTOR', 'MODERATOR']);
 
 export const dynamic = 'force-dynamic';
 
@@ -64,61 +59,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, status: 'JOINED', role: 'MEMBER', community: { id: next.id, name: next.name } });
     }
 
-    const { joinCode, token, inviteToken } = body ?? {};
-    const rawToken = token || inviteToken || (typeof joinCode === 'string' && joinCode.startsWith('inv_') ? joinCode : null);
-
+    // Invites signed by the server (`inv_…`) are not accepted since 29 Dec 2026: nothing in the app made them.
+    const { joinCode } = body ?? {};
     let community: any = null;
-    let assignedRole = 'MEMBER';
-    let isCryptographicInvite = false;
-    let inviteNonce: string | null = null;
-    let inviteExpiresAt = 0;
 
-    // ── PATH A: Cryptographic Invite Token (#96–99) ──────────────────────────
-    if (rawToken) {
-      if (typeof rawToken !== 'string' || rawToken.length > 4_096) {
-        return NextResponse.json({ error: 'This invite is not valid.', code: 'INVALID_CRYPTOGRAPHIC_INVITE' }, { status: 400 });
-      }
-      const verification = verifyCryptographicInvite(rawToken);
-      if (!verification.valid || !verification.payload) {
-        return NextResponse.json({
-          error: verification.error || 'This invite is not valid.',
-          code: 'INVALID_CRYPTOGRAPHIC_INVITE'
-        }, { status: 400 });
-      }
-      const payload = verification.payload;
-      if (!payload.expiresAt || !Number.isFinite(payload.expiresAt)) {
-        return NextResponse.json({ error: 'This invite has no expiry and is not accepted.', code: 'INVALID_CRYPTOGRAPHIC_INVITE' }, { status: 400 });
-      }
-
-      community = await prisma.community.findUnique({
-        where: { id: payload.communityId },
-        include: { _count: { select: { members: true } } }
-      });
-
-      if (!community) {
-        return NextResponse.json({
-          error: 'The community associated with this invite no longer exists.',
-          code: 'COMMUNITY_NOT_FOUND'
-        }, { status: 404 });
-      }
-
-      // An invite is only as good as its author's authority today: a removed or demoted admin's links stop working.
-      const creator = String(payload.creatorAddress || '').toLowerCase();
-      const creatorIsOwner = String(community.ownerAddress || '').toLowerCase() === creator;
-      const creatorMember = creatorIsOwner ? null : await prisma.communityMember.findUnique({
-        where: { communityId_walletAddress: { communityId: community.id, walletAddress: creator } }
-      });
-      if (!creatorIsOwner && creatorMember?.role !== 'ADMIN') {
-        return NextResponse.json({ error: 'This invite was revoked: its author is no longer an admin of the community.', code: 'INVITE_REVOKED' }, { status: 410 });
-      }
-
-      assignedRole = INVITE_ROLES.has(payload.role) ? payload.role : 'MEMBER';
-      isCryptographicInvite = true;
-      inviteNonce = payload.maxUses === 1 ? payload.nonce : null;
-      inviteExpiresAt = payload.expiresAt;
-    } 
-    // ── PATH B: Standard Join Code ───────────────────────────────────────────
-    else if (joinCode) {
+    // ── PATH A: Standard Join Code ───────────────────────────────────────────
+    if (joinCode) {
       const code = String(joinCode).toUpperCase().trim();
       community = await prisma.community.findUnique({
         where: { joinCode: code },
@@ -132,7 +78,7 @@ export async function POST(req: NextRequest) {
         }, { status: 404 });
       }
     }
-    // ── PATH C: Direct communityId for public communities (Discover 1-click Join) ─
+    // ── PATH B: Direct communityId for public communities (Discover 1-click Join) ─
     else if (body?.communityId && typeof body.communityId === 'string') {
       community = await prisma.community.findUnique({
         where: { id: body.communityId },
@@ -142,10 +88,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Community not found', code: 'COMMUNITY_NOT_FOUND' }, { status: 404 });
       }
       if (community.isPrivate) {
-        return NextResponse.json({ error: 'joinCode or invite token is required' }, { status: 400 });
+        return NextResponse.json({ error: 'joinCode is required' }, { status: 400 });
       }
     } else {
-      return NextResponse.json({ error: 'joinCode or invite token is required' }, { status: 400 });
+      return NextResponse.json({ error: 'joinCode is required' }, { status: 400 });
     }
 
     // Frozen or removed by Ledger Chat: nobody joins, by any path.
@@ -153,8 +99,8 @@ export async function POST(req: NextRequest) {
     if (closed) return closed;
 
     // ── GATE 2: Membership ───────────────────────────────────────────────────
-    // A private community is joined with its secret joinCode (the invite link an admin shares) or a
-    // signed invite: holding either is the invitation. Addresses are stored lower-case, as every
+    // A private community is joined with its secret joinCode (the invite link an admin shares):
+    // holding it is the invitation. Addresses are stored lower-case, as every
     // membership query reads them.
     const member = caller.toLowerCase();
     const existing = await prisma.communityMember.findUnique({
@@ -167,25 +113,12 @@ export async function POST(req: NextRequest) {
     }
 
     // ── GATE 4: Approval. With "Approve new members before they join" on, a join link records a
-    // request that an owner or admin answers in Manage → Members. A signed invite is already an
-    // admin's personal invitation, so it joins directly.
-    if (!isCryptographicInvite) {
-      const perms = await (prisma.communityPermission?.findUnique?.({ where: { communityId: community.id }, select: { requireApproval: true } })?.catch?.(() => null) ?? null);
-      if (perms?.requireApproval === true) {
-        const ok = await addJoinRequest(community.id, member);
-        if (!ok) return NextResponse.json({ error: 'This community has too many pending requests. Try again later.', code: 'REQUESTS_FULL' }, { status: 429, headers: retryIn(3600) });
-        return NextResponse.json({ ok: true, status: 'PENDING_APPROVAL', community: { id: community.id, name: community.name } }, { status: 202 });
-      }
-    }
-
-    // ── Single-use invite: claimed atomically, on every server at once (Redis SET NX), and only by
-    // someone who is not already a member, so opening your own link again does not burn it.
-    if (inviteNonce) {
-      const ttl = Math.max(60, Math.ceil((inviteExpiresAt - Date.now()) / 1000) + 3600);
-      const first = await setOnce(`community-invite:used:${inviteNonce}`, caller, ttl).catch(() => false);
-      if (!first) {
-        return NextResponse.json({ error: 'This one-time invite has already been used.', code: 'INVITE_USED' }, { status: 410 });
-      }
+    // request that an owner or admin answers in Manage → Members.
+    const perms = await (prisma.communityPermission?.findUnique?.({ where: { communityId: community.id }, select: { requireApproval: true } })?.catch?.(() => null) ?? null);
+    if (perms?.requireApproval === true) {
+      const ok = await addJoinRequest(community.id, member);
+      if (!ok) return NextResponse.json({ error: 'This community has too many pending requests. Try again later.', code: 'REQUESTS_FULL' }, { status: 429, headers: retryIn(3600) });
+      return NextResponse.json({ ok: true, status: 'PENDING_APPROVAL', community: { id: community.id, name: community.name } }, { status: 202 });
     }
 
     // ── JOIN & Role Assignment ───────────────────────────────────────────────
@@ -194,7 +127,7 @@ export async function POST(req: NextRequest) {
         data: {
           communityId: community.id,
           walletAddress: member,
-          role: assignedRole
+          role: 'MEMBER'
         }
       });
     } catch (e: any) {
@@ -211,7 +144,7 @@ export async function POST(req: NextRequest) {
           data: {
             communityId: community.id,
             authorAddress: 'system',
-            content: `__SYSTEM__${caller} joined the group${isCryptographicInvite && assignedRole !== 'MEMBER' ? ` as ${assignedRole}` : ''}`
+            content: `__SYSTEM__${caller} joined the group`
           }
         });
       } catch (e) {
@@ -219,7 +152,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true, status: 'JOINED', role: assignedRole, community });
+    return NextResponse.json({ ok: true, status: 'JOINED', role: 'MEMBER', community });
   } catch (error: any) {
     console.error('[JOIN API ERROR]', error);
     return NextResponse.json({ error: 'Failed to join community. Try again later.' }, { status: 500 });

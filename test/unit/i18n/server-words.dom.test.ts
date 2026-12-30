@@ -21,7 +21,7 @@ describe('the server\'s words', () => {
   const es = dictionary('es'), t = ((k: string) => es[k] ?? k) as never;
 
   it('are shown in the reader\'s language when they say something to the person', () => {
-    expect(serverWords('This one-time invite has already been used.', 'x', t)).toBe('Alguien ya ha usado esta invitación, y solo vale una vez. Pide otra.');
+    expect(serverWords('This invite link has expired or was revoked by the administrator.', 'x', t)).toBe('Esta invitación ha caducado o la han retirado. Pide otra.');
     expect(serverWords('Message issued in future — check your device clock.', 'x', t)).toMatch(/^El reloj de este dispositivo/);
   });
 
