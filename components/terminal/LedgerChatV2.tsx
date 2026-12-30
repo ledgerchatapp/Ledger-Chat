@@ -5,7 +5,7 @@ import { ChatListFilters, ChatListFilterEmpty, ChatListInboxEmpty, ChatListLoadi
 import { ArchivedEntry, ArchivedHeader, ArchivedNote } from '@/components/chat/list/ArchivedChats';
 import { LocalSearchResults } from '@/components/chat/list/LocalSearchResults';
 import { localSearch, searchableOf, type SearchChat, type SearchItem, type SearchKind } from '@/lib/chat/local-search';
-import { unwrapMessage } from '@/lib/chat/unwrap-message';
+import { DISAPPEARING_PREVIEW, disappears, unwrapMessage } from '@/lib/chat/unwrap-message';
 import { ConversationHeader } from '@/components/chat/conversation/ConversationHeader';
 import { DeviceChangeLine } from '@/components/chat/conversation/DeviceChangeLine';
 import { deviceChangesFor, isDeviceNotice, lastSeenDevices, observePeerDevices, readPeerDevices, withDeviceNotices, type DeviceChange } from '@/lib/chat/device-change';
@@ -384,7 +384,8 @@ export const isSystemSignal = (content: any): boolean => {
 /** What may be stored or shown as a conversation's last message: never the text of a secret-bearing message. */
 // Scheduled-call invitations are stored as their label too: the list keeps only the first 30 characters, which would cut the JSON.
 // Articles too: the list would show the start of their JSON.
-const lastMessageOf = (content: string): string => (carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::') || content.includes(CONTACT_PREFIX) || readGuess(unwrapMessage(content).text) !== null)) ? formatMessagePreview(content) : content);
+// A message that disappears leaves no text in the list: its line outlives it, on the screen and on this device's disk (30 Dec 2026).
+const lastMessageOf = (content: string, burnAtNs?: number): string => (disappears(content, burnAtNs) ? DISAPPEARING_PREVIEW : carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::') || content.includes(CONTACT_PREFIX) || readGuess(unwrapMessage(content).text) !== null)) ? formatMessagePreview(content) : content);
 
 const carriesSecret = (content: unknown): boolean => {
   if (typeof content !== 'string') return false;
@@ -393,12 +394,13 @@ const carriesSecret = (content: unknown): boolean => {
   return isAgreementMessage(content) || isAgreementMessage(inner) || isAttachmentMessage(inner) || isRecordMessage(content) || isRecordMessage(inner);
 };
 
-export const formatMessagePreview = (content: string): string => {
+export const formatMessagePreview = (content: string, burnAtNs?: number): string => {
   if (typeof content !== 'string') return 'Message';
   if (content === REVOKED_MARK) return 'This message was deleted';
   if (isSystemSignal(content)) return '';
   // Replies, disappearing, thread and forward wrappers off, in one pass (lib/chat/unwrap-message.ts).
   const { text: unwrapped, burn: isBurn } = unwrapMessage(content);
+  if (isBurn || burnAtNs) return DISAPPEARING_PREVIEW;
   // Forwarded: what it is counts, and a plain text keeps its mark.
   const cleanContent = unwrapped.replace(/^\[Forwarded\] /, '');
 
@@ -474,7 +476,7 @@ export const formatMessagePreview = (content: string): string => {
   if (isSealedPqEnvelope(cleanContent)) return 'Encrypted message';
   if (isHlPayload(cleanContent)) return 'Message';
 
-  return isBurn ? `Disappearing: ${unwrapped}` : unwrapped;
+  return unwrapped;
 };
 
 export const parseMessageText = (text: string, isMe: boolean) => {
@@ -1207,6 +1209,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useEffect(() => {
     if (!hasBurning) return;
     return every(1000, (now) => {
+      // Off this device's store too: until 30 Dec 2026 it only left the screen, and its text stayed on the disk.
+      const gone = messagesRef.current.filter(m => m.id && m.burnAtNs && m.burnAtNs <= now).map(m => String(m.id));
+      if (gone.length) chatDB.deleteMessages(gone).catch(() => {});
       setMessages(prev => {
         if (!prev.some(m => m.burnAtNs && m.burnAtNs <= now)) return prev;
         return prev.filter(m => !m.burnAtNs || m.burnAtNs > now);
@@ -3084,7 +3089,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 setConversations(prev => {
                   const updated = prev.map(c => c.peerAddress.toLowerCase() !== activeP ? c
                     : next.kind === 'previous'
-                      ? { ...c, lastMessage: clipPreview(lastMessageOf(next.content), 80), lastAt: next.atMs ? new Date(next.atMs) : c.lastAt }
+                      ? { ...c, lastMessage: clipPreview(lastMessageOf(next.content, next.burnAtNs), 80), lastAt: next.atMs ? new Date(next.atMs) : c.lastAt }
                       : { ...c, lastMessage: '' });
                   persistToLocal(updated);
                   return updated;
@@ -7113,7 +7118,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const callFirst = !!lastCall && (!latestText || lastCall.startedAtMs >= latestText.msgMs);
                 const latestLabel = callFirst && lastCall
                   ? encodeCallEntry(lastCall)
-                  : clipPreview(lastMessageOf((latestText ?? latest).mappedContent), 80);
+                  : clipPreview(lastMessageOf((latestText ?? latest).mappedContent, (latestText ?? latest).burnAtNs), 80);
                 const latestMs = callFirst && lastCall ? lastCall.startedAtMs : (latestText ?? latest).msgMs;
                 chatDB.saveConversation({ peerAddress: pLower, lastAt: latestMs }).catch(() => {});
 
@@ -7169,7 +7174,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   const offerEntry = rawContent.startsWith('__CALL_OFFER__')
                     ? latestCall([{ id: String(m.id), content: rawContent, sentAtMs: msgMs, fromMe: String(m.senderInboxId ?? '').toLowerCase() === myInboxId, senderInboxId: m.senderInboxId }])
                     : null;
-                  const label = offerEntry ? encodeCallEntry(offerEntry) : clipPreview(lastMessageOf(mappedContent), 80);
+                  const label = offerEntry ? encodeCallEntry(offerEntry) : clipPreview(lastMessageOf(rawContent.startsWith('__BURN_') ? rawContent : mappedContent), 80);
                   const isFromPeer = String(m.senderInboxId ?? '').toLowerCase() !== myInboxId;
                   const readTs = address ? Number(getSynced(address, `read:${pLower}`) || 0) : 0;
                   const isActive = activePeerRef.current?.toLowerCase() === pLower;
@@ -7654,7 +7659,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                  }
                  if (pollAppendRef.count > 0 && pollLastRealMsg) {
                    const pLower = peerNowAtStart.toLowerCase();
-                   const previewText = clipPreview(lastMessageOf(pollLastRealMsg.content), 80);
+                   const previewText = clipPreview(lastMessageOf(pollLastRealMsg.content, pollLastRealMsg.burnAtNs), 80);
                    const lastMs = toMs(pollLastRealMsg.sentAtNs);
                    const fromSelf = String(pollLastRealMsg.senderInboxId ?? '').toLowerCase() === selfIdLower;
                    setConversations(prev => {
@@ -8586,7 +8591,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               if (fromPeer && mappedMsg.senderInboxId !== (client as any)?.inboxId) {
                 if (msgConvPeer) {
                   // Same rules and same words as the alert on this device, and no text unless previews are on (pushRelayText).
-                  const shown = previewWords(formatMessagePreview(String(mappedContent || content || '')), tr, content);
+                  const shown = previewWords(formatMessagePreview(String(mappedContent || content || ''), burnAtNs), tr, content);
                   const chatMuted = (() => { try { return !!localStorage.getItem('ledger_muted_' + String(msgConvPeer).toLowerCase()); } catch { return false; } })();
                   const relay = pushRelayText(ledgerSettings, chatMuted, shown, chatAlwaysNotifies(msgConvPeer, typeof localStorage === 'undefined' ? null : localStorage));
                   if (relay.send && shown) push.notifyIfHidden(msgConvPeer, relay.body);
@@ -8653,7 +8658,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 }
                 setConversations(prev => {
                   const exists = prev.some(c => c.peerAddress.toLowerCase() === currentActivePeer);
-                  const previewLine = clipPreview(lastMessageOf(mappedContent), 80);
+                  const previewLine = clipPreview(lastMessageOf(mappedContent, burnAtNs), 80);
                   const updated = exists
                     ? prev.map(c =>
                         c.peerAddress.toLowerCase() === currentActivePeer
@@ -8718,7 +8723,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 if (!dnd && !mutedPeer && notifEnabled && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
                   // A21: the same name as everywhere else (it showed the address). A22: one alert per chat,
                   // replaced by the next (two open tabs, or a redelivered message, gave two alerts).
-                  const note = messageNotification(ledgerSettings as any, getDisplayName(String(msgConvPeer || '')) || shortAddr(msgConvPeer || 'Unknown'), previewWords(formatMessagePreview(mappedContent), tr, mappedContent));
+                  const note = messageNotification(ledgerSettings as any, getDisplayName(String(msgConvPeer || '')) || shortAddr(msgConvPeer || 'Unknown'), previewWords(formatMessagePreview(mappedContent, burnAtNs), tr, mappedContent));
                   new Notification(note.title, {
                     body: note.body,
                     icon: '/favicon.ico',
@@ -8742,7 +8747,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               // message (its "read" can arrive before the message itself).
               const readElsewhereTs = address ? Number(getSynced(address, `read:${bgPeerLower}`) || 0) : 0;
               const countsAsUnread = fromPeer && readElsewhereTs < sentAtNs;
-              const previewText = isSystemSignal(content) ? '' : clipPreview(lastMessageOf(mappedContent), 80);
+              const previewText = isSystemSignal(content) ? '' : clipPreview(lastMessageOf(mappedContent, burnAtNs), 80);
               setConversations(prev => {
                 const exists = prev.some(c => c.peerAddress.toLowerCase() === bgPeerLower);
                 let updated;
@@ -9309,7 +9314,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           unmarkDeleted(pLower, [effectiveAddress, address]);
           setConversations(prev => {
             const existing = prev.find(c => c.peerAddress.toLowerCase() === pLower);
-            const newestPreview = clipPreview(lastMessageOf(newest.content), 80);
+            const newestPreview = clipPreview(lastMessageOf(newest.content, newest.burnAtNs), 80);
             const newestDate = new Date(newest.sentAtNs || Date.now());
             const existingMs = existing?.lastAt ? new Date(existing.lastAt).getTime() : 0;
             if (existing && existing.lastMessage && existingMs >= newest.sentAtNs) {
@@ -9814,7 +9819,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // UPDATE LOCAL ADDRESS BOOK
         // Capture stable copies before setState to avoid stale-closure
         // ReferenceError when React replays the updater function.
-        const _lastMessage = lastMessageOf(displayContent);
+        const _lastMessage = lastMessageOf(displayContent, burnAtNs);
         const _peerAddr = activePeer;
         setConversations(prev => {
           const updated = prev.find(c => c.peerAddress.toLowerCase() === _peerAddr.toLowerCase())
@@ -10951,7 +10956,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         // O(1) per row: candidates come from one pass over the messages (previewCandidates).
                         const last = (previewCandidates.get(convId) ?? []).find(m =>
                           survivesClear(m.sentAtNs, cut) && !(m.id && isHidden(conv.peerAddress, String(m.id))));
-                        preview = last ? previewWords(formatMessagePreview(last.content as string), tr, last.content as string) : '';
+                        preview = last ? previewWords(formatMessagePreview(last.content as string, last.burnAtNs), tr, last.content as string) : '';
                       }
                       // Discreet state: the lock only on direct messages (MLS); ticks only when the
                       // last message in the chat is yours.
@@ -11650,7 +11655,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {isSecretChat && !isRecording && (
                 <div className="flex items-center gap-2 px-4 h-10 bg-[#fdeeec] border-b border-[#f1c7c3]" role="status">
                   <Flame size={15} strokeWidth={2} className="text-[#c0362c] shrink-0" aria-hidden="true" />
-                  <span className="text-[13px] text-[#a82e25]">{tr("Secret chat is on. New messages disappear 15 seconds after they are sent.")}</span>
+                  <span className="text-[13px] text-[#a82e25]">{tr("Secret chat is on for what you write. Your messages disappear 15 seconds after they are sent. What the other person writes stays, unless they turn it on too.")}</span>
                   <button
                     type="button"
                     onClick={() => setIsSecretChat(false)}
@@ -12952,7 +12957,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                      setConversations(prev => {
                        const updated = prev.map(c => c.peerAddress.toLowerCase() !== peerLower ? c
                          : next.kind === 'previous'
-                           ? { ...c, lastMessage: clipPreview(lastMessageOf(next.content), 80), lastAt: next.atMs ? new Date(next.atMs) : c.lastAt }
+                           ? { ...c, lastMessage: clipPreview(lastMessageOf(next.content, next.burnAtNs), 80), lastAt: next.atMs ? new Date(next.atMs) : c.lastAt }
                            : { ...c, lastMessage: '' });
                        persistToLocal(updated);
                        return updated;

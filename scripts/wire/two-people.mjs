@@ -142,7 +142,7 @@ const signedIn = ({ address }) => {
     localStorage.setItem('wagmi.store', JSON.stringify({ state: { connections: { __type: 'Map', value: [['one', { accounts: [address], chainId: 1, connector: { id: 'io.metamask', name: 'MetaMask', type: 'injected', uid: 'one' } }]] }, chainId: 1, current: 'one' }, version: 2 }));
   } catch { /* storage of about:blank */ }
 };
-const past = ({ address }) => { try { localStorage.setItem(`ledger_onboarded_${address}`, 'true'); localStorage.setItem('ledger_onboarded_global', 'true'); } catch { /* about:blank */ } };
+const past = ({ address }) => { try { localStorage.setItem(`ledger_onboarded_${address}`, 'true'); localStorage.setItem('ledger_onboarded_global', 'true'); localStorage.setItem(`hl.eth-access-notice.v1:${address}`, new Date().toISOString().slice(0, 10)); } catch { /* about:blank */ } };
 
 /** The engine as a program for each database, behind a script that has the shape of the WebAssembly one (DEV). */
 const SHIM = `
@@ -315,6 +315,34 @@ try {
   await write(ana, 'back again');
   check('and goes on', await sees(ben, 'back again'));
   await ana.shot('4-again');
+
+  // A secret chat: what goes in fifteen seconds goes from the chat, from the line of the list and from what this browser keeps.
+  const secret = 'the key of the door is 4417';
+  await ana.page.getByRole('button', { name: 'Not now' }).click({ timeout: 2_000 }).catch(() => {}); // a sheet that may be over the chat
+  await ana.page.getByRole('button', { name: 'More options' }).first().click();
+  await ana.page.getByText('Secret chat', { exact: true }).first().click();
+  await ana.page.keyboard.press('Escape');
+  await write(ana, secret);
+  check('Ben reads what Ana writes in a secret chat', await sees(ben, secret));
+  await ana.page.waitForTimeout(18_000);
+  /** Everywhere the text could be left, except inside the engine's own store, which is encrypted. */
+  const left = (p) => p.page.evaluate(async (text) => {
+    const where = [];
+    if (document.body.innerText.includes(text)) where.push('the screen');
+    for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if (String(s.getItem(k)).includes(text)) where.push(`storage: ${k.slice(0, 40)}`);
+    for (const { name } of await indexedDB.databases()) {
+      const db = await new Promise((ok) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+      for (const store of db ? [...db.objectStoreNames] : []) {
+        const all = await new Promise((ok) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => ok([]); });
+        if (all.some((x) => { try { return JSON.stringify(x).includes(text); } catch { return false; } })) where.push(`database: ${name}/${store}`);
+      }
+      db?.close();
+    }
+    return where;
+  }, secret);
+  const kept = { ana: await left(ana), ben: await left(ben) };
+  check('and after its fifteen seconds it is nowhere, for either of them', !kept.ana.length && !kept.ben.length, JSON.stringify(kept));
+  await ana.shot('5-secret'); await ben.shot('5-secret');
 
   // Nothing of XMTP was asked for.
   const said = fs.existsSync(path.join(out, 'console.txt')) ? fs.readFileSync(path.join(out, 'console.txt'), 'utf8') : '';

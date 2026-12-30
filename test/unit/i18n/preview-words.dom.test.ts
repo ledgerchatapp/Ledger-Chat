@@ -23,7 +23,7 @@ describe('what stands in the place of a message', () => {
     expect([...PREVIEW_LABELS, ...PREVIEW_PATTERNS.map(([, k]) => k), ...states, 'End-to-end encrypted'].filter((k) => !d[k])).toEqual([]);
   });
   it('is translated, and what a person wrote is not', () => {
-    expect(['Voice message', 'Photo', 'Article: Photo', 'Disappearing: Voice message'].map((s) => previewWords(s, t))).toEqual(['Mensaje de voz', 'Foto', 'Artículo: Foto', 'Temporal: Mensaje de voz']);
+    expect(['Voice message', 'Photo', 'Article: Photo', 'Disappearing message'].map((s) => previewWords(s, t))).toEqual(['Mensaje de voz', 'Foto', 'Artículo: Foto', 'Mensaje temporal']);
     expect(['Photo of the house', 'Voice message?', 'hola', ''].map((s) => previewWords(s, t))).toEqual(['Photo of the house', 'Voice message?', 'hola', '']);
   });
   it('where the message itself is at hand, a person who wrote one of those words reads it as written', () => {
