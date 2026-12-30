@@ -6,7 +6,7 @@
 import { AztecAddress } from '@aztec-labs/aztec.js/addresses';
 import { Fr } from '@aztec-labs/aztec.js/fields';
 import { checkBridge } from '@/lib/aztec/add-money/claim';
-import { DEPOSITS_FROM_BLOCK, PORTAL_ABI, depositMessageHash, readPortal } from '@/lib/aztec/add-money/deposit';
+import { DEPOSITS_FROM_BLOCK, PORTAL_ABI, depositMessageHash, depositSearch, readPortal } from '@/lib/aztec/add-money/deposit';
 import type { ShieldPins } from '@/lib/aztec/add-money/pins';
 import { askShield } from '@/lib/aztec/add-money/relay';
 import { isSafeNonce } from '@/lib/aztec/add-money/shield-api';
@@ -56,16 +56,23 @@ export async function knownDepositsMatch(l1: any, history: any, pins: ShieldPins
 }
 
 /**
- * The Ethereum server of the app, asked as the app asks it before every deposit (findDeposits, deposit.ts): the deposits to one account
- * since DEPOSITS_FROM_BLOCK. And one that is known to be older, so that "there are none" is not taken from a server that forgot them.
+ * The Ethereum server of the app, asked as the app asks it before every deposit (search.ts, and with the same patience): the deposits to
+ * one account since DEPOSITS_FROM_BLOCK, and once more, which must be quick because it is asked again when the button is pressed. And one that is known to be older, so that "there are none" is not taken from a server that forgot them.
  */
 export async function appServerRemembers(l1: any, pins: ShieldPins, known: { block: bigint; to: string }): Promise<string> {
   const old = await l1.getLogs({ ...ask(pins), fromBlock: known.block, toBlock: known.block });
   if (!old.length) throw new Error(`the server of the app gives no deposit in block ${known.block}, and there is one: nobody could deposit`);
-  const from = Date.now();
-  const mine = await portalLogs(l1, { ...ask(pins), args: { to: known.to }, fromBlock: DEPOSITS_FROM_BLOCK });
-  await match(pins, [...old, ...mine]);
-  return `the Ethereum server of the app remembers block ${known.block}, and gives the deposits of one account since ${DEPOSITS_FROM_BLOCK} (${mine.length}) in ${Date.now() - from} ms`;
+  let questions = 0;
+  const search = depositSearch({ ...l1, getBlockNumber: () => l1.getBlockNumber({ cacheTime: 0 }), getLogs: (a: any) => { questions++; return l1.getLogs(a); } }, pins, known.to);
+  const look = async () => {
+    const [from, before] = [Date.now(), questions];
+    const logs = await search.read();
+    return { logs, said: `${Date.now() - from} ms (${questions - before} questions)` };
+  };
+  const [first, second] = [await look(), await look()];
+  await match(pins, [...old, ...first.logs]);
+  if (second.logs.length < first.logs.length) throw new Error('the second look finds fewer deposits than the first');
+  return `the Ethereum server of the app remembers block ${known.block}, and gives the deposits of one account since ${DEPOSITS_FROM_BLOCK} (${first.logs.length}) in ${first.said}; and again in ${second.said}`;
 }
 
 /** Shield's bridge on Aztec runs the pinned class and answers a claim of nothing as Aztec's own message check does. */

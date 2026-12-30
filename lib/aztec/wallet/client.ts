@@ -68,6 +68,7 @@ import { oxideAvailability } from '../oxide/flag';
 import { DEPOSIT_SALTS } from '../oxide/deposit';
 import { askOxidePilot } from '../oxide/pilot';
 import type { OxideHost } from '../oxide/wallet';
+import { AddMoneyError } from '../add-money/errors';
 import { addMoneyAvailability } from '../add-money/flag';
 import type { AddMoneyHost } from '../add-money/wallet';
 import { BINDING_SCHEME_V2, bindingStatement, networkTagOf, sdkBindingCrypto, valueBindingContext, verifyAddressProof, type AddressProof, type BindingNetworkContext } from '../peer-binding';
@@ -2116,7 +2117,10 @@ class PrivateWallet {
     const slot = AZTEC_WALLET_CONFIG.tokens.find((t) => t.key === 'CUSDC');
     if (!slot || !this.tokens.has('CUSDC') || slot.address.toLowerCase() !== a.pins.l2Token.toLowerCase()) return null;
     const me = this.me;
+    // One wallet per tab: what is lent for one account must not read the balance of the next one, nor send from it.
+    const still = () => { if (this.me?.toString() !== me.toString()) throw new AddMoneyError('account'); };
     const assertCanClaim = async () => {
+      still();
       await this.assertSameNetwork();
       await this.assertNodeStillPinned();
     };
@@ -2128,7 +2132,9 @@ class PrivateWallet {
       newDeposits: a.newDeposits,
       secret: async (index) => (await import('../add-money/deposit')).depositSecret(root, me, index),
       held: async () => {
+        still();
         await this.refresh();
+        still();
         // A failed read keeps the last balance on the screen. Here that would be a limit counted on an old figure.
         const b = this.unreadKeys.has('CUSDC') ? undefined : this.snapshot.balances.find((x) => x.key === 'CUSDC');
         if (!b) throw new Error('Your cUSDC balance could not be read. Tap Sync, then try again. Nothing was sent.');
@@ -2141,7 +2147,9 @@ class PrivateWallet {
       },
       assertCanClaim,
       canPay: async (gas) => {
+        still();
         const [fees, juice] = [await this.maxFeesPerGas(), await this.refreshFeeJuice()];
+        still();
         if (!fees) return false;
         const need = maxFeeOf(gas, fees);
         return juice.balance >= need || (juice.privateBalance ?? 0n) >= need;
@@ -2150,6 +2158,7 @@ class PrivateWallet {
       // payer tells nothing new. The screen says before the deposit that this account is public (A-9: for this call only).
       claimAndShield: async (units, claim) => {
         const { BatchCall } = await import('@aztec-labs/aztec.js/contracts');
+        still();
         return this.run('add', 'CUSDC', units, undefined, (c) => new BatchCall(this.wallet, [claim, TOKEN_CALLS[this.dialectOf('CUSDC')].shield(c, me, units)]), undefined, true);
       },
     };

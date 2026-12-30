@@ -1,0 +1,15 @@
+{
+  "Adding money asks for your verified document. Verify it in Ledger Chat first. Nothing was moved.": "Для добавления денег нужен проверенный документ. Сначала подтвердите его в Ledger Chat. Ничего не перемещено.",
+  "Adding money is not available in the country you are in. Nothing was moved.": "Добавление денег недоступно в стране, где вы находитесь. Ничего не перемещено.",
+  "Ethereum does not know it any more, so it was probably not made. Look at the history of your Ethereum wallet. If it appears, it comes back here.": "Ethereum больше не знает о нём, поэтому, скорее всего, оно не выполнено. Посмотрите историю своего кошелька Ethereum. Если оно появится, то вернётся сюда.",
+  "Ethereum has not confirmed the approval yet. It moves no money. Try again in a few minutes. Your USDC is still in your Ethereum wallet.": "Ethereum ещё не подтвердил разрешение. Оно не перемещает деньги. Попробуйте снова через несколько минут. Ваши USDC остались в кошельке Ethereum.",
+  "Ethereum refused it. Your USDC is still in your Ethereum wallet.": "Ethereum его отклонил. Ваши USDC остались в кошельке Ethereum.",
+  "It was cancelled or replaced in your Ethereum wallet.": "Оно было отменено или заменено в вашем кошельке Ethereum.",
+  "Looking on Ethereum for deposits you made before. It may take a minute.": "Ищем в Ethereum ваши прежние пополнения. Это может занять минуту.",
+  "Not made": "Не выполнено",
+  "The last step is paid with Fee Juice, and this wallet does not hold enough now. Add some, then finish the deposit here. Nothing is lost: the money waits on Aztec.": "Последний шаг оплачивается в Fee Juice, а сейчас в этом кошельке его не хватает. Добавьте немного и завершите внесение здесь. Ничего не потеряно: деньги ждут в Aztec.",
+  "This deposit was cancelled or replaced in your Ethereum wallet, so it was not made. Look at its history before making another one.": "Это внесение было отменено или заменено в вашем кошельке Ethereum, поэтому оно не выполнено. Посмотрите историю кошелька, прежде чем делать новое.",
+  "This private wallet was closed, or another account is open in it. Open the one this started from and look here again. Nothing is lost.": "Этот приватный кошелёк был закрыт, или в нём открыт другой счёт. Откройте тот, с которого вы начали, и посмотрите здесь снова. Ничего не потеряно.",
+  "Tick the box to go on.": "Отметьте поле, чтобы продолжить.",
+  "Verify my document": "Подтвердить мой документ"
+}

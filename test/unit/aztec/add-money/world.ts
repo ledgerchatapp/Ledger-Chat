@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { createPublicClient, createWalletClient, custom, decodeErrorResult, defineChain, encodePacked, keccak256, verifyMessage, type Abi, type Address, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { parseSiweMessage } from 'viem/siwe';
+import { DEPOSITS_FROM_BLOCK } from '@/lib/aztec/add-money/deposit';
 import type { ShieldPins } from '@/lib/aztec/add-money/pins';
 import { askShield } from '@/lib/aztec/add-money/relay';
 import type { ShieldAsk } from '@/lib/aztec/add-money/shield-api';
@@ -48,8 +49,13 @@ export async function openWorld(o: { l2Bridge?: (portal: Address) => Promise<Hex
   const provider = await createProvider(resolveConfig(path.join(ROOT, 'hardhat.config.js'), { solidity: '0.8.24', networks: { hardhat: { chainId: 1, hardfork: 'cancun' } } }), 'hardhat');
   const transport = custom({ request: (a) => provider.request(a as { method: string }) }, { retryCount: 0 });
   const client = createPublicClient({ chain, transport, pollingInterval: 5 });
-  // This chain starts at block 0; the wallet looks from a real mainnet block on.
-  const pub = { ...client, getLogs: (a: any) => client.getLogs({ ...a, fromBlock: 0n }) } as typeof client;
+  // This chain starts at block 0 and the wallet looks from a real mainnet block on: to whoever asks, block 0 is that one.
+  const here = (b?: bigint) => (b === undefined ? undefined : b > DEPOSITS_FROM_BLOCK ? b - DEPOSITS_FROM_BLOCK : 0n);
+  const pub = {
+    ...client,
+    getBlockNumber: async () => (await client.getBlockNumber({ cacheTime: 0 })) + DEPOSITS_FROM_BLOCK,
+    getLogs: async (a: any) => (await client.getLogs({ ...a, fromBlock: here(a.fromBlock ?? 0n), toBlock: here(a.toBlock) } as any)).map((l) => ({ ...l, blockNumber: l.blockNumber! + DEPOSITS_FROM_BLOCK })),
+  } as unknown as typeof client;
   const [owner, person, other, attester, signer, treasury] = KEYS.map((k) => privateKeyToAccount(k));
   const as = (account: typeof owner) => createWalletClient({ account, chain, transport });
   const deploy = async (c: { abi: Abi; bytecode: Hex }, args: unknown[]): Promise<Address> => {

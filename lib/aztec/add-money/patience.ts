@@ -9,6 +9,8 @@ import { AddMoneyError, type AddMoneyReason } from './errors';
 
 /** How long the person's wallet has to answer. Shorter than STARTED_MS (deposit.ts): the deposit is still counted when this ends. */
 export const WALLET_MS = 10 * 60_000;
+/** How long Aztec has to answer before a deposit, or before its last step. Its own client waits for as long as the browser does. */
+export const ASK_MS = 2 * 60_000;
 /** The sign-in says itself that it lasts five minutes: later, its signature is worth nothing. */
 export const SIGN_MS = 5 * 60_000;
 
@@ -47,8 +49,12 @@ export function lost(e: unknown): boolean {
   return false;
 }
 
+/** An answer that is not one (nothing, or something else than was asked for) breaks what reads it: the same as no answer. */
+const broken = (e: unknown): boolean => e instanceof TypeError || e instanceof SyntaxError || e instanceof RangeError;
 /** An error in our words: a lost connection as one, and the rest as it came. Only for steps before anything was sent. */
-export const inWords = (e: unknown, reason: AddMoneyReason = 'network'): unknown => (!(e instanceof AddMoneyError) && lost(e) ? new AddMoneyError(reason, e) : e);
+export const inWords = (e: unknown, reason: AddMoneyReason = 'network'): unknown => (!(e instanceof AddMoneyError) && (lost(e) || broken(e)) ? new AddMoneyError(reason, e) : e);
+/** An answer of Ethereum, or 'network': its library explains a failure in words that are not for the person, and with addresses. */
+export const fromEthereum = <T>(asked: Promise<T>): Promise<T> => asked.catch((e: unknown) => { throw e instanceof AddMoneyError ? e : new AddMoneyError('network', e); });
 
 /**
  * The wallet did not take the request, so nothing was sent: it is on another network, it is locked or on another account,
@@ -64,6 +70,11 @@ export function refusedBefore(e: unknown): 'chain' | 'wallet' | null {
   return null;
 }
 
+/** Three minutes went by and Ethereum has not put it in a block. It still may. */
+export const stillPending = (e: unknown): boolean => [...causes(e)].some((x) => x.name === 'WaitForTransactionReceiptTimeoutError');
+/** This account's Fee Juice does not cover it, in the words of the private wallet (client.ts) or of the network. */
+export const shortOfJuice = (e: unknown): boolean => [...causes(e)].some((x) => /not enough fee juice|insufficient fee payer balance/i.test(String(x.message ?? '')));
+
 /** Ethereum was asked, and does not know this transaction. An error of the connection is not that. */
 export function unknownTransaction(e: unknown): boolean {
   for (const x of causes(e)) if (x.name === 'TransactionReceiptNotFoundError' || x.name === 'TransactionNotFoundError') return true;
@@ -77,8 +88,15 @@ export function unknownTransaction(e: unknown): boolean {
 export async function alone<T>(name: string, busy: AddMoneyReason, work: () => Promise<T>): Promise<T> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
   if (!locks?.request) return work();
-  return locks.request(`hl.addmoney.${name}`, { ifAvailable: true }, async (got) => {
-    if (!got) throw new AddMoneyError(busy);
-    return work();
-  }) as Promise<T>;
+  let began = false;
+  try {
+    return (await locks.request(`hl.addmoney.${name}`, { ifAvailable: true }, async (got) => {
+      began = true;
+      if (!got) throw new AddMoneyError(busy);
+      return work();
+    })) as T;
+  } catch (e) {
+    if (began) throw e;
+    return work(); // the locks themselves do not work here (some browsers inside other apps): as with none
+  }
 }

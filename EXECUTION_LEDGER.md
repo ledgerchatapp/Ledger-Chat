@@ -1559,3 +1559,16 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `lib/utils/chat-sounds.ts` is what each sound is (pure, measured by its test); `lib/utils/sounds.ts` plays it. A new message box calls `keySound(e)`; a new event, `chatSound(name)`. Settings reach both through `setChatSounds`.
 - «No sound when you send» was an older decision; this order replaces it.
 - Evidence: docs/audit/VERIFICATION_2026-12-30_SONIDOS_DEL_CHAT.md. Not verified: by ear, a phone, the whole app built.
+
+## 30 Dec 2026 — Adding money, when two things go wrong at once (claude/anadir-dinero-segunda-pasada)
+- Asked for by the operator: more faults, with the same prompt (`docs/plan/PROMPT_ANADIR_DINERO.md`, orders 1 and 2). While it was being done, #1023 turned adding money on, so what is fixed here is what people have until this is deployed.
+- 68 situations with a test: 52 failed on main. The worst: signing out forgot the deposits on their way; with no space left the last step could not be done, and it said that the deposit was not made; and what the screen said after a press was out of view.
+- One of the faults came from #1015: with an Ethereum server an hour behind, the text to sign carried its time.
+- New: `lib/aztec/add-money/search.ts` (the deposits on Ethereum, going on from where it was). Tests: `every-pair.test.ts` and `every-finish.test.ts` (two questions fail, PAIRS and SEED for long runs), `search.test.ts`, `stage.ts` (shared).
+- A deposit that was not made in the end is kept as `failed` with a reason, and shown for a week. Before, it vanished.
+- The app's own Ethereum server, asked with the app's code (run 52764312888): 20 questions and 12.5 seconds the first time, 0.2 after. Before, 11 seconds each time. The same run read `finish` in the app that is served (14:11 UTC).
+- Pitfall: a check that asks with more patience than the app (30 seconds for each question, and the app waits 10) proves nothing about the app. The preflight uses the app's code and patience now.
+- Pitfall: a screenshot of the whole page always shows the message. In the sheet, at its real height, it was below the edge.
+- Seen and not touched: signing out also deletes the Fee Juice and Oxide deposits on their way (`WALLET_RECORD_PREFIXES`). They are found again on Ethereum once confirmed.
+- For the operator: the first real deposit, better after this is deployed. Before an upgrade of Aztec or a change of `shield.pins`: `finish`, and wait until no deposit is on its way.
+- Not verified: a real deposit, Shield with a real person, any real phone, a screen reader, three faults at once.

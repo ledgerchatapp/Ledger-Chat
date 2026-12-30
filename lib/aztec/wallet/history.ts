@@ -59,8 +59,11 @@ export const MAX_ACTIVITY = 2000;
  */
 const MAX_ACCOUNTED = MAX_ACTIVITY;
 
-/** Wallet records kept on this device across sign-out: no keys, no secrets, only what the wallet did. */
-export const WALLET_RECORD_PREFIXES = ['hl_aztec_activity_v1_', 'hl_aztec_balance_baseline_v1_', 'hl.payments.paidrequests.', 'hl_aztec_firstseen_v1_', 'hl.payments.noticeoutbox.'] as const;
+/**
+ * Wallet records kept on this device across sign-out: no keys, no secrets, only what the wallet did. The deposits of "Add money" are
+ * among them: one that Ethereum has not confirmed yet is known only here, and without it the person could be led to make it twice.
+ */
+export const WALLET_RECORD_PREFIXES = ['hl_aztec_activity_v1_', 'hl_aztec_balance_baseline_v1_', 'hl.payments.paidrequests.', 'hl_aztec_firstseen_v1_', 'hl.payments.noticeoutbox.', 'hl.addmoney.deposits.'] as const;
 
 export function isWalletRecordKey(key: string): boolean {
   const k = String(key || '').toLowerCase();

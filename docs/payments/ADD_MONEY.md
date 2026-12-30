@@ -1,6 +1,7 @@
 # Adding money: from Revolut to cUSDC in the private wallet
 
-State on 30 December 2026: **on in production, by order of the operator; no real deposit has been made yet.** The switch is
+State on 30 December 2026: **on in production, by order of the operator; no real deposit has been made yet.** At 14:11 UTC the
+app that is served said `finish`: no new deposits. The switch is
 `NEXT_PUBLIC_ADD_MONEY=on` at build time, while `shield.pins.verifiedOnChain` is true in `deployments/aztec-mainnet.json`. In the code it
 is still off by default: without the variable, the wallet looks as before.
 
@@ -51,8 +52,10 @@ Ledger Chat uses its service this way, and ask them to allow ledgerchat.org, so 
   Ethereum does not know the transaction, and it is back if it appears.
 - **No answer is not a no** (`patience.ts`). A wallet has 5 minutes to sign and 10 to send; meanwhile Ethereum is asked too, because the
   answer of a phone gets lost. An error that does not say whether it was sent counts as sent for a quarter of an hour.
-- **Every question of a deposit has been made to fail**, in three ways (`every-call.test.ts`): what the screen says about the money is
+- **Every question of a deposit has been made to fail**, in five ways (`every-call.test.ts`), and also two at once (`every-pair.test.ts`): what the screen says about the money is
   true, what left is found on any device, and trying again never sends it twice.
+- **Looking for earlier deposits goes on from where it was** (`search.ts`). It is asked before every deposit, and the Ethereum server of the
+  app takes about 12 seconds for the whole range, and 0.2 for the last blocks. What this device knows is shown at once.
 - **Nothing from a server is trusted or shown.** Shield's answers have fixed shapes, its nonce cannot write into the text the person signs,
   and its refusals are shown in our words.
 - The closed beta and exits-only mode apply to every new deposit. Money already on its way can always be finished.
@@ -92,12 +95,14 @@ It is worth asking human.tech for it.
 | 5 | The operator makes the first real deposit, of a few USDC, and records both transactions here | **Not done.** Until then, the whole way with real money has not been seen to work. |
 
 To stop it: set `NEXT_PUBLIC_ADD_MONEY=finish` in Railway and build again. No deposit starts, and the ones on their way can still be finished. Remove the
-variable only when none is left. Exits-only mode (`AZTEC_VALUE_MODE`) also stops new deposits, at once and without a build.
+variable only when none is left. **Do the same before an upgrade of Aztec, and before changing anything in `shield.pins`:** a new build looks
+only at the contracts it has pinned, and would not see a deposit made through the old ones. Exits-only mode (`AZTEC_VALUE_MODE`) also stops
+new deposits, at once and without a build.
 
 ## When something goes wrong
 
 Every situation, what must happen and its test: `docs/plan/PROMPT_ANADIR_DINERO.md`. What was found on 30 December 2026:
-`docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md`.
+`docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md` and `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_SEGUNDA_PASADA.md`.
 
 ## Not done
 

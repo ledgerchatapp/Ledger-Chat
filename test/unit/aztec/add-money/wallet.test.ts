@@ -76,7 +76,7 @@ describe('where the money is', () => {
     let n = 0;
     s.l1.waitForTransactionReceipt = (a: any) => (++n === 2 ? Promise.reject(new Error('timeout')) : wait(a));
     expect(await reason(s.deposit())).toBe('unconfirmed');
-    const logs = s.l1.getLogs;
+    const { getLogs: logs, getBlockNumber } = s.l1;
     s.l1.getLogs = async () => [];
     s.l1.getTransactionReceipt = async () => { throw new Error('not found'); };
     expect((await s.wallet.deposits()).map((d) => d.phase)).toEqual(['waiting']);
@@ -84,8 +84,8 @@ describe('where the money is', () => {
     s.l1.getLogs = async () => { throw new Error('range'); };
     s.l1.getBlockNumber = async () => { throw new Error('down'); };
     expect((await s.wallet.deposits()).map((d) => d.phase)).toEqual(['waiting']); // not while Ethereum cannot be read
-    s.l1.getLogs = async () => [];
-    expect(await s.wallet.deposits()).toEqual([]);
+    Object.assign(s.l1, { getLogs: async () => [], getBlockNumber });
+    expect((await s.wallet.deposits()).map((d) => [d.phase, d.why])).toEqual([['failed', 'unknown']]); // said, and not just gone
     s.l1.getLogs = logs;
     expect((await s.make().deposits()).map((d) => d.phase)).toEqual(['crossing']); // and if it appears, it is back
   });
@@ -102,7 +102,10 @@ describe('where the money is', () => {
     expect((await s.wallet.deposits()).map((d) => d.phase)).toEqual(['crossing']); // no answer is not a no
     s.l1.getTransactionReceipt = async () => { throw Object.assign(new Error('x'), { name: 'TransactionReceiptNotFoundError' }); };
     s.later(SENT_MS + 1);
-    expect((await s.wallet.deposits())).toEqual([]);
+    expect((await s.wallet.deposits()).map((d) => [d.phase, d.why])).toEqual([['failed', 'unknown']]);
+    expect(await reason(s.make(memory()).deposits())).toBe('no error');
+    s.l1.getTransactionReceipt = s.w.pub.getTransactionReceipt;
+    expect((await s.deposit()).state).toBe('mined');
   });
 
   it('says so when Ethereum cannot be read and this device knows nothing', async () => {

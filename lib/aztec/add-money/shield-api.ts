@@ -34,8 +34,10 @@ const UINT256 = (1n << 256n) - 1n;
 /** Seconds an authorization must still have when the deposit is sent. */
 export const MIN_SECONDS_LEFT = 180n;
 const TIMEOUT_MS = 30_000;
-/** How far this device's clock may be from Ethereum's last block, which is some seconds old. */
+/** How far this device's clock may be from the right time before its word is not taken. */
 const CLOCK_MS = 120_000;
+/** An Ethereum server this far behind does not know what there is now, nor whether a permission still has time. */
+const BEHIND_MS = 10 * 60_000;
 const SIGN_IN_STATEMENT = 'Sign in to Aztec Bridge to manage your cross-chain operations.';
 
 /** Why Shield says no (its 403 answers), in our words. */
@@ -73,17 +75,26 @@ export const askThroughServer: ShieldAsk = async (op, p) => {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op, ...p }),
     credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (res.status === 401 || res.status === 403) throw new AddMoneyError('session');
+  if (res.status === 451) throw new AddMoneyError('place');
+  if (res.status === 404) throw new AddMoneyError('paused'); // it was switched off with this page open
+  if (res.status === 401 || res.status === 403) throw new AddMoneyError((await res.json().catch(() => null))?.code === 'PERSONHOOD_REQUIRED' ? 'document' : 'session');
   if (!res.ok) throw new Error(`the server answered ${res.status}`);
   const r = await res.json();
   if (!Number.isInteger(r?.status) || typeof r.text !== 'string') throw new AddMoneyError('answer');
-  return r;
+  const at = Date.parse(res.headers.get('date') ?? '');
+  return { status: r.status, text: r.text, ...(at > 0 ? { at } : {}) };
 };
 
 export class ShieldApi {
   private token: { value: string; for: string } | null = null;
 
   constructor(private readonly askOne: ShieldAsk = askThroughServer, private readonly now: () => number = Date.now) {}
+
+  /** How far ahead of this device our server's clock is, or null while it has not said. */
+  private ahead: number | null = null;
+  private serverNow(): number | null {
+    return this.ahead === null ? null : this.now() + this.ahead;
+  }
 
   /** Forgets the sign-in. It is only ever in memory. */
   signOut(): void {
@@ -92,16 +103,22 @@ export class ShieldApi {
 
   /** Permission to deposit `amount` into the pinned portal (relay.ts writes which). `chainSeconds` is Ethereum's clock, not this device's. */
   async permission(who: ShieldSigner, amount: bigint, chainSeconds: () => Promise<bigint>): Promise<DepositPermission> {
-    const fresh = await this.signIn(who, chainSeconds);
+    const time = async () => {
+      const seconds = await chainSeconds();
+      const server = this.serverNow();
+      if (server !== null && server - Number(seconds) * 1000 > BEHIND_MS) throw new AddMoneyError('network');
+      return seconds;
+    };
+    const fresh = await this.signIn(who, time);
     try {
-      return await this.ask(amount, chainSeconds);
+      return await this.ask(amount, time);
     } catch (e) {
       // A sign-in kept from an earlier deposit may have expired: once, and only once, sign in again.
       if (!(e instanceof ShieldAnswer) || e.status !== 401 || fresh) throw this.inWords(e);
       this.signOut();
-      await this.signIn(who, chainSeconds);
+      await this.signIn(who, time);
       try {
-        return await this.ask(amount, chainSeconds);
+        return await this.ask(amount, time);
       } catch (again) {
         throw this.inWords(again);
       }
@@ -144,9 +161,11 @@ export class ShieldApi {
       throw this.inWords(e);
     }
     if (!isSafeNonce(nonce)) throw new AddMoneyError('answer');
-    // The text lasts five minutes. With this device's clock wrong Shield would never take it: then Ethereum says what time it is.
+    // The text lasts five minutes. With this device's clock wrong Shield would never take it: then our server says what time it is,
+    // and Ethereum if our server did not.
     const chain = Number(await chainSeconds()) * 1000;
-    const message = await signInMessage(who, nonce, new Date(Math.abs(this.now() - chain) > CLOCK_MS ? chain : this.now()));
+    const right = this.serverNow() ?? chain;
+    const message = await signInMessage(who, nonce, new Date(Math.abs(this.now() - right) > CLOCK_MS ? right : this.now()));
     let signature: string;
     try {
       signature = await answered(who.signMessage(message), SIGN_MS, 'silent');
@@ -180,7 +199,8 @@ export class ShieldApi {
   }
 
   private async request(op: ShieldOp, p: ShieldPayload): Promise<string> {
-    const { status, text } = await this.askOne(op, p);
+    const { status, text, at } = await this.askOne(op, p);
+    if (at !== undefined) this.ahead = at - this.now();
     if (text.length > MAX_ANSWER_CHARS) throw new AddMoneyError('answer');
     if (status >= 200 && status < 300) return text;
     let reason: unknown;

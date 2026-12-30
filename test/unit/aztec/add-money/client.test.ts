@@ -104,6 +104,22 @@ describe('what the wallet lends', () => {
     vi.mocked(console.warn).mockRestore();
   });
 
+  it('once another account is open in this tab, it neither reads its balance nor sends from it', async () => {
+    const { w } = await open();
+    const host = w.addMoneyHost();
+    const { AztecAddress } = await import('@aztec-labs/aztec.js/addresses');
+    w.run = vi.fn();
+    const mine = w.me;
+    for (const now of [AztecAddress.fromNumberUnsafe(5), null]) { // another one, or the wallet closed itself
+      w.me = now;
+      for (const ask of [() => host.held(), () => host.canPay({ l2Gas: 1, daGas: 1 }), () => host.assertCanDeposit(), () => host.assertCanClaim(), () => host.claimAndShield(1n, {})]) await expect(ask()).rejects.toMatchObject({ reason: 'account' });
+    }
+    expect(w.run).not.toHaveBeenCalled();
+    w.me = mine;
+    w.refresh = vi.fn(async () => { w.me = AztecAddress.fromNumberUnsafe(5); }); // it changes while the balance is read
+    await expect(host.held()).rejects.toMatchObject({ reason: 'account' });
+  });
+
   it('its secrets are its own: not the ones they come from, and the same every time', async () => {
     const { w } = await open();
     const [a, b, again] = [await w.addMoneyHost().secret(0), await w.addMoneyHost().secret(1), await w.addMoneyHost().secret(0)];

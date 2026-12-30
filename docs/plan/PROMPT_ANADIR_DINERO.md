@@ -1,13 +1,13 @@
 # PROMPT · Añadir dinero, y que en cada situación en que algo falle nadie pierda dinero ni se quede sin saber dónde está
 
-> Versión 1 · 30-dic-2026 · escrito sobre `main` en `c74f8c492`, después de una primera pasada. Lo que salió: `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md`.
+> Versión 2 · 30-dic-2026 · después de dos pasadas. Lo que salió: `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md` y `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_SEGUNDA_PASADA.md`.
 > `CLAUDE.md` y `docs/plan/PROTOCOLO_MAESTRO.md` mandan sobre este documento. Cómo funciona la función: `docs/payments/ADD_MONEY.md`.
 
 ## Dónde está
 
 | Encargo | Estado |
 |---|---|
-| **1 · Romperlo** | Hecha una primera pasada: las tablas de la Parte 4, con su prueba al lado |
+| **1 · Romperlo** | Dos pasadas: un fallo cada vez, y dos a la vez. Las tablas de la Parte 4, con su prueba al lado |
 | **2 · Arreglarlo** | Arreglado todo lo encontrado en el código. Lo que queda está en la Parte 8 |
 | **3 · En la red y en móviles de verdad** | **Sin empezar.** Necesita al operador |
 
@@ -66,7 +66,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 
 - **Ninguna transacción con valor** sin que el operador diga cantidad y destino.
 - **No se tocan** `keys.ts`, `passkey.ts`, la derivación de cuentas, `CUSDC_GATES`, los topes de la beta, el modo de solo salidas ni `lib/docs/pages/legal.ts`.
-- `NEXT_PUBLIC_ADD_MONEY` sigue apagado. Encenderlo es del operador, después de la Parte 8.
+- `NEXT_PUBLIC_ADD_MONEY` está en `on` desde el 30-dic-2026, por decisión del operador (#1023). Cambiarlo es suyo. **Lo que se rompa aquí lo usa gente:** cada cambio llega con su prueba.
 - **Evidencia o nada.** «Funciona» es una prueba, una orden con su salida o una captura.
 - Los textos nuevos van en los cuatro idiomas, en su fragmento, y dicen dónde está el dinero.
 - El diseño de la wallet privada no cambia. Lo que haga falta se ajusta solo en esta pantalla.
@@ -77,7 +77,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 ## 4. Las situaciones
 
 **Daño:** 5, se pierde dinero o parece perdido · 4, la persona queda atrapada o se le dice algo falso · 3, tiene que adivinar qué hacer · 2, molesta · 1, feo.
-**Pruebas** en `test/unit/aztec/add-money/`: `F` = `failures.test.ts`, `P` = `screen-failures.dom.test.ts`, `T` = `every-call.test.ts`, `D` = `deposit.test.ts`, `W` = `wallet.test.ts`, `S` = `shield-api.test.ts`, `C` = `client.test.ts`, `Q` = `claim.test.ts`, `R` = `route.test.ts`, `G` = `gates.test.ts`.
+**Pruebas** en `test/unit/aztec/add-money/`: `F` = `failures.test.ts`, `P` = `screen-failures.dom.test.ts`, `T` = `every-call.test.ts`, `D` = `deposit.test.ts`, `W` = `wallet.test.ts`, `S` = `shield-api.test.ts`, `C` = `client.test.ts`, `Q` = `claim.test.ts`, `R` = `route.test.ts`, `G` = `gates.test.ts`, `2` = `combined.test.ts`, `2P` = `screen-combined.dom.test.ts`, `TT` = `every-pair.test.ts`, `U` = `every-finish.test.ts`, `B` = `search.test.ts`.
 
 ### 4.1 Antes de que salga nada
 
@@ -91,6 +91,13 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | A6 | No se puede leer el saldo de cUSDC | El tope de 100 no se calcula con un saldo viejo | 4 | C |
 | A7 | El servidor de Ethereum no guarda registros antiguos | No se deposita, y se dice. **Con un servidor así no puede depositar nadie: Parte 8** | 4 | D, P |
 | A8 | Shield retiene la autorización de un intento que no terminó | El siguiente intento usa la que ya dio | 3 | F |
+| A9 | El nodo de Aztec acepta la pregunta y no contesta nunca | A los dos minutos se para. No se ha movido nada | 4 | 2 |
+| A10 | El servidor de Ethereum va una hora atrasado | No se firma nada con lo que él diga | 3 | 2 |
+| A11 | No está disponible en el país, falta el documento o está apagado | Se dice eso, y no que Shield no responde | 3 | 2 |
+| A12 | El segundo intento es por menos dinero | Sirve la autorización que Shield ya dio | 3 | 2 |
+| A13 | Hay un depósito sin confirmar, y el segundo intento se queda sin conexión | No dice que el dinero sigue en la billetera | 4 | 2, TT |
+| A14 | Se escribe «1.000», dos separadores o siete decimales | Dice qué está mal | 3 | 2P |
+| A15 | El servidor de Ethereum tarda en decir qué depósitos hay, o se corta a la mitad | Se va por tramos y se sigue donde se quedó. Lo que el dispositivo sabe se ve ya, y se dice qué se espera | 4 | B, 2P |
 
 ### 4.2 Mientras se pregunta a la wallet
 
@@ -106,6 +113,9 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | B8 | La persona cambia de cuenta con la pantalla abierta | No se firma con una cuenta distinta de la que se enseña | 4 | P |
 | B9 | La persona está en otra app firmando | La página no se recarga sola, ni la wallet privada se cierra | 4 | F |
 | B10 | Hay otra pestaña haciendo lo mismo | Solo una a la vez, desde la primera pregunta | 4 | F, D |
+| B11 | La persona abre otra cuenta privada | Lo de una no se lee, ni se envía, ni se dice en la otra | 3 | C, 2P |
+| B12 | La lista guardada se rompe mientras tanto | El depósito sigue | 3 | 2 |
+| B13 | La aprobación tarda más de tres minutos | «Aún sin confirmar», y no «ha fallado» | 2 | 2 |
 
 ### 4.3 Después de enviar
 
@@ -119,6 +129,10 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | C6 | Ethereum lo rechaza | «Rechazado», y se puede repetir | 3 | D |
 | C7 | Ethereum reordena sus últimos bloques | El depósito toma su mensaje nuevo y sigue siendo uno | 5 | D |
 | C8 | «Sin confirmar» y luego se confirma | El aviso desaparece y el último paso sale solo | 3 | P |
+| C9 | La persona lo cancela en la wallet, con la página abierta o cerrada | Se nota en un par de minutos, y se dice «cancelado» | 4 | 2 |
+| C10 | La wallet lo manda en privado y nadie lo ve | Se espera. No se da por cancelado | 5 | 2 |
+| C11 | Se rechaza, o se da por perdido, con la página cerrada | Se dice durante una semana. No desaparece sin más | 3 | 2, 2P |
+| C12 | Se cierra sesión con uno en camino | Sigue en este dispositivo al volver | 5 | 2 |
 
 ### 4.4 De camino a Aztec, y el último paso
 
@@ -134,6 +148,9 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | E8 | Se apaga la función con depósitos en camino | Se pueden terminar (`finish`) | 5 | W |
 | E9 | El puente de Shield cambia de código | No se deposita. Lo que esté en camino no se envía a otro sitio | 5 | Q |
 | E10 | El reloj del dispositivo iba adelantado y se corrige | No bloquea durante meses ni un depósito nuevo ni el último paso | 4 | F |
+| E11 | El último paso se envía, y a los diez minutos nadie lo ha confirmado | Se esperan otros diez antes de ofrecerlo | 3 | 2 |
+| E12 | Se gastó el Fee Juice mientras tanto | Se dice, con dónde está el dinero y el botón para añadir | 3 | 2, 2P |
+| E13 | Se termina en otro dispositivo | Lo que dice la pantalla deja de decirse | 2 | 2P |
 
 ### 4.5 Lo que guarda este dispositivo
 
@@ -143,6 +160,8 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | G2 | Una respuesta lenta llega tarde | No deshace un estado más nuevo | 4 | F, D |
 | G3 | Se borra todo, o es otro dispositivo | Los depósitos se encuentran con la wallet privada | 5 | D, W, T |
 | G4 | Hay muchos depósitos terminados | El que falta por terminar sale primero, siempre | 4 | F, P |
+| G5 | No queda espacio en el dispositivo | No se hace uno nuevo, y los que hay se ven y se terminan | 5 | 2 |
+| G6 | Dos pestañas escriben a la vez | Lo más avanzado gana | 4 | 2 |
 
 ### 4.6 Quien quiere hacer daño
 
@@ -158,6 +177,8 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | X8 | Un contrato pide permiso sin límite | Se aprueba el importe exacto | D |
 | X9 | Se pide un depósito en nombre de otro | El contrato de Shield lo rechaza | D |
 | X10 | Texto o enlaces de un servidor acaban en la pantalla | Ninguna frase viene de fuera, y las transacciones tienen forma fija | D, S |
+| X11 | Alguien manda una millonésima de USDC a otra persona, con el dato público de un depósito suyo, para cerrarle el formulario | Menos de 1 USDC no cierra nada. Más, sale caro: es dinero regalado | 2 |
+| X12 | Un servidor de Ethereum manda un registro mal formado para tapar los demás | Se salta ese y se leen los otros | 2 |
 
 ---
 
@@ -169,8 +190,8 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 |---|---|---|
 | Leer saldos · precio · buscar depósitos · puente · Fee Juice · sesión en Shield · permiso · aprobar · esperar la aprobación · simular · depositar · confirmar · cruzar · último paso | No contesta nunca · tarda dos minutos · dice que no · responde basura · responde algo de hace una hora · responde a otra pregunta · **lo hace y se pierde la respuesta** | Una vez · desde ahí en adelante · al cambiar de cuenta · al cerrar la página · al volver a los tres días · con otra pestaña abierta · con el reloj mal · sin espacio en el disco |
 
-1. **`every-call.test.ts` ya hace el grueso:** cuenta las preguntas de un depósito y rompe cada una, de tres maneras, comprobando las leyes 1, 2 y 3. **Si añades una pregunta nueva al código, entra sola.** Amplíalo antes de escribir pruebas sueltas.
-2. Lo que ese bucle no ve son las **combinaciones**: dos fallos a la vez, y un fallo más una acción de la persona. Ahí está lo que queda por encontrar.
+1. **`every-call.test.ts` ya hace el grueso:** cuenta las preguntas de un depósito y rompe cada una, de cinco maneras, comprobando las leyes 1, 2 y 3. **Si añades una pregunta nueva al código, entra sola.** Amplíalo antes de escribir pruebas sueltas.
+2. **`every-pair.test.ts` rompe dos.** En la CI, una muestra pequeña. Antes de cada PR, una larga y con otra semilla: `PAIRS=700 SEED=<la que quieras> npx vitest run test/unit/aztec/add-money/every-pair.test.ts` (unos ocho minutos). La segunda pasada encontró así un fallo que nadie había imaginado. `every-finish.test.ts` hace lo mismo con el último paso (`PAIRS=1000` son todas). Queda por hacer: tres a la vez.
 3. **Lee el código al revés.** Busca cada `catch`, cada valor por defecto y cada `?? 0`: ¿qué cree la persona cuando pasa por ahí? El peor fallo de la primera pasada era un `catch(() => false)`.
 4. **Busca cada frase que promete algo** («siguen en tu billetera», «no se pierde nada») y demuestra que es falsa. Si no puedes, está bien.
 
@@ -190,6 +211,7 @@ Con la app compilada, o montando `AddMoney.tsx` con datos de ejemplo:
 
 - **Estados:** sin wallet, otra red, sin dinero, listo, cada paso, cada error, sin conexión, saldo sin leer, wallet sin contestar, en camino, tarde, listo para terminar, terminando, lista ilegible, pausado, sin cUSDC.
 - **Anchos:** 320, 390 y 768. **Letra:** normal y al 150 %. **Idiomas:** en, es, de, ru, zh. El alemán y el ruso son los que rompen.
+- **En una hoja con su altura real:** después de pulsar, lo que se dice tiene que estar a la vista. En una página larga siempre lo está, y por eso la primera pasada no lo vio.
 - **Se mide, no se mira:** nada se sale de la pantalla, nada se corta con puntos suspensivos, nada pisa a su vecino. Después se mira.
 - Con el teclado y con un lector de pantalla: cada cambio de paso se anuncia, y cada error.
 
@@ -199,15 +221,15 @@ En este orden. Cada paso depende del anterior.
 
 | # | Qué | Quién | Cómo se sabe |
 |---|---|---|---|
-| 1 | **El servidor de Ethereum de la app da registros desde el bloque 26578000.** El público de publicnode solo da los del último día, y con uno así nadie puede depositar. «Add money preflight» pregunta a otros servidores: su verde no lo demuestra | Operador, en la copia de prueba con la función encendida | La lista de depósitos se lee sin error en una cuenta que no tiene ninguno |
-| 2 | La decisión sobre BN254 (`docs/beta/BN254_DECISION_2026-12.md`) | Operador | Escrita |
+| 1 | **El servidor de Ethereum de la app da registros desde el bloque 26578000,** en un tiempo razonable. Sin ellos nadie puede depositar | Hecho: «Add money preflight» lo pregunta con el código y la espera de la app | Su línea dice los milisegundos y cuántas preguntas hicieron falta |
+| 2 | La decisión sobre BN254 (`docs/beta/BN254_DECISION_2026-12.md`) | Hecha | Escrita |
 | 3 | Que Shield acepte el inicio de sesión de una página de ledgerchat.org | Operador, en la copia de prueba | Una firma, sin dinero |
 | 4 | El primer depósito real: **5 USDC** | Operador | Los dos números de transacción, en `ADD_MONEY.md` |
 | 5 | Otro, cortando el wifi al confirmar en la wallet | Operador | Aparece en la lista al volver |
 | 6 | Otro, cerrando la app a mitad, y terminándolo en otro dispositivo | Operador | «En tu billetera» |
 | 7 | iPhone y Android, con la wallet en otra app | Operador | `docs/play/HOJA_DOS_MOVILES.md` |
 
-**Riesgos que ningún código quita:** Shield es dueño de su contrato y puede pausarlo o mover fondos después de un depósito; si se aprueba y no se deposita, queda aprobado ese importe exacto; y dos dispositivos a la vez pueden hacer un depósito cada uno, porque el segundo no ve el primero hasta que Ethereum lo confirma. Los dos llegan.
+**Riesgos que ningún código quita:** una actualización de Aztec, o un cambio de los contratos fijados, con depósitos en camino (antes hay que pasar a `finish` y esperar); Shield es dueño de su contrato y puede pausarlo o mover fondos después de un depósito; si se aprueba y no se deposita, queda aprobado ese importe exacto; y dos dispositivos a la vez pueden hacer un depósito cada uno, porque el segundo no ve el primero hasta que Ethereum lo confirma. Los dos llegan.
 
 ## 9. La entrega
 

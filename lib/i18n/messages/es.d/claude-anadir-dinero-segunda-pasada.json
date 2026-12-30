@@ -1,0 +1,15 @@
+{
+  "Adding money asks for your verified document. Verify it in Ledger Chat first. Nothing was moved.": "Para añadir dinero hace falta tu documento verificado. Verifícalo antes en Ledger Chat. No se ha movido nada.",
+  "Adding money is not available in the country you are in. Nothing was moved.": "Añadir dinero no está disponible en el país en el que estás. No se ha movido nada.",
+  "Ethereum does not know it any more, so it was probably not made. Look at the history of your Ethereum wallet. If it appears, it comes back here.": "Ethereum ya no lo conoce, así que lo más probable es que no se hiciera. Mira el historial de tu billetera de Ethereum. Si aparece, vuelve aquí.",
+  "Ethereum has not confirmed the approval yet. It moves no money. Try again in a few minutes. Your USDC is still in your Ethereum wallet.": "Ethereum aún no ha confirmado la aprobación. La aprobación no mueve dinero. Inténtalo de nuevo en unos minutos. Tus USDC siguen en tu billetera de Ethereum.",
+  "Ethereum refused it. Your USDC is still in your Ethereum wallet.": "Ethereum lo rechazó. Tus USDC siguen en tu billetera de Ethereum.",
+  "It was cancelled or replaced in your Ethereum wallet.": "Se canceló o se reemplazó en tu billetera de Ethereum.",
+  "Looking on Ethereum for deposits you made before. It may take a minute.": "Buscando en Ethereum los depósitos que hiciste antes. Puede tardar un minuto.",
+  "Not made": "No se hizo",
+  "The last step is paid with Fee Juice, and this wallet does not hold enough now. Add some, then finish the deposit here. Nothing is lost: the money waits on Aztec.": "El último paso se paga con Fee Juice, y ahora esta billetera no tiene suficiente. Añade un poco y termina el depósito aquí. No se pierde nada: el dinero espera en Aztec.",
+  "This deposit was cancelled or replaced in your Ethereum wallet, so it was not made. Look at its history before making another one.": "Este depósito se canceló o se reemplazó en tu billetera de Ethereum, así que no se ha hecho. Mira su historial antes de hacer otro.",
+  "This private wallet was closed, or another account is open in it. Open the one this started from and look here again. Nothing is lost.": "Esta billetera privada se ha cerrado, o hay otra cuenta abierta en ella. Abre la cuenta con la que empezaste y vuelve a mirar aquí. No se pierde nada.",
+  "Tick the box to go on.": "Marca la casilla para seguir.",
+  "Verify my document": "Verificar mi documento"
+}

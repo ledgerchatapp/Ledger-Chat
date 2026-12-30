@@ -18,9 +18,10 @@
  */
 import { singleFlight } from '../single-flight';
 import { AddMoneyError, declined } from './errors';
-import { LOOK_MS, WALLET_MS, ago, alone, answered, inWords, lost, refusedBefore } from './patience';
+import { ASK_MS, LOOK_MS, WALLET_MS, ago, alone, answered, fromEthereum, inWords, lost, refusedBefore, stillPending } from './patience';
 import type { ShieldPins } from './pins';
 import { USDC_DECIMALS } from './pins';
+import { DepositSearch } from './search';
 import { deadlineOf, hasTime, type DepositPermission } from './shield-api';
 
 const UNIT = 10n ** BigInt(USDC_DECIMALS);
@@ -129,12 +130,20 @@ export interface DepositEntry {
   messageHash?: string;
   /** When the last step was last sent from this device. */
   claimAt?: number;
+  /** Who sent it on Ethereum, and with which number: another transaction with the same number means that this one will never be. */
+  from?: string;
+  nonce?: number;
+  /** Of one that failed. refused: by Ethereum. cancelled: something else took its place. unknown: a day later nobody knows it. */
+  why?: 'refused' | 'cancelled' | 'unknown';
   updatedAt: number;
 }
 
 export interface DepositStore {
   list(): DepositEntry[];
+  /** Writes a new one down, or throws: what cannot be written down is not made. */
   put(e: DepositEntry): void;
+  /** One that is on Ethereum already: kept in this page when the device has no room for it. */
+  keep(e: DepositEntry): void;
   /**
    * Changes the entry `id` only while it is still in one of these states, starting from what is written now. An answer that
    * took minutes to come says nothing about a deposit that went on meanwhile. Returns what is written after it, if anything is.
@@ -145,56 +154,90 @@ export interface DepositStore {
 }
 
 const STATES: DepositState[] = ['started', 'sent', 'mined', 'claimed', 'failed'];
+const WHYS = ['refused', 'cancelled', 'unknown'];
 const amountText = (v: unknown) => typeof v === 'string' && /^[1-9]\d{0,38}$/.test(v);
 function wellFormed(e: any): e is DepositEntry {
   return (
     !!e && typeof e.id === 'string' && Number.isInteger(e.index) && e.index >= 0 && e.index < DEPOSIT_SECRETS && amountText(e.amount) && amountText(e.net) && STATES.includes(e.state) && Number.isFinite(e.updatedAt) &&
     (e.claimAt === undefined || Number.isFinite(e.claimAt)) && (e.l1TxHash === undefined || hex32(e.l1TxHash)) &&
+    (e.from === undefined || /^0x[0-9a-fA-F]{40}$/.test(e.from)) && (e.nonce === undefined || (Number.isInteger(e.nonce) && e.nonce >= 0)) && (e.why === undefined || WHYS.includes(e.why)) &&
     (e.state !== 'sent' || hex32(e.l1TxHash)) && (!['mined', 'claimed'].includes(e.state) || (hex32(e.messageHash) && /^\d{1,78}$/.test(String(e.leafIndex))))
   );
 }
 
+/** One that was found on Ethereum may have another id than the one this device gave it: its message is the same. */
+const sameDeposit = (a: DepositEntry, b: DepositEntry): boolean => a.id === b.id || (!!a.messageHash && !!b.messageHash && sameNumber(a.messageHash, b.messageHash));
+
 /** Deposits of one account. A list that cannot be read stops new deposits (it does not read as empty), and nothing that could not be read again is written. */
 export function depositStore(storage: Pick<Storage, 'getItem' | 'setItem'>, account: string): DepositStore {
   const key = `hl.addmoney.deposits.${account.toLowerCase()}`;
-  const list = (): DepositEntry[] => {
+  /** What this device had no room for. It is on Ethereum: another page finds it there. */
+  const unsaved = new Map<string, DepositEntry>();
+  /** A list that could not be read, and could not be written over either. */
+  let given: string | null = null;
+  const saved = (): DepositEntry[] => {
     let v: unknown;
-    try { v = JSON.parse(storage.getItem(key) ?? '[]'); } catch (e) { throw new AddMoneyError('unreadable', e); }
+    try {
+      const text = storage.getItem(key);
+      v = text === null || text === given ? [] : JSON.parse(text);
+    } catch (e) { throw new AddMoneyError('unreadable', e); }
     if (!Array.isArray(v) || !v.every(wellFormed)) throw new AddMoneyError('unreadable');
-    return [...v].sort((a, b) => b.updatedAt - a.updatedAt);
+    return v;
   };
-  const write = (v: DepositEntry[]) => { try { storage.setItem(key, JSON.stringify(v)); } catch (x) { throw new AddMoneyError('record', x); } };
+  const list = (): DepositEntry[] => {
+    const v = saved();
+    // Another tab may have finished one of these meanwhile, with more room or more luck.
+    const late = [...unsaved.values()].filter((u) => !v.some((e) => sameDeposit(e, u) && e.state === 'claimed'));
+    return [...late, ...v.filter((e) => !late.some((u) => sameDeposit(u, e)))].sort((a, b) => b.updatedAt - a.updatedAt);
+  };
+  const write = (v: DepositEntry[]) => {
+    try { storage.setItem(key, JSON.stringify(v)); } catch (x) { throw new AddMoneyError('record', x); }
+    unsaved.clear();
+    given = null;
+  };
   const put = (e: DepositEntry) => {
     if (!wellFormed(e)) throw new AddMoneyError('record'); // one bad entry would make the whole list unreadable
     write([e, ...list().filter((x) => x.id !== e.id)]);
   };
+  const keep = (e: DepositEntry) => {
+    try { put(e); } catch (x) {
+      if (!(x instanceof AddMoneyError) || x.reason !== 'record' || !wellFormed(e)) throw x;
+      unsaved.set(e.id, e);
+    }
+  };
   return {
     list,
     put,
+    keep,
     move: (id, from, change) => {
       const e = list().find((x) => x.id === id);
       if (!e || !from.includes(e.state)) return e;
       const next = { ...e, ...change };
-      put(next);
+      keep(next);
       return next;
     },
     rebuild: () => {
       let text: string | null = null;
-      let saved: DepositEntry[] = [];
+      let good: DepositEntry[] = [];
       try {
         text = storage.getItem(key);
         const v = JSON.parse(text ?? '[]');
-        if (Array.isArray(v)) saved = v.filter(wellFormed);
+        if (Array.isArray(v)) good = v.filter(wellFormed);
       } catch { /* nothing of it can be read */ }
       try { if (text) storage.setItem(`${key}.unreadable`, text); } catch { /* no room for the copy: the list matters more */ }
-      write(saved);
+      try { write(good); } catch { given = text; for (const e of good) unsaved.set(e.id, e); }
     },
   };
 }
 
 /** A page closed while the wallet was asking leaves "started": the person may have said yes, so it counts for a while. */
 export const STARTED_MS = 15 * 60_000;
-export const isOpen = (e: DepositEntry, now = Date.now()): boolean => e.state === 'sent' || e.state === 'mined' || (e.state === 'started' && ago(e.updatedAt, now) < STARTED_MS);
+/**
+ * Less than this route ever deposits. Anybody can send next to nothing to this account with a secret hash that they read on Ethereum: it is
+ * this person's money all the same, but it must not keep them from adding theirs.
+ */
+export const isDust = (e: Pick<DepositEntry, 'amount'>): boolean => BigInt(e.amount) < MIN_DEPOSIT;
+export const isOpen = (e: DepositEntry, now = Date.now()): boolean => !isDust(e) && (e.state === 'sent' || e.state === 'mined' || (e.state === 'started' && ago(e.updatedAt, now) < STARTED_MS));
 
 /* ── Ethereum ────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -205,6 +248,8 @@ export interface DepositL1 {
   estimateContractGas(a: any): Promise<bigint>;
   waitForTransactionReceipt(a: any): Promise<any>;
   getTransactionReceipt(a: any): Promise<any>;
+  getTransaction(a: { hash: `0x${string}` }): Promise<{ from: string; nonce: number }>;
+  getTransactionCount(a: { address: `0x${string}` }): Promise<number>;
   getBalance(a: { address: `0x${string}` }): Promise<bigint>;
   estimateFeesPerGas(): Promise<{ maxFeePerGas?: bigint; gasPrice?: bigint }>;
   getBlock(): Promise<{ timestamp: bigint }>;
@@ -228,9 +273,9 @@ export interface Quote {
 /** The portal on Ethereum is the pinned one, on the pinned network, open, and its fee is within the pinned limit. Returns what a deposit gives. */
 export async function readPortal(l1: Pick<DepositL1, 'readContract'>, pins: ShieldPins, amount: bigint): Promise<Quote> {
   const read = (functionName: string, args?: readonly unknown[]) => l1.readContract({ address: pins.l1Portal, abi: PORTAL_ABI, functionName, ...(args ? { args } : {}) });
-  const [underlying, bridge, version, inbox, active, paused, bps, fee] = await Promise.all([
+  const [underlying, bridge, version, inbox, active, paused, bps, fee] = await fromEthereum(Promise.all([
     ...['underlying', 'l2Bridge', 'rollupVersion', 'inbox', 'depositsActive', 'paused', 'feeBasisPoints'].map((f) => read(f)), read('calculateFee', [amount]),
-  ]);
+  ]));
   if (!same(underlying, pins.usdc) || !same(bridge, pins.l2Bridge) || !sameNumber(version, pins.rollupVersion) || !same(inbox, pins.inbox)) throw new AddMoneyError('portal');
   if (active !== true || paused !== false) throw new AddMoneyError('closed');
   const taken = BigInt(fee);
@@ -250,6 +295,8 @@ export interface DepositContext {
   /** Secret number i of this account. */
   secret: (index: number) => Promise<bigint>;
   store: DepositStore;
+  /** The deposits on Ethereum, by whoever has looked for them already. */
+  search?: DepositSearch;
   /** cUSDC this account already holds, public and private. */
   held: bigint;
   /** New value is allowed now, and the network is the pinned one; throws in words. */
@@ -265,6 +312,14 @@ export interface DepositContext {
   onStep?: (s: AddMoneyStep, l1TxHash?: string, id?: string) => void;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
+}
+
+/**
+ * What this device knows comes before any question: with a deposit on its way, a connection that fails now must not say that the
+ * money is still in the Ethereum wallet. That of the first one is not.
+ */
+export function mayStart(store: DepositStore, now: number): void {
+  if (store.list().some((e) => isOpen(e, now))) throw new AddMoneyError('open');
 }
 
 const running = new Set<string>();
@@ -291,10 +346,11 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
   const wait = ctx.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const step = ctx.onStep ?? (() => {});
   step('checking');
+  mayStart(store, now());
   if (amount < MIN_DEPOSIT) throw new AddMoneyError('amount');
   if (ctx.held + amount > MAX_HELD) throw new AddMoneyError('max');
   if (wallet.chainId !== pins.l1ChainId) throw new AddMoneyError('chain');
-  await ctx.assertAllowed();
+  await answered(ctx.assertAllowed(), ASK_MS, 'network');
   // What Ethereum already has comes first: a deposit this device lost sight of must not be made twice.
   // It is also the way back if this device loses its record, so without it there is no deposit.
   try {
@@ -307,12 +363,12 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
   const quote = await readPortal(l1, pins, amount);
   if (quote.net < shown) throw new AddMoneyError('fee');
   const usdc = { address: pins.usdc, abi: ERC20_ABI } as const;
-  if (BigInt(await l1.readContract({ ...usdc, functionName: 'balanceOf', args: [wallet.account] })) < amount) throw new AddMoneyError('usdc');
-  const [eth, fees] = await Promise.all([l1.getBalance({ address: wallet.account }), l1.estimateFeesPerGas()]);
+  if (BigInt(await fromEthereum(l1.readContract({ ...usdc, functionName: 'balanceOf', args: [wallet.account] }))) < amount) throw new AddMoneyError('usdc');
+  const [eth, fees] = await fromEthereum(Promise.all([l1.getBalance({ address: wallet.account }), l1.estimateFeesPerGas()]));
   const price = fees.maxFeePerGas ?? fees.gasPrice ?? 0n;
   if (price <= 0n || eth < DEPOSIT_GAS_BUDGET * price) throw new AddMoneyError('eth');
-  await ctx.checkBridge();
-  if (!(await ctx.canPayClaim())) throw new AddMoneyError('juice');
+  await answered(ctx.checkBridge(), ASK_MS, 'network');
+  if (!(await answered(ctx.canPayClaim(), ASK_MS, 'network'))) throw new AddMoneyError('juice');
 
   // A secret not used yet on this device, or the first one again: two deposits with one secret are still two messages.
   const used = new Set(before.map((e) => e.index));
@@ -322,12 +378,12 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
   const hash = await secretHash(await ctx.secret(index));
 
   // Permission first: a refusal must cost nothing, and an approval costs gas.
-  const chainSeconds = async () => BigInt((await l1.getBlock().catch((e: unknown) => { throw inWords(e); })).timestamp);
+  const chainSeconds = async () => BigInt((await fromEthereum(l1.getBlock())).timestamp);
   step('sign');
   let permission = await ctx.permission(amount, chainSeconds);
 
   // The exact amount, never unlimited.
-  const allowance = async () => BigInt(await l1.readContract({ ...usdc, functionName: 'allowance', args: [wallet.account, pins.l1Portal] }));
+  const allowance = async () => BigInt(await fromEthereum(l1.readContract({ ...usdc, functionName: 'allowance', args: [wallet.account, pins.l1Portal] })));
   if ((await allowance()) < amount) {
     step('approve');
     let sent: `0x${string}`;
@@ -338,7 +394,7 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
     }
     if (!hex32(sent)) throw new AddMoneyError('approval');
     step('approving', sent);
-    const r = await l1.waitForTransactionReceipt({ hash: sent }).catch((e: unknown) => { throw new AddMoneyError(lost(e) ? 'network' : 'approval', e); });
+    const r = await l1.waitForTransactionReceipt({ hash: sent }).catch((e: unknown) => { throw new AddMoneyError(lost(e) ? 'network' : stillPending(e) ? 'slow' : 'approval', e); });
     if (r.status !== 'success') throw new AddMoneyError('approval');
     // Another server of the same RPC may be a block behind. The person may also have lowered the amount in the wallet.
     for (let i = 0; (await allowance()) < amount; i++) {
@@ -367,13 +423,14 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
   }
   const [key, leafIndex, net] = result;
   if (BigInt(net) < shown) throw new AddMoneyError('fee');
-  if (BigInt(net) !== quote.net || BigInt(key) !== (await depositMessageHash(pins, { to: ctx.me, net: quote.net, secretHash: hash, leafIndex: BigInt(leafIndex) }))) throw new AddMoneyError('message');
+  if (BigInt(key) !== (await depositMessageHash(pins, { to: ctx.me, net: BigInt(net), secretHash: hash, leafIndex: BigInt(leafIndex) }))) throw new AddMoneyError('message');
+  if (BigInt(net) !== quote.net) throw new AddMoneyError('fee'); // a good message, for another amount: Shield changed its fee just now
 
   // Asking the wallet takes minutes: another tab of this account may have deposited meanwhile.
   if (store.list().some((e) => isOpen(e, now()))) throw new AddMoneyError('open');
   const entry: DepositEntry = { id: `add-${now()}-${index}`, index, amount: amount.toString(), net: quote.net.toString(), state: 'started', updatedAt: now() };
   store.put(entry); // a device that cannot write it down does not deposit
-  step('deposit');
+  step('deposit', undefined, entry.id);
   const asked = wallet.writeContract({ ...call, gas });
   /** Only a clear no closes it. Any other error may come after the wallet sent it: it stays, and Ethereum is asked. */
   const close = (e: unknown): 'rejected' | 'chain' | 'wallet' | null => {
@@ -387,12 +444,13 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
     for (;;) {
       await new Promise((r) => { setTimeout(r, LOOK_MS); });
       if (!waiting) return new Promise<never>(() => {});
-      await findDeposits(ctx).catch(() => {});
-      const e = store.list().find((x) => x.id === entry.id);
-      if (e?.state === 'mined' || e?.state === 'claimed') return e;
+      try {
+        await findDeposits(ctx);
+        const e = store.list().find((x) => x.id === entry.id);
+        if (e?.state === 'mined' || e?.state === 'claimed') return e;
+      } catch { /* the wallet is still being asked: its answer, or the next look */ }
     }
   })();
-  onEthereum.catch(() => {});
   let tx: `0x${string}`;
   try {
     const first = await Promise.race([answered(asked, WALLET_MS, 'unclear').then((said) => ({ said, found: null })), onEthereum.then((found) => ({ said: null, found }))]);
@@ -424,10 +482,22 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
   const sent: DepositEntry = { ...entry, state: 'sent', l1TxHash: tx, updatedAt: now() };
   try { store.move(entry.id, ['started'], { state: 'sent', l1TxHash: tx, updatedAt: sent.updatedAt }); } catch { /* found again on Ethereum */ }
   step('depositing', tx, entry.id);
+  // Its number, while Ethereum still shows it waiting: if the person cancels it later, that is how it is known (wallet.ts lookAt).
+  l1.getTransaction({ hash: tx }).then((t) => numbered(store, entry.id, t)).catch(() => {});
   return confirmDeposit(ctx, sent).catch((e: unknown) => { throw e instanceof AddMoneyError ? e : new AddMoneyError('unconfirmed', e); });
 }
 
-type FindContext = Pick<DepositContext, 'l1' | 'pins' | 'me' | 'secret' | 'store' | 'now'>;
+/** Writes down who sent a transaction and with which number. */
+export function numbered(store: DepositStore, id: string, t: { from?: unknown; nonce?: unknown }): DepositEntry | undefined {
+  if (!Number.isInteger(t.nonce) || typeof t.from !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(t.from)) return undefined;
+  return store.move(id, ['sent'], { from: t.from, nonce: t.nonce as number });
+}
+
+type FindContext = Pick<DepositContext, 'l1' | 'pins' | 'me' | 'secret' | 'store' | 'now' | 'search'>;
+
+/** What finds the deposits of an account: kept for as long as the page is open, because the first look is long (search.ts). */
+export const depositSearch = (l1: DepositL1, pins: ShieldPins, me: string, now?: () => number): DepositSearch =>
+  new DepositSearch(l1, { address: pins.l1Portal, event: PORTAL_ABI.find((x) => x.type === 'event')!, args: { to: me as `0x${string}` } }, DEPOSITS_FROM_BLOCK, now);
 
 /** This deposit's event in a receipt, or null. A wallet can replace a transaction (speed up, cancel): what counts is the event for our secret. */
 async function depositIn(ctx: FindContext, e: DepositEntry, receipt: any): Promise<DepositEntry | null> {
@@ -445,15 +515,16 @@ async function depositIn(ctx: FindContext, e: DepositEntry, receipt: any): Promi
   return null;
 }
 
+/** An amount on Aztec is smaller than this, and so is any place in its tree. */
+const U128 = 1n << 128n;
 /** An event of the portal as a deposit of this account, checked against the message it must be; null when it is not. */
 async function fromEvent(ctx: FindContext, a: any, index: number, mine: string, l1TxHash: string): Promise<Omit<DepositEntry, 'id'> | null> {
-  if (!same(a.to, ctx.me) || !same(a.secretHash, mine)) return null;
+  if (!same(a?.to, ctx.me) || !same(a.secretHash, mine) || !hex32(a.key)) return null;
   // What Aztec mints is what the event says, after the fee, whatever was expected before.
-  const net = BigInt(a.amount);
-  const fee = BigInt(a.fee);
-  const leafIndex = BigInt(a.index);
+  let [net, fee, leafIndex] = [0n, 0n, 0n];
+  try { [net, fee, leafIndex] = [BigInt(a.amount), BigInt(a.fee), BigInt(a.index)]; } catch { return null; } // not numbers: one bad answer does not hide the rest
   // The hash covers everything but the fee and the transaction, which only a dishonest server would get wrong.
-  if (net <= 0n || fee < 0n || fee > net || !hex32(l1TxHash) || (await depositMessageHash(ctx.pins, { to: ctx.me, net, secretHash: mine, leafIndex })) !== BigInt(a.key)) return null;
+  if (net <= 0n || fee < 0n || fee > net || net >= U128 || leafIndex < 0n || leafIndex >= U128 || !hex32(l1TxHash) || (await depositMessageHash(ctx.pins, { to: ctx.me, net, secretHash: mine, leafIndex })) !== BigInt(a.key)) return null;
   return { index, amount: (net + fee).toString(), net: net.toString(), state: 'mined', l1TxHash, leafIndex: leafIndex.toString(), messageHash: String(a.key), updatedAt: (ctx.now ?? Date.now)() };
 }
 
@@ -471,13 +542,15 @@ export async function confirmDeposit(ctx: FindContext, e: DepositEntry): Promise
 /** Writes down what a receipt says of a deposit: mined with our message, or refused (and then throws 'reverted'). */
 export async function settleDeposit(ctx: FindContext, e: DepositEntry, receipt: any): Promise<DepositEntry> {
   const mined = await depositIn(ctx, e, receipt);
-  const { id: _id, ...change } = mined ?? { ...e, state: 'failed' as const, updatedAt: (ctx.now ?? Date.now)() };
+  // It went through and is not our deposit: something else took its place, as when a wallet cancels.
+  const why = receipt.status === 'success' ? 'cancelled' as const : 'refused' as const;
+  const { id: _id, ...change } = mined ? { ...mined, why: undefined } : { ...e, state: 'failed' as const, why, updatedAt: (ctx.now ?? Date.now)() };
   let written: DepositEntry | undefined;
   try { written = ctx.store.move(e.id, ['started', 'sent', 'failed'], change); } catch { /* Ethereum says it, written down or not */ }
   // It went on while Ethereum was answering (found by its event, or finished already): that is what counts.
   if (written && (written.state === 'mined' || written.state === 'claimed')) return written;
   if (mined) return mined;
-  throw new AddMoneyError('reverted');
+  throw new AddMoneyError(why === 'cancelled' ? 'cancelled' : 'reverted');
 }
 
 /**
@@ -487,26 +560,29 @@ export async function settleDeposit(ctx: FindContext, e: DepositEntry, receipt: 
  * messages Ethereum holds now.
  */
 export async function findDeposits(ctx: FindContext): Promise<{ changed: number; messages: Set<string> }> {
-  const { portalLogs } = await import('../fee-juice');
-  const event = PORTAL_ABI.find((x) => x.type === 'event')!;
-  const logs = (await portalLogs(ctx.l1, { address: ctx.pins.l1Portal, event, args: { to: ctx.me as `0x${string}` }, fromBlock: DEPOSITS_FROM_BLOCK })).filter((l) => same(l.address, ctx.pins.l1Portal));
+  const logs = (await (ctx.search ?? depositSearch(ctx.l1, ctx.pins, ctx.me, ctx.now)).read()).filter((l) => same(l?.address, ctx.pins.l1Portal));
   const messages = new Set<string>();
   if (logs.length === 0) return { changed: 0, messages };
   const hashes = await Promise.all(Array.from({ length: DEPOSIT_SECRETS }, async (_, i) => (await secretHash(await ctx.secret(i))).toLowerCase()));
-  const known = ctx.store.list();
-  let changed = 0;
+  const found: Array<Omit<DepositEntry, 'id'>> = [];
   for (const log of logs) {
     const index = hashes.indexOf(String(log.args?.secretHash).toLowerCase());
     if (index < 0) continue; // made elsewhere: Ledger Chat does not hold its secret
     const d = await fromEvent(ctx, log.args, index, hashes[index], log.transactionHash);
     if (!d) continue;
+    found.push(d);
     messages.add(d.messageHash!.toLowerCase());
+  }
+  // From reading the list to writing it nothing is waited for: another tab may be finishing one of these.
+  const known = ctx.store.list();
+  let changed = 0;
+  for (const d of found) {
     // One that was given up and is on Ethereum after all comes back: given up is not gone.
     const twin = known.find((e) => e.messageHash && sameNumber(e.messageHash, d.messageHash));
     if (twin && twin.state !== 'failed') continue;
-    const open = twin ?? known.find((e) => (e.state === 'mined' && same(e.l1TxHash, d.l1TxHash))
-      || (['sent', 'started', 'failed'].includes(e.state) && !e.messageHash && (same(e.l1TxHash, d.l1TxHash) || (e.index === index && e.net === d.net))));
-    ctx.store.put({ ...d, id: open?.id ?? `add-${d.leafIndex}` });
+    const open = twin ?? known.find((e) => (e.state === 'mined' && same(e.l1TxHash, d.l1TxHash) && !messages.has(String(e.messageHash).toLowerCase()))
+      || (['sent', 'started', 'failed'].includes(e.state) && !e.messageHash && (same(e.l1TxHash, d.l1TxHash) || (e.index === d.index && e.net === d.net))));
+    ctx.store.keep({ ...d, id: open?.id ?? `add-${d.leafIndex}` });
     if (open) known.splice(known.indexOf(open), 1);
     changed++;
   }
