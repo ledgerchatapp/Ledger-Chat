@@ -27,7 +27,7 @@ describe('what we owe in the code only goes down', () => {
   });
 
   it('the largest file does not grow: what is new goes in a file of its own', () => {
-    expect(readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8').trimEnd().split('\n').length).toBeLessThanOrEqual(13_926);
+    expect(readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8').trimEnd().split('\n').length).toBeLessThanOrEqual(13_900);
   });
 
   it('a build with a type or a lint error does not finish', () => {

@@ -161,6 +161,8 @@ import { StickerSceneHost } from '@/components/chat/StickerSceneHost';
 import { useT } from '@/lib/i18n/client';
 import { serverWords } from '@/lib/i18n/server-words';
 import { previewWords } from '@/lib/i18n/preview';
+import { MessageDetailsSheet } from '@/components/chat/MessageDetailsSheet';
+import { PollComposerSheet } from '@/components/chat/PollComposerSheet';
 import { moneyInApp } from '@/lib/edition/play';
 import { isMoneyMessage } from '@/lib/edition/money-messages';
 import { moneyOnly, useMoneyInApp, useMoneySheet } from '@/components/edition/useMoneyInApp';
@@ -1429,8 +1431,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     return () => window.removeEventListener('ledger_open_invoice', handleOpenInvoice);
   }, []);
   // Phase 5: Poll creator form state (hoisted to satisfy React rules of hooks)
-  const [pollQuestion, setPollQuestion] = useState('');
-  const [pollOptions, setPollOptions] = useState<string[]>(['', '']);
   // Phase 5: Wallet transfer form state
   const [transferAmount, setTransferAmount] = useState('');
   const [transferSending, setTransferSending] = useState(false);
@@ -12985,91 +12985,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
          document.body
        ) : null}
 
-       {/* Message details */}
-       {(msgDetails && typeof document !== 'undefined')
-         ? createPortal(
-         <div
-           className="lg-scrim fixed inset-0 flex items-center justify-center p-4 animate-in fade-in duration-150"
-           style={{ zIndex: 300000 }}
-           onClick={(e) => { e.stopPropagation(); setMsgDetails(null); }}
-           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setMsgDetails(null); } }}
-         >
-           <div
-             role="dialog"
-             aria-modal="true"
-             aria-labelledby="msg-details-title"
-             className="lg-sheet rounded-3xl border w-full max-w-sm p-6"
-             onClick={e => e.stopPropagation()}
-           >
-             <div className="flex items-center justify-between mb-4">
-               <h2 id="msg-details-title" className="text-[17px] font-semibold tracking-[-0.01em] text-[#141900]">{tr("Message details")}</h2>
-               <button
-                 type="button"
-                 onClick={(e) => { e.stopPropagation(); setMsgDetails(null); }}
-                 className="icon-btn w-8 h-8 rounded-full hover:bg-[#f2ede4] flex items-center justify-center text-[#4b4f3b] transition-colors"
-                 aria-label={tr("Close")}
-               >
-                 <X size={16} strokeWidth={2} />
-               </button>
-             </div>
-             {/* Design 098: the message, then where it is. Only what this device knows: the send time
-                 and the latest state, no invented delivery or read times. */}
-             {msgDetails.content ? <div className="ld-card px-4 py-3 mb-3"><p className="ld-body line-clamp-3 break-words">{previewWords(formatMessagePreview(msgDetails.content), tr, msgDetails.content)}</p></div> : null}
-             <ul className="ld-card mb-3 [&>li+li]:border-t [&>li+li]:border-[#e8e8e6]" aria-label={tr("Delivery")}>
-               <li className="flex items-center justify-between px-4 min-h-[48px]">
-                 <span className="ld-body">{tr("Sent")}</span>
-                 <span className="text-[13px] tabular-nums text-[#141900]">{msgDetails.sentAt ? new Date(Number(msgDetails.sentAt) || msgDetails.sentAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : tr("Unknown")}</span>
-               </li>
-               {msgDetails.mine && (
-                 <li className="flex items-center justify-between px-4 min-h-[48px]">
-                   <span className="ld-body">{tr("Delivered")}</span>
-                   {msgDetails.status === 'delivered' || msgDetails.status === 'read'
-                     ? <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#3d6b00]"><Check size={14} strokeWidth={2.4} aria-hidden="true" />{tr("Yes")}</span>
-                     : <span className="text-[13px] text-[#626554]">{tr("Not yet")}</span>}
-                 </li>
-               )}
-               {msgDetails.mine && (
-                 <li className="flex items-center justify-between px-4 min-h-[48px]">
-                   <span className="ld-body">{tr("Read by the other person")}</span>
-                   {msgDetails.status === 'read' && (window as any).__ledger_read_receipts !== false
-                     ? <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#3d6b00]"><Check size={14} strokeWidth={2.4} aria-hidden="true" />{tr("Yes")}</span>
-                     : <span className="text-[13px] text-[#626554]">{tr("Not yet")}</span>}
-                 </li>
-               )}
-             </ul>
-             {msgDetails.mine && <p className="ld-small !mb-4">{tr("Read shows only while read receipts are on.")}</p>}
-             <dl className="text-[13.5px] text-[#4b4f3b] space-y-3">
-               <div className="flex flex-col gap-0.5">
-                 <dt className="text-[12px] font-semibold uppercase tracking-wider text-[#626554]">{tr("From")}</dt>
-                 <dd className="font-mono text-[12px] break-all lg-recessed p-2 rounded-xl border border-[#e8e8e6] text-[#141900]">
-                   {msgDetails.sender || tr("Unknown")}
-                 </dd>
-               </div>
-               <div className="flex flex-col gap-0.5">
-                 <dt className="text-[12px] font-semibold uppercase tracking-wider text-[#626554]">{tr("Encryption protocol")}</dt>
-                 <dd className="text-[#4b4f3b] leading-relaxed">
-                   {tr("End to end, with MLS over XMTP. The network still sees when messages are sent. Messages of before 29 October 2026 that went through our server without this encryption are marked in the chat.")}
-                 </dd>
-               </div>
-               <div className="flex flex-col gap-0.5">
-                 <dt className="text-[12px] font-semibold uppercase tracking-wider text-[#626554]">{tr("Message ID")}</dt>
-                 <dd className="font-mono text-[12px] break-all lg-recessed p-2 rounded-xl border border-[#e8e8e6] text-[#626554]">
-                   {msgDetails.id}
-                 </dd>
-               </div>
-             </dl>
-             <button
-               type="button"
-               autoFocus
-               onClick={(e) => { e.stopPropagation(); setMsgDetails(null); }}
-               className="mt-6 w-full py-2.5 rounded-xl bg-[#141900] lg-ink hover:bg-[#292e17] text-white text-[14px] font-semibold transition-colors"
-             >
-               {tr("Close")}
-             </button>
-           </div>
-         </div>,
-         document.body
-       ) : null}
+       {msgDetails && <MessageDetailsSheet details={msgDetails} preview={msgDetails.content ? previewWords(formatMessagePreview(msgDetails.content), tr, msgDetails.content) : ''} onClose={() => setMsgDetails(null)} />}
 
         {/* Edit a photo before sending it (design 087): on this device; sent only from its Send. */}
         {photoEdit && (
@@ -13395,67 +13311,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
          document.body
        ) : null}
 
-       {/* Create a poll */}
-       {showPollCreator && (() => {
-         const close = () => { setShowPollCreator(false); setPollQuestion(''); setPollOptions(['', '']); };
-         const valid = pollQuestion.trim() && pollOptions.filter(o => o.trim()).length >= 2;
-         const field = 'w-full px-3.5 py-2.5 rounded-xl lg-recessed border border-transparent text-[15px] text-[#141900] placeholder:text-[#626554] focus:outline-none focus:border-[#141900] focus:ring-2 focus:ring-[#141900]/10';
-         return (
-           <div className="lg-scrim fixed inset-0 z-[1000] flex items-end sm:items-center justify-center sm:p-4 animate-in fade-in duration-150" onClick={close}>
-             <div role="dialog" aria-modal="true" aria-labelledby="poll-title" className="w-full sm:max-w-sm lg-sheet rounded-t-3xl sm:rounded-3xl p-5 flex flex-col gap-4" onClick={e => e.stopPropagation()}>
-               <div className="flex items-center justify-between">
-                 <h3 id="poll-title" className="text-[17px] font-semibold tracking-[-0.01em] text-[#141900]">{tr("New poll")}</h3>
-                 <button type="button" onClick={close} aria-label={tr("Close")} className="icon-btn lg-orb w-10 h-10 flex items-center justify-center rounded-full text-[#141900]">
-                   <X size={18} strokeWidth={1.9} />
-                 </button>
-               </div>
-               <label className="flex flex-col gap-1.5">
-                 <span className="text-[13px] font-medium text-[#4b4f3b]">{tr("Question")}</span>
-                 <input type="text" autoFocus placeholder={tr("What would you like to ask?")} value={pollQuestion} onChange={e => setPollQuestion(e.target.value)} maxLength={200} className={field} />
-               </label>
-               <div className="flex flex-col gap-2">
-                 <span className="text-[13px] font-medium text-[#4b4f3b]">{tr("Options")}</span>
-                 {pollOptions.map((opt, i) => (
-                   <div key={i} className="flex gap-2 items-center">
-                     <input
-                       type="text"
-                       placeholder={tr("Option {value}", { value: i + 1 })}
-                       value={opt}
-                       maxLength={80}
-                       onChange={e => setPollOptions(prev => prev.map((o, j) => j === i ? e.target.value.replace(/\|/g, '') : o))}
-                       className={field}
-                     />
-                     {pollOptions.length > 2 && (
-                       <button type="button" onClick={() => setPollOptions(prev => prev.filter((_, j) => j !== i))} aria-label={tr("Remove option {value}", { value: i + 1 })} className="icon-btn w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-[#f2ede4] text-[#626554]">
-                         <X size={16} strokeWidth={1.9} />
-                       </button>
-                     )}
-                   </div>
-                 ))}
-                 {pollOptions.length < 5 && (
-                   <button type="button" onClick={() => setPollOptions(prev => [...prev, ''])} className="self-start inline-flex items-center gap-1.5 text-[14px] font-medium text-[#141900] px-1 py-1 rounded-lg hover:bg-[#f2ede4]">
-                     <Plus size={15} strokeWidth={2} />{" "}{tr("Add an option")}
-                   </button>
-                 )}
-               </div>
-               <button
-                 type="button"
-                 disabled={!valid}
-                 onClick={() => {
-                   const validOpts = pollOptions.map(o => o.trim()).filter(Boolean);
-                   if (!pollQuestion.trim() || validOpts.length < 2) return;
-                   const pollId = `poll_${Date.now()}`;
-                   executeSend(`__POLL__${pollId}__::${pollQuestion.trim()}__::${validOpts.join('|')}`);
-                   close();
-                 }}
-                 className="w-full py-3 rounded-xl bg-[#141900] lg-ink hover:bg-[#292e17] disabled:bg-[#e8e8e6] disabled:text-[#626554] text-white text-[15px] font-medium transition-colors"
-               >
-                 {tr("Send poll")}
-               </button>
-             </div>
-           </div>
-         );
-       })()}
+       {showPollCreator && <PollComposerSheet onClose={() => setShowPollCreator(false)} onSend={(poll) => executeSend(poll)} />}
 
        {/* ── Native Crypto Send Modal (replaces QD Transfer) ── */}
        {showWalletTransfer && activePeer && (
