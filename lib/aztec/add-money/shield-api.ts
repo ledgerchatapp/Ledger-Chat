@@ -13,8 +13,8 @@
  * and digits pass; an authorization must have the exact shape, cover the amount and still have time; its words are
  * never shown. The portal checks the signature itself, in the simulation before the deposit.
  */
-import { AddMoneyError, declined, type AddMoneyReason } from './errors';
-import { SIGN_MS, answered, lost, refusedBefore } from './patience';
+import { AddMoneyError, type AddMoneyReason } from './errors';
+import { SIGN_MS, answered, declined, lost, refusedBefore } from './patience';
 import { MAX_ANSWER_CHARS, RELAY_PATH, isToken, type ShieldOp, type ShieldPayload, type ShieldReply } from './relay';
 
 export interface Authorization {

@@ -1,7 +1,7 @@
 /**
- * lib/aztec/add-money/search.ts: the deposits to one account in Ethereum's logs, asked for again and again without starting over.
+ * lib/aztec/deposits/search.ts: the deposits to one account in Ethereum's logs, asked for again and again without starting over.
  *
- * It is a long question: every block since DEPOSITS_FROM_BLOCK, more of them each day. The Ethereum server of the app needs 12 seconds
+ * It is a long question: every block since there may be one, more of them each day. The Ethereum server of the app needs 12 seconds
  * and 20 questions for 23 days, and it is asked when the screen opens, before every deposit, and while one is on its way. So:
  *
  *   - All at once first; when the server refuses, or takes its time, in windows of WINDOW blocks, the oldest first.
@@ -9,7 +9,7 @@
  *   - One at a time. Whoever asks meanwhile waits for it and then looks at the last blocks, so nobody gets an old answer.
  *   - Every hour it starts from the beginning: a server that forgot its old logs and said "none" must not be believed for ever.
  */
-import { AddMoneyError } from './errors';
+import type { LogServer } from '../l1-logs';
 import { answered } from './patience';
 
 /** Most servers refuse more than 10,000 blocks in one question. */
@@ -21,8 +21,6 @@ export const AGAIN_BLOCKS = 300n;
 /** After this long, everything again. */
 export const FROM_THE_START_MS = 3_600_000;
 const AT_ONCE = 4;
-
-export interface LogServer { getLogs(a: any): Promise<any[]>; getBlockNumber(): Promise<bigint> }
 
 export class DepositSearch {
   private logs: any[] = [];
@@ -51,14 +49,14 @@ export class DepositSearch {
       this.began = now;
     }
     const latest = BigInt(await this.l1.getBlockNumber());
-    if (latest + AGAIN_BLOCKS < this.next) throw new AddMoneyError('search'); // an hour behind what another server of it said
+    if (latest + AGAIN_BLOCKS < this.next) throw new Error('this server is behind'); // an hour behind what another server of it said
     const from = this.next - AGAIN_BLOCKS > this.start ? this.next - AGAIN_BLOCKS : this.start;
     if (latest - from < WINDOW) {
       this.took(from, await this.ask(from), latest);
       return this.logs;
     }
     if (!this.inWindows) {
-      const all = await answered(this.ask(from), WHOLE_MS, 'search').catch(() => null);
+      const all = await answered(this.ask(from), WHOLE_MS, () => new Error('slow')).catch(() => null);
       if (all) {
         this.took(from, all, latest);
         return this.logs;

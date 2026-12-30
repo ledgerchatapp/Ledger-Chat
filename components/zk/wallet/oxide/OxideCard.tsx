@@ -90,7 +90,7 @@ export function OxideCard({ hidden }: { hidden?: boolean }) {
 
   // While a payment is on its way it is looked up again, until Aztec has put it on Ethereum.
   const onItsWay = payments.some((p) => p.state === 'sending' || p.state === 'sent');
-  const moving = onItsWay || deposits.some((d) => d.state !== 'stored');
+  const moving = onItsWay || deposits.some((d) => d.state !== 'stored' && d.state !== 'failed');
   useEffect(() => {
     if (!moving) return;
     const timer = setInterval(() => void refresh(), 20_000);
@@ -158,7 +158,7 @@ export function OxideCard({ hidden }: { hidden?: boolean }) {
           <PublicFeeConsent onConfirm={() => void send(askFee, true)} onCancel={() => setAskFee(null)} />
         ) : (
           <>
-            {balance === 0n && !adding && deposits.every((d) => d.state === 'stored') && <Notice>{t(CARD_TEXT.empty)}</Notice>}
+            {balance === 0n && !adding && deposits.every((d) => d.state === 'stored' || d.state === 'failed') && <Notice>{t(CARD_TEXT.empty)}</Notice>}
             {l1 && adding ? (
               <OxideDeposit oxide={oxide} l1={l1} balance={balance} deposits={deposits} disabled={busy} onDone={refresh} onClose={() => setAdding(false)} />
             ) : (

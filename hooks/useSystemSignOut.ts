@@ -6,6 +6,7 @@ import { signOut } from 'next-auth/react';
 import { useWalletStore } from '@/lib/store/wallet-store';
 import { useUIStore } from '@/lib/store/ui-store';
 import { isWalletRecordKey } from '@/lib/aztec/wallet/history';
+import { forgetGiftNotes } from '@/lib/gifts/forget';
 import { forgetThisBrowser } from '@/lib/push/this-browser';
 import { accountsHere, databasesToWipe } from '@/lib/connect/device-databases';
 
@@ -92,6 +93,8 @@ export function useSystemSignOut() {
                 // Failsafe: also nuke via direct key in case the key was stored differently
                 try { localStorage.removeItem('system_session_v2'); } catch {}
 
+                // A gift whose message has not gone out stays (below), without the words written with it.
+                forgetGiftNotes();
                 Object.keys(localStorage).forEach(key => {
                     const lower = key.toLowerCase();
                     if (lower.startsWith('ledger_chat_pin_')) return;
@@ -114,6 +117,7 @@ export function useSystemSignOut() {
                     // 13 Dec 2026: the private wallet's own record (Activity, the balance baseline that
                     // detects payments received while signed out, paid requests). cUSDC emits no private
                     // event, so this record cannot be rebuilt: removing it erased those transfers for good.
+                    // 30 Dec 2026: and the money on its way: deposits, withdrawals and payments not confirmed yet.
                     if (isWalletRecordKey(key)) return;
 
                     // 22 Dec 2026: what was won in Overlap (/play): scores and levels, nothing about the

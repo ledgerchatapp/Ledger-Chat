@@ -7,7 +7,7 @@ import { AztecAddress } from '@aztec-labs/aztec.js/addresses';
 vi.mock('@/lib/aztec/add-money/claim', async (real) => ({ ...(await real<typeof import('@/lib/aztec/add-money/claim')>()), checkBridge: vi.fn(async () => {}), claimOutcome: vi.fn(async () => 'claimable'), messageArrived: vi.fn(async () => false), claimInteraction: vi.fn(async (_w, _p, c) => ({ claim: c })) }));
 import { messageArrived } from '@/lib/aztec/add-money/claim';
 import { DEPOSITS_FROM_BLOCK as START, depositSecret } from '@/lib/aztec/add-money/deposit';
-import { AGAIN_BLOCKS, DepositSearch, FROM_THE_START_MS, WHOLE_MS, WINDOW } from '@/lib/aztec/add-money/search';
+import { AGAIN_BLOCKS, DepositSearch, FROM_THE_START_MS, WHOLE_MS, WINDOW } from '@/lib/aztec/deposits/search';
 import { ShieldApi } from '@/lib/aztec/add-money/shield-api';
 import { WITNESS } from '@/lib/aztec/l1-logs';
 import { ARRIVED_MS, AddMoneyWallet, type AddMoneyHost } from '@/lib/aztec/add-money/wallet';
@@ -134,7 +134,7 @@ describe('looking for the deposits on Ethereum', () => {
     now += FROM_THE_START_MS + 1;
     expect(seen(await s.read())).toEqual([1n]);
     c.latest = FAR - AGAIN_BLOCKS - 1n;
-    await expect(s.read()).rejects.toMatchObject({ reason: 'search' });
+    await expect(s.read()).rejects.toThrow('behind');
   });
 
   it('a clock set back starts from the beginning, and does not wait for it to catch up', async () => {

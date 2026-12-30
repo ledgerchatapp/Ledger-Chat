@@ -1,7 +1,7 @@
 /**
- * Two of the questions of a deposit fail, with nothing to do with each other: in the same try, or one in each of two tries in a row.
- * The laws are the same as with one (every-call.test.ts). There are thousands of pairs: a fixed sample here, the same every time, and
- * PAIRS=1000 SEED=7 for a long run with others.
+ * Two or three of the questions of a deposit fail, with nothing to do with each other: in the same try, or one in each of two tries in
+ * a row. The laws are the same as with one (every-call.test.ts). There are thousands of pairs: a fixed sample here, the same every time,
+ * and PAIRS=1000 SEED=7 for a long run with others.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/aztec/add-money/claim', async (real) => ({ ...(await real<typeof import('@/lib/aztec/add-money/claim')>()), checkBridge: vi.fn(async (h: any) => { await h.node.ask(); }), claimOutcome: vi.fn(async () => 'claimable'), messageArrived: vi.fn(async () => true), claimInteraction: vi.fn(async (_w, _p, c) => ({ claim: c })) }));
@@ -18,6 +18,23 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 /** Only who is asked with a limit of time may never answer: Ethereum's client has its own, and gives up as a failure. */
 const possible = (name: string | undefined, f: Fault): Fault => (f === 'never' && !/^(wallet|held|allowed|aztec|juice)/.test(name ?? '') ? 'fails' : f);
+
+describe('three questions of a deposit fail', () => {
+  it('in the same try, and the server of the app refuses every search in half of them', async () => {
+    const next = dice(SEED + 2_000_000);
+    for (let k = 0; k < PAIRS; k++) {
+      const three = Array.from({ length: 3 }, () => ({ at: 1 + Math.floor(next() * 40), f: FAULTS[Math.floor(next() * FAULTS.length)] }));
+      const s = await openStage({ refused: k % 2 === 1 });
+      const wallet = s.open();
+      s.fail((n) => { const hit = three.find((x) => x.at === n); return hit ? possible(s.names[n - 1], hit.f) : null; });
+      const error = await s.deposit(wallet);
+      const where = `three ${k}: ${three.map((x) => `${x.at} ${x.f} (${s.names[x.at - 1]})`).join(', ')}`;
+      truthful(error, await s.left(), where);
+      await found(s, [wallet], where);
+      await onceOnly(s, where);
+    }
+  }, 3_000_000);
+});
 
 describe('two questions of a deposit fail', () => {
   it('in the same try', async () => {

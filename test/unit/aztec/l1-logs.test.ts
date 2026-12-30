@@ -217,10 +217,20 @@ describe('who uses it', () => {
     expect(blocks(await portalLogs(withSpares(app, [server([deposit(LATEST - 20_000n)])], quick), ask)).sort()).toEqual([LATEST - 20_000n, LATEST - 100n]);
   });
 
-  it('the open wallet lends them to both, and uses them for Fee Juice: no screen has to know (add-money/client.test.ts opens it)', () => {
+  it('for Fee Juice the witness comes from the same contract, and is not taken for a deposit', async () => {
+    const portal = WITNESS.address;
+    const mine = { ...deposit(LATEST - 100n), address: portal, eventName: 'DepositToAztecPublic' };
+    const paidOut = { address: portal, eventName: WITNESS.event.name, blockNumber: LATEST - 50n, args: { to: ME, value: 1n } };
+    const spare = { getBlockNumber: async () => LATEST, getLogs: async () => [mine, paidOut] };
+    const q = { address: portal, event: { type: 'event', name: 'DepositToAztecPublic' }, fromBlock: LATEST - 1_000n };
+    expect(await askSpare(spare, { ...q, args: { to: ME } }, LATEST)).toEqual([mine]);
+    expect(await askSpare(spare, q, LATEST)).toEqual([mine]);
+  });
+
+  it('the open wallet lends them to its three deposits, and the page that pays a contact has them too', () => {
     const wallet = readFileSync('lib/aztec/wallet/client.ts', 'utf8');
-    expect(wallet.match(/spares: SPARE_SERVERS,/g)?.length).toBe(2);
-    expect(wallet).toContain('recoverClaims(l1.getBlockNumber ? withSpares(l1 as LogServer, SPARE_SERVERS) : l1,');
+    expect(wallet.match(/spares: SPARE_SERVERS,/g)?.length).toBe(3);
+    expect(readFileSync('components/zk/FeeSponsor.tsx', 'utf8')).toContain('feeSearch(withSpares(l1, SPARE_SERVERS),');
   });
 
   it('they are of three companies, and none is one that the server of the app may go to', () => {

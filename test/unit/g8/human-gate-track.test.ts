@@ -38,7 +38,9 @@ describe('the movement that is sent', () => {
       if (sent && analyzeOrbit(p, sent).ok) now++;
     }
     expect(now).toBe(people);
-    expect(before).toBeLessThan(people * 0.95);
+    // From 4 to 9 of the 120, in eight samples. The sample hangs on the last digit of Math.cos, which is not the same in every Node: a limit
+    // of 95% (114) was right on some machines and wrong on others, with nothing changed.
+    expect(before).toBeLessThan(people);
   }, 60_000);
 
   it('the server accepts exactly what is sent', async () => {

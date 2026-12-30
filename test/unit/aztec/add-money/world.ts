@@ -80,7 +80,7 @@ export async function openWorld(o: { l2Bridge?: (portal: Address) => Promise<Hex
   };
   const usdcOf = (a: Address) => pub.readContract({ address: usdc, abi: d.TestUSDC.abi, functionName: 'balanceOf', args: [a] }) as Promise<bigint>;
   const allowanceOf = (a: Address) => pub.readContract({ address: usdc, abi: d.TestUSDC.abi, functionName: 'allowance', args: [a, portal] }) as Promise<bigint>;
-  return { provider, pub, as, send, owner, person, other, signer, usdc, inbox, portal, pins, usdcOf, allowanceOf, usdcAbi: d.TestUSDC.abi };
+  return { provider, pub, as, send, deploy, doubles: d, owner, person, other, signer, usdc, inbox, rollup, portal, pins, usdcOf, allowanceOf, usdcAbi: d.TestUSDC.abi };
 }
 export type World = Awaited<ReturnType<typeof openWorld>>;
 

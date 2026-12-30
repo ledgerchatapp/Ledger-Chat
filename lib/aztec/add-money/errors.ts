@@ -59,7 +59,3 @@ export class AddMoneyError extends Error {
     this.name = 'AddMoneyError';
   }
 }
-
-/** The person said no in the wallet, however the wallet words it. */
-export const declined = (e: any): boolean =>
-  !!e && (e.code === 4001 || e.name === 'UserRejectedRequestError' || /user (rejected|denied)/i.test(String(e.shortMessage ?? e.message ?? '')) || declined(e.cause));

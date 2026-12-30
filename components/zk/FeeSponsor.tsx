@@ -14,15 +14,22 @@
  * Public on Ethereum: the sponsor's address, the recipient's Aztec address and the amount.
  */
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ExternalLink, Fuel, Loader2 } from 'lucide-react';
 import { useAccount, useChainId, usePublicClient, useReadContract, useSwitchChain, useWalletClient } from 'wagmi';
 import { useWalletWindow } from '@/lib/wallet/walletWindow';
-import { formatUnits } from 'viem';
+import { formatUnits, type WalletClient } from 'viem';
 import { typedAmount } from '@/lib/aztec/wallet/amounts';
 import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
-import { SPONSOR_SECRET_INDEX, humanError } from '@/lib/aztec/wallet/client';
-import { bridgeFeeJuice, ERC20_ABI, l1ClientsFromViem, pinnedFeeJuice, type BridgeStep } from '@/lib/aztec/fee-juice';
+import { humanError } from '@/lib/aztec/wallet/client';
+import { Follower, ethereumWallet } from '@/lib/aztec/deposits/send';
+import { ago } from '@/lib/aztec/deposits/patience';
+import { FAILED_MS, same } from '@/lib/aztec/deposits/store';
+import { useReading } from '@/lib/aztec/deposits/useReading';
+import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
+import { ERC20_ABI, pinnedFeeJuice, type BridgeStep } from '@/lib/aztec/fee-juice';
+import { SPARE_SERVERS, withSpares } from '@/lib/aztec/l1-logs';
+import { FEE_DEPOSITS_FROM_BLOCK, FEE_DEPOSIT_MESSAGES, FEE_DEPOSIT_WHY, feePins, feeSearch, lookForFees, paidFeesStore, runFeeDeposit, settleFeeDeposit, unsettledFees, type FeeContext, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
 import { useT } from '@/lib/i18n/client';
 import { linkAmount } from '@/lib/aztec/fund-links';
 
@@ -49,7 +56,7 @@ export function FeeSponsor() {
 
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
-  const { switchChainAsync } = useSwitchChain();
+  const { switchChainAsync, isPending: switching } = useSwitchChain();
   const { open } = useWalletWindow();
   const publicClient = usePublicClient({ chainId: MAINNET });
   const { data: walletClient } = useWalletClient({ chainId: MAINNET });
@@ -65,13 +72,33 @@ export function FeeSponsor() {
 
   const typed = useMemo(() => typedAmount(amount, 18), [amount]), units = typed.units;
 
+  /* What this wallet already paid to this account from here: written down, because a phone goes to the wallet and back and this page may be
+     gone meanwhile. Without it the person would pay again. */
+  const l1 = publicClient as unknown as FeeL1 | undefined;
+  const paid = useMemo((): { ctx: FeeContext; follower: Follower<FeeDeposit> } | null => {
+    if (!l1 || !address || !HEX32.test(to) || !HEX32.test(secretHash)) return null;
+    const pins = feePins(), store = paidFeesStore(localStorage, address);
+    const ctx: FeeContext = { l1, pins, store, by: address, search: feeSearch(withSpares(l1, SPARE_SERVERS), pins, [to], FEE_DEPOSITS_FROM_BLOCK), ours: async () => [{ recipient: to, secretHash }] };
+    return { ctx, follower: new Follower(store, (e, receipt) => settleFeeDeposit(ctx, e, receipt)) };
+  }, [l1, address, to, secretHash]);
+  const [earlier, setEarlier] = useState<FeeDeposit[]>([]);
+  const readEarlier = useCallback(() => {
+    if (!paid) { setEarlier([]); return; }
+    const { store } = paid.ctx, now = Date.now();
+    const read = () => setEarlier([...unsettledFees(store, now), ...store.list().filter((e) => e.state === 'mined' && ago(e.updatedAt, now) < FAILED_MS)].filter((e) => same(e.recipient, to)));
+    try { read(); } catch { store.rebuild(); try { read(); } catch { setEarlier([]); } } // a list that cannot be read is made again: Ethereum has what this wallet sent
+  }, [paid, to]);
+  useEffect(readEarlier, [readEarlier]);
+  const waiting = earlier.some((e) => e.state === 'sent' || e.state === 'started');
+  useReading(useMemo(() => (paid ? () => lookForFees(paid.ctx, paid.follower).finally(readEarlier) : null), [paid, readEarlier]), () => (waiting ? 30_000 : null), step !== null && step !== 'deposited');
+
   const pay = useCallback(async () => {
-    if (busyRef.current || !units || !ack || !publicClient || !walletClient) return;
+    const signer = walletClient as WalletClient | undefined;
+    if (busyRef.current || !units || !ack || !paid || !signer?.account || !signer.chain || !address) return;
     busyRef.current = true;
     setError(null);
     try {
-      if (chainId !== MAINNET) await switchChainAsync({ chainId: MAINNET });
-      await bridgeFeeJuice(l1ClientsFromViem(publicClient, walletClient), { network: 'mainnet', recipient: to, amount: units, secretHash, secretIndex: SPONSOR_SECRET_INDEX }, (s, h) => {
+      await runFeeDeposit(paid.ctx, ethereumWallet(signer), address, { recipient: to, secretHash, amount: units }, (s, h) => {
         setStep(s);
         if (h) setTx(h);
       });
@@ -80,8 +107,9 @@ export function FeeSponsor() {
       setStep(null);
     } finally {
       busyRef.current = false;
+      readEarlier();
     }
-  }, [units, ack, publicClient, walletClient, chainId, switchChainAsync, to, secretHash]);
+  }, [units, ack, paid, walletClient, address, to, secretHash, readEarlier, t]);
 
   const card = 'w-full max-w-md bg-white rounded-3xl border border-black/[0.06] shadow-sm p-6';
   if (AZTEC_WALLET_CONFIG.network !== 'mainnet') {
@@ -126,16 +154,30 @@ export function FeeSponsor() {
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} disabled={busy} className="mt-0.5" />
             <span>{t("I understand this is public on Ethereum: my address, this Aztec account and the amount. It costs Ethereum gas for an approval and a deposit (about 310,000 gas).")}</span>
           </label>
-          {error && <p className="mt-3 flex gap-2 text-[13px] text-[#c0362c]"><AlertTriangle size={15} className="shrink-0 mt-0.5" />{error}</p>}
+          {earlier.map((e) => (
+            <p key={e.id} role="status" className="mt-3 text-[13px] leading-relaxed text-[#4b4f3b]" data-testid="fees-paid-before">
+              {e.state === 'mined' ? t("You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.", { value: formatUnits(BigInt(e.amount), 18) })
+                : e.state === 'failed' ? `${t("{formatUnits} AZTEC", { formatUnits: formatUnits(BigInt(e.amount), 18) })}. ${t(SAID.notMade)}. ${t(FEE_DEPOSIT_WHY[e.why!])}`
+                : t(FEE_DEPOSIT_MESSAGES.open)}{' '}
+              {e.l1TxHash && <a href={`https://etherscan.io/tx/${e.l1TxHash}`} target="_blank" rel="noreferrer" className="underline">{t("View on Etherscan")}</a>}
+            </p>
+          ))}
+          {error && <p role="alert" className="mt-3 flex gap-2 text-[13px] text-[#c0362c]"><AlertTriangle size={15} className="shrink-0 mt-0.5" />{error}</p>}
           {!isConnected ? (
             <button type="button" onClick={() => open()} className="lg-ink mt-5 w-full h-12 rounded-2xl bg-[#141900] text-white text-[14.5px] font-semibold">{t("Connect your Ethereum wallet")}</button>
+          ) : chainId !== MAINNET ? (
+            <button type="button" disabled={switching} onClick={() => switchChainAsync({ chainId: MAINNET }).catch((e) => setError(t(humanError(e))))}
+              className="lg-ink mt-5 w-full h-12 rounded-2xl bg-[#141900] text-white text-[14.5px] font-semibold disabled:opacity-40">{switching ? t("Switching…") : t("Switch your wallet to Ethereum mainnet")}</button>
           ) : (
-            <button type="button" onClick={pay} disabled={!units || !ack || busy || (typeof held === 'bigint' && !!units && units > held)}
+            <button type="button" onClick={pay} disabled={!units || !ack || busy || waiting || !walletClient || (typeof held === 'bigint' && !!units && units > held)}
               className="lg-ink mt-5 w-full h-12 rounded-2xl bg-[#141900] text-white text-[14.5px] font-semibold disabled:opacity-40 flex items-center justify-center gap-2">
               {busy && <Loader2 size={16} className="animate-spin" />}
               {busy ? t(STEP_TEXT[step!]) : self ? t("Add {value} AZTEC", { value: units ? typed.text : '0' }) : t("Pay {value} AZTEC of fees", { value: units ? typed.text : '0' })}
             </button>
           )}
+          {/* A closed button always says why. What is on its way is said above. */}
+          {isConnected && chainId === MAINNET && !busy && !waiting && (!walletClient ? <p role="status" className="mt-2 text-[13px] text-[#4b4f3b]">{t(SAID.noSigner)}</p>
+            : units && !ack && !(typeof held === 'bigint' && units > held) ? <p role="status" className="mt-2 text-[13px] text-[#4b4f3b]">{t(SAID.tick)}</p> : null)}
         </>
       )}
       {tx && (
@@ -178,7 +220,7 @@ export function FeeRequestBox() {
     setNote(null);
     try {
       const { getPrivateWallet } = await import('@/lib/aztec/wallet/client');
-      const n = await getPrivateWallet().recoverFeeJuiceClaims({ getLogs: (a: any) => (publicClient as any).getLogs(a), getBlockNumber: () => (publicClient as any).getBlockNumber() });
+      const n = await getPrivateWallet().recoverFeeJuiceClaims(publicClient as unknown as FeeL1);
       setNote(n ? t("Fee Juice found. Your account is created as soon as it reaches Aztec (a few minutes).") : t("Nothing has arrived yet. Deposits show up a minute or two after the contact pays."));
     } catch (e) {
       setNote(t(humanError(e)));

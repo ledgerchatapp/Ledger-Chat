@@ -127,7 +127,7 @@ describe('a deposit', () => {
   it('one at a time, and the next one uses another salt', async () => {
     const w = world();
     const [a, b] = await Promise.all([reason(runOxideDeposit(w.ctx, DAI)), reason(runOxideDeposit(w.ctx, DAI))]);
-    expect([a, b].sort()).toEqual(['made', 'open']);
+    expect([a, b].sort()).toEqual(['made', 'tab']);
     expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('open');
     w.store.put({ ...w.store.list()[0], state: 'stored' });
     expect((await runOxideDeposit(w.ctx, DAI)).index).toBe(1);
@@ -183,8 +183,10 @@ describe('what stops it with nothing sent', () => {
     expect(await reason(runOxideDeposit(world({ storage: { setItem: () => { throw new Error('full'); } } }).ctx, DAI))).toBe('record');
     const w = world();
     w.data.set(`hl.oxide.deposits.${me.toString()}`, '{"not":"a list"}');
-    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('record');
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('unreadable');
     expect(w.writes).toEqual([]);
+    w.store.rebuild(); // and there is a way on
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('made');
   });
 });
 
@@ -197,9 +199,26 @@ describe('after it is sent', () => {
     expect(w.store.list()).toMatchObject([{ state: 'mined', leafIndex: '2049' }]);
     expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('open');
   });
+  it('the answer of the wallet is lost: it is not said that nothing left, and Ethereum has it', async () => {
+    const w = world();
+    const real = w.ctx.wallet.writeContract;
+    w.ctx.wallet.writeContract = async (a: any) => { const h = await real(a); if (a.functionName === 'deposit') throw new Error('the socket was closed'); return h; };
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('unclear');
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('open');
+    expect(await findDeposits(w.ctx)).toBe(1);
+    expect(w.store.list()).toMatchObject([{ state: 'mined' }]);
+  });
+  it('one bad answer of a server does not hide the deposit', async () => {
+    const w = world();
+    await runOxideDeposit(w.ctx, DAI);
+    const other = world();
+    const [mine] = w.events;
+    other.events.push(null, {}, { ...mine, args: { ...mine.args, amount: 'x' } }, { ...mine, args: undefined }, mine);
+    expect(await findDeposits(other.ctx)).toBe(1);
+  });
   it('refused by Ethereum, or replaced by something else in the wallet', async () => {
     expect(await reason(runOxideDeposit(world({ status: 'reverted' }).ctx, DAI))).toBe('reverted');
-    expect(await reason(runOxideDeposit(world({ receipt: async () => ({ status: 'success', logs: [], transactionHash: H(7) }) }).ctx, DAI))).toBe('reverted');
+    expect(await reason(runOxideDeposit(world({ receipt: async () => ({ status: 'success', logs: [], transactionHash: H(7) }) }).ctx, DAI))).toBe('cancelled');
   });
   it('a page closed while the wallet was asking: it counts for a while, then Ethereum decides', () => {
     const e: DepositEntry = { id: 'a', index: 0, amount: '1', state: 'started', updatedAt: 1000 };
@@ -237,9 +256,67 @@ describe('after it is sent', () => {
   });
 });
 
+describe('every question of a deposit fails, by turns', () => {
+  // As in ../add-money/every-call.test.ts and ../fee-juice/every-call.test.ts: what is said of the DAI is true, what left is found on any
+  // device, and it is never sent twice.
+  const FAULTS = ['fails', 'lost', 'garbage', 'from there on'] as const;
+  function stage() {
+    const w = world();
+    const names: string[] = [];
+    let plan: (n: number) => string | null = () => null;
+    let clock = 0;
+    const ask = async (name: string, go: () => any) => {
+      names.push(name);
+      const fault = plan(names.length);
+      if (fault === 'garbage') return undefined;
+      if (fault === 'lost') await go();
+      if (fault) throw Object.assign(new Error('HTTP request failed.'), { name: 'HttpRequestError' });
+      return go();
+    };
+    const real = { ...(w.ctx.l1 as any) };
+    const l1 = Object.fromEntries(Object.entries(real).map(([f, go]) => [f, (a: any) => ask(f, () => (go as any)(a))])) as any;
+    const wallet = { ...w.ctx.wallet, writeContract: (a: any) => ask(`wallet ${a.functionName}`, () => w.ctx.wallet.writeContract(a)) };
+    const page = (data = w.data) => {
+      const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { names.push('disk'); if (plan(names.length)) throw new Error('QuotaExceeded'); data.set(k, v); } };
+      return { ...w.ctx, l1, wallet, store: depositStore(storage as any, me.toString()), now: () => Date.now() + clock } as DepositContext;
+    };
+    return { w, names, page, fail: (p: typeof plan) => { plan = p; }, later: (ms: number) => { clock += ms; } };
+  }
+  const attempt = (c: DepositContext) => runOxideDeposit(c, DAI).then(() => null, (e: any) => e);
+
+  it.each(FAULTS)('%s', async (fault) => {
+    const good = stage();
+    expect(await attempt(good.page())).toBeNull();
+    const count = good.names.length;
+    expect(count).toBeGreaterThan(15);
+    for (let at = 1; at <= count; at++) {
+      const s = stage();
+      const page = s.page();
+      s.fail((n) => (n === at || (n > at && fault === 'from there on') ? fault : null));
+      const error = await attempt(page);
+      const where = `${fault}, question ${at} (${s.names[at - 1]})`;
+      const left = s.w.events.length;
+      if (!error) expect(left, where).toBe(1);
+      else {
+        expect(error, where).toBeInstanceOf(DepositError);
+        if (left) expect(error.message, where).not.toMatch(/still in your|still there|Nothing was moved|was not made/);
+      }
+      s.fail(() => null);
+      for (const p of [page, s.page(), s.page(new Map())]) {
+        await findDeposits(p);
+        expect(p.store.list().filter((e) => e.state === 'mined').map((e) => e.amount), where).toEqual(left ? [String(DAI)] : []);
+      }
+      let again = await attempt(s.page());
+      if (!left && again?.reason === 'open') { s.later(SENT_MS); again = await attempt(s.page()); }
+      expect([again?.reason ?? 'made', s.w.events.length], where).toEqual([left ? 'open' : 'made', 1]);
+    }
+  }, 120_000);
+});
+
 describe('words and the pilot', () => {
   it('every failure says where the money is', () => {
-    for (const [k, m] of Object.entries(DEPOSIT_MESSAGES)) if (!['amount', 'open', 'unconfirmed'].includes(k)) expect(m, k).toMatch(/Nothing was moved\.$|still in your Ethereum wallet\.$|still there\.$/);
+    for (const [k, m] of Object.entries(DEPOSIT_MESSAGES)) if (!['amount', 'open', 'unconfirmed', 'unclear', 'unreadable', 'cancelled'].includes(k)) expect(m, k).toMatch(/Nothing was moved\.$|still in your Ethereum wallet\.|still there\.$/);
+    for (const k of ['unconfirmed', 'unclear'] as const) expect(DEPOSIT_MESSAGES[k]).not.toMatch(/still|Nothing was moved/); // it may have left
   });
   it('the list is strict, and the browser believes only an answer about its own account', async () => {
     const a = `0x${'a1'.repeat(20)}`;

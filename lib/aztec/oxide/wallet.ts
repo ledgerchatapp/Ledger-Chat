@@ -8,7 +8,11 @@ import { PrivateFeeUnavailableError, feeFallbackDecision } from '../private-fees
 import { parseUnits } from '../wallet/amounts';
 import { withSpares, type LogServer } from '../l1-logs';
 import { viemChainReads } from './chain';
-import { depositStore, findDeposits, isOpen, runOxideDeposit, SENT_MS, storeDeposit, type DepositEntry, type DepositL1, type DepositStep, type DepositStore, type DepositWallet } from './deposit';
+import { Follower } from '../deposits/send';
+import type { DepositSearch } from '../deposits/search';
+import { FAILED_MS } from '../deposits/store';
+import { ago } from '../deposits/patience';
+import { depositSearch, depositStore, findDeposits, isOpen, runOxideDeposit, settleDeposit, storeDeposit, type DepositEntry, type DepositL1, type DepositStep, type DepositStore, type DepositWallet } from './deposit';
 import { connectEnclave } from './enclave';
 import { httpFleet } from './fleet';
 import { isCommitted, storageJournal, type JournalEntry, type JournalStore } from './journal';
@@ -65,6 +69,9 @@ export class OxideWallet {
   private told = new Set<string>();
   private readonly store: Pick<Storage, 'getItem' | 'setItem'> | null;
   private searched = false;
+  private search: Promise<DepositSearch> | null = null;
+  /** Those that Ethereum had not confirmed. */
+  private readonly follower: Follower<DepositEntry>;
 
   constructor(
     private readonly host: OxideHost,
@@ -76,6 +83,7 @@ export class OxideWallet {
     this.asset = host.pins.assets[0];
     this.journal = storageJournal(storage, host.me.toString());
     this.deposited = depositStore(storage, host.me.toString());
+    this.follower = new Follower(this.deposited, async (e, receipt) => settleDeposit(await this.depositContext(), e, receipt));
   }
 
   /** This account's Aztec address. */
@@ -162,9 +170,11 @@ export class OxideWallet {
 
   /* ── Deposits from Ethereum (deposit.ts) ── */
 
-  private depositContext() {
+  private async depositContext() {
     const { host, asset } = this;
-    return { l1: withSpares(this.l1, host.spares) as unknown as DepositL1, asset, pins: host.pins, me: host.me, salts: host.depositSalts, store: this.deposited };
+    const l1 = this.l1 as unknown as DepositL1;
+    this.search ??= depositSearch(withSpares(l1, host.spares), asset, host.me, host.depositSalts);
+    return { l1, asset, pins: host.pins, me: host.me, salts: host.depositSalts, store: this.deposited, search: await this.search };
   }
 
   /**
@@ -179,7 +189,7 @@ export class OxideWallet {
       // The token on Aztec is checked before any money moves towards it.
       const balance = await this.balance();
       return runOxideDeposit(
-        { ...this.depositContext(), wallet: req.wallet, balance, onStep: req.onStep, checkEnclave: () => connectEnclave({ pins: host.pins, fleet: httpFleet(host.pins.enclaveUrl), chain: viemChainReads(this.l1) }) },
+        { ...(await this.depositContext()), wallet: req.wallet, balance, onStep: req.onStep, checkEnclave: () => connectEnclave({ pins: host.pins, fleet: httpFleet(host.pins.enclaveUrl), chain: viemChainReads(this.l1) }) },
         units,
       );
     });
@@ -191,7 +201,7 @@ export class OxideWallet {
    * store may have been deleted since.
    */
   async deposits(): Promise<DepositEntry[]> {
-    const ctx = this.depositContext();
+    const ctx = await this.depositContext();
     const now = Date.now();
     let refused: unknown = null;
     if (!this.searched || this.deposited.list().some((e) => e.state === 'sent')) {
@@ -199,14 +209,21 @@ export class OxideWallet {
       await findDeposits(ctx).then(() => { this.searched = true; }, (e) => { refused = e ?? new Error('search'); });
     }
     for (const e of this.deposited.list()) {
-      if (!refused && e.state === 'sent' && now - e.updatedAt > SENT_MS) this.deposited.put({ ...e, state: 'failed', updatedAt: now });
+      if (e.state === 'sent') await this.follower.look(ctx.l1, e, now, { searched: refused === null, blind: refused !== null });
       if ((e.state !== 'mined' && e.state !== 'stored') || this.told.has(e.id)) continue;
       if ((await storeDeposit(await this.token(), this.host.node, this.host.me, this.host.depositSalts, e)) !== 'stored') continue;
       this.told.add(e.id);
-      if (e.state === 'mined') this.deposited.put({ ...e, state: 'stored' });
+      this.deposited.move(e.id, ['mined'], { state: 'stored' });
     }
-    if (refused) throw refused;
-    return this.deposited.list().filter((e) => e.state !== 'failed' && (e.state !== 'started' || isOpen(e, now)));
+    const out = this.deposited.list().filter((e) => (e.state === 'failed' ? e.why !== undefined && ago(e.updatedAt, now) < FAILED_MS : e.state !== 'started' || isOpen(e, now)));
+    if (refused && !out.length) throw refused;
+    return out;
+  }
+
+  /** Makes the list of deposits of this device again when it cannot be read. The next look finds on Ethereum what is missing. */
+  rebuildDeposits(): void {
+    this.deposited.rebuild();
+    this.searched = false;
   }
 
   /**

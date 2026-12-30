@@ -5,7 +5,7 @@
   "Ethereum has not confirmed the approval yet. It moves no money. Try again in a few minutes. Your USDC is still in your Ethereum wallet.": "以太坊尚未确认授权。授权不会移动资金。请几分钟后再试。你的 USDC 仍在你的以太坊钱包中。",
   "Ethereum refused it. Your USDC is still in your Ethereum wallet.": "以太坊拒绝了它。你的 USDC 仍在你的以太坊钱包中。",
   "It was cancelled or replaced in your Ethereum wallet.": "它已在你的以太坊钱包中被取消或替换。",
-  "Looking on Ethereum for deposits you made before. It may take a minute.": "正在以太坊上查找您之前的存款，可能需要一分钟。",
+  "Looking on Ethereum for deposits you made before. It may take a minute.": "正在以太坊上查找你之前的存款，可能需要一分钟。",
   "Not made": "未完成",
   "The last step is paid with Fee Juice, and this wallet does not hold enough now. Add some, then finish the deposit here. Nothing is lost: the money waits on Aztec.": "最后一步需用 Fee Juice 支付，而此钱包现在余额不足。请先添加一些，然后在这里完成存款。不会丢失：钱在 Aztec 上等待。",
   "This deposit was cancelled or replaced in your Ethereum wallet, so it was not made. Look at its history before making another one.": "此存款已在你的以太坊钱包中被取消或替换，因此没有完成。再次存款前请查看钱包的历史记录。",

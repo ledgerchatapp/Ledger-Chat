@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRIVATE_FPC_ADDRESS, PRIVATE_FPC_AZTEC_VERSION, maxFeeOf, nextPrivateSaltIndex, privateFeeChoice, versionMatches, type PrivateFeeDeposit } from '@/lib/aztec/private-fees';
+import { PRIVATE_FPC_ADDRESS, PRIVATE_FPC_AZTEC_VERSION, maxFeeOf, privateFeeChoice, versionMatches, type PrivateFeeDeposit } from '@/lib/aztec/private-fees';
 
 const dep = (amount: bigint, i = 0): PrivateFeeDeposit => ({
   recipient: PRIVATE_FPC_ADDRESS,
@@ -45,11 +45,6 @@ describe('private fees (PrivateFPC)', () => {
   it('falls back when nothing private covers the fee', () => {
     expect(privateFeeChoice({ ...base, balance: 10n, deposits: [{ deposit: dep(50n), ready: true }] }).kind).toBe('none');
     expect(privateFeeChoice({ ...base, deposits: [{ deposit: dep(500n), ready: false }] }).kind).toBe('none');
-  });
-
-  it('salt indexes skip pending and used ones', () => {
-    expect(nextPrivateSaltIndex([{ secretIndex: 0 }, { secretIndex: 2 }], [1])).toBe(3);
-    expect(nextPrivateSaltIndex(Array.from({ length: 15 }, (_, i) => ({ secretIndex: i })))).toBe(15);
   });
 
   it('max fee is limits times fees per gas, teardown included', () => {

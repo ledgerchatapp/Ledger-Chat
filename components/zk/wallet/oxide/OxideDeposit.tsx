@@ -59,7 +59,7 @@ export function OxideDeposit({ oxide, l1, balance, deposits, disabled, onDone, o
   }, [address, l1, asset.underlying]);
   useEffect(() => { void look(); }, [look]);
 
-  const onTheWay = deposits.some((d) => d.state !== 'stored');
+  const onTheWay = deposits.some((d) => d.state !== 'stored' && d.state !== 'failed');
   const units = (() => { try { return parseAmountText(amount, asset.decimals); } catch { return null; } })();
   const room = MAX_DEPOSIT * 10n ** BigInt(asset.decimals) - (balance ?? 0n);
   const problem = units === null ? null
@@ -127,13 +127,18 @@ export function OxideDeposit({ oxide, l1, balance, deposits, disabled, onDone, o
       {step && <p role="status" className="text-[14px]" data-testid="oxide-deposit-step">{t(DEPOSIT_STEP_TEXT[step])}</p>}
       {hash && !done && <OxideTxLink hash={hash} href={`https://etherscan.io/tx/${hash}`} />}
       {done && <Notice>{t(DEPOSIT_TEXT.done)}</Notice>}
-      {error ? <Notice tone="bad">{t(error instanceof DepositError ? error.message : humanError(error))}</Notice> : null}
+      {error ? (
+        <Notice tone="bad" action={error instanceof DepositError && error.reason === 'unreadable' ? <TextButton onClick={() => { oxide.rebuildDeposits(); setError(null); void onDone().catch(setError); }}>{t(DEPOSIT_TEXT.rebuild)}</TextButton> : undefined}>
+          {t(error instanceof DepositError ? error.message : humanError(error))}
+        </Notice>
+      ) : null}
       {deposits.length > 0 && (
         <ul data-testid="oxide-deposits">
           {deposits.slice(0, 5).map((d) => (
             <li key={d.id}>
-              <KV k={t(d.state === 'stored' ? DEPOSIT_TEXT.arrived : d.state === 'mined' ? DEPOSIT_TEXT.crossing : DEPOSIT_TEXT.confirming)} v={`${formatUnits(BigInt(d.amount), asset.decimals, 2)} DAI`} />
-              <OxideTxLink hash={d.l1TxHash} href={`https://etherscan.io/tx/${d.l1TxHash}`} />
+              <KV k={t(d.state === 'stored' ? DEPOSIT_TEXT.arrived : d.state === 'failed' ? DEPOSIT_TEXT.notMade : d.state === 'mined' ? DEPOSIT_TEXT.crossing : DEPOSIT_TEXT.confirming)} v={`${formatUnits(BigInt(d.amount), asset.decimals, 2)} DAI`} />
+              {d.state === 'failed' && d.why && <p className="text-[13px] leading-snug text-[#4b4f3b]">{t(DEPOSIT_TEXT[d.why])}</p>}
+              {d.l1TxHash && <OxideTxLink hash={d.l1TxHash} href={`https://etherscan.io/tx/${d.l1TxHash}`} />}
             </li>
           ))}
         </ul>

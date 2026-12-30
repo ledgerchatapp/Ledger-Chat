@@ -21,7 +21,7 @@ import { ADD_MONEY_MESSAGES, AddMoneyError } from '@/lib/aztec/add-money/errors'
 import { ago } from '@/lib/aztec/add-money/patience';
 import { USDC_DECIMALS, shieldPins } from '@/lib/aztec/add-money/pins';
 import { ADD_MONEY_STEP_TEXT, ADD_MONEY_TEXT as T } from '@/lib/aztec/add-money/texts';
-import { useReading } from '@/lib/aztec/add-money/useReading';
+import { useReading } from '@/lib/aztec/deposits/useReading';
 import { AddMoneyWallet, type DepositView } from '@/lib/aztec/add-money/wallet';
 import { AddressBox, AmountInput, Card, KV, Notice, PrimaryButton, TextButton, shortHex } from '@/components/zk/wallet/WalletUI';
 

@@ -60,10 +60,18 @@ export const MAX_ACTIVITY = 2000;
 const MAX_ACCOUNTED = MAX_ACTIVITY;
 
 /**
- * Wallet records kept on this device across sign-out: no keys, no secrets, only what the wallet did. The deposits of "Add money" are
- * among them: one that Ethereum has not confirmed yet is known only here, and without it the person could be led to make it twice.
+ * Wallet records kept on this device across sign-out: no keys, no secrets, only what the wallet did. test/unit/aztec/kept-on-sign-out.test.ts
+ * holds every key of the wallet to one side or the other, with its reason.
  */
-export const WALLET_RECORD_PREFIXES = ['hl_aztec_activity_v1_', 'hl_aztec_balance_baseline_v1_', 'hl.payments.paidrequests.', 'hl_aztec_firstseen_v1_', 'hl.payments.noticeoutbox.', 'hl.addmoney.deposits.'] as const;
+export const WALLET_RECORD_PREFIXES = [
+  // What moved, what the balance was, and when each thing was first seen.
+  'hl_aztec_activity_v1_', 'hl_aztec_balance_baseline_v1_', 'hl_aztec_firstseen_v1_',
+  // What was paid already, and whom it has to be told to; and the limits that the person set on this device.
+  'hl.payments.paidrequests.', 'hl.payments.noticeoutbox.', 'hl.payments.announced.', 'hl.payments.limits.', 'hl.gifts.outbox',
+  // Money on its way. One that Ethereum or Aztec has not confirmed yet is known only here, and without it the person could be led to send it
+  // twice. A withdrawal cannot even be finished without what is written here.
+  'hl.addmoney.deposits.', 'hl.aztec.feejuice.', 'hl.aztec.privatefees.', 'hl.oxide.deposits.', 'hl.oxide.journal.', 'hl_portal_withdrawals_', 'hl.portal.',
+] as const;
 
 export function isWalletRecordKey(key: string): boolean {
   const k = String(key || '').toLowerCase();

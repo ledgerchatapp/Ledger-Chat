@@ -4,13 +4,17 @@
  * (AddMoneyHost) only when flag.ts allows it, and never the account's keys.
  */
 import { CLAIM_GAS, checkBridge, claimInteraction, claimOutcome, messageArrived } from './claim';
-import { depositSearch, depositStore, findDeposits, isDust, isOpen, mayStart, numbered, readPortal, runDeposit, settleDeposit, type AddMoneyStep, type DepositEntry, type DepositL1, type DepositStore, type DepositWallet, type Quote } from './deposit';
+import { depositSearch, depositStore, findDeposits, isDust, isOpen, mayStart, readPortal, runDeposit, settleDeposit, type AddMoneyStep, type DepositEntry, type DepositL1, type DepositStore, type DepositWallet, type Quote } from './deposit';
 import { AddMoneyError } from './errors';
+import { Follower, SENT_MS } from '../deposits/send';
+import type { DepositSearch } from '../deposits/search';
+import { FAILED_MS } from '../deposits/store';
 import { ASK_MS, ago, alone, answered, inWords, lost, shortOfJuice, unknownTransaction } from './patience';
 import type { ShieldPins } from './pins';
 import { withSpares, type LogServer } from '../l1-logs';
-import type { DepositSearch } from './search';
 import { ShieldApi, deadlineOf, hasTime, type DepositPermission, type ShieldSigner } from './shield-api';
+
+export { REPLACED_MS, SENT_MS } from '../deposits/send';
 
 /** What the open wallet lends. */
 export interface AddMoneyHost {
@@ -44,13 +48,6 @@ export const SEARCH_AGAIN_MS = 5 * 60_000;
 export const SEARCH_SOON_MS = 30_000;
 /** How long Aztec has to say whether a deposit arrived. The list is waiting for it, and it is asked again in a moment. */
 export const ARRIVED_MS = 15_000;
-/** A deposit that Ethereum has not mined in a day, or that it says it does not know any more, is given up. If it appears, it is back. */
-export const SENT_MS = 24 * 3_600_000;
-/** One that was not made in the end is shown this long: what was "on its way" does not vanish without a word. */
-export const FAILED_MS = 7 * SENT_MS;
-/** Servers of one RPC may be some blocks apart: that a transaction was replaced has to be true for this long. */
-export const REPLACED_MS = 60_000;
-
 /** A deposit as the screen shows it. */
 export type DepositView = DepositEntry & {
   /** waiting: Ethereum. crossing: on its way to Aztec. ready: the last step can be done. sending: it was just sent. done. failed: not made in the end (why). */
@@ -65,6 +62,7 @@ export class AddMoneyWallet {
 
   constructor(private readonly host: AddMoneyHost, private readonly l1: DepositL1, storage: Pick<Storage, 'getItem' | 'setItem'>, api?: ShieldApi, private readonly now: () => number = Date.now) {
     this.record = depositStore(storage, host.me.toString());
+    this.follower = new Follower(this.record, (e, receipt) => settleDeposit(this.find(), e, receipt));
     this.search = depositSearch(withSpares(l1, host.spares), host.pins, host.me.toString(), now);
     this.api = api ?? new ShieldApi();
   }
@@ -148,7 +146,7 @@ export class AddMoneyWallet {
     }
     for (const e of this.record.list()) {
       if (e.state === 'sent') {
-        await this.lookAt(e, now, refused !== null, onEthereum !== null);
+        await this.follower.look(this.l1, e, now, { searched: onEthereum !== null, blind: refused !== null });
       } else if (e.state === 'started') {
         // Nobody ever said that it was sent, and in a day Ethereum has not shown it.
         if (onEthereum && ago(e.updatedAt, now) > SENT_MS) this.record.move(e.id, ['started'], { state: 'failed' });
@@ -180,26 +178,8 @@ export class AddMoneyWallet {
     return out.sort((a, b) => place(a) - place(b));
   }
 
-  private readonly replacedAt = new Map<string, number>();
-  /** A deposit Ethereum had not confirmed: asked once, without waiting. `searched`: its event was looked for just now, and is not there. */
-  private async lookAt(e: DepositEntry, now: number, blind: boolean, searched: boolean): Promise<void> {
-    // The number first, the receipt after: the other way round, a block in between would read as a replacement.
-    const known = e.nonce !== undefined ? e : await this.l1.getTransaction({ hash: e.l1TxHash as `0x${string}` }).then((t) => numbered(this.record, e.id, t)).catch(() => undefined);
-    const used = known?.nonce !== undefined ? await this.l1.getTransactionCount({ address: known.from as `0x${string}` }).catch(() => 0) : 0;
-    const receipt = await this.l1.getTransactionReceipt({ hash: e.l1TxHash }).catch((x: unknown) => (unknownTransaction(x) ? null : undefined));
-    if (receipt) {
-      await settleDeposit(this.find(), e, receipt).catch(() => {});
-      return;
-    }
-    // Another transaction of the same wallet took its number: this one can never be mined. Without that number, as with the wallets
-    // that send in private, nobody can say it, and it is waited for.
-    if (receipt === null && known?.nonce !== undefined && used > known.nonce) {
-      const since = this.replacedAt.get(e.id) ?? now;
-      this.replacedAt.set(e.id, since);
-      if (searched && ago(since, now) >= REPLACED_MS) this.record.move(e.id, ['sent'], { state: 'failed', why: 'cancelled', updatedAt: now });
-    } else this.replacedAt.delete(e.id);
-    if (!blind && ago(e.updatedAt, now) > SENT_MS) this.record.move(e.id, ['sent'], { state: 'failed', why: 'unknown', updatedAt: now });
-  }
+  /** Those that Ethereum had not confirmed. */
+  private readonly follower: Follower<DepositEntry>;
 
   /**
    * Ethereum undid the block of this deposit and it never came back. Three answers say it together: its event is not there,

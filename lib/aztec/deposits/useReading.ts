@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * lib/aztec/add-money/useReading.ts: one value of the Add money screen, read from a network that may be slow or away.
+ * lib/aztec/deposits/useReading.ts: one value of a screen about money on its way, read from a network that may be slow or away.
  *
  *   - What was read for another account, address or amount is never shown, however late it comes.
  *   - One reading at a time: a slow connection does not pile them up. One that never ends is left behind after a minute.

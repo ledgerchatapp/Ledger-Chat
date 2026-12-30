@@ -27,7 +27,7 @@ export const SPARE_BLOCKS = 9_000n;
 export const SILENT_MS = 5_000;
 /** How long before all of them are asked again: a provider that fails is most often back at once. */
 export const PAUSES_MS = [500, 2_000];
-/** No other round after this long: the screen asks again by itself, and goes on from where this one was (add-money/search.ts). */
+/** No other round after this long: the screen asks again by itself, and goes on from where this one was (deposits/search.ts). */
 export const GIVE_UP_MS = 20_000;
 
 /**
@@ -64,9 +64,9 @@ export function firstAnswer<T>(asks: ReadonlyArray<() => Promise<T>>, silentMs: 
   });
 }
 
-/** What the filter of `q` lets through: for each indexed argument that it names, one value or any of several. */
+/** What the filter of `q` lets through: its event (the witness may be another one of the same contract), and for each indexed argument that it names, one value or any of several. */
 const wanted = (q: LogQuery) => (log: any): boolean =>
-  flat(log.address) === flat(q.address) && log.blockNumber >= q.fromBlock &&
+  flat(log.address) === flat(q.address) && (log.eventName ?? (q.event as any)?.name) === (q.event as any)?.name && log.blockNumber >= q.fromBlock &&
   Object.entries(q.args ?? {}).every(([name, v]) => v === undefined || v === null || (Array.isArray(v) ? v : [v]).some((x) => flat(x) === flat(log.args?.[name])));
 
 /** A spare server's answer to `q`, which ends at block `to`. */

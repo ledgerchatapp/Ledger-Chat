@@ -72,6 +72,11 @@ export const DEPOSIT_TEXT = {
   confirming: 'Waiting for Ethereum',
   crossing: 'On its way to Aztec',
   arrived: 'Arrived',
+  notMade: 'Not made',
+  refused: 'Ethereum refused it. Your DAI is still in your Ethereum wallet.',
+  cancelled: 'It was cancelled or replaced in your Ethereum wallet.',
+  unknown: 'Ethereum does not know it any more, so it was probably not made. Look at the history of your Ethereum wallet. If it appears, it comes back here.',
+  rebuild: 'Look for my deposits on Ethereum',
 } as const;
 
 export const DEPOSIT_STEP_TEXT: Record<DepositStep, string> = {

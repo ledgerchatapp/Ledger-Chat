@@ -1,5 +1,5 @@
 /**
- * Read-only preflight of adding money (lib/aztec/add-money), against Ethereum, Aztec Alpha and Shield's service. No
+ * Read-only preflight of adding money and Fee Juice (lib/aztec/add-money, fee-juice-deposits.ts), against Ethereum, Aztec Alpha and Shield's service. No
  * keys, no signature, no transaction. Skipped unless ADD_MONEY_PREFLIGHT=1; the workflow
  * .github/workflows/add-money-preflight.yml runs it. If every line passes, a person may set
  * shield.pins.verifiedOnChain in deployments/aztec-mainnet.json, with the run as evidence.
@@ -11,7 +11,8 @@ import { mainnet } from 'viem/chains';
 import { shieldPins } from '@/lib/aztec/add-money/pins';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
 import { SPARE_SERVERS, withSpares } from '@/lib/aztec/l1-logs';
-import { appServerRemembers, bridgeAnswers, inProduction, knownDepositsMatch, pastDepositsMatch, portalAnswers, serviceAnswers, spareAnswers } from './add-money-checks';
+import { feePins } from '@/lib/aztec/fee-juice-deposits';
+import { appServerRemembers, bridgeAnswers, feeDepositsMatch, feeUseIsAnswered, inProduction, knownDepositsMatch, pastDepositsMatch, portalAnswers, serviceAnswers, spareAnswers } from './add-money-checks';
 
 const LIVE = process.env.ADD_MONEY_PREFLIGHT === '1';
 
@@ -62,7 +63,9 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
     expect([Number(info.l1ChainId), Number(info.rollupVersion)]).toEqual([pins.l1ChainId, pins.rollupVersion]);
     expect(String(info.l1ContractAddresses.inboxAddress).toLowerCase()).toBe(pins.inbox.toLowerCase());
     await say(bridgeAnswers(node, pins));
+    await say(feeUseIsAnswered(node));
   }, 120_000);
+  it('the last deposits of Fee Juice carry the message this wallet computes, and its search finds them', () => say(feeDepositsMatch(withSpares(app, SPARE_SERVERS), feePins())), 240_000);
   it('what the app that people have says (it is told, and never fails: on or off is the operator\'s)', () => say(inProduction()), 180_000);
   it('Shield\'s service answers our server', () => say(serviceAnswers(pins)), 60_000);
 });
