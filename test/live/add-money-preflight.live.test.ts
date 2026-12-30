@@ -10,17 +10,16 @@ import { createPublicClient, fallback, http } from 'viem';
 import { mainnet } from 'viem/chains';
 import { shieldPins } from '@/lib/aztec/add-money/pins';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
-import { bridgeAnswers, pastDepositsMatch, portalAnswers, serviceAnswers } from './add-money-checks';
+import { bridgeAnswers, knownDepositsMatch, portalAnswers, serviceAnswers } from './add-money-checks';
 
 const LIVE = process.env.ADD_MONEY_PREFLIGHT === '1';
 
 describe.skipIf(!LIVE)('adding money, on the real networks', () => {
   const pins = shieldPins()!;
   const l1 = createPublicClient({ chain: mainnet, transport: http(process.env.ETH_RPC_URL || 'https://ethereum-rpc.publicnode.com') });
-  // The node above gives the events of the last day or so and asks for a token for older ones, and the first deposit is of November.
-  // These two keep them. Neither gives all of it at once: `portalLogs` asks again in windows, and what one refuses the other is asked for.
-  const nodes = process.env.ETH_HISTORY_RPC_URL ? [process.env.ETH_HISTORY_RPC_URL] : ['https://eth.drpc.org', 'https://rpc.mevblocker.io'];
-  const history = createPublicClient({ chain: mainnet, transport: fallback(nodes.map((n) => http(n, { timeout: 20_000, retryCount: 1 })), { retryCount: 2 }) });
+  // The node above gives the events of the last day or so and asks for a token for older ones. These keep them.
+  const nodes = process.env.ETH_HISTORY_RPC_URL ? [process.env.ETH_HISTORY_RPC_URL] : ['https://rpc.mevblocker.io', 'https://eth.drpc.org', 'https://eth.merkle.io'];
+  const history = createPublicClient({ chain: mainnet, transport: fallback(nodes.map((n) => http(n, { timeout: 15_000, retryCount: 0 })), { retryCount: 1 }) });
   const report: string[] = [];
   const say = async (p: Promise<string>) => { report.push(await p.catch((e) => { report.push(`FAILED: ${e.message}${e.cause ? ` (${e.cause.message ?? e.cause})` : ''}`); throw e; })); };
   afterAll(() => {
@@ -30,11 +29,8 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
   });
 
   it('the portal on Ethereum is the pinned one, open, with the fee we allow', () => say(portalAnswers(l1, pins)), 60_000);
-  it('its past public deposits carry the message this wallet computes', () => say(pastDepositsMatch(history, pins).then((r) => {
-    // Three are written down in test/unit/aztec/add-money/mainnet.test.ts. A node that forgot them would say that there are none, and that all are right.
-    if (r.seen < 3) throw new Error(`only ${r.seen} deposits seen: this node does not keep the old ones`);
-    return r.line;
-  })), 180_000);
+  // The three of test/unit/aztec/add-money/mainnet.test.ts.
+  it('its past public deposits carry the message this wallet computes', () => say(knownDepositsMatch(l1, history, pins, [26_528_598n, 26_550_509n, 26_557_400n]).then((r) => r.line)), 180_000);
   it('the bridge on Aztec runs the pinned class and answers a claim', async () => {
     const { createAztecNodeClient } = await import('@aztec-labs/aztec.js/node');
     const node = createAztecNodeClient(process.env.AZTEC_MAINNET_NODE_URL || AZTEC_NETWORKS.mainnet.publicNodeRpc, { maxBatchSize: 3 });

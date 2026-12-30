@@ -92,7 +92,7 @@ describe.skipIf(process.platform === 'win32')('from Ethereum to cUSDC', () => {
 describe('the live questions', () => {
   it('Ethereum: pass on this portal and its deposits, and fail on another or on a message that does not match', async () => {
     const f = await openWorld();
-    const { portalAnswers, pastDepositsMatch } = await import('../../../live/add-money-checks');
+    const { portalAnswers, pastDepositsMatch, knownDepositsMatch } = await import('../../../live/add-money-checks');
     expect(await portalAnswers(f.pub, f.pins)).toContain('50 USDC give 49.75 cUSDC');
     await expect(portalAnswers(f.pub, { ...f.pins, l1Portal: f.person.address })).rejects.toThrow('no code');
     await expect(portalAnswers(f.pub, { ...f.pins, inbox: f.usdc })).rejects.toThrow(AddMoneyError);
@@ -106,6 +106,11 @@ describe('the live questions', () => {
     }, 5n * USDC, 4_975_000n);
     expect((await pastDepositsMatch(f.pub, f.pins)).seen).toBe(1);
     await expect(pastDepositsMatch(f.pub, { ...f.pins, l2Bridge: `0x${'11'.repeat(32)}` })).rejects.toThrow('is not the one computed here');
+    // The same by its block, as on mainnet: right, with another bridge, and with a node that forgot it.
+    const { blockNumber } = (await f.pub.getLogs({ address: f.pins.l1Portal as `0x${string}`, fromBlock: 0n })).at(-1)!; // before it, the portal's own beginning
+    expect((await knownDepositsMatch(f.pub, f.pub, f.pins, [blockNumber!])).recent).toBe(1);
+    await expect(knownDepositsMatch(f.pub, f.pub, { ...f.pins, l2Bridge: `0x${'11'.repeat(32)}` }, [blockNumber!])).rejects.toThrow('is not the one computed here');
+    await expect(knownDepositsMatch(f.pub, { getLogs: async () => [] }, f.pins, [blockNumber!])).rejects.toThrow('and there is one');
   }, 60_000);
 
   it('Shield: pass only with a clean nonce and a refusal of who did not sign in', async () => {
