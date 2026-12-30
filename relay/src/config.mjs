@@ -5,11 +5,14 @@
  * capability (GET /v0/info says which it offers). Secrets are never logged.
  */
 
+import { canKeep } from './push.mjs';
+
 const int = (v, d, min, max) => {
   const n = Number.parseInt(String(v ?? ''), 10);
   if (!Number.isFinite(n)) return d;
   return Math.min(max, Math.max(min, n));
 };
+const within = (root, dir) => Boolean(root && dir && `${dir}/`.startsWith(`${root.replace(/\/+$/, '')}/`));
 const list = (v) => String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 
 /** @param {Record<string, string | undefined>} env */
@@ -52,11 +55,20 @@ export function readConfig(env = process.env) {
       quotaBytes: int(env.RELAY_BLOB_QUOTA_BYTES, 5 * 1024 * 1024 * 1024, 1024 * 1024, Number.MAX_SAFE_INTEGER),
     },
     push: {
+      /** RELAY_PUSH=1 offers wake-ups to anybody; RELAY_PUSH=token, only to who has one of RELAY_ACCESS_TOKENS. */
+      on: env.RELAY_PUSH === '1' || env.RELAY_PUSH === 'token',
+      access: env.RELAY_PUSH === 'token' ? 'token' : 'open',
+      /** Its key and its devices are kept here. Both have to be there after a restart. */
+      dir: env.RELAY_PUSH_DIR || '',
+      /** A key of one's own. Without it the relay makes one and keeps it in `dir`. */
       publicKey: env.RELAY_VAPID_PUBLIC_KEY || '',
       privateKey: env.RELAY_VAPID_PRIVATE_KEY || '',
-      subject: env.RELAY_VAPID_SUBJECT || '',
-      ttlDays: int(env.RELAY_PUSH_TTL_DAYS, 30, 1, 365),
-      file: env.RELAY_PUSH_FILE || '',
+      /** Who the push services write to when something is wrong: an https address or mailto. */
+      subject: env.RELAY_VAPID_SUBJECT || list(env.RELAY_ALLOWED_ORIGINS || 'https://ledgerchat.org')[0],
+      ttlDays: int(env.RELAY_PUSH_TTL_DAYS, 60, 1, 365),
+      maxDevices: int(env.RELAY_PUSH_MAX_DEVICES, 50_000, 1, 1_000_000),
+      /** On Railway a service without a volume loses its disk in each deploy, and with it everybody's wake-ups. */
+      lostOnDeploy: Boolean(env.RAILWAY_ENVIRONMENT_ID || env.RAILWAY_PROJECT_ID) && !within(env.RAILWAY_VOLUME_MOUNT_PATH, env.RELAY_PUSH_DIR),
     },
     metricsToken: env.RELAY_METRICS_TOKEN || '',
   };
@@ -64,12 +76,22 @@ export function readConfig(env = process.env) {
 
 /** @typedef {ReturnType<typeof readConfig>} RelayConfig */
 
+/** What is missing for wake-ups that were asked for: said in /v0/info and in the log, for whoever is setting it up. */
+export function pushNeeds(/** @type {RelayConfig} */ c) {
+  if (!c.push.on) return null;
+  if (!c.push.dir) return 'RELAY_PUSH_DIR';
+  if (c.push.lostOnDeploy) return 'volume';
+  if (Boolean(c.push.publicKey) !== Boolean(c.push.privateKey)) return 'RELAY_VAPID_PUBLIC_KEY and RELAY_VAPID_PRIVATE_KEY';
+  // On Railway a volume is root's and this image runs as another user: there it needs RAILWAY_RUN_UID=0.
+  return canKeep(c.push.dir) ? null : 'write permission';
+}
+
 /** What this relay offers, from its configuration. */
 export function capabilities(/** @type {RelayConfig} */ c) {
   return {
     turn: Boolean(c.turn.secret && c.turn.urls.length),
     signalling: c.signalling.enabled,
     blobs: Boolean(c.blobs.dir),
-    push: Boolean(c.push.publicKey && c.push.privateKey && c.push.subject),
+    push: c.push.on && pushNeeds(c) === null,
   };
 }

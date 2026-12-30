@@ -24,6 +24,8 @@
 import { holdReceipt, takeHeldReceipts } from '@/lib/xmtp/held-receipts';
 import { pqAfterSend, pqOutgoing, pqPosted, pqTransform, pqTransformList } from './pq-bridge';
 import { diag, short } from './diag';
+import { wakeKind } from '@/lib/push/wake/signal';
+import { wakeAfter } from '@/lib/push/wake/theirs';
 import { BoundedLRU } from '@/lib/core/BoundedLRU';
 import { isPasskeySession } from '@/lib/g8/passkeySession';
 import { COUNTERFACTUAL_DEFAULT_CHAIN, SCW_CHAINS, detectWalletKind, isPlainEcdsa, type WalletKind } from './wallet-kind';
@@ -1052,7 +1054,10 @@ export async function sendMessage(
     const resolvedConv = conv ?? await resolveGroupForClient(client, finalTo).catch(() => null);
     if (resolvedConv && (typeof (resolvedConv as any).addMembersByIdentifiers === 'function' || typeof (resolvedConv as any).addMembers === 'function' || typeof (resolvedConv as any).peerInboxId !== 'function')) {
       if (ephemeral) return undefined;
-      return sendGroupMessage(client, String((resolvedConv as any).id || finalTo), content);
+      const groupId = String((resolvedConv as any).id || finalTo);
+      const posted = await sendGroupMessage(client, groupId, content);
+      void wakeAfter(client, groupId, content);
+      return posted;
     }
   }
 
@@ -1115,6 +1120,7 @@ export async function sendMessage(
       for (const a of announced) await pqPosted(client, String(dm?.id ?? ''), a);
       diag('send_published', { conv: short(dm?.id), attempt: i + 1, signal: isSignal(content) });
       if (!isSignal(content)) reportDelivery('send_published', '');
+      void wakeAfter(client, dm, content); // whoever has Ledger Chat closed is told (lib/push/wake)
       return sentId;
     } catch (sendErr: any) {
       lastError = sendErr;
@@ -1123,6 +1129,7 @@ export async function sendMessage(
       if (sentId && !ephemeral && (await isOut(client, sentId))) {
         diag('send_published', { conv: short(dm?.id), attempt: i + 1, signal: isSignal(content), other: true });
         if (!isSignal(content)) reportDelivery('send_published', '');
+        void wakeAfter(client, dm, content);
         return sentId;
       }
       diag('send_attempt_failed', { conv: short(dm?.id), attempt: i + 1, prepared: !!sentId, error: String(sendErr?.message ?? sendErr).slice(0, 120) });
@@ -1168,6 +1175,7 @@ export async function sendMessage(
       forgetDmHealth(selfInbox, dm?.id);
     }
     // A call is of now: it is never written again later, when it would ring for a call that is over.
+    if (wakeKind(content) === 'message') wakeWhenOut.set(cacheKey, content); // a call is of now, and is not told later
     schedulePublishRetry(cacheKey, dm, 0, client, ephemeral || isCallSignalText(content) ? undefined : sentId);
     diag('send_pending', { conv: short(dm?.id) });
     if (!isSignal(content)) reportDelivery('publish_pending', lastError);
@@ -1381,6 +1389,12 @@ export async function retryUndelivered(): Promise<number> {
 }
 
 /** Keep publishing a conversation's unpublished messages until the network confirms them. */
+/** Chats with a message that was not out yet: whoever is on the other side is woken when it is, once for all of them. */
+const wakeWhenOut = new Map<string, string>();
+function wakeNowOut(cacheKey: string, entry: { client?: Client; dm: any }) {
+  const content = wakeWhenOut.get(cacheKey);
+  if (content && wakeWhenOut.delete(cacheKey)) void wakeAfter(entry.client, entry.dm, content);
+}
 function schedulePublishRetry(cacheKey: string, dm: any, attempt = 0, client?: Client, ...ids: (string | undefined)[]) {
   if (client) retryClients.set(cacheKey, client);
   const existing = publishRetries.get(cacheKey);
@@ -1419,6 +1433,7 @@ function schedulePublishRetry(cacheKey: string, dm: any, attempt = 0, client?: C
         // One more came in while these went out.
         if (entry.ids.size) { publishRetries.delete(cacheKey); schedulePublishRetry(cacheKey, entry.dm, 0, entry.client, ...entry.ids); return; }
         publishRetries.delete(cacheKey); undelivered.delete(cacheKey); retryClients.delete(cacheKey);
+        wakeNowOut(cacheKey, entry);
         if (attempt > 0) diag('publish_recovered', { conv: short(entry.dm?.id), attempt });
         releaseHeldReceipts(cacheKey);
       })
@@ -1523,7 +1538,7 @@ export async function flushPendingPublishes(): Promise<number> {
         await publishAll(key, entry);
         publishRetries.delete(key);
         if (entry.ids.size) schedulePublishRetry(key, entry.dm, 0, entry.client, ...entry.ids); // one more came in meanwhile
-        else releaseHeldReceipts(key);
+        else { releaseHeldReceipts(key); wakeNowOut(key, entry); }
       } catch {
         publishRetries.delete(key);
         schedulePublishRetry(key, entry.dm, Math.min(entry.attempt + 1, MAX_PUBLISH_RETRIES - 1), entry.client, ...entry.ids);

@@ -8,6 +8,7 @@ import { useUIStore } from '@/lib/store/ui-store';
 import { isWalletRecordKey } from '@/lib/aztec/wallet/history';
 import { forgetGiftNotes } from '@/lib/gifts/forget';
 import { forgetThisBrowser } from '@/lib/push/this-browser';
+import { leaveWake } from '@/lib/push/wake/mine';
 import { accountsHere, databasesToWipe } from '@/lib/connect/device-databases';
 
 /**
@@ -255,6 +256,7 @@ export function useSystemSignOut() {
             // [FIX] Added one retry on network error for reliability.
             // Before the session ends, since the server only takes it from the account itself: this browser stops getting its notifications.
             await forgetThisBrowser();
+            await Promise.race([leaveWake().catch(() => undefined), new Promise((r) => setTimeout(r, 1_500))]);
             const doLogoutFetch = async () => {
                 const res = await fetch('/api/auth/logout', {
                     method: 'POST',

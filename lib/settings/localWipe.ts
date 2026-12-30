@@ -93,6 +93,11 @@ export async function wipeLocalChatData(address: string): Promise<void> {
     const { leaveNear } = await import('@/lib/nearby/live');
     await leaveNear();
   } catch {}
+  // Alerts with Ledger Chat closed: the relay forgets this device, and the tokens of other people go (lib/push/wake).
+  try {
+    const { leaveWake } = await import('@/lib/push/wake/mine');
+    await leaveWake();
+  } catch {}
   // The agent on the phone: the Anthropic key, its conversations and files (lib/assistant/store.ts).
   try {
     const { eraseAll } = await import('@/lib/assistant/store');

@@ -46,7 +46,7 @@ import { useAccount, useBalance, useDisconnect, useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { usePushNotifications } from '@/lib/push/usePushNotifications';
-import { PUSH_DEVICE_COPY, isAppleMobile, needsHomeScreenForPush, pushDeviceState } from '@/lib/push/pushStatus';
+import { PUSH_DEVICE_COPY, isAppleMobile, needsHomeScreenForPush, pushDeviceState, pushDeviceText } from '@/lib/push/pushStatus';
 import { completeSessionHandshake } from '@/lib/scan/sessionHandshake';
 
 import { ZkPrivacyScore } from '@/components/zk/ZkPrivacyScore';
@@ -1276,7 +1276,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                     </button>
                   )}
                 </div>
-                <p className="ld-meta !mt-2">{tr(copy.text)}</p>
+                <p className="ld-meta !mt-2">{tr(pushDeviceText(state, push.whenClosed))}</p>
                 {homeScreen && <p className="ld-small !mt-1">{tr("On iPhone and iPad, alerts arrive with Ledger Chat closed only after you add it to the Home Screen.")}</p>}
               </div>
 

@@ -36,6 +36,7 @@ Legend: **Server** = our Next.js app, its Postgres, Redis and R2 storage on Rail
 | Settings | The server, so that the devices of one person share them. | `app/api/chat/settings/route.ts` |
 | Support tickets | The operator. Not end-to-end encrypted. | `app/api/support/tickets/route.ts` |
 | Reports | The operator: what is reported, its account or community, the reason, and the text or details only when the person adds them. | `app/api/moderation/report/route.ts`, `lib/moderation/report-reasons.ts` |
+| Alerts with Ledger Chat closed | The relay keeps a push address of its own for each device, apart from the account, and hashes of random tokens. It sees when each is used, for a message or a call, and the IP address of who asks. The push service sees that the browser was woken. | `relay/src/push.mjs`, `lib/push/wake/mine.ts`, `lib/push/wake/theirs.ts` |
 | Devices that get notifications | The server keeps the address that the browser's push service gives to each one. | `lib/push/devices.ts` |
 | Delivery problems | The server writes the kind of problem and the browser family to its log, without the account or the message, and counts them by hour. | `app/api/chat/delivery-report/route.ts`, `app/api/chat/sync-report/route.ts` |
 | That a setting was changed | The server writes a row for each change (table `AuditLog`): the account, which setting and not its value, the time, **and the IP address**. It has no end date. Deleting the account erases the account and the address from it. | `app/api/user/settings/route.ts`, `lib/account/deletion.ts` |

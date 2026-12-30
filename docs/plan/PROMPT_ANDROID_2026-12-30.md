@@ -64,8 +64,8 @@ Lo que una TWA sola no puede hacer: sonar como una llamada de teléfono con la p
 
 | | Qué | Dónde | Fase |
 |---|---|---|---|
-| A-01 | **Con la app cerrada o congelada no avisa nadie.** El aviso lo pide la propia página de quien recibe (`notifyIfHidden` → `/api/push/send`, solo a sus dispositivos). Ajustes dice «Los avisos llegan aunque Ledger Chat esté cerrado», y hoy solo pasa si la misma cuenta está abierta en otro dispositivo, en ese chat | `lib/push/`, `public/sw.js`, `lib/relay/client.ts`, `relay/src/push.mjs` | F1 |
-| A-02 | Una llamada con la app cerrada no suena (N-10, L-19, decisión D-06) | `lib/calls/` | F1 |
+| A-01 | **Con la app cerrada no avisa nadie** hasta que el relé se encienda. Está construido | `docs/runbooks/avisos-app-cerrada.md` | F1 |
+| A-02 | Una llamada con la app cerrada: lo mismo | `docs/protocol/WAKE_SPEC.md` | F1 |
 | A-03 | Compartir desde Fotos a Ledger Chat no se puede: solo acepta texto | `android/twa-manifest.json`, `public/sw.js`, `lib/chat/share-target.ts` | F3 |
 | A-04 | Nada se ha probado en un teléfono real | `docs/play/HOJA_PARA_EL_TELEFONO.md` | F2 |
 | A-05 | Lo firmado en GitHub es la 1.0 del 25-dic. Las siguientes no han pasado por el flujo que firma | `.github/workflows/android.yml` | F0 |
@@ -84,29 +84,13 @@ Cada fase se cierra con su prueba, no con una lectura. Las que piden un teléfon
 
 **Cierre:** una tabla con versión en `main`, versión firmada, versión en cada canal de Google Play y commit de la web.
 
-### F1 · Que avise con la app cerrada (A-01 y A-02) — **decisión del operador**
+### F1 · Que avise con la app cerrada (A-01 y A-02) — hecho en código, falta encenderlo y un teléfono
 
-Es lo que más separa a la app de WhatsApp o Signal. La mitad está hecha: el relé da fichas opacas y manda avisos vacíos (`relay/src/push.mjs`), el cliente sabe registrarse y despertar (`lib/relay/client.ts`), y el worker ya enseña un aviso vacío.
+Construido el 30-12-2026: `docs/protocol/WAKE_SPEC.md`. El operador lo enciende con `docs/runbooks/avisos-app-cerrada.md`.
 
-**Camino recomendado, sin que el servidor sepa quién escribe a quién:**
+**Cierre:** dos teléfonos, app cerrada desde Recientes, pantalla bloqueada: 20 mensajes con 1 a 30 minutos entre ellos. Llegan los 20 avisos, p95 en 10 s o menos, y ninguno doble. Repite con ahorro de batería y en un Xiaomi o un Samsung, que cierran apps por su cuenta. Repite con una llamada: el aviso, abrirlo, y que siga sonando.
 
-1. El teléfono registra su suscripción en el relé y recibe una ficha por contacto, no una para todos: así se puede retirar la de uno solo.
-2. La ficha viaja dentro del chat cifrado, como mensaje de control que las versiones viejas ignoran.
-3. Quien envía llama a `wake` con la ficha después de publicar el mensaje. El relé ve una ficha y una hora.
-4. El worker enseña «Mensaje nuevo» en el idioma de la persona, con sus reglas: No molestar, chat silenciado y avisos apagados se guardan en el dispositivo, donde el worker pueda leerlos.
-5. Si la página está viva, avisa ella y el worker no repite.
-
-**Resuélvelo antes de escribir código:**
-
-- Un navegador tiene **una** suscripción por registro y una clave VAPID. La app y el relé usan claves distintas: decide cuál se queda y cómo se pasa sin perder avisos.
-- Chrome retira el permiso a quien recibe avisos y no enseña nada. Todo aviso se ve, también el de un chat silenciado: decide cómo no mandarlo.
-- Qué aprende el relé por la IP de quien despierta, y si quien envía puede pasar por OHTTP o por el propio servidor sin decir a quién.
-- Abuso: un contacto que despierta cada dos segundos. Retira su ficha al bloquearlo.
-- Llamadas: el mismo camino, con TTL de 30 s y otro texto (D-06). Sonar de verdad con la pantalla bloqueada es la parte 7.
-
-**Mientras no esté:** el texto de Ajustes promete algo que no pasa. O se construye, o se cambia la frase en los cinco idiomas.
-
-**Cierre:** dos teléfonos, app cerrada desde Recientes, pantalla bloqueada: 20 mensajes con 1 a 30 minutos entre ellos. Llegan los 20 avisos, p95 en 10 s o menos, ninguno doble, y el servidor no ha guardado quién escribió. Repite con ahorro de batería y en un Xiaomi o un Samsung, que cierran apps por su cuenta.
+**Lo que queda por mejorar:** que el teléfono no avise de lo que se está leyendo en el ordenador, sin contarle al relé quién lee.
 
 ### F2 · Un teléfono de verdad (A-04)
 

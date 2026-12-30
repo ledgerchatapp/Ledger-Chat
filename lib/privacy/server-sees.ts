@@ -64,6 +64,7 @@ export const SERVER_CAN_READ: readonly ServerSeesRow[] = [
   { label: 'Support tickets you write, and the technical data you choose to add to a problem', note: 'We read them to answer you: they are not end to end encrypted.', evidence: ['app/api/support/tickets/route.ts', 'lib/support/diagnostics.ts'] },
   { label: 'The address of a link in a chat, to show its preview', note: 'Our server reads the page at that address. Turn it off in Privacy › Link previews.', evidence: ['app/api/link-preview/route.ts', 'components/chat/LedgerLinkPreview.tsx'] },
   { label: 'Message text in alerts, if you choose to show it', note: "With Ledger Chat closed, the text passes through our server and your browser's push service to reach this device.", evidence: ['app/api/push/send/route.ts'] },
+  { label: 'When something arrives for you with Ledger Chat closed', note: 'Our relay wakes your device: it sees when, whether it is a message or a call, and the IP address of whoever writes. Not who writes, to which account or what.', evidence: ['relay/src/push.mjs', 'lib/push/wake/theirs.ts'] },
 ];
 
 /** Every English key the panel shows, for the translation check. */

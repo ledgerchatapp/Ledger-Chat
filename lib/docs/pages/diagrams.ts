@@ -249,7 +249,7 @@ export const diagramsSystem: DocPage = {
     d(`flowchart LR
   A[Your device]:::accent <-->|signalling<br/>TURN credentials<br/>encrypted files| Rl[Ledger Relay<br/>stateless, self-hostable]:::dashed
   Rl <-->|signalling| B[Other device]
-  Rl -->|empty push| PS[Push service]
+  Rl -->|a message, a call| PS[Push service]
   PS -.->|wake up| B`,
       "Ledger Relay (relay/ in the repository) is built and tested but not deployed. It would replace the public signalling service and give anyone a relay they can run themselves.",
       "Ledger Relay"),
@@ -270,10 +270,10 @@ export const diagramsSystem: DocPage = {
   Rl-->>A: Opaque token
   A->>B: The token, inside an MLS message
   B->>Rl: Wake this token
-  Rl->>P: Empty push, no payload
+  Rl->>P: A message or a call, closed for your browser
   P->>A: Wake up
   A->>A: Fetches new messages over XMTP itself`,
-      "Push without content. The relay sees an endpoint, an opaque token and the time of each wake, never who wrote or what.",
+      "Push without content. The relay sees a push address, an opaque token and the time of each wake, and whether it is a message or a call. Never who wrote or what.",
       "Waking a device"),
   ],
 };

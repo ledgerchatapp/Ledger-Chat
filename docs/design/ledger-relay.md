@@ -15,7 +15,7 @@ Take the Ledger Chat backend out of the availability path and, step by step, out
 | File and Status media bytes | Relay blob store, as ciphertext | Nobody without the key |
 | Call media | Peer to peer, or through coturn, DTLS-SRTP | The people on the call |
 | Call set-up (SDP, candidates) | Signalling hub, in memory, seconds | The relay operator, the two peers |
-| Push subscription | Relay, mapped to an opaque token | The relay operator, the push service |
+| Push subscription | Relay, with the hashes of random tokens | The relay operator, the push service |
 | Payments | Device and Aztec | Never the relay |
 
 The relay operator is trusted for availability only. It is not trusted with content, keys or identity.
@@ -25,7 +25,7 @@ The relay operator is trusted for availability only. It is not trusted with cont
 * **TURN**: coturn with `use-auth-secret`; the relay issues `<expiry>:<random>` usernames with an HMAC-SHA1 password, as coturn's TURN REST API expects. One-hour default lifetime. coturn refuses private and loopback peers.
 * **Signalling**: the PeerJS server protocol, so the existing client works by changing `NEXT_PUBLIC_PEERJS_HOST`. Messages are forwarded with `src` set by the hub (a client cannot spoof it), queued for five seconds for a peer not yet connected, then expired back to the sender. 64 KB per message, 50 messages a second per peer.
 * **Blob store**: content-addressed by the SHA-256 of the ciphertext, verified on upload. Expiry by default after 24 hours, at most 7 days. A delete token is returned to the uploader and stored only as its SHA-256. Uploads that begin with a known file signature, or that are mostly printable text, are refused: the store cannot prove encryption, but it catches a client that skipped it.
-* **Push**: VAPID (RFC 8292) with ES256, empty payload, so the push service and the relay see no content. Endpoints are limited to browser push services, which closes the relay as a request forwarder. One wake every two seconds per token.
+* **Push** ([`docs/protocol/WAKE_SPEC.md`](../protocol/WAKE_SPEC.md)): VAPID (RFC 8292) with ES256; the payload says «a message» or «a call» and is encrypted for the browser (RFC 8291). Endpoints are limited to browser push services, which closes the relay as a request forwarder. The relay keeps the hash of each token, not the token. One message alert every two seconds per token.
 * **Client** (`lib/relay`): an organisation list from build variables, a user list on the device, optional pinning to the organisation's relays, health probes with failover, and verification of a signed relay list (ECDSA P-256) against a public key set at build time. No list key is set yet, so signed lists are refused.
 
 ## Alternatives rejected
@@ -44,7 +44,8 @@ The relay operator is trusted for availability only. It is not trusted with cont
 | Relay operator malicious | Can drop or delay traffic, observe timing, SDP and IPs of peers that use it | Content, keys and amounts are never present; users can pick or run another relay |
 | Blob store full | Uploads refused with 507 | Clients try the next relay |
 | TURN secret leaked | Anyone can mint TURN credentials until it is rotated | Rotate the secret; credentials expire within the TTL |
-| Push token leaked | Someone can wake a device, at most once every two seconds | The device unregisters and registers again |
+| Push token leaked | Someone can wake a device, within the measure of that token | The person mutes that chat, or turns alerts off and on: every token is new |
+| Relay's disk lost | Nobody is woken until each person opens the app | The app sends its whole list again, with the same tokens |
 
 ## What this note does not cover
 

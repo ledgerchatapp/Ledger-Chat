@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Alerts with Ledger Chat closed (30 December 2026)
+
+- A message and a call say so with the app closed, from people you have written to. Whoever writes wakes your device through our relay, which
+  does not learn who wrote, to which account or what. Off until the relay is set up for it (`docs/runbooks/avisos-app-cerrada.md`).
+- Settings says that alerts arrive with the app closed only when they do.
+- A photo, a voice note, a reply or a sticker in a chat that is not open brings its alert too.
+- `docs/protocol/WAKE_SPEC.md`. Not tried on real phones yet.
+
 ### Fee Juice and DAI on their way are never lost sight of (30 December 2026)
 
 - AZTEC sent to Fee Juice is written down before the wallet is asked, and shown until it can pay a fee. A page closed before Ethereum

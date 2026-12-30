@@ -249,7 +249,9 @@ import { commandMenu, parseComposerCommand, type ComposerCommandId } from '@/lib
 import { SHARE_ADDRESS_EVENT, buildAddressRequest } from '@/lib/payments/address-request';
 import { AGENT_REPLY_EVENT, type AgentReplyDetail } from '@/lib/agents/linked-agents';
 import { usePushNotifications } from '@/lib/push/usePushNotifications';
-import { chatInHash, closeAlerts, messageTag, noticedInApp, showAlert, tappedChat } from '@/lib/push/local-alert';
+import { alertWorker, chatInHash, closeAlerts, messageTag, noticedInApp, showAlert, tappedChat } from '@/lib/push/local-alert';
+import { useWake } from '@/components/push/useWake';
+import { wakeKind } from '@/lib/push/wake/signal';
 import { getSelfLink, remoteSign, RemoteSignError, remoteSignText } from '@/lib/link/channel';
 import type { ExpressionTab } from '@/components/chat/ExpressionPicker';
 import { LinkedDeviceApprover } from '@/components/link/LinkedDeviceApprover';
@@ -5945,6 +5947,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     return () => document.removeEventListener('visibilitychange', read);
   }, [readingPeer]);
 
+  // With Ledger Chat closed, a message and a call still say so (lib/push/wake): this device gives its tokens to its chats.
+  const wake = useWake({
+    account: isEmailUser ? null : address, client,
+    chats: () => conversationsRef.current.map((c) => String(c.peerAddress || '')),
+    quiet: (chat) => {
+      const s = ledgerSettings as any;
+      if (s?.notifications_private === false || blockedPeersRef.current.has(chat)) return true;
+      try { return !!localStorage.getItem('ledger_muted_' + chat) || quietForChat(s?.do_not_disturb, chatAlwaysNotifies(chat, localStorage)); } catch { return false; }
+    },
+    open: activeCommunity ? null : activePeer,
+  });
+  const wakeRef = useRef(wake); wakeRef.current = wake;
   const ringWaitingCallRef = useRef(ringWaitingCall); ringWaitingCallRef.current = ringWaitingCall;
   // The call in progress ended (either side) while another one waited: that one now rings.
   useEffect(() => {
@@ -5970,7 +5984,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // The same tag replaces the alert on screen: the old one is forgotten, not closed.
       incomingCallNoteRef.current?.detach();
       incomingCallNoteRef.current = openCallNotification(note.title, note.body, p, tr("Decline"), {
-        getRegistration: () => (typeof navigator !== 'undefined' && navigator.serviceWorker ? navigator.serviceWorker.getRegistration('/sw.js') : Promise.resolve(undefined)),
+        getRegistration: () => alertWorker() as Promise<ServiceWorkerRegistration | undefined>,
         pageNotification: (title, o) => new Notification(title, o as NotificationOptions),
         focus: () => window.focus(),
       });
@@ -8692,7 +8706,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 lastAt: mappedMsg.sentAtNs,
               }).catch(() => {});
 
-              if (fromPeer && !content.startsWith('__') && !heldByShield) {
+              // Also a photo, a voice note, a reply or a sticker: they start with «__» and came without an alert (30 Dec 2026).
+              const says = wakeKind(content) === 'message' && !content.startsWith('__PAYMENT__'); // a payment has its own notice, above
+              if (fromPeer && says && !heldByShield) {
                 // Design 217: Do not disturb as it applies to this chat ("Always notify" lifts it).
                 const dnd = quietForChat((ledgerSettings as any)?.do_not_disturb, chatAlwaysNotifies(bgPeerLower, typeof localStorage === 'undefined' ? null : localStorage));
                 const notifEnabled = ledgerSettings?.notifications_private !== false;
@@ -8708,7 +8724,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   void showAlert({ ...note, tag: messageTag(String(msgConvPeer || '')), peer: String(msgConvPeer || ''), silent: soundHere, again: firstSight });
                 }
                 // 292: the in-app notice (the island), only for a chat that is not open (this branch).
-                if (showsInAppNotice({ fromSomeoneElse: fromPeer, control: content.startsWith('__'), heldByShield, doNotDisturb: !!dnd, chatMuted: mutedPeer, notificationsOn: notifEnabled })) {
+                if (showsInAppNotice({ fromSomeoneElse: fromPeer, control: !says, heldByShield, doNotDisturb: !!dnd, chatMuted: mutedPeer, notificationsOn: notifEnabled })) {
                   const peerForIsland = String(msgConvPeer || '');
                   // The island names the sender only, never the message (lib/activities/types.ts).
                   notifyMessage(
@@ -9759,6 +9775,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       }
 
       if (realId && !isReaction && !isSignal) {
+        wakeRef.current.wrote(peerAtSend);
         optimisticContentMap.current.delete(finalContent);
         confirmedMsgIds.current.add(realId);
         if (sentNear) nearChat.became(peerAtSend, optimisticId, realId);

@@ -19,8 +19,8 @@ function phone(o: { subscribed?: boolean; broken?: boolean } = {}) {
     worker: async () => ({
       showNotification: async (title: string, options: object) => { if (o.broken) throw new Error('no permission'); shown.push({ title, options, closed: false }); },
       getNotifications: async ({ tag }: { tag: string }) => shown.filter((n) => n.options.tag === tag).map((n) => ({ close: () => { n.closed = true; } })),
-      pushManager: { getSubscription: async () => (o.subscribed ? {} : null) },
     }),
+    pushed: async () => !!o.subscribed,
     page: vi.fn(illegal),
   };
   return { env, shown };

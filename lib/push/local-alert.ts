@@ -35,17 +35,34 @@ export interface LocalAlert {
 
 interface Worker {
   showNotification(title: string, options: object): Promise<void>;
-  getNotifications?(filter: { tag: string }): Promise<{ close(): void }[]>;
+  getNotifications?(filter: { tag?: string }): Promise<{ close(): void; tag?: string }[]>;
   pushManager?: { getSubscription(): Promise<unknown> };
 }
 export interface AlertEnv {
   worker(): Promise<Worker | undefined | null>;
+  /** The push of a message that came to this browser is on its way back to it, through our server. */
+  pushed?(): Promise<boolean>;
   /** The alert a page may make by itself, on a computer. */
   page?(title: string, options: object): void;
 }
 
+/** The worker of alerts with the app closed (public/wake-sw.js), when this device has it; it draws the others too, so that it sees them and does not say the same again. */
+async function wakeWorker(): Promise<Worker | undefined> {
+  if (typeof navigator === 'undefined' || !navigator.serviceWorker) return undefined;
+  const reg = await navigator.serviceWorker.getRegistration('/wake/');
+  return reg?.active && new URL(reg.scope).pathname === '/wake/' ? reg as Worker : undefined;
+}
+const siteWorker = async (): Promise<Worker | undefined> => (typeof navigator !== 'undefined' && navigator.serviceWorker ? navigator.serviceWorker.getRegistration('/sw.js') as Promise<Worker | undefined> : undefined);
+/** Who draws the alerts of this device. */
+export const alertWorker = async (): Promise<Worker | undefined> => (await wakeWorker()) ?? siteWorker();
+/** «New message» and «Incoming call», drawn by the worker without knowing whose: gone when the app says it better, or is opened. */
+export async function closeWakeAlerts(tag?: string): Promise<void> {
+  try { for (const n of await (await wakeWorker())?.getNotifications?.({}) ?? []) if (tag ? n.tag === tag : n.tag?.startsWith('ledger-wake')) n.close(); } catch { /* none */ }
+}
+
 const here: AlertEnv = {
-  worker: async () => (typeof navigator !== 'undefined' && navigator.serviceWorker ? navigator.serviceWorker.getRegistration('/sw.js') as Promise<Worker | undefined> : undefined),
+  worker: alertWorker,
+  pushed: async () => !(await wakeWorker()) && !!(await (await siteWorker())?.pushManager?.getSubscription()),
   page: (title, options) => { new Notification(title, options as NotificationOptions); },
 };
 
@@ -55,14 +72,15 @@ export async function showAlert(a: LocalAlert, env: AlertEnv = here): Promise<'w
   try {
     const worker = await env.worker();
     if (worker && typeof worker.showNotification === 'function') {
-      if (a.unlessPush && await worker.pushManager?.getSubscription().catch(() => null)) return 'push';
+      if (a.unlessPush && await env.pushed?.().catch(() => false)) return 'push';
       await worker.showNotification(a.title, {
         ...common,
         icon: '/icon-192.png',
         badge: ALERT_BADGE,
         ...(a.again && !a.silent ? { renotify: true } : {}),
-        data: { url: '/chat', ...(a.peer ? { peerAddress: a.peer } : {}) },
+        data: { url: '/chat', at: Date.now(), ...(a.peer ? { peerAddress: a.peer } : {}) },
       });
+      if (env === here) void closeWakeAlerts('ledger-wake');
       return 'worker';
     }
   } catch { /* the worker could not: the page tries */ }

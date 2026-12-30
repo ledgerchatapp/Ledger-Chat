@@ -76,7 +76,7 @@ const GEO_EXEMPT_EXACT = new Set([
   '/', '/docs', '/developers', '/status', '/changelog', '/blog', '/contact', '/company', '/privacy',
   '/terms', '/legal', '/whitepaper', '/security', '/security/audits', '/trust', '/network/status', '/how-it-works', '/everything', '/play', '/play/opengraph-image', '/guess', '/guess/opengraph-image', '/lab', '/lab/opengraph-image',
   '/protocol', '/record', '/brief', '/opengraph-image', '/manifest.json', '/manifest.webmanifest',
-  '/sw.js', '/ledger-sw.js', '/llms.txt', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/api/ping',
+  '/sw.js', '/wake-sw.js', '/ledger-sw.js', '/llms.txt', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/api/ping',
   '/child-safety', '/account/delete',
 ]);
 const GEO_EXEMPT_PREFIXES = [

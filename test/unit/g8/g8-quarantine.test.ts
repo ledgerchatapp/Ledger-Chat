@@ -37,7 +37,7 @@ describe('G8 privacy shield', () => {
   });
   it('every incoming path consults the shield; held contact never rings or notifies', () => {
     expect(ui).toMatch(/const heldByShield = fromPeer && bgVerdict !== 'revive' && g8Hold\(bgPeerLower\)/);
-    expect(ui).toMatch(/!content\.startsWith\('__'\) && !heldByShield/);
+    expect(ui).toMatch(/if \(fromPeer && says && !heldByShield\) \{/);
     // Call offers go through ringForOffer (both call sites); a held stranger's call does not ring.
     expect(ui).toMatch(/g8Hold\(String\(msgConvPeer\)\.toLowerCase\(\)\)\) \{\n\s+return; \/\/ G8 shield/);
     expect((ui.match(/ringForOffer\(/g) || []).length).toBeGreaterThanOrEqual(2);

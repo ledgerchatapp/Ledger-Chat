@@ -12,6 +12,11 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 30-Dic-AVISOS-CERRADA (Claude, asked by the operator: build the alerts with the app closed, through Ledger Relay) | claude/avisos-app-cerrada
+  - Done: random tokens given inside the encrypted chats, a relay that wakes a device without knowing whose (0.3.0: its own key, a list for each device, pauses, limits), a worker of its own under /wake/. Spec: docs/protocol/WAKE_SPEC.md. Decides D-06 (calls with the app closed: yes, with no name). E-05 (groups' calls) stays open.
+  - Off: the relay offers it with RELAY_PUSH=1 and a volume. The site asks it each time it opens: no variable and no build of the site.
+  - For the operator: docs/runbooks/avisos-app-cerrada.md, and the legal text (docs/legal/PROPOSAL_2026-12-30_AVISOS_APP_CERRADA.md, OD-8).
+  - Evidence: docs/audit/VERIFICATION_2026-12-30_AVISOS_APP_CERRADA.md. Not verified: any real phone, and the push services themselves.
 - [~] SESSION 30-Dic-ANDROID (Claude, asked by the operator: audit the Google Play app, repair it, and a prompt that audits it whole) | #1031 (merged) and claude/android-remate
   - Fixed: on Android no alert came for a message of a chat that was not open, and its line did not move (a page may not make an alert there); a tapped alert did not open its chat; its icon was a white square; the screen that turns Nearby on stayed on top, unseen, after the phone turned. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_ANDROID.md.
   - Android 1.1.1 (code 4), not signed. The workflow has only ever signed 1.0.
