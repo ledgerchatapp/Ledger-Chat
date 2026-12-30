@@ -12,6 +12,11 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 30-Dic-SUENA-CERRADO (Claude, asked by the operator: make messages and calls ring with everything closed, on Android and on an iPhone with the web on the Home Screen) | claude/suena-cerrado
+  - Done: the relay is on in production (Railway: right repository, a volume, two variables; the operator pressed Deploy). A call has an end (`over`, `taken`), an alert says who by a book kept on the device, Answer and Decline, retries, counters, «Will it ring?», the iPhone guide, a watch over the relay, and Android 1.2.0 with a call drawn over the lock.
+  - Decisions followed: D-1, D-3, D-5 (E-05) and D-6 of docs/plan/PROMPT_AVISOS_Y_LLAMADAS_MOVIL_CERRADO_2026-12-30.md.
+  - For the operator: two phones and docs/runbooks/avisos-app-cerrada.md §3; sign and upload Android 1.2.0 with its form (docs/play/README.md); the legal text (OD-8).
+  - Evidence: docs/audit/VERIFICATION_2026-12-30_SUENA_CERRADO.md. Not verified: any real phone. The native iPhone app is not begun.
 - [~] SESSION 30-Dic-AVISOS-CERRADA (Claude, asked by the operator: build the alerts with the app closed, through Ledger Relay) | claude/avisos-app-cerrada
   - Done: random tokens given inside the encrypted chats, a relay that wakes a device without knowing whose (0.3.0: its own key, a list for each device, pauses, limits), a worker of its own under /wake/. Spec: docs/protocol/WAKE_SPEC.md. Decides D-06 (calls with the app closed: yes, with no name). E-05 (groups' calls) stays open.
   - Off: the relay offers it with RELAY_PUSH=1 and a volume. The site asks it each time it opens: no variable and no build of the site.

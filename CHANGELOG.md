@@ -6,10 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### With Ledger Chat closed, a call rings until it is over (30 December 2026)
+
+- The relay runs the version of `main` and wakes devices since 18:48 UTC of that day. It had stood on the one of 25 December: Railway looked
+  at a repository that has no relay in it, and nobody was told. Now it is asked every two hours, with the site.
+- A call sounds again until somebody picks up. If they hang up it goes quiet, and says «Missed call»; if it was picked up on another device, so it says.
+- «Answer» and «Decline» on the alert. Declining opens nothing, and whoever calls sees it.
+- The alert says who writes or calls, if you let the alerts show the name. Your own device writes it: the relay does not know.
+- A phone that was off hears of the call it missed. The caller waits 60 seconds, and not 45.
+- When a group call begins, whoever has the app closed gets one alert.
+- An alert that our relay, Google or Apple did not take is asked for again, and what they answer is counted, of nobody.
+- Settings › Notifications › «Will it ring?»: a real alert on your phone, in ten seconds, and where it stopped if it does not come.
+- iPhone: the steps to add Ledger Chat to the Home Screen are the ones of iOS 26, they say that you sign in there once, and a card asks for the
+  alerts with a tap, which is the only way an iPhone asks. In the app, the ring is heard from the first touch on, and if it cannot be, the system's sounds.
+- Android 1.2.0 (not signed): a call that arrives with the app closed rings with the ring of the phone, over the locked screen.
+- `docs/audit/VERIFICATION_2026-12-30_SUENA_CERRADO.md`. Not tried on real phones yet.
+
 ### Alerts with Ledger Chat closed (30 December 2026)
 
 - A message and a call say so with the app closed, from people you have written to. Whoever writes wakes your device through our relay, which
-  does not learn who wrote, to which account or what. Off until the relay is set up for it (`docs/runbooks/avisos-app-cerrada.md`).
+  does not learn who wrote, to which account or what (`docs/runbooks/avisos-app-cerrada.md`).
 - Settings says that alerts arrive with the app closed only when they do.
 - A photo, a voice note, a reply or a sticker in a chat that is not open brings its alert too.
 - `docs/protocol/WAKE_SPEC.md`. Not tried on real phones yet.

@@ -43,7 +43,7 @@ Un laboratorio sin `binaries.prisma.sh`: el cliente de Prisma se genera con `eng
 | C2-009 | Alto | Tras un minuto sin Redis, la app no vuelve a conectar hasta el siguiente despliegue | Publicado, sin verificar en producción | #848 | `refused-requests` |
 | C2-010 | Medio | Solo tres personas por hora podían borrar su cuenta desde una misma dirección | Publicado, sin verificar en producción | #848 | |
 | C2-011 | Medio | En privado | Abierto | | |
-| C2-012 | Medio | `ledger-relay` no se publica: la carpeta que busca no está en el repositorio que tiene puesto | Lo cambia el operador | | |
+| C2-012 | Medio | `ledger-relay` no se publica: la carpeta que busca no está en el repositorio que tiene puesto | Arreglado el 30-12-2026: `/v0/info` dice 0.3.0 y `push` | | `behind` |
 | C2-013 | Medio | `main` se publica en Railway sin esperar a que GitHub termine sus comprobaciones | Lo decide el operador | | |
 | C2-014 | Bajo | En privado, sospecha sin reproducir | Abierto | | |
 | C2-015 | Bloqueante | Un enlace, con una página hecha a propósito, dejaba el servidor sin contestar a nadie: buscar sus etiquetas costaba el cuadrado del tamaño | Fusionado (#868), sin verificar en producción | #868 | `html-head`, `bounded-answers`, `public-fetch-stop` |

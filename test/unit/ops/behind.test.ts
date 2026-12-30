@@ -1,7 +1,7 @@
 /** The site that stops following main (scripts/ops/behind.mjs, 25 Dec 2026). */
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { json, LATE_MS, oldestMissing, verdict } from '../../../scripts/ops/behind.mjs';
+import { json, LATE_MS, oldestMissing, relayVerdict, verdict } from '../../../scripts/ops/behind.mjs';
 
 const T = Date.parse('2026-12-25T09:15:00Z');
 const c = (sha: string, date: string, ...parents: string[]) => ({ sha, parents: parents.map((p) => ({ sha: p })), commit: { committer: { date } } });
@@ -31,6 +31,16 @@ describe('the site and main', () => {
     expect(verdict({ served: 'A', compare, now: T })).toEqual({ ok: false, line: 'the site runs A, and GitHub did not say whether that is main (answer 403)' });
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }));
     expect(await json('https://api.github.com/x', {}, [0, 0])).toBeNull();
+  });
+  it('the relay is asked too: an old version, alerts turned off and silence are said, each with what to look at', () => {
+    const info = (version: string, push: boolean, more = {}) => ({ version, capabilities: { push, signalling: true }, ...more });
+    expect(relayVerdict({ info: info('0.4.0', true), wanted: '0.4.0' })).toEqual({ ok: true, line: 'the relay runs 0.4.0, and wakes devices' });
+    // What it was on 30 December 2026, five days after its last deployment.
+    expect(relayVerdict({ info: info('0.2.0', false), wanted: '0.3.0' })).toMatchObject({ ok: false, line: expect.stringContaining('avisos-app-cerrada.md') });
+    expect(relayVerdict({ info: info('0.4.0', false, { pushNeeds: 'volume' }), wanted: '0.4.0' }).line).toContain('volume');
+    expect(relayVerdict({ info: info('0.3.0', true), wanted: '0.4.0' }).line).toContain('runs 0.3.0 and main has 0.4.0');
+    expect(relayVerdict({ info: { version: '0.4.0', capabilities: { push: true } }, wanted: '0.4.0' }).ok).toBe(false);
+    for (const none of [null, { unanswered: 'TimeoutError' }]) expect(relayVerdict({ info: none, wanted: '0.4.0' }).ok).toBe(false);
   });
   it('runs by itself, so that the server hears of it', () => {
     const y = readFileSync('.github/workflows/site-follows-main.yml', 'utf8');

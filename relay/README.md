@@ -1,6 +1,6 @@
 # Ledger Relay
 
-`Status: in design. Reference implementation v0.3.0, not deployed for users. Internal review only.`
+`Status: reference implementation v0.4.0. relay.ledgerchat.org runs it for Ledger Chat: calls since 25 December 2026, alerts since 30 December 2026. Internal review only.`
 
 Ledger Relay is a small, stateless service that anyone can run: a company on its own domain, a community, or Ledger Chat. It carries only what Ledger Chat cannot end-to-end encrypt away, and never plaintext:
 
