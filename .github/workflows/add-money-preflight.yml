@@ -1,0 +1,39 @@
+# Adding money (lib/aztec/add-money) against Ethereum, Aztec Alpha and Shield's service, read-only: the pinned
+# contracts, their answers, and whether Shield answers our server. No keys, no signature, no transaction.
+
+name: Add money preflight
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * 3'
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'lib/aztec/add-money/**'
+      - 'deployments/aztec-mainnet.json'
+      - 'test/live/add-money-*'
+      - '.github/workflows/add-money-preflight.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: add-money-preflight
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --include=dev --ignore-scripts
+      - name: Ethereum, Aztec and Shield, read-only
+        env:
+          ADD_MONEY_PREFLIGHT: '1'
+        run: npx vitest run test/live/add-money-preflight.live.test.ts --retry=0

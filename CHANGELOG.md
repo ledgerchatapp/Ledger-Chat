@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Adding money to the private wallet, from Revolut or an exchange (30 December 2026)
+
+- New screen, **off by default**: your Ethereum address and its QR code, the money noticed when it arrives, and one button that turns
+  USDC into cUSDC in the private balance, through Shield (human.tech). Ledger Chat never holds the money and charges nothing.
+- Both contracts, the fee and the message to Aztec are checked before anything is signed. The approval is for the exact amount.
+- `POST /api/beta/add-money` passes four fixed questions on to Shield's service, which browsers cannot ask from another site. It keeps nothing.
+- A deposit is found again from the wallet alone, on any device. The last step can be done later.
+- At most 100 cUSDC through this route, and only for members of the closed beta. Nothing in `CUSDC_GATES` changes.
+- `docs/payments/ADD_MONEY.md` and `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO.md`. No real deposit has been made yet.
+
 ### One name for each person, and requests that do what they say (29 December 2026)
 
 - Whoever accepted a request could read «You're now connected with Ledger User!», also when that person had written their name in

@@ -30,6 +30,7 @@ export const KIND_LABEL: Record<Activity['kind'], string> = {
   receive: 'Received',
   faucet: 'Test tokens',
   issue: 'Issued',
+  add: 'Added from Ethereum',
   deploy: 'Private account created',
   operator: 'Operator transaction',
 };

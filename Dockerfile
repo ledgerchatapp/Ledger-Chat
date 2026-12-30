@@ -145,6 +145,8 @@ ARG NEXT_PUBLIC_AZTEC_PRIVATE_FEES
 ARG NEXT_PUBLIC_G7_IVSK_POP
 # Oxide (lib/aztec/oxide/flag.ts): off unless "on", and then only if deployments/aztec-mainnet.json allows it.
 ARG NEXT_PUBLIC_OXIDE
+# Adding money through Shield (lib/aztec/add-money/flag.ts): off unless "on", and then only if deployments/aztec-mainnet.json allows it.
+ARG NEXT_PUBLIC_ADD_MONEY
 # The notice on the landing page about the BN254 advisory: (lib/security/bn254-banner.ts): off unless "on".
 ARG NEXT_PUBLIC_BN254_BANNER
 ARG NEXT_PUBLIC_AZTEC_FAUCET

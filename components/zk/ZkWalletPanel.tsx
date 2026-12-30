@@ -73,12 +73,15 @@ import { usePersonhoodIdentity } from '@/components/personhood/useIdentity';
 import { displayName } from '@/lib/personhood/identity-local';
 import { readPayerParam } from '@/lib/payments/payer-link';
 import { oxideAvailability } from '@/lib/aztec/oxide/flag';
+import { addMoneyAvailability } from '@/lib/aztec/add-money/flag';
+import { ADD_MONEY_TEXT } from '@/lib/aztec/add-money/texts';
 
 // Oxide: nothing of it is loaded or shown unless lib/aztec/oxide/flag.ts allows it.
 const OXIDE_ON = AZTEC_WALLET_CONFIG.network === 'mainnet' && oxideAvailability().ok;
 const OxideCard = dynamic(() => import('@/components/zk/wallet/oxide/OxideCard'), { ssr: false });
 import { useOxideActivity } from '@/components/zk/wallet/oxide/useOxideActivity';
 // Fee Juice (Aztec Alpha only): wagmi-heavy, so loaded on demand.
+const AddMoney = dynamic(() => import('@/components/zk/wallet/add-money/AddMoney'), { ssr: false });
 const FeeJuiceStation = dynamic(() => import('@/components/zk/ZkBridgePortal').then((m) => m.FeeJuiceStation), { ssr: false });
 const EthereumHoldings = dynamic(() => import('@/components/zk/ZkBridgePortal').then((m) => m.EthereumHoldings), { ssr: false });
 const FeeRequestBox = dynamic(() => import('@/components/zk/FeeSponsor').then((m) => m.FeeRequestBox), { ssr: false });
@@ -101,12 +104,14 @@ interface ZkWalletPanelProps {
   showSecurity?: number;
 }
 
-type Sheet = 'shield' | 'unshield' | 'send' | 'receive' | 'fees' | null;
+type Sheet = 'shield' | 'unshield' | 'send' | 'receive' | 'fees' | 'money' | null;
 type View = 'overview' | 'activity' | 'security' | 'protocol';
 
 const ALPHA = AZTEC_WALLET_CONFIG.network === 'mainnet';
+/** Off by default (lib/aztec/add-money/flag.ts). Fee Juice then stays under Overview, Network fees. */
+const ADD_MONEY_ON = ALPHA && addMoneyAvailability().ok;
 /** Shield, Unshield and Send need a configured token; Receive only shows the address. */
-const sheetAvailable = (s: Exclude<Sheet, null>) => s === 'receive' || (s === 'fees' ? ALPHA : hasPrivateTokens());
+const sheetAvailable = (s: Exclude<Sheet, null>) => s === 'receive' || (s === 'fees' ? ALPHA : s === 'money' ? ADD_MONEY_ON : hasPrivateTokens());
 
 const SHEET_TITLE: Record<Exclude<Sheet, null>, string> = {
   shield: 'Shield',
@@ -114,6 +119,7 @@ const SHEET_TITLE: Record<Exclude<Sheet, null>, string> = {
   send: 'Send privately',
   receive: 'Receive',
   fees: 'Network fees',
+  money: ADD_MONEY_TEXT.title,
 };
 
 const SHEET_SUBTITLE: Record<Exclude<Sheet, null>, string> = {
@@ -122,6 +128,7 @@ const SHEET_SUBTITLE: Record<Exclude<Sheet, null>, string> = {
   send: 'Proven on this device',
   receive: 'Your Aztec address and a payment request',
   fees: 'Fee Juice pays every Aztec transaction',
+  money: ADD_MONEY_TEXT.subtitle,
 };
 
 /** How the next transaction pays (same words as the Fee Juice screen). */
@@ -244,6 +251,7 @@ export function ZkWalletPanel({ address, onClose, className, initialSheet = null
 
   const inFlight = useMemo(() => state.activity.filter(isInFlight).length, [state.activity]);
   const main = state.balances[0];
+  const canAddMoney = ADD_MONEY_ON && state.balances.some((b) => b.key === 'CUSDC');
   const closeSheet = () => {
     setSheet(null);
     setSheetBack(undefined);
@@ -297,7 +305,7 @@ export function ZkWalletPanel({ address, onClose, className, initialSheet = null
               actions={[
                 ...(hasPrivateTokens() ? [{ id: 'send', label: tr("Send"), primary: true, icon: <ArrowUpRight size={21} strokeWidth={1.8} />, onClick: () => setSheet('send') }] : []),
                 { id: 'receive', label: tr("Receive"), primary: !hasPrivateTokens(), icon: <ArrowDownLeft size={21} strokeWidth={1.8} />, onClick: () => setSheet('receive') },
-                ...(ALPHA ? [{ id: 'fees', label: tr("Add funds"), icon: <Plus size={21} strokeWidth={1.8} />, onClick: () => setSheet('fees') }] : []),
+                ...(canAddMoney ? [{ id: 'money', label: tr(ADD_MONEY_TEXT.title), icon: <Plus size={21} strokeWidth={1.8} />, onClick: () => setSheet('money') }] : ALPHA ? [{ id: 'fees', label: tr("Add funds"), icon: <Plus size={21} strokeWidth={1.8} />, onClick: () => setSheet('fees') }] : []),
                 ...(hasPrivateTokens() ? [
                   { id: 'shield', label: tr("Shield"), icon: <Lock size={19} strokeWidth={1.8} />, onClick: () => setSheet('shield') },
                   { id: 'unshield', label: tr("Unshield"), icon: <LockOpen size={19} strokeWidth={1.8} />, onClick: () => setSheet('unshield') },
@@ -482,6 +490,7 @@ export function ZkWalletPanel({ address, onClose, className, initialSheet = null
             )}
             {sheet === 'receive' && <ReceiveView aztecAddress={state.aztecAddress!} owner={address} />}
             {sheet === 'fees' && <FeeJuiceStation userAddress={address} />}
+            {sheet === 'money' && <AddMoney onAddFeeJuice={() => setSheet('fees')} />}
           </SheetFrame>
         )}
       </AnimatePresence>
