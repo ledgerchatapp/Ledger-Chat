@@ -55,7 +55,7 @@ export function ConversationHeader(p: ConversationHeaderProps) {
           <ChevronLeft size={22} strokeWidth={1.9} />
         </button>
         <button type="button" onClick={p.onOpenContactInfo} className="flex items-center gap-3 min-w-0 rounded-xl px-1.5 py-1 hover:bg-[var(--ld-subtle)] transition-colors text-left">
-          <div className="relative shrink-0 flex items-center justify-center leading-none">
+          <div className="relative shrink-0 flex max-[299px]:hidden items-center justify-center leading-none">
             {p.avatar}
           </div>
           <div className="flex flex-col min-w-0">
@@ -78,7 +78,7 @@ export function ConversationHeader(p: ConversationHeaderProps) {
 
       {/* The actions stand in one body of glass, as in the bars of iOS 26 (26 Dec 2026); Pay, on wide screens, is its own. Who it is
           comes first: with large text (Chrome on Android makes the page narrower) Verify stays in the menu and in the contact's sheet,
-          and, larger still, so do the two calls. */}
+          and, larger still, so do the two calls. Under 300 px the picture gives its place to the name: an address did not fit whole. */}
       <div className="relative flex items-center gap-2 shrink-0">
         {p.pay && (
           <button type="button" onClick={p.pay.onPay} className="hidden lg:flex h-[42px] px-4 rounded-xl bg-[#141900] lg-ink hover:bg-[#292e17] text-white text-[14px] font-semibold items-center gap-2 transition-colors" title={p.pay.title} aria-label={tr("Send a private payment")}>

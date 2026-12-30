@@ -227,7 +227,7 @@ export const CustomAudioPlayer = ({ src: rawSrc, isMe }: { src: string, isMe: bo
 
   return (
     <div className="flex flex-col gap-1 w-full select-none">
-      <div className="flex items-center gap-2.5 min-w-[220px] max-w-[290px] py-1">
+      <div className="flex items-center gap-2.5 min-w-[min(220px,64vw)] max-w-[290px] py-1">
         <audio ref={audioRef} src={src} preload="auto" playsInline x-webkit-airplay="allow" />
         
         <button
@@ -241,7 +241,7 @@ export const CustomAudioPlayer = ({ src: rawSrc, isMe }: { src: string, isMe: bo
 
         <div className="flex-1 flex flex-col gap-1 mx-1 justify-center">
           {/* Waveform track with seekable slider */}
-          <div className="relative w-full h-7 flex items-center gap-[2px] cursor-pointer">
+          <div className="relative w-full h-7 flex items-center gap-[2px] max-[299px]:gap-px cursor-pointer">
             <input
               type="range"
               min={0}

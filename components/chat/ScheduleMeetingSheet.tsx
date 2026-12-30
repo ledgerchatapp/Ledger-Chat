@@ -98,6 +98,15 @@ export function ScheduleMeetingSheet({
   const field = 'w-full h-11 px-3 rounded-[10px] border border-[var(--ld-control-line)] bg-[var(--ld-surface)] text-[15px] text-[var(--ld-ink)] outline-none focus:border-[var(--ld-ink)]';
   const label = 'block text-[13px] font-medium text-[var(--ld-text-2)] mb-1.5';
 
+  // Design 100 (14 Dec 2026): what happens to the invitation, said before the button. It scrolls with the
+  // form: in the fixed footer, with large text, it covered the choice of video or voice.
+  const howItTravels = (
+    <div className="ld-note" data-testid="meeting-note">
+      <span style={{ flex: 'none', marginTop: 2 }}><ShieldCheck size={16} aria-hidden="true" /></span>
+      <span>{t("Sent as an encrypted message in this chat. You both get a Join button ten minutes before. Nothing goes into a calendar unless you add it from the card.")}</span>
+    </div>
+  );
+
   return (
     <Sheet
       open={open}
@@ -111,12 +120,8 @@ export function ScheduleMeetingSheet({
               <span>{error}</span>
             </p>
           )}
-          {/* Design 100 (14 Dec 2026): what happens to the invitation, said before the button. */}
-          <div className="ld-note" data-testid="meeting-note">
-            <span style={{ flex: 'none', marginTop: 2 }}><ShieldCheck size={16} aria-hidden="true" /></span>
-            <span>{t("Sent as an encrypted message in this chat. You both get a Join button ten minutes before. Nothing goes into a calendar unless you add it from the card.")}</span>
-          </div>
           <PrimaryButton onClick={submit} disabled={busy} className="w-full">
+            {kind === 'video' ? <Video size={17} strokeWidth={1.9} aria-hidden="true" /> : <Phone size={17} strokeWidth={1.9} aria-hidden="true" />}
             {busy ? t("Sending") : t("Send invitation")}
           </PrimaryButton>
         </div>
@@ -203,6 +208,7 @@ export function ScheduleMeetingSheet({
             placeholder={t("What you want to talk about")}
           />
         </div>
+        {howItTravels}
       </div>
     </Sheet>
   );

@@ -6,15 +6,15 @@ import { useT } from '@/lib/i18n/client';
 /**
  * The status line under a contact's name in the chat header (design 103): "Typing…", "Online", or a
  * last-seen / fallback text, as text only. One line of fixed height that never changes the header's
- * layout. Nothing animates: the other person's typing is not something this person did (NORMA §7).
+ * layout (two under 300 px, with very large text; the bar's height is fixed). Nothing animates: the other person's typing is not something this person did (NORMA §7).
  */
 export function PresenceLine({ typing, online, idle }: { typing: boolean; online: boolean; idle: string }) {
   const tr = useT();
   const kind = presenceKind({ typing, online });
   const text = presenceText({ typing, online, idle }, tr);
   return (
-    <span className="relative block h-[18px] leading-[18px] min-w-0" aria-live="polite">
-      <span className={`block truncate text-[13px] text-[var(--ld-text-3)] ${kind === 'idle' ? '' : 'font-medium'}`} data-presence={kind}>
+    <span className="relative block h-[18px] max-[299px]:h-auto leading-[18px] min-w-0" aria-live="polite">
+      <span className={`block truncate max-[299px]:whitespace-normal max-[299px]:line-clamp-2 text-[13px] text-[var(--ld-text-3)] ${kind === 'idle' ? '' : 'font-medium'}`} data-presence={kind}>
         {text}
       </span>
     </span>

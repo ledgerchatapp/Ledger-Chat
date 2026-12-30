@@ -2080,6 +2080,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useBackLayer(showShareContact, () => setShowShareContact(false), compactLayout);
   useBackLayer(showSearch, () => setShowSearch(false), compactLayout);
   useBackLayer(showAppDrawer, () => setShowAppDrawer(false), compactLayout);
+  useBackLayer(!!expression, () => setExpression(null), compactLayout);
   useBackLayer(showUserSearch, () => setShowUserSearch(false), compactLayout);
   useBackLayer(showNewChat, () => setShowNewChat(false), compactLayout);
   useBackLayer(showPollCreator, () => setShowPollCreator(false), compactLayout);
@@ -11009,7 +11010,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         isMuted={isMuted}
                         isPinned={isPinned}
                         isActive={isActive}
-                        online={peerStatus.status === 'online' && isActive}
+                        online={peerStatus.status === 'online' && isActive && !isOffline}
                         // A19: the row's time is its last message's (it read a field that does not exist).
                         timeLabel={conv.lastMessage && conv.lastAt ? formatRowTime(conv.lastAt) : null}
                         preview={rowPreview}
@@ -11190,7 +11191,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               displayName={getDisplayName(activePeer!)}
               avatar={<Avatar address={activePeer!} size={42} />}
               verified={typeof verifiedNameOf(activePeer) === 'string'}
-              online={peerStatus.status === 'online'}
+              // Offline, the last answer about them is old: when they were last seen, never «Online».
+              online={peerStatus.status === 'online' && !isOffline}
               typing={peerStatus.isTyping || (!!activePeer && typingPeers.has(activePeer.toLowerCase()))}
               idle={activeGroup
                 // Design 107: a group says who is in it ("Ana G., Jonas K. and you"), never its id.
@@ -11662,8 +11664,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               <RevokedDeviceBanner address={address} />
               {/*  Offline Banner  */}
               {isOffline && (
-                <div className="flex items-center justify-center gap-2 px-4 h-9 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]" role="status">
-                  <WifiOff size={15} strokeWidth={1.9} aria-hidden="true" />
+                <div className="flex items-center justify-center gap-2 px-4 min-h-9 py-1.5 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]" role="status">
+                  <WifiOff size={15} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
                   {nearChat.reaches
                     ? <>{tr("You are offline. Messages go by Bluetooth, and by the internet when you reconnect.")}</>
                     : <>{tr("You are offline. Messages will be sent when you reconnect.")}</>}
@@ -11681,7 +11683,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               )}
               {/* [BUG FIX] Secret Chat Active Banner — clearly visible above input */}
               {isSecretChat && !isRecording && (
-                <div className="flex items-center gap-2 px-4 h-10 bg-[#fdeeec] border-b border-[#f1c7c3]" role="status">
+                <div className="flex items-center gap-2 px-4 min-h-10 py-1.5 bg-[#fdeeec] border-b border-[#f1c7c3]" role="status">
                   <Flame size={15} strokeWidth={2} className="text-[#c0362c] shrink-0" aria-hidden="true" />
                   <span className="text-[13px] text-[#a82e25]">{activePeer && isXmtpConversationId(activePeer) ? tr("Secret chat is on for what you write in this group. Your messages disappear for each person 15 seconds after they read them.") : tr("Secret chat is on for both of you. Each message disappears 15 seconds after it is read.")}</span>
                   <button
@@ -11894,6 +11896,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             { id: 'camera', group: 'Share', icon: <Camera size={19} strokeWidth={1.8} />, label: tr("Camera"), sublabel: tr("Take a photo or video"), onClick: () => { openCamera(); setShowAppDrawer(false); } },
                             { id: 'gallery', group: 'Share', icon: <ImageIcon size={19} strokeWidth={1.8} />, label: tr("Photos and videos"), sublabel: tr("Choose from your library"), onClick: () => { galleryRef.current?.click(); setShowAppDrawer(false); } },
                             { id: 'attach', group: 'Share', icon: <FileText size={19} strokeWidth={1.8} />, label: tr("File"), sublabel: tr("Any file up to 32 GB, encrypted here"), onClick: () => { fileRef.current?.click(); setShowAppDrawer(false); } },
+                            // Where the field has no room for its sticker button (max-[299px] below), stickers open from here.
+                            ...(window.matchMedia?.('(max-width: 299px)').matches ? [{ id: 'stickers', group: 'Share' as const, icon: <StickerIcon size={19} strokeWidth={1.8} />, label: tr("Stickers"), sublabel: tr("Emojis, stickers and GIFs"), onClick: () => { setExpression('sticker'); setShowAppDrawer(false); } }] : []),
                             { id: 'record-note', group: 'Share', icon: <Lock size={19} strokeWidth={1.8} />, label: tr("Seal this note"), sublabel: hasDraft ? tr("A record of the text you wrote") : tr("Write the note in the field first"), disabled: !hasDraft, onClick: () => { void sealDraftAsRecord(); } },
                             { id: 'record-file', group: 'Share', icon: <Lock size={19} strokeWidth={1.8} />, label: tr("Sealed file"), sublabel: tr("A record of a file, up to 20 MB"), onClick: () => { recordFileRef.current?.click(); setShowAppDrawer(false); } },
                             { id: 'article', group: 'Share', icon: <BookOpen size={19} strokeWidth={1.8} />, label: tr("Article"), sublabel: tr("Headings, tables, formulas, columns"), onClick: () => { setShowArticleEditor(true); setShowAppDrawer(false); } },
@@ -11921,7 +11925,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               {groups.map(({ g, list }, gi) => (
                                 <div key={g} role="group" aria-label={groupLabel[g]} className={gi ? 'mt-1 pt-1 border-t border-[#f2ede4]' : ''}>
                                   <p className="px-2.5 pt-2 pb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#626554]">{groupLabel[g]}</p>
-                                  <div className="grid grid-cols-4 gap-y-1">
+                                  <div className="grid grid-cols-4 max-[299px]:grid-cols-3 gap-y-1">
                                   {list.map((app) => (
                                     <button
                                       key={app.id}
@@ -11931,12 +11935,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                                       aria-disabled={app.disabled || undefined}
                                       role="menuitem"
                                       title={app.sublabel}
-                                      className="flex flex-col items-center gap-1.5 px-1 pt-2 pb-1.5 min-h-[84px] w-full hover:bg-[#f2ede4] active:bg-[#e8e8e6] rounded-xl transition-colors select-none text-center disabled:opacity-50 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                                      className="flex flex-col items-center gap-1.5 px-1 max-[299px]:px-0.5 pt-2 pb-1.5 min-h-[84px] w-full hover:bg-[#f2ede4] active:bg-[#e8e8e6] rounded-xl transition-colors select-none text-center disabled:opacity-50 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                                     >
                                       <span className={`lg-tile w-12 h-12 rounded-[14px] flex items-center justify-center flex-shrink-0 ${g === 'Pay' ? 'text-[#141900]' : 'text-[#141900]'}`} aria-hidden="true">
                                         {app.icon}
                                       </span>
-                                      <span className="text-[12.5px] font-medium text-[#141900] leading-tight line-clamp-2">{app.label}</span>
+                                      <span className="text-[12.5px] font-medium text-[#141900] leading-tight hyphens-auto [overflow-wrap:anywhere]">{app.label}</span>
                                     </button>
                                   ))}
                                   </div>
@@ -12087,7 +12091,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             aria-label={tr("Message")}
                             rows={1}
                             // 16px stops iOS Safari from zooming in when the field is focused.
-                            className="flex-1 min-w-0 w-0 bg-transparent pl-[18px] pr-1 py-[11px] text-[var(--ld-ink)] focus:outline-none placeholder:text-[var(--ld-text-3)] disabled:opacity-50 text-[16px] resize-none max-h-[184px] scrollbar-none leading-[1.5] min-h-[46px]"
+                            className="flex-1 min-w-0 w-0 bg-transparent pl-[18px] max-[299px]:pl-3 pr-1 py-[11px] text-[var(--ld-ink)] focus:outline-none placeholder:text-[var(--ld-text-3)] disabled:opacity-50 text-[16px] resize-none max-h-[184px] scrollbar-none leading-[1.5] min-h-[46px]"
                           />
                           {/* Character counter — appears when approaching long message */}
                           {inputText.length > 400 && (
@@ -12095,7 +12099,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               {1000 - inputText.length}
                             </span>
                           )}
-                          {/* Inside the pill, right: stickers (always), camera and microphone while empty. */}
+                          {/* Inside the pill, right: stickers (always), camera and microphone while empty. With very large
+                              text (under 300 px) only the microphone, or the words have no room; the other two are in «+». */}
                           <div className="flex items-center self-end mb-[4px] mr-1 shrink-0 text-[var(--ld-ink)]">
                             <button
                               type="button"
@@ -12103,14 +12108,14 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               onClick={() => setExpression(x => (x ? null : 'emoji'))}
                               aria-label={tr("Emojis, stickers and GIFs")}
                               aria-expanded={!!expression}
-                              className={`icon-btn w-[38px] h-[38px] rounded-full flex items-center justify-center transition-colors ${expression ? 'lg-active-capsule' : 'hover:bg-black/[0.05]'}`}
+                              className={`icon-btn max-[299px]:hidden w-[38px] h-[38px] rounded-full flex items-center justify-center transition-colors ${expression ? 'lg-active-capsule' : 'hover:bg-black/[0.05]'}`}
                             >
                               <StickerIcon size={22} strokeWidth={1.9} />
                             </button>
                             {!inputText.trim() && (
                               <>
                                 <button type="button" onClick={openCamera} aria-label={tr("Camera")} title={tr("Camera")}
-                                  className="icon-btn w-[38px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
+                                  className="icon-btn max-[299px]:hidden w-[38px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
                                   <CameraIcon size={22} strokeWidth={1.9} />
                                 </button>
                                 <button type="button" onClick={startRecording} aria-label={tr("Record a voice message")} title={tr("Record a voice message")}
