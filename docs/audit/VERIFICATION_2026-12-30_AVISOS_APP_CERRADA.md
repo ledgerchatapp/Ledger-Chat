@@ -21,6 +21,7 @@ Está **apagado** hasta que el operador ponga un disco y dos variables en el rel
 | Silenciar, bloquear, grupos aparte, otra cuenta en el mismo navegador, cerrar sesión, relé que pierde el disco | El mismo archivo | Pasa |
 | Cada estado del worker: cerrada, detrás viva, detrás dormida, delante, Safari, llamada perdida | `test/unit/push/wake/worker.test.ts` | Pasa |
 | El relé: límites, listas mal hechas, reinicio, robo de un código, qué falta para encenderlo | `relay/test/cases.mjs`, «push: …» | Pasa |
+| La web sirve `/wake-sw.js` a todos, sin sesión ni país. Sin esto pasaba por `middleware.ts` como una página | El mismo archivo, contra el `matcher` de verdad | Pasa |
 | El cifrado del aviso (RFC 8291) | Lo abre `http_ece`, la librería que usa `web-push` | Correcto |
 
 ## Límites, dichos

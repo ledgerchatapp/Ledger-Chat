@@ -106,3 +106,14 @@ describe('it lives apart', () => {
     expect(readFileSync('public/sw.js', 'utf8')).toContain("const I18N_CACHE = 'hl-i18n';");
   });
 });
+
+describe('the site serves it to everybody', () => {
+  it('never behind a sign-in or a country: a worker behind a redirect does not install, and an old one never gets better', async () => {
+    const { config, isPublicPath } = await import('@/middleware');
+    expect(isPublicPath('/wake-sw.js')).toBe(true);
+    const pages = new RegExp(`^${config.matcher.find((m: string) => m.startsWith('/((?!'))}$`);
+    for (const f of ['/wake-sw.js', '/sw.js', '/badge-96.png']) expect(pages.test(f), f).toBe(false);
+    expect(pages.test('/chat')).toBe(true);
+    expect(readFileSync('lib/security/geoPolicy.ts', 'utf8')).toContain("'/wake-sw.js'");
+  });
+});
