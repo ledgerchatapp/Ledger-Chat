@@ -4,11 +4,12 @@
  * (AddMoneyHost) only when flag.ts allows it, and never the account's keys.
  */
 import { CLAIM_GAS, checkBridge, claimInteraction, claimOutcome, messageArrived } from './claim';
-import { depositSearch, depositStore, findDeposits, isDust, isOpen, mayStart, numbered, readPortal, runDeposit, settleDeposit, type AddMoneyStep, type DepositEntry, type DepositL1, type DepositStore, type DepositWallet, type Quote } from './deposit';
+import { depositSearch, depositStore, findDeposits, isDust, isOpen, mayStart, readPortal, runDeposit, settleDeposit, type AddMoneyStep, type DepositEntry, type DepositL1, type DepositStore, type DepositWallet, type Quote } from './deposit';
 import { AddMoneyError } from './errors';
+import { became } from '../deposits/send';
+import type { DepositSearch } from '../deposits/search';
 import { ASK_MS, ago, alone, answered, inWords, lost, shortOfJuice, unknownTransaction } from './patience';
 import type { ShieldPins } from './pins';
-import type { DepositSearch } from './search';
 import { ShieldApi, deadlineOf, hasTime, type DepositPermission, type ShieldSigner } from './shield-api';
 
 /** What the open wallet lends. */
@@ -180,17 +181,12 @@ export class AddMoneyWallet {
   private readonly replacedAt = new Map<string, number>();
   /** A deposit Ethereum had not confirmed: asked once, without waiting. `searched`: its event was looked for just now, and is not there. */
   private async lookAt(e: DepositEntry, now: number, blind: boolean, searched: boolean): Promise<void> {
-    // The number first, the receipt after: the other way round, a block in between would read as a replacement.
-    const known = e.nonce !== undefined ? e : await this.l1.getTransaction({ hash: e.l1TxHash as `0x${string}` }).then((t) => numbered(this.record, e.id, t)).catch(() => undefined);
-    const used = known?.nonce !== undefined ? await this.l1.getTransactionCount({ address: known.from as `0x${string}` }).catch(() => 0) : 0;
-    const receipt = await this.l1.getTransactionReceipt({ hash: e.l1TxHash }).catch((x: unknown) => (unknownTransaction(x) ? null : undefined));
-    if (receipt) {
-      await settleDeposit(this.find(), e, receipt).catch(() => {});
+    const end = await became(this.l1, this.record, e);
+    if (end && typeof end === 'object') {
+      await settleDeposit(this.find(), e, end.receipt).catch(() => {});
       return;
     }
-    // Another transaction of the same wallet took its number: this one can never be mined. Without that number, as with the wallets
-    // that send in private, nobody can say it, and it is waited for.
-    if (receipt === null && known?.nonce !== undefined && used > known.nonce) {
+    if (end === 'taken') {
       const since = this.replacedAt.get(e.id) ?? now;
       this.replacedAt.set(e.id, since);
       if (searched && ago(since, now) >= REPLACED_MS) this.record.move(e.id, ['sent'], { state: 'failed', why: 'cancelled', updatedAt: now });
