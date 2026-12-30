@@ -12,6 +12,10 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [x] SESSION 31-Dic-VENTANA-DE-FIRMA (Claude, asked by the operator: the wallet window over the private wallet did not close; look for other faults and leaks before 1 January) | claude/ventana-firma-wallet
+  - Done: with One-Click Auth the wallet library asks for a signature only on /connect (`lib/wallet/signInWindow.ts`); X and Cancel close it whatever the wallet does; a wallet that disconnects signs nobody out. The Stripe webhook refuses with an empty secret. Three dead routes retired and deleted.
+  - Pitfall: a library that checks the session by itself does it on every page where it starts. Whatever starts AppKit has to be tried with a wallet that is on another network and with one that does not answer.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_VENTANA_DE_FIRMA.md (`npx vitest run test/unit/wallet test/unit/security test/unit/auth`, access matrix, 263 pages). Not verified: a real iPhone with MetaMask, the values in Railway, secrets in old commits.
 - [~] SESSION 30-Dic-SUENA-CERRADO (Claude, asked by the operator: make messages and calls ring with everything closed, on Android and on an iPhone with the web on the Home Screen) | claude/suena-cerrado
   - Done: the relay is on in production (Railway: right repository, a volume, two variables; deployed from the panel). A call has an end (`over`, `taken`), an alert says who by a book kept on the device, Answer and Decline, retries, counters, «Will it ring?», the iPhone guide, a watch over the relay, and Android 1.2.0 with a call drawn over the lock.
   - Decisions followed: D-1, D-3, D-5 (E-05) and D-6 of docs/plan/PROMPT_AVISOS_Y_LLAMADAS_MOVIL_CERRADO_2026-12-30.md.

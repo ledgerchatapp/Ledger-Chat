@@ -604,6 +604,8 @@ export default function ConnectPage({ signedIn = false }: { signedIn?: boolean }
         while (!stale() && Date.now() < deadline) {
           await new Promise((r) => setTimeout(r, 1_500));
           if (stale()) return;
+          // The person closed the wallet window: back to the ways in, without waiting for a signature that will not come.
+          if (wagmiConfig.state.status === "disconnected") { signingRef.current = false; setAuthStatus("idle"); return; }
           if (document.visibilityState !== "visible") continue;
           try {
             const r = await fetch("/api/auth/verify-session", { cache: "no-store", credentials: "include" });

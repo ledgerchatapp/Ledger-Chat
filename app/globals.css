@@ -1136,7 +1136,8 @@ html.watermark-active body::after {
 /* AppKit/WalletConnect modal: no custom size overrides.
    The default AppKit QR size works perfectly on desktop.
    Any zoom/scale/min-width causes clipping inside the shadow DOM. */
-
+/* Its buttons ask for the library's own monospaced type, which it does not load when the type is ours: they came out in Times. */
+w3m-modal, appkit-modal { --apkt-fontFamily-mono: var(--font-text); }
 
 /* Make WalletConnect modal QR code slightly larger on Desktop for better scanning */
 @media (min-width: 768px) {
