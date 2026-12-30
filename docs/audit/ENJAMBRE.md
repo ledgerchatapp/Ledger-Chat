@@ -8,7 +8,7 @@
 
 ## La cuenta
 
-`causas 34 = hecha 15 + cubierta 0 + decidida 0 + descartada 4 + bloqueada 3 + aparcada 12 + pendiente 0`
+`causas 34 = hecha 17 + cubierta 0 + decidida 0 + descartada 4 + bloqueada 1 + aparcada 12 + pendiente 0`
 
 Ninguna es V4: no se ha preguntado a nadie real. La lista entera, con su nivel y su destino, está en `TABLERO_ENJAMBRE/causas.jsonl`.
 
@@ -50,8 +50,8 @@ Las pruebas nuevas de #1005, #1006 y #1008, ejecutadas sobre el código de antes
 
 ## Lo que decide el operador
 
-1. **¿El tiempo de un mensaje que desaparece cuenta desde que se envía o desde que se lee?** Hoy, desde que se envía: quien abre el chat a los 20 segundos no lo ve nunca. Desde que se lee, ese hueco se cierra, y a cambio el mensaje puede esperar días en el otro móvil.
-2. **¿Que uno active el chat secreto lo activa para los dos?** Hoy no. #1001 solo lo dice.
+1. **Decidido el 30 de diciembre: el tiempo de un mensaje que desaparece cuenta desde que se lee** (#1021). Quien abre el chat a los 20 segundos lo ve, y entonces empieza a contar. A cambio, puede esperar días en el otro móvil. La copia de quien lo escribe se va al pasar ese tiempo desde que lo envía.
+2. **Decidido el 30 de diciembre: el chat secreto es para los dos** (#1021). Lo activa o lo desactiva cualquiera. En un grupo sigue valiendo solo para lo que escribe cada uno.
 3. **¿Tiene producción un relay para las llamadas?** Aquí no lo había, y sin él no se llama con la IP oculta, que viene puesta de fábrica. Se ve en `/status`.
 4. **Cuánto gastar en el Encargo 2:**
 

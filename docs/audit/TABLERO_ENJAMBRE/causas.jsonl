@@ -5,8 +5,8 @@
 {"id": "C-05", "que": "El 1 de enero, «Message engine» se pone en rojo y en la copia de prueba no entra nadie sin pasaporte", "nivel": "V3", "dano": 5, "destino": "hecha", "pr": 999, "antes": "se para en /connect", "despues": "14 de 14"}
 {"id": "C-06", "que": "La copia de prueba se tapa sola con el aviso de mantenimiento", "nivel": "V3", "dano": 4, "destino": "hecha", "pr": 999, "antes": "al minuto", "despues": "no sale"}
 {"id": "C-07", "que": "El aviso del chat secreto promete que desaparecen los mensajes de los dos", "nivel": "V2", "dano": 4, "destino": "hecha", "pr": 1001, "antes": "«los mensajes nuevos»", "despues": "los tuyos"}
-{"id": "C-08", "que": "El tiempo cuenta desde que se envía: quien abre el chat más tarde no ve nunca el mensaje", "nivel": "V2", "dano": 4, "destino": "bloqueada", "quien": "operador: ¿desde que se envía o desde que se lee?", "minutos": 2}
-{"id": "C-09", "que": "El chat secreto lo activa cada uno por su lado", "nivel": "V2", "dano": 3, "destino": "bloqueada", "quien": "operador: ¿que uno lo active para los dos?", "minutos": 2}
+{"id": "C-08", "que": "El tiempo cuenta desde que se envía: quien abre el chat más tarde no ve nunca el mensaje", "nivel": "V2", "dano": 4, "destino": "hecha", "pr": 1021, "antes": "abierto 20 segundos después, no se veía", "despues": "se lee, y se va a los 15 segundos de leerlo"}
+{"id": "C-09", "que": "El chat secreto lo activa cada uno por su lado", "nivel": "V2", "dano": 3, "destino": "hecha", "pr": 1021, "antes": "solo para quien lo activaba", "despues": "para los dos: lo activa o lo desactiva cualquiera"}
 {"id": "C-10", "que": "Se puede comparar el número de seguridad escribiéndolo en ese mismo chat y marcarlo como verificado, sin aviso", "nivel": "V2", "dano": 4, "destino": "aparcada", "hasta": "2027-01-15"}
 {"id": "C-11", "que": "Los avisos largos se cortan. El de «falta el relay» no deja leer qué hacer", "nivel": "V2", "dano": 3, "destino": "aparcada", "hasta": "2027-01-15"}
 {"id": "C-12", "que": "«Los mensajes anteriores no se han cargado aquí» en un chat que no los tiene", "nivel": "V2", "dano": 2, "destino": "aparcada", "hasta": "2027-01-15"}
