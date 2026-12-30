@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { shareable } from '@/lib/seo/metadata';
 import { BrandedQr } from '@/components/chat/profile/BrandedQr';
 import React from 'react';
 import { HLLogo } from '@/components/shared/HLLogo';
@@ -18,11 +19,9 @@ import { getT } from '@/lib/i18n/server';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Ledger Chat: one-page brief',
-  description: 'A printable one-page summary of Ledger Chat: what it is, how it protects people, what our server sees and where it stands.',
-  alternates: { canonical: '/brief' },
-};
+const TITLE = 'One-page brief';
+const DESCRIPTION = 'A printable one-page summary of Ledger Chat: what it is, how it protects people, what our server sees and where it stands.';
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/brief', title: TITLE, description: DESCRIPTION }) };
 
 const SITE = 'https://ledgerchat.org';
 

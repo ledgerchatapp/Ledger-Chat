@@ -1495,3 +1495,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Twelve defects put on purpose: eight seen. Slowness is not: agents have no sense of time, so the room measures it.
 - For the operator: from when the time of a disappearing message counts, whether a secret chat is for both, whether production has a relay, and how much to spend on the next part.
 - Not verified: anything on a phone, Firefox, WebKit, the way in, calls, payments, groups. What agents say is not what users say.
+
+## 30 Dec 2026 — What a search engine gets from each page (claude/seo-f01-indexacion)
+- Asked for by the operator. The order is `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`, its state `docs/seo/ESTADO.md`; this is phases 1 and 2.
+- 46 of the 51 addresses of the sitemap said that they were a copy of the landing (the canonical address was in the root layout). /chat could be indexed. An address that did not exist, and an invitation to a community, answered with the sign-in page.
+- `lib/seo/routes.ts` is the one list of pages; `test/unit/seo/routes.test.ts` compares it with `app/`. `scripts/seo/crawl.mjs` reads the built site as a crawler does, in the Lighthouse workflow.
+- `/join/<code>` opens with no session. Of a private community it says nothing to whoever is signed out, and its preview never does.
+- Nothing about payments, limits, closed countries or legal texts changed. No migration, no new variable.
+- Evidence: docs/audit/VERIFICATION_2026-12-30_SEO_INDEXACION.md. Not verified: production, a phone, the previews in other apps.

@@ -6,6 +6,7 @@ import { LEGACY_SLUGS, findDocBySlug } from "@/lib/docs/registry";
 import { DocsLayout } from "./DocsLayout";
 import { translatePage } from "@/lib/docs/i18n";
 import { docsTranslator } from "@/lib/docs/i18n-server";
+import { SHARE_IMAGE, alternatesFor } from "@/lib/seo/metadata";
 
 /** Shared helpers for the routes that render documentation pages. */
 
@@ -15,13 +16,15 @@ export function metadataFor(page: DocPage): Metadata {
   return {
     title,
     description: page.summary,
-    openGraph: { title, description: page.summary, url: page.href, type: "article" },
+    alternates: alternatesFor(page.href),
+    openGraph: { title, description: page.summary, url: page.href, siteName: "Ledger Chat", type: "article", images: [SHARE_IMAGE] },
     twitter: {
       card: "summary_large_image",
       title,
       description: page.summary,
       site: "@ledgerchatapp",
       creator: "@ledgerchatapp",
+      images: [SHARE_IMAGE],
     },
   };
 }
