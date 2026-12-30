@@ -9947,6 +9947,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     setCameraFor({ peer: activePeer || activePeerRef.current || undefined });
   };
 
+  // Photos and files shared from another app (lib/chat/share-target.ts): one photo opens the editor, as from the photo library.
+  const sendSharedFiles = async (files: File[]) => {
+    const peer = activePeer || activePeerRef.current || undefined;
+    if (files.length === 1 && opensPhotoEditor(files[0].type, files[0].size)) { setPhotoEdit({ file: files[0], peer }); return; }
+    for (const file of files) await sendPickedFile(file, peer);
+  };
+
   const sendPickedFile = async (file: File, targetPeer: string | undefined) => {
     if (isOffline) {
       toast.error(tr("You are offline. Attachments are only sent while connected."));
@@ -11968,8 +11975,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                       </button>
                     </div>
                   )}
-                  {/* Text another app shared: added to this message only when the person asks; never sent by itself. */}
-                  <SharedTextBanner place="composer" onInsert={(text) => setInputText((cur) => mergeIntoDraft(cur, text))} />
+                  {/* What another app shared: words are added to this message, files are sent, both only when the person asks. */}
+                  <SharedTextBanner place="composer" onInsert={(text) => setInputText((cur) => mergeIntoDraft(cur, text))} onFiles={isOffline ? undefined : sendSharedFiles} />
                   {/* ── Main input row ── */}
                   <div
                     className="lg-composer-row flex items-end gap-2.5 px-3 pt-2 w-full relative z-40 md:px-6 md:pt-3"

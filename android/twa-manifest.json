@@ -18,7 +18,7 @@
   "monochromeIconUrl": "https://ledgerchat.org/android/monochrome-512.png",
   "splashScreenFadeOutDuration": 200,
   "signingKey": { "path": "./android.keystore", "alias": "upload" },
-  "appVersionCode": 5,
+  "appVersionCode": 6,
   "appVersion": "1.2.0",
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
@@ -38,6 +38,6 @@
     "action": "/share-target?source=twa-near",
     "method": "POST",
     "enctype": "multipart/form-data",
-    "params": { "title": "title", "text": "text", "url": "url" }
+    "params": { "title": "title", "text": "text", "url": "url", "files": [{ "name": "files", "accept": ["image/*", "video/*", "audio/*", "text/*", "application/*"] }] }
   }
 }

@@ -45,7 +45,7 @@ Marca cada casilla. Si algo no sale como dice la flecha, no lo pienses: apunta e
 - [ ] **17e.** Otra vez, y **contéstala**. → Pide tu huella, se abre en la llamada y os oís. Segundos desde que tocas: ____
 - [ ] **18.** En un ordenador abre ledgerchat.org, «Usa tu móvil», y lee el código con el tuyo. → Se abre tu misma cuenta y ves un mensaje nuevo en los dos sitios. Cierra la sesión en el ordenador. → Se cierra también en las otras pestañas.
 - [ ] **19.** Abre ledgerchat.org en el Chrome del mismo teléfono. → Ahí tu cartera de siempre sigue estando.
-- [ ] **20.** Comparte un texto desde otra app y elige Ledger Chat. → Se abre con ese texto puesto y no lo envía solo.
+- [ ] **20.** Comparte un texto desde otra app y elige Ledger Chat. → Se abre con ese texto puesto y no lo envía solo. Con la 1.1.2 o posterior: comparte una foto, tres fotos y un PDF. → Eliges el chat, tocas «Enviar aquí» y llegan enteros.
 - [ ] **21.** En los ajustes del teléfono pon la letra al máximo y vuelve. → Se lee el nombre de con quién hablas y nada queda cortado.
 - [ ] **22.** Enciende TalkBack (Ajustes del teléfono, Accesibilidad), abre un chat y pasa el dedo. → Dice el nombre de cada botón, una sola vez. Si alguno lo llama solo «botón», apunta cuál.
 - [ ] **23.** Con una cuenta **de prueba**, nunca la tuya: Ajustes, «Perfil y dispositivos», «Eliminar la cuenta». → Dice qué se borra y qué se guarda, y al terminar estás fuera.

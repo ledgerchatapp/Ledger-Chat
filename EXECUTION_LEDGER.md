@@ -17,6 +17,9 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
   - Decisions followed: D-1, D-3, D-5 (E-05) and D-6 of docs/plan/PROMPT_AVISOS_Y_LLAMADAS_MOVIL_CERRADO_2026-12-30.md.
   - For the operator: two phones and docs/runbooks/avisos-app-cerrada.md §3; sign and upload Android 1.2.0 with its form (docs/play/README.md); the legal text (OD-8).
   - Evidence: docs/audit/VERIFICATION_2026-12-30_SUENA_CERRADO.md. Not verified: any real phone. The native iPhone app is not begun.
+- [~] SESSION 30-Dic-COMPARTIR (Claude, asked by the operator: share photos and files to the app) | claude/compartir-archivos
+  - Done: files in the share target of the site and of the app, kept on the device, sent with «Send here». Android 1.1.2 (code 5): the one to sign.
+  - Evidence: docs/audit/VERIFICATION_2026-12-30_COMPARTIR_ARCHIVOS.md. Not verified: any real phone, nor that the alerts carry the app's name.
 - [~] SESSION 30-Dic-AVISOS-CERRADA (Claude, asked by the operator: build the alerts with the app closed, through Ledger Relay) | claude/avisos-app-cerrada
   - Done: random tokens given inside the encrypted chats, a relay that wakes a device without knowing whose (0.3.0: its own key, a list for each device, pauses, limits), a worker of its own under /wake/. Spec: docs/protocol/WAKE_SPEC.md. Decides D-06 (calls with the app closed: yes, with no name). E-05 (groups' calls) stays open.
   - Off: the relay offers it with RELAY_PUSH=1 and a volume. The site asks it each time it opens: no variable and no build of the site.
@@ -25,7 +28,7 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [~] SESSION 30-Dic-ANDROID (Claude, asked by the operator: audit the Google Play app, repair it, and a prompt that audits it whole) | #1031 (merged) and claude/android-remate
   - Fixed: on Android no alert came for a message of a chat that was not open, and its line did not move (a page may not make an alert there); a tapped alert did not open its chat; its icon was a white square; the screen that turns Nearby on stayed on top, unseen, after the phone turned. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_ANDROID.md.
   - Android 1.1.1 (code 4), not signed. The workflow has only ever signed 1.0.
-  - For the operator: alerts with the app closed (F1 of docs/plan/PROMPT_ANDROID_2026-12-30.md; Settings promises them today), sign and upload 1.1.1, and the sheet for the phone.
+  - For the operator: sign and upload 1.1.2 (it was 1.1.1), and the sheet for the phone.
   - Not verified: any real phone.
 - [~] SESSION 30-Dic-DISPOSITIVO-NUEVO (Claude, asked by the operator: accepting a new device fails, and look for more) | claude/dispositivo-nuevo-sin-esperas
   - Fixed: the answer waited for every chat, «It is not mine» removed nothing until then, the second question came with its buttons off, one look at the devices per chat, the question behind Settings, and a «Decline» lost while the passkey was asked for. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_DISPOSITIVO_NUEVO.md.

@@ -91,6 +91,16 @@ try {
         <uses-feature android:name="android.hardware.location" android:required="false"/>
         <uses-feature android:name="android.hardware.location.gps" android:required="false"/>`],
     ['<manifest xmlns:android="http://schemas.android.com/apk/res/android"', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"'],
+    // Chrome gives the notifications of the site to the app, and not to itself, when it finds an app that opens the scope of its worker:
+    // «/» and «/wake/» (androidx.browser, TrustedWebActivityServiceConnectionPool: any activity for VIEW and that address). The filter of the
+    // links has only the paths of the chat, so it found none. This one says that the app is of the whole site. It has no category, and
+    // Android never opens anything with a filter like that: no other link comes to the app because of it.
+    ['            <intent-filter android:autoVerify="true">', `            <intent-filter tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW"/>
+                <data android:scheme="https" android:host="@string/hostName" />
+            </intent-filter>
+
+            <intent-filter android:autoVerify="true">`],
     ['    </application>', `        <service android:name=".near.NearService" android:exported="false" android:foregroundServiceType="connectedDevice" />
 
         <!-- Opened by the page. It only asks: the person says yes there, and then to Android. -->
