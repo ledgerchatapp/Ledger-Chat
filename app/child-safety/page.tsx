@@ -1,4 +1,9 @@
+ claude/seo-f03-idiomas
+import { publicMetadata } from '@/lib/seo/metadata';
+
 import type { Metadata } from 'next';
+import { shareable } from '@/lib/seo/metadata';
+ main
 import Link from 'next/link';
 import { LEGAL_ENTITY } from '@/lib/constants/legalEntity';
 
@@ -9,11 +14,13 @@ import { LEGAL_ENTITY } from '@/lib/constants/legalEntity';
  * ReportMessageSheet ("A child is at risk or is sexualised") and Contact info › Report account, which
  * /api/moderation/report escalates on the first report.
  */
-export const metadata: Metadata = {
-  title: 'Child safety standards · Ledger Chat',
-  description: 'Ledger Chat does not allow child sexual abuse and exploitation. How to report it and what we do.',
-  robots: { index: true, follow: true },
-};
+const TITLE = 'Child safety standards';
+const DESCRIPTION = 'Ledger Chat does not allow child sexual abuse and exploitation. How to report it and what we do.';
+ claude/seo-f03-idiomas
+export const generateMetadata = () => publicMetadata({ path: '/child-safety', title: TITLE, description: DESCRIPTION });
+
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/child-safety', title: TITLE, description: DESCRIPTION }) };
+ main
 
 const h2 = 'text-[20px] font-semibold mt-8 mb-2';
 const p = 'text-[16px] leading-relaxed text-[#292E17] mb-3';

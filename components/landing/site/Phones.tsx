@@ -143,7 +143,7 @@ async function Vanish() {
           </ul>
         </div>
         <div className={p.thread}>
-          <span className={p.sysNote}>{t('Messages disappear 1 hour after they are sent')}</span>
+          <span className={p.sysNote}>{t('Messages disappear 1 hour after they are read')}</span>
           <span className={`${p.mini} ${p.miniA}`}>{t('The door code is in the note.')}</span>
           <span className={`${p.mini} ${p.miniB}`}>{t('Got it. Deleting soon.')}</span>
         </div>

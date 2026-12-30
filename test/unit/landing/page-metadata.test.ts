@@ -14,9 +14,8 @@ describe('app/page.tsx metadata', () => {
     expect(description).toMatch(/no external audit yet/);
     expect(description).not.toMatch(/closed alpha/i);
   });
-  it('Open Graph, Twitter and JSON-LD reuse the one description', () => {
-    expect(src).toMatch(/openGraph: \{[^}]*description: DESCRIPTION/);
-    expect(src).toMatch(/twitter: \{[^}]*description: DESCRIPTION/);
+  it('the page, Open Graph, Twitter and JSON-LD use the one description (lib/seo/metadata.ts)', () => {
+    expect(src).toMatch(/publicMetadata\(\{[^}]*description: DESCRIPTION/);
     expect(src).toMatch(/JSON_LD = \{[\s\S]*description: DESCRIPTION/);
   });
   it('JSON-LD names the web only: no store app exists', () => {

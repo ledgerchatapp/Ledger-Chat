@@ -7,6 +7,7 @@ import type { SearchEntry } from "@/lib/docs/registry";
 import { pageInMessaging } from "@/lib/edition/pages";
 import { insideApp } from "@/lib/edition/play";
 import { useLocale, useT } from "@/lib/i18n/client";
+import { useHref } from "@/lib/seo/useHref";
 import s from "./Docs.module.css";
 
 /**
@@ -108,7 +109,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const locale = useLocale();
-  const router = useRouter();
+  const router = useRouter(), to = useHref();
   const [index, setIndex] = useState<SearchEntry[] | null>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -171,9 +172,9 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   const go = useCallback(
     (href: string) => {
       onClose();
-      router.push(href);
+      router.push(to(href));
     },
-    [onClose, router],
+    [onClose, router, to],
   );
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -250,7 +251,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                         data-index={i}
                         role="option"
                         aria-selected={i === active}
-                        href={entry.href}
+                        href={to(entry.href)}
                         className={`${s.result} ${i === active ? s.resultActive : ""}`}
                         onMouseMove={() => setActive(i)}
                         onClick={(e) => {

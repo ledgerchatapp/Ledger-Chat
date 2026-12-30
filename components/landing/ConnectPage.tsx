@@ -78,7 +78,7 @@ import {
 } from "@/lib/auth/wc-sign-request";
 import { detectConnectedMobileWallet, isExternalMobileBrowser } from "@/lib/wallet/mobileWallet";
 import { purgeLegacyHandshakeSecrets } from "@/lib/scan/sessionHandshake";
-import { setSelfLink } from "@/lib/link/channel";
+import { clearSelfLink, setSelfLink } from "@/lib/link/channel";
 import { ONE_CLICK_AUTH } from "@/config/appkit";
 import { justSignedOutElsewhere } from "@/lib/connect/signed-out-elsewhere";
 import { keepTicket } from '@/lib/same-person/document-check';
@@ -612,6 +612,7 @@ export default function ConnectPage({ signedIn = false }: { signedIn?: boolean }
               if (stale()) return;
               try {
                 const addrLower = address.toLowerCase();
+                clearSelfLink(); // opened with a key of its own: no longer a linked computer
                 localStorage.setItem("system_session_v2", JSON.stringify({ wallet: addrLower, exp: Date.now() + 604_800_000, source: "siwe" }));
                 sessionStorage.setItem("system_wallet_addr", addrLower);
                 localStorage.setItem("system_wallet_addr", addrLower);
@@ -786,6 +787,7 @@ export default function ConnectPage({ signedIn = false }: { signedIn?: boolean }
         if (vr.ok) {
           try {
             const addrLower = address.toLowerCase();
+            clearSelfLink(); // opened with a key of its own: no longer a linked computer
             localStorage.setItem(
               "system_session_v2",
               JSON.stringify({ wallet: addrLower, exp: Date.now() + 604_800_000, source: "siwe" })
@@ -1066,6 +1068,8 @@ export default function ConnectPage({ signedIn = false }: { signedIn?: boolean }
       return false;
     }
     try {
+      // Its own passkey opens it now. A link of before that ran out without signing out made the app go on with that account.
+      clearSelfLink();
       localStorage.setItem("system_session_v2", JSON.stringify({ wallet: res.address, exp: Date.now() + 604_800_000, source: "passkey" }));
       sessionStorage.setItem("system_wallet_addr", res.address);
       localStorage.setItem("system_wallet_addr", res.address);

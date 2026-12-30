@@ -26,7 +26,7 @@
   "Your other device said that this one is yours.": "Tu otro dispositivo ha dicho que este es tuyo.",
   "You passed the same document as before.": "Has pasado el mismo documento que antes.",
   "People who know you have confirmed it.": "Lo han confirmado personas que te conocen.",
-  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device and say that this one is yours.": "Tus contactos ven un aviso y no pueden pagarte desde el chat hasta que lo comprueben. Abre Ledger Chat en tu otro dispositivo y di que este es tuyo.",
+  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device, not on a linked computer, and say that this one is yours.": "Tus contactos ven un aviso y no pueden pagarte desde el chat hasta que lo comprueben. Abre Ledger Chat en tu otro dispositivo, no en un ordenador vinculado, y di que este es tuyo.",
   "No longer have it? Talk to two people who know you and ask them to press “Check it is them” in your chat. So far: {n}.": "¿Ya no lo tienes? Habla con dos personas que te conozcan y pídeles que pulsen «Comprobar quién es» en vuestro chat. De momento: {n}.",
   "Their other device confirmed it.": "Lo ha confirmado su otro dispositivo.",
   "{people} have confirmed it.": "{people} lo han confirmado.",

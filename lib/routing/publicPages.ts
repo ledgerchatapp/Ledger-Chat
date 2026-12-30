@@ -1,3 +1,5 @@
+import { withoutLanguage } from '@/lib/seo/languages';
+
 /**
  * Pages anyone can open without signing in: the documentation, company and
  * legal pages. The terms and the privacy policy in particular must be
@@ -32,6 +34,7 @@ export const PUBLIC_CONTENT_PAGES = [
   '/child-safety', // published child safety standards (Google Play)
   '/account/delete', // how to delete an account; it asks for sign-in itself (Google Play)
   // middleware.ts and TitaniumGate already let anyone in; LinkedGate then sent signed-out visitors to /connect (23 Dec 2026).
+  '/join', // an invitation to a community, opened by somebody who has no account yet (app/join)
   '/beta', '/alpha', '/fees', '/protocol', '/u',
   '/dashboard', // the page is public; every number on it is computed on the visitor's own device
 ] as const;
@@ -47,6 +50,9 @@ export function isPublicContentPage(pathname: string | null | undefined): boolea
  * started there (lib/wallet/walletWindow.ts). A page that comes to use `useWalletWindow` has to leave this list:
  * test/unit/privacy/wallet-library.test.ts follows its imports.
  */
-export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/everything', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u'] as const;
-export const isPageWithoutWallet = (pathname: string | null | undefined): boolean =>
-  pathname === '/' || PAGES_WITHOUT_WALLET.some((p) => pathname === p || !!pathname?.startsWith(`${p}/`));
+export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/everything', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u', '/join'] as const;
+export function isPageWithoutWallet(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  const page = withoutLanguage(pathname); // /es/trust is /trust (30 Dec 2026): the browser gives the address with its language
+  return page === '/' || PAGES_WITHOUT_WALLET.some((p) => page === p || page.startsWith(`${p}/`));
+}

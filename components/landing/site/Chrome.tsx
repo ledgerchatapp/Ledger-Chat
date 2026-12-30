@@ -16,7 +16,9 @@ import { WebOnly } from '@/components/edition/WebOnly';
 import { AZTEC_WALLET_CONFIG } from '@/lib/aztec/wallet/config';
 import { NAV } from '@/lib/landing/chapters';
 import s from './site.module.css';
-import { getT } from '@/lib/i18n/server';
+import { getServerLocale, getT } from '@/lib/i18n/server';
+import { getHref } from '@/lib/seo/url-language';
+import { LanguageLinks } from './LanguageLinks';
 import type { Translate } from '@/lib/i18n/runtime';
 
 export const Arrow = () => (
@@ -26,20 +28,20 @@ export const Arrow = () => (
 );
 
 /** Same-page anchors from another page go back to the landing. */
-const navHref = (href: string, home: boolean) => (href.startsWith('#') && !home ? `/${href}` : href);
+const navHref = (href: string, home: boolean, to: (href: string) => string) => (href.startsWith('#') ? (home ? href : to(`/${href}`)) : to(href));
 
 export async function SiteHeader({ home = true }: { home?: boolean }) {
-  const t = await getT();
+  const t = await getT(), to = await getHref();
   return (
     <header className={s.header}>
       <div className={`${s.wrap} ${s.headerInner}`}>
-        <Link href="/" className={s.brand} aria-label={t("Ledger Chat home")}>
+        <Link href={to('/')} className={s.brand} aria-label={t("Ledger Chat home")}>
           <HLLogo variant="mark" size={28} label={t("Ledger Chat")} />
           <span>{t("Ledger Chat")}</span>
         </Link>
         <nav className={s.nav} aria-label={t("Site")}>
           {NAV.map((n) => (
-            <a key={n.href} className={s.navLink} href={navHref(n.href, home)}>{t(n.label)}</a>
+            <a key={n.href} className={s.navLink} href={navHref(n.href, home, to)}>{t(n.label)}</a>
           ))}
         </nav>
         <div className={s.headerEnd}>
@@ -50,7 +52,7 @@ export async function SiteHeader({ home = true }: { home?: boolean }) {
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 6h12M3 12h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
             </summary>
             <div className={s.menuPanel}>
-              {NAV.map((n) => <a key={n.href} href={navHref(n.href, home)}>{t(n.label)}</a>)}
+              {NAV.map((n) => <a key={n.href} href={navHref(n.href, home, to)}>{t(n.label)}</a>)}
               <a href="/chat"><b>{t("Open Ledger Chat")}</b></a>
             </div>
           </details>
@@ -113,18 +115,18 @@ const LEGAL: L[] = [
 ];
 const ALPHA_LIVE = AZTEC_WALLET_CONFIG.network === 'mainnet' && AZTEC_WALLET_CONFIG.alphaEnabled;
 
-const Item = ({ l, t }: { l: L; t: Translate }) => (
-  <a href={l.href} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{t(l.label)}</a>
+const Item = ({ l, t, to }: { l: L; t: Translate; to: (href: string) => string }) => (
+  <a href={to(l.href)} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{t(l.label)}</a>
 );
 
 export async function SiteFooter() {
-  const t = await getT();
+  const t = await getT(), to = await getHref();
   return (
     <footer className={s.footer}>
       <div className={s.wrap}>
         <div className={s.footTop}>
           <div>
-            <Link href="/" className={s.brand} aria-label={t("Ledger Chat home")}>
+            <Link href={to('/')} className={s.brand} aria-label={t("Ledger Chat home")}>
               <HLLogo variant="mark" size={28} label={t("Ledger Chat")} />
               <span>{t("Ledger Chat")}</span>
             </Link>
@@ -135,7 +137,7 @@ export async function SiteFooter() {
             {COLUMNS.map((c) => (
               <div key={c.title} className={s.footCol}>
                 <p className={s.footTitle}>{t(c.title)}</p>
-                <nav aria-label={t(c.title)}>{c.links.map((l) => <Item key={l.label} l={l} t={t} />)}</nav>
+                <nav aria-label={t(c.title)}>{c.links.map((l) => <Item key={l.label} l={l} t={t} to={to} />)}</nav>
               </div>
             ))}
           </div>
@@ -145,7 +147,8 @@ export async function SiteFooter() {
           <StoreBadges t={t} className={s.footStores} />
         </WebOnly>
         <div className={s.fine}>
-          <nav aria-label={t("Legal")} className={s.legal}>{LEGAL.map((l) => <Item key={l.label} l={l} t={t} />)}</nav>
+          <nav aria-label={t("Legal")} className={s.legal}>{LEGAL.map((l) => <Item key={l.label} l={l} t={t} to={to} />)}</nav>
+          <LanguageLinks label={t("Language")} className={s.legal} />
           <p>© 2026 {t(LEGAL_ENTITY.tradingName)}</p>
           <p>{t("Ledger Chat is in early access. Our contracts have had an internal security review, not an external audit, and private payments run{value}Please do not rely on the service to protect information or funds you cannot afford to lose.", { value: ALPHA_LIVE
               ? t(" on Aztec Alpha with real funds and a cap per payment. ")

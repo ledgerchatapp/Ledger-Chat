@@ -3,7 +3,8 @@
 import { signInAndReturn } from '@/lib/auth/session-check';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { usePagePath } from '@/lib/routing/usePagePath';
 import {
   Shield,
   Smartphone,
@@ -119,7 +120,7 @@ function usePrevious<T>(value: T): T | undefined {
 
 //  MAIN GATE COMPONENT 
 export function LinkedGate({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? '/';
+  const pathname = usePagePath();
   const router = useRouter();
   const { isLinked, setLinked } = useUIStore();
   const { isConnected: isWalletConnected, address } = useAccount();

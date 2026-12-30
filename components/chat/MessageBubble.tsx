@@ -1,6 +1,8 @@
 "use client";
 
 import { InlineVideo } from './InlineVideo';
+import { secondsOnceRead, waitsToBeRead } from '@/lib/chat/burn';
+import { BurnLabel } from '@/components/chat/BurnLabel';
 import { revealMessage } from '@/lib/chat/reveal-message';
 import { parseStoryReplyId, storyQuoteOwner } from '@/lib/chat/story-reply';
 import { StoryQuote } from './status/StoryQuote';
@@ -15,7 +17,7 @@ import { motion, useAnimation, PanInfo } from 'framer-motion';
 import {
   XCircle,
   Forward, MapPin, Clock, Phone, PhoneMissed, PhoneIncoming, PhoneOutgoing, Video, Check, CheckCheck, Lock, LockOpen, ExternalLink,
-  Heart, Waves, FileText, BarChart3, Wallet, Bot, Download, MessagesSquare, Users, Info, Flame, Plus,
+  Heart, Waves, FileText, BarChart3, Wallet, Bot, Download, MessagesSquare, Users, Info, Plus,
 } from 'lucide-react';
 import { bubbleClasses } from '@/lib/chat/bubbleStyles';
 import { toast } from 'sonner';
@@ -112,6 +114,8 @@ export interface MessageProps {
   onReply: (msg: any) => void;
   onReact: (msgId: string, emoji: string) => void;
   onContextMenu: (e: any, id: string, content: string) => void;
+  /** A message that disappears is in front of the person: its time starts (lib/chat/burn.ts). */
+  onSeen?: (msg: any) => void;
   onOpenLightbox: (url: string) => void;
   formatMessagePreview: (c: string) => string;
   onThreadReply?: (msg: any) => void;
@@ -660,7 +664,7 @@ function useSecondsLeft(at: number | null): number | null {
 
 const MessageBubbleBody = React.memo(({
   msg, isMe, showDate, dateStr, fontFamily, fontSizePx, bubbleStyle = 'default',
-  clientInboxId, onReply, onReact, onContextMenu, onOpenLightbox,
+  clientInboxId, onReply, onReact, onContextMenu, onSeen, onOpenLightbox,
   formatMessagePreview, onVotePoll, onJoinGroupCall, contactRelation, dmPeerInboxId, senderLabel, senderAddress, dmPeerAddress, dmPeerName, recordMembers, enter = false, onRetry, onDiscard, replySender, threadCount = 0, onOpenThread,
 }: MessageProps) => {
   const tr = useT();
@@ -672,20 +676,10 @@ const MessageBubbleBody = React.memo(({
 
   const sentTime = typeof msg.sentAtNs === 'number' ? new Date(msg.sentAtNs) : (msg.sent || msg.sentAt || new Date());
   const isBurning = !!msg.burnAtNs;
-  const secondsLeft = useSecondsLeft(isBurning ? msg.burnAtNs : null);
-
-  /** Format remaining burn time as a compact human-readable string (e.g. "24h", "1h 30m", "5m", "30s"). */
-  const formatBurnRemaining = (secs: number): string => {
-    if (secs <= 0) return '0s';
-    const d = Math.floor(secs / 86400);
-    const h = Math.floor((secs % 86400) / 3600);
-    const m = Math.floor((secs % 3600) / 60);
-    const s = secs % 60;
-    if (d >= 1) return h > 0 ? `${d}d ${h}h` : `${d}d`;
-    if (h >= 1) return m > 0 ? `${h}h ${m}m` : `${h}h`;
-    if (m >= 1) return s > 0 ? `${m}m ${s}s` : `${m}m`;
-    return `${s}s`;
-  };
+  // Until it is read it does not count: it says how long it will last (lib/chat/burn.ts).
+  const unread = waitsToBeRead(msg.burnAtNs);
+  const counting = useSecondsLeft(isBurning && !unread ? msg.burnAtNs : null);
+  const secondsLeft = unread ? secondsOnceRead(msg.burnAtNs) : counting;
 
   // ── What kind of message is this ──
   let content = typeof msg.content === 'string' ? msg.content : (msg.fallback || 'Message could not be shown');
@@ -1215,15 +1209,7 @@ const MessageBubbleBody = React.memo(({
                 <LockOpen size={11} strokeWidth={2} aria-hidden="true" />{" "}{tr("Not end to end encrypted")}
               </span>
             )}
-            {isBurning && secondsLeft !== null && (
-              <span
-                className={`text-[12px] tabular-nums font-medium ${secondsLeft < 60 ? 'text-[#c0362c]' : secondsLeft < 3600 ? 'text-[#8f5b00]' : 'text-[#626554]'}`}
-                title={tr("This message disappears in {formatBurnRemaining}", { formatBurnRemaining: formatBurnRemaining(secondsLeft) })}
-                aria-label={tr("Disappears in {formatBurnRemaining}", { formatBurnRemaining: formatBurnRemaining(secondsLeft) })}
-              >
-                <Flame size={11} strokeWidth={2} className="inline -mt-0.5 mr-0.5" aria-hidden="true" />{formatBurnRemaining(secondsLeft)}
-              </span>
-            )}
+            {isBurning && secondsLeft !== null && <BurnLabel left={secondsLeft} onSeen={unread && onSeen ? () => onSeen(msg) : undefined} />}
             <span className="msg-time text-[12px] tabular-nums text-[#626554]">
               {new Date(sentTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>

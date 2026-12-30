@@ -4,7 +4,7 @@ import { serviceWorkerUrl } from '@/lib/pwa/sw-url';
 import React, { useEffect } from 'react';
 // Axioma 452  SW registered here (non-blocking)
 // Axioma 350  Funnel tracking per navigation
-import { usePathname } from 'next/navigation';
+import { usePagePath } from '@/lib/routing/usePagePath';
 import { useAccount } from 'wagmi';
 import { useSettingsStore } from '@/lib/store/useSettingsStore';
 import { useSystemSessionLock } from '@/hooks/useSystemSessionLock';
@@ -16,6 +16,7 @@ import { EditionGuard } from '@/components/edition/EditionGuard';
 
 import { ZoomWrapper } from './ZoomWrapper';
 import { isPublicContentPage } from '@/lib/routing/publicPages';
+import { isMissingPage } from '@/lib/seo/routes';
 import { t } from '@/lib/i18n/runtime';
 import dynamic from 'next/dynamic';
 import { DOCUMENT_NEEDED_EVENT, installPassKeeper } from '@/lib/personhood/pass-keeper';
@@ -64,8 +65,7 @@ const NO_DOWNHEAD_PREFIXES = ['/privacy', '/terms', '/connect', '/settings', '/l
 const BOUNDED_PREFIXES = ['/settings', '/privacy', '/terms', '/legal', '/connect', '/admin', '/chat', '/nearby', '/direct', '/docs', '/'];
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
-  const _pathname = usePathname();
-  const pathname = _pathname ?? '/'; // usePathname() can return null during static rendering
+  const pathname = usePagePath();
   const { isConnected } = useAccount();
   // The server refused this account because it has not verified (components/personhood/AccessEnded.tsx).
   const [accessEnded, setAccessEnded] = React.useState(false);
@@ -158,7 +158,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
 
   // Documentation, company and legal pages are public and must never be
   // wrapped in LinkedGate, which redirects visitors without a session.
-  const isPublicPath = pathname === '/' || PUBLIC_PREFIXES.some(p => pathname.startsWith(p)) || isPublicContentPage(pathname);
+  const isPublicPath = pathname === '/' || PUBLIC_PREFIXES.some(p => pathname.startsWith(p)) || isPublicContentPage(pathname) || isMissingPage(pathname);
   const content = !isPublicPath ? <LinkedGate>{children}</LinkedGate> : children;
 
   // For non-landing, non-dashboard pages: content is constrained to the left

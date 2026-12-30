@@ -47,6 +47,7 @@ import { getServerLocale, getT, loadMessages } from '@/lib/i18n/server';
 import { pickMessages } from '@/lib/i18n/runtime';
 import { CHUNK_RECOVERY_TEXTS, MAX_AUTO_RELOADS, MIN_RELOAD_GAP_MS, RELOAD_WINDOW_MS, decideChunkRecovery } from '@/lib/boot/chunk-recovery';
 import { I18nProvider } from '@/lib/i18n/client';
+import { urlLanguage } from '@/lib/seo/url-language';
 import { edgeCountry, isChatOnlyCountry } from '@/lib/security/geoPolicy';
 import { HTML_LANG } from '@/lib/i18n/locales';
 import { legacyReadOnlyOn } from '@/lib/communities/legacy';
@@ -128,27 +129,12 @@ export const metadata = {
 
   metadataBase: new URL('https://ledgerchat.org'),
 
-  alternates: {
-
-    canonical: '/',
-
-  },
-
+  // No canonical address here: every page below inherits it, and until 30 December 2026 the documentation said that it was a copy of
+  // the landing. Each page gives its own (lib/seo/metadata.ts). Nor "index": that is what a page is when nothing is said, and said
+  // here it contradicted the pages of the app, which are kept out by lib/seo/routes.ts.
   robots: {
 
-    index: true,
-
-    follow: true,
-
-    nocache: false,
-
     googleBot: {
-
-      index: true,
-
-      follow: true,
-
-      noimageindex: false,
 
       'max-video-preview': -1,
 
@@ -268,6 +254,8 @@ export default async function RootLayout({
         "@type": "Organization",
         "@id": "https://ledgerchat.org/#organization",
         "name": "Ledger Chat",
+        "alternateName": ["LedgerChat", "ledgerchat.org"],
+        "disambiguatingDescription": "An open source private messenger. Not accounting software, and not connected to Ledger SAS or its hardware wallets.",
         "description": "Ledger Chat is a private messenger. A passkey on your device opens your account, with no phone number, and direct messages are encrypted on your device with MLS" + THROUGH + ".",
         "url": "https://ledgerchat.org",
         "logo": "https://ledgerchat.org/icon-512.png",
@@ -288,6 +276,7 @@ export default async function RootLayout({
       },
       {
         "@type": "WebApplication",
+        "@id": "https://ledgerchat.org/#app",
         "name": "Ledger Chat",
         "applicationCategory": "CommunicationApplication",
         "operatingSystem": "Web browser",
@@ -628,6 +617,10 @@ document.addEventListener('focusout',off,true);
 
       >
 
+        {/* Cloudflare hides e-mail addresses behind a link that only works with JavaScript, also the ones to report a child at risk
+            or to delete the account. This note tells it to leave them as they are, from here to the end of the page. */}
+        <span hidden dangerouslySetInnerHTML={{ __html: '<!--email_off-->' }} />
+
         {/* A copy of the app to try things on (lib/site/test-copy.ts): it looks the same, and nobody should take one for the other. */}
         {testCopy() ? (
           <p className="pointer-events-none fixed left-1/2 top-[env(safe-area-inset-top)] z-[9999] -translate-x-1/2 rounded-b-lg bg-ink px-3 py-0.5 text-xs font-medium text-paper">
@@ -643,7 +636,7 @@ document.addEventListener('focusout',off,true);
 
         </a>
 
-        <I18nProvider locale={locale} messages={few ?? (texts ? undefined : {})} file={texts?.path}>
+        <I18nProvider locale={locale} urlLocale={await urlLanguage()} messages={few ?? (texts ? undefined : {})} file={texts?.path}>
         {/* The app's shell (components/layout/AppShell.tsx). The phone landing, /play and /lab neither draw nor download it. */}
         {withoutShell ? <>{children}<GlassStart /></> : <AppShellLoader cookies={wallet}>{children}</AppShellLoader>}
         </I18nProvider>

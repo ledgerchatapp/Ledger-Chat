@@ -1,4 +1,9 @@
+ claude/seo-f03-idiomas
+import { publicMetadata } from '@/lib/seo/metadata';
+
 import type { Metadata } from 'next';
+import { shareable } from '@/lib/seo/metadata';
+ main
 import { SiteLanding } from '@/components/landing/site/SiteLanding';
 
 /**
@@ -9,14 +14,14 @@ import { SiteLanding } from '@/components/landing/site/SiteLanding';
 export const dynamic = 'force-dynamic';
 
 const DESCRIPTION =
-  'How Ledger Chat protects a conversation: messages encrypted with MLS through XMTP, private payments proved on your device with Aztec Network, what our server can see, and how to check it.';
+  'What is encrypted and who can see what: messages encrypted on your device with MLS, private payments proved on your device with Aztec Network, what our server can see, and how to check it.';
 
-export const metadata: Metadata = {
-  title: 'How Ledger Chat works',
-  description: DESCRIPTION,
-  alternates: { canonical: '/how-it-works' },
-  openGraph: { title: 'How Ledger Chat works', description: DESCRIPTION, type: 'article', url: 'https://ledgerchat.org/how-it-works' },
-};
+const TITLE = 'How Ledger Chat protects a conversation';
+ claude/seo-f03-idiomas
+export const generateMetadata = () => publicMetadata({ path: '/how-it-works', title: TITLE, description: DESCRIPTION, type: 'article' });
+
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/how-it-works', title: TITLE, description: DESCRIPTION, type: 'article' }) };
+ main
 
 export default function HowItWorks() {
   return <SiteLanding />;

@@ -16,6 +16,8 @@
  * This file is pure (no DOM, no XMTP) so it is fully unit-tested.
  */
 
+import { READINGS } from '@/lib/chat/burn';
+
 export type SyncValue = string | number | boolean | null;
 
 export interface SyncEntry {
@@ -64,6 +66,8 @@ const KEY_RULES: Array<{ re: RegExp; ok: (v: SyncValue) => boolean }> = [
   { re: new RegExp(`^delmsg:${MSG_ID}$`), ok: v => v === null || v === true || (typeof v === 'string' && v.length > 0 && v.length <= 64) },
   { re: new RegExp(`^pinmsg:${PEER}$`), ok: v => v === null || (typeof v === 'string' && v.length > 0 && v.length <= 128) },
   { re: new RegExp(`^(cleared|deleted|read):${PEER}$`), ok: v => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0) },
+  // 30 Dec 2026: when the last messages of a chat that disappear were read, so that they go from a person's devices together (lib/chat/burn.ts).
+  { re: new RegExp(`^burnread:${PEER}$`), ok: v => v === null || (typeof v === 'string' && v.length <= 1100 && READINGS.test(v)) },
   { re: new RegExp(`^draft:${PEER}$`), ok: v => v === null || (typeof v === 'string' && v.length <= 4000) },
   { re: new RegExp(`^peername:${PEER}$`), ok: v => v === null || (typeof v === 'string' && v.length <= 1024) },
   { re: new RegExp(`^contact:${PEER}$`), ok: v => v === null || (typeof v === 'string' && v.length <= 4096) },

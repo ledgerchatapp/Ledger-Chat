@@ -6,7 +6,7 @@ import { OperatorPanel } from '@/components/operator/OperatorPanel';
  * GET /api/operator/me and shows nothing to anyone else; every /api/operator route checks again.
  */
 export const metadata: Metadata = {
-  title: 'Operator · Ledger Chat',
+  title: 'Operator',
   robots: { index: false, follow: false },
 };
 

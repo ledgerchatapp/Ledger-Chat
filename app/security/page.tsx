@@ -1,4 +1,9 @@
+ claude/seo-f03-idiomas
+import { publicMetadata } from '@/lib/seo/metadata';
+
 import type { Metadata } from 'next';
+import { shareable } from '@/lib/seo/metadata';
+ main
 import React from 'react';
 import mainnet from '../../deployments/aztec-mainnet.json';
 import { EXTERNAL_LINKS } from '@/lib/constants/links';
@@ -18,11 +23,13 @@ import { COMMUNITY_MLS_ON } from '@/lib/landing/claims';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Security architecture: Ledger Chat',
-  description: 'How Ledger Chat protects messages, calls, files and payments, where the keys live, what each party can see, and the limits.',
-  alternates: { canonical: '/security' },
-};
+const TITLE = 'Security architecture';
+const DESCRIPTION = 'How Ledger Chat protects messages, calls, files and payments, where the keys live, what each party can see, and the limits.';
+ claude/seo-f03-idiomas
+export const generateMetadata = () => publicMetadata({ path: '/security', title: TITLE, description: DESCRIPTION });
+
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/security', title: TITLE, description: DESCRIPTION }) };
+ main
 
 const REPO = EXTERNAL_LINKS.github.repo;
 const review = (mainnet as { internalReview?: { report: string; date: string } }).internalReview;

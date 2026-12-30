@@ -1,5 +1,6 @@
 /** scripts/ops/smoke.mjs run against a site of our own: what it lets pass and what it calls broken, from a country that is closed. */
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +45,19 @@ describe('after each deploy', () => {
     const { code, text } = await smoke({ [path]: { status: 451, body: 'Unavailable in US. '.repeat(20) } });
     expect(code).toBe(1);
     expect(text).toMatch(new RegExp(`FAIL Google Play ${path.startsWith('/.') ? 'assetlinks' : path}`));
+  });
+  it('an address that Cloudflare hides from whoever has no JavaScript is a failure', async () => {
+    const { code, text } = await smoke({ '/child-safety': { body: '<h1>Child safety standards</h1><a href="/cdn-cgi/l/email-protection#127a">[email&#160;protected]</a>' } });
+    expect(code).toBe(1);
+    expect(text).toContain('FAIL address to write to in /child-safety: hidden without JavaScript');
+    expect(text).toContain('ok   Google Play /child-safety');
+  });
+  it('and the page asks for it before anything that carries one, without ever taking it back', () => {
+    const src = readFileSync('app/layout.tsx', 'utf8'), body = src.slice(src.indexOf('<body'));
+    const at = body.indexOf("dangerouslySetInnerHTML={{ __html: '<!--email_off-->' }}");
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(body.indexOf('{children}'));
+    expect(src).not.toContain('/email_off');
   });
   it('says which app the domain names', async () => {
     const { code, text } = await smoke({ '/.well-known/assetlinks.json': { body: JSON.stringify([{ target: { package_name: 'org.ledgerchat.app' } }]) } });
