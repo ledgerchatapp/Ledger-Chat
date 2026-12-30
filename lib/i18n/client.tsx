@@ -18,7 +18,8 @@ export { t } from './runtime';
 export { LOCALES, LOCALE_NAMES, type Locale } from './locales';
 
 type Ctx = { locale: Locale; t: Translate; /** The language that the address names (/es/…), or null. */ urlLocale: Locale | null };
-const I18nContext = createContext<Ctx>({ locale: DEFAULT_LOCALE, t: globalT, urlLocale: null });
+/** For lib/seo/useHref.ts, which is apart so that the sign-in page does not download it. */
+export const I18nContext = createContext<Ctx>({ locale: DEFAULT_LOCALE, t: globalT, urlLocale: null });
 
 type Loaded = { l: string; m: Messages };
 const NONE: Messages = {};
@@ -87,9 +88,6 @@ export function useLocale(): Locale {
   return useContext(I18nContext).locale;
 }
 
-/** The language that the address names (/es/…), or null. For links: lib/seo/useHref.ts, apart so that the sign-in page does not download it. */
-export const useUrlLocale = (): Locale | null => useContext(I18nContext).urlLocale;
-
 /**
  * Stores the choice (cookie for the server, one year) and reloads, so every text on the page,
  * including those computed before the change, comes back in the new language.
@@ -102,8 +100,9 @@ export function setLocale(next: Locale): void {
   } catch {
     /* storage unavailable: the cookie alone is enough */
   }
-  // An address that names its language says it for everybody, whatever the cookie: the page itself says where it is in the new one (hreflang).
-  const there = /^\/(es|de|ru|zh)(\/|$)/.test(window.location.pathname) && document.querySelector<HTMLLinkElement>(`link[rel=alternate][hreflang^=${next}]`)?.href;
-  if (there) window.location.assign(new URL(there).pathname + window.location.search + window.location.hash);
-  else window.location.reload();
+  // An address that names its language says it for everybody, whatever the cookie: /es/trust to /de/trust, or to /trust for English
+  // (lib/seo/languages.ts: the same pages are written in all of them). Written short: the sign-in page downloads it (perf/budgets.json).
+  const { pathname, search, hash } = window.location, page = pathname.replace(/^\/(es|de|ru|zh)(?=\/|$)/, '');
+  if (page === pathname) window.location.reload();
+  else window.location.assign((next === DEFAULT_LOCALE ? page || '/' : `/${next}${page}`) + search + hash);
 }
