@@ -127,7 +127,7 @@ describe('a deposit', () => {
   it('one at a time, and the next one uses another salt', async () => {
     const w = world();
     const [a, b] = await Promise.all([reason(runOxideDeposit(w.ctx, DAI)), reason(runOxideDeposit(w.ctx, DAI))]);
-    expect([a, b].sort()).toEqual(['made', 'open']);
+    expect([a, b].sort()).toEqual(['made', 'tab']);
     expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('open');
     w.store.put({ ...w.store.list()[0], state: 'stored' });
     expect((await runOxideDeposit(w.ctx, DAI)).index).toBe(1);
@@ -183,8 +183,10 @@ describe('what stops it with nothing sent', () => {
     expect(await reason(runOxideDeposit(world({ storage: { setItem: () => { throw new Error('full'); } } }).ctx, DAI))).toBe('record');
     const w = world();
     w.data.set(`hl.oxide.deposits.${me.toString()}`, '{"not":"a list"}');
-    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('record');
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('unreadable');
     expect(w.writes).toEqual([]);
+    w.store.rebuild(); // and there is a way on
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('made');
   });
 });
 
@@ -197,9 +199,26 @@ describe('after it is sent', () => {
     expect(w.store.list()).toMatchObject([{ state: 'mined', leafIndex: '2049' }]);
     expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('open');
   });
+  it('the answer of the wallet is lost: it is not said that nothing left, and Ethereum has it', async () => {
+    const w = world();
+    const real = w.ctx.wallet.writeContract;
+    w.ctx.wallet.writeContract = async (a: any) => { const h = await real(a); if (a.functionName === 'deposit') throw new Error('the socket was closed'); return h; };
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('unclear');
+    expect(await reason(runOxideDeposit(w.ctx, DAI))).toBe('open');
+    expect(await findDeposits(w.ctx)).toBe(1);
+    expect(w.store.list()).toMatchObject([{ state: 'mined' }]);
+  });
+  it('one bad answer of a server does not hide the deposit', async () => {
+    const w = world();
+    await runOxideDeposit(w.ctx, DAI);
+    const other = world();
+    const [mine] = w.events;
+    other.events.push(null, {}, { ...mine, args: { ...mine.args, amount: 'x' } }, { ...mine, args: undefined }, mine);
+    expect(await findDeposits(other.ctx)).toBe(1);
+  });
   it('refused by Ethereum, or replaced by something else in the wallet', async () => {
     expect(await reason(runOxideDeposit(world({ status: 'reverted' }).ctx, DAI))).toBe('reverted');
-    expect(await reason(runOxideDeposit(world({ receipt: async () => ({ status: 'success', logs: [], transactionHash: H(7) }) }).ctx, DAI))).toBe('reverted');
+    expect(await reason(runOxideDeposit(world({ receipt: async () => ({ status: 'success', logs: [], transactionHash: H(7) }) }).ctx, DAI))).toBe('cancelled');
   });
   it('a page closed while the wallet was asking: it counts for a while, then Ethereum decides', () => {
     const e: DepositEntry = { id: 'a', index: 0, amount: '1', state: 'started', updatedAt: 1000 };
@@ -239,7 +258,8 @@ describe('after it is sent', () => {
 
 describe('words and the pilot', () => {
   it('every failure says where the money is', () => {
-    for (const [k, m] of Object.entries(DEPOSIT_MESSAGES)) if (!['amount', 'open', 'unconfirmed'].includes(k)) expect(m, k).toMatch(/Nothing was moved\.$|still in your Ethereum wallet\.$|still there\.$/);
+    for (const [k, m] of Object.entries(DEPOSIT_MESSAGES)) if (!['amount', 'open', 'unconfirmed', 'unclear', 'unreadable', 'cancelled'].includes(k)) expect(m, k).toMatch(/Nothing was moved\.$|still in your Ethereum wallet\.|still there\.$/);
+    for (const k of ['unconfirmed', 'unclear'] as const) expect(DEPOSIT_MESSAGES[k]).not.toMatch(/still|Nothing was moved/); // it may have left
   });
   it('the list is strict, and the browser believes only an answer about its own account', async () => {
     const a = `0x${'a1'.repeat(20)}`;

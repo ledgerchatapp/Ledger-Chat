@@ -11,11 +11,19 @@
  *   - the portal's own values on Ethereum must be the pinned ones, and it must not be frozen;
  *   - an enclave must pass our whole check at that moment: without a live enclave the money could not move on;
  *   - the approval is for the exact amount, never unlimited;
- *   - the Ethereum hash is written down as soon as there is one, and no other deposit starts while one is open.
+ *   - it is written down before the wallet is asked, and no other deposit starts while one is open. The record, the sending and the
+ *     search are those of every deposit (lib/aztec/deposits).
  *
  * Ledger Chat cannot take money out of Oxide to Ethereum yet. MAX_DEPOSIT keeps this small until it can.
  */
+import { ASK_MS, alone, answered, lost } from '../deposits/patience';
+import { DepositSearch } from '../deposits/search';
+import { SENT_MS, approveExact, sendOnce, settle, type EthereumWallet, type SentReader } from '../deposits/send';
+import { amountText, hex32, isUnconfirmed, listStore, same, takeIn, wellFormedDeposit, type Deposit, type ListStore } from '../deposits/store';
+import { singleFlight } from '../single-flight';
 import type { OxideAsset, OxidePins } from './pins';
+
+export { SENT_MS, same };
 
 /** Whole units of the asset one deposit may carry, and all deposits not spent yet, while this is a test. */
 export const MAX_DEPOSIT = 5n;
@@ -52,8 +60,6 @@ export const PORTAL_ABI = [
 
 export const ERC20_ABI = [
   { type: 'function', name: 'balanceOf', stateMutability: 'view', inputs: [{ name: 'a', type: 'address' }], outputs: [{ type: 'uint256' }] },
-  { type: 'function', name: 'allowance', stateMutability: 'view', inputs: [{ name: 'o', type: 'address' }, { name: 's', type: 'address' }], outputs: [{ type: 'uint256' }] },
-  { type: 'function', name: 'approve', stateMutability: 'nonpayable', inputs: [{ name: 's', type: 'address' }, { name: 'v', type: 'uint256' }], outputs: [{ type: 'bool' }] },
 ] as const;
 
 /** Every sentence a failed deposit can say. None of them may leave the person unsure where the money is. */
@@ -72,10 +78,18 @@ export const DEPOSIT_MESSAGES = {
   message: 'The deposit would not have been spendable on Aztec, so it was stopped. Your DAI is still in your Ethereum wallet.',
   rejected: 'You declined it in your Ethereum wallet. Your DAI is still there.',
   simulate: 'Ethereum would refuse this deposit. Your DAI is still in your Ethereum wallet.',
+  network: 'The connection failed before the deposit was sent. Your DAI is still in your Ethereum wallet. Check your connection and try again.',
+  silent: 'Your Ethereum wallet did not answer. Open it and look for a request that is waiting there, then try again. Your DAI is still in your Ethereum wallet.',
+  wallet: 'Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your DAI is still in your Ethereum wallet.',
+  slow: 'Ethereum has not confirmed the approval yet. It moves no money. Try again in a few minutes. Your DAI is still in your Ethereum wallet.',
+  tab: 'Another deposit is being made right now, in this tab or in another one. Answer it in your Ethereum wallet, or wait a few minutes. Nothing was moved.',
+  unreadable: 'The list of deposits on this device cannot be read, so no new one can be made. Nothing is lost: the list can be made again from Ethereum.',
   record: 'This device could not record the deposit, so it was not made. Your DAI is still in your Ethereum wallet.',
   open: 'A deposit is still on its way. Wait until it arrives before making another.',
   reverted: 'Ethereum refused the deposit. Your DAI is still in your Ethereum wallet.',
   unconfirmed: 'The deposit was sent, and Ethereum has not confirmed it yet. Do not make another one: it is looked up here.',
+  cancelled: 'This deposit was cancelled or replaced in your Ethereum wallet, so it was not made. Look at its history before making another one.',
+  unclear: 'Your Ethereum wallet did not say whether it sent the deposit. Look at its history before trying again. If it was sent, it appears here.',
 } as const;
 
 export class DepositError extends Error {
@@ -84,6 +98,7 @@ export class DepositError extends Error {
     this.name = 'DepositError';
   }
 }
+const words = (reason: keyof typeof DEPOSIT_MESSAGES, cause?: unknown) => new DepositError(reason, cause);
 
 /* ── The message on Aztec, with Oxide's own code ─────────────────────────────────────────────────── */
 
@@ -122,54 +137,25 @@ export async function depositCommitment(salt: bigint, recipient: any): Promise<`
 /** started: nothing sent. sent: on Ethereum, not confirmed. mined: on its way to Aztec. stored: in the balance (or spent since). */
 export type DepositState = 'started' | 'sent' | 'mined' | 'stored' | 'failed';
 
-export interface DepositEntry {
-  id: string;
+export interface DepositEntry extends Deposit<DepositState> {
   /** Which salt. */
   index: number;
   amount: string;
-  state: DepositState;
-  l1TxHash?: string;
   leafIndex?: string;
-  messageHash?: string;
-  updatedAt: number;
 }
+export type DepositStore = ListStore<DepositEntry>;
 
-export interface DepositStore {
-  list(): DepositEntry[];
-  put(e: DepositEntry): void;
-}
-
-const hex32 = (v: unknown): v is string => typeof v === 'string' && /^0x[0-9a-fA-F]{64}$/.test(v);
 const STATES: DepositState[] = ['started', 'sent', 'mined', 'stored', 'failed'];
-function wellFormed(e: any): e is DepositEntry {
-  return (
-    !!e && typeof e.id === 'string' && Number.isInteger(e.index) && e.index >= 0 && e.index < DEPOSIT_SALTS && /^[1-9]\d*$/.test(String(e.amount)) && STATES.includes(e.state) && Number.isFinite(e.updatedAt) &&
-    (e.state !== 'sent' || hex32(e.l1TxHash)) && (!['mined', 'stored'].includes(e.state) || (hex32(e.messageHash) && /^\d+$/.test(String(e.leafIndex))))
-  );
-}
+const wellFormed = (e: any): e is DepositEntry => wellFormedDeposit(e, STATES, ['mined', 'stored']) && Number.isInteger(e.index) && e.index >= 0 && e.index < DEPOSIT_SALTS && amountText(e.amount);
 
-/** Deposits of one account. One that cannot be read stops new deposits (it does not read as empty). */
-export function depositStore(storage: Pick<Storage, 'getItem' | 'setItem'>, account: string): DepositStore {
-  const key = `hl.oxide.deposits.${account.toLowerCase()}`;
-  const list = (): DepositEntry[] => {
-    let v: unknown;
-    try { v = JSON.parse(storage.getItem(key) ?? '[]'); } catch (e) { throw new DepositError('record', e); }
-    if (!Array.isArray(v) || !v.every(wellFormed)) throw new DepositError('record');
-    return [...v].sort((a, b) => b.updatedAt - a.updatedAt);
-  };
-  return {
-    list,
-    put: (e) => {
-      const rest = list().filter((x) => x.id !== e.id);
-      try { storage.setItem(key, JSON.stringify([e, ...rest])); } catch (x) { throw new DepositError('record', x); }
-    },
-  };
-}
+/** Deposits of one account (deposits/store.ts). */
+export const depositStore = (storage: Pick<Storage, 'getItem' | 'setItem'>, account: string): DepositStore =>
+  listStore({ storage, key: `hl.oxide.deposits.${account.toLowerCase()}`, wellFormed, finished: 'stored', words });
 
 /* ── Ethereum ────────────────────────────────────────────────────────────────────────────────────── */
 
 /** viem's public client, and the person's wallet. */
-export interface DepositL1 {
+export interface DepositL1 extends SentReader {
   readContract(a: any): Promise<any>;
   simulateContract(a: any): Promise<{ result: any }>;
   estimateContractGas(a: any): Promise<bigint>;
@@ -179,13 +165,7 @@ export interface DepositL1 {
   getLogs(a: any): Promise<any[]>;
   getBlockNumber(): Promise<bigint>;
 }
-export interface DepositWallet {
-  account: `0x${string}`;
-  chainId: number;
-  writeContract(a: any): Promise<`0x${string}`>;
-}
-
-export const same = (a: unknown, b: unknown) => String(a).toLowerCase() === String(b).toLowerCase();
+export type DepositWallet = EthereumWallet;
 
 /** The portal on Ethereum is the pinned one, open, and takes this amount now. */
 export async function assertPortal(l1: Pick<DepositL1, 'readContract'>, asset: OxideAsset, pins: OxidePins, amount: bigint): Promise<void> {
@@ -206,6 +186,8 @@ export interface DepositContext {
   me: any;
   salts: readonly bigint[];
   store: DepositStore;
+  /** The deposits on Ethereum, by whoever has looked for them already. */
+  search?: DepositSearch;
   /** Oxide money this account already has here: it counts for MAX_DEPOSIT. */
   balance: bigint;
   /** Connects to an enclave and runs our whole check on it; throws when none passes. */
@@ -215,21 +197,18 @@ export interface DepositContext {
   wait?: (ms: number) => Promise<void>;
 }
 
-/** A page closed while the wallet was asking leaves "started": the person may have said yes, so it counts for a while. */
-const STARTED_MS = 15 * 60_000;
-/** A deposit that Ethereum has not mined in a day, and whose event is nowhere, is given up. If it appears, it is found. */
-export const SENT_MS = 24 * 3_600_000;
-export const isOpen = (e: DepositEntry, now = Date.now()) => e.state === 'sent' || e.state === 'mined' || (e.state === 'started' && now - e.updatedAt < STARTED_MS);
-const declined = (e: any): boolean => !!e && (e.code === 4001 || e.name === 'UserRejectedRequestError' || /user (rejected|denied)/i.test(String(e.shortMessage ?? e.message ?? '')) || declined(e.cause));
+export const isOpen = (e: DepositEntry, now = Date.now()): boolean => e.state === 'mined' || isUnconfirmed(e, now);
 const running = new Set<string>();
 
 /** One deposit, until Ethereum has confirmed it. What follows on Aztec is `storeDeposit`. */
 export async function runOxideDeposit(ctx: DepositContext, amount: bigint): Promise<DepositEntry> {
-  const lock = ctx.me.toString();
-  if (running.has(lock)) throw new DepositError('open');
+  const lock = `hl.oxide.${ctx.me.toString().toLowerCase()}`;
+  if (running.has(lock)) throw words('tab');
   running.add(lock);
   try {
-    return await run(ctx, amount);
+    return (await singleFlight()(() => alone(lock, () => words('tab'), () => run(ctx, amount))))!;
+  } catch (e) {
+    throw e instanceof DepositError ? e : words('network', e); // once it was sent, every error is already in our words
   } finally {
     running.delete(lock);
   }
@@ -241,6 +220,8 @@ async function run(ctx: DepositContext, amount: bigint): Promise<DepositEntry> {
   const wait = ctx.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const step = ctx.onStep ?? (() => {});
   step('checking');
+  // What this device knows comes before any question: a connection that fails now must not say that the DAI is still in the wallet.
+  if (store.list().some((e) => isOpen(e, now()))) throw new DepositError('open');
   if (amount <= 0n) throw new DepositError('amount');
   if (ctx.balance + amount > MAX_DEPOSIT * 10n ** BigInt(asset.decimals)) throw new DepositError('max');
   if (wallet.chainId !== pins.l1ChainId) throw new DepositError('chain');
@@ -260,7 +241,7 @@ async function run(ctx: DepositContext, amount: bigint): Promise<DepositEntry> {
   const price = fees.maxFeePerGas ?? fees.gasPrice ?? 0n;
   if (price <= 0n || eth < DEPOSIT_GAS_BUDGET * price) throw new DepositError('eth');
   try {
-    await ctx.checkEnclave();
+    await answered(ctx.checkEnclave(), ASK_MS, () => new Error('no answer'));
   } catch (e) {
     throw new DepositError('enclave', e);
   }
@@ -271,25 +252,7 @@ async function run(ctx: DepositContext, amount: bigint): Promise<DepositEntry> {
   const { Fr } = await import('@aztec-labs/aztec.js/fields');
   const commitment = await depositCommitment(ctx.salts[index], ctx.me);
 
-  // The exact amount, never unlimited.
-  const allowance = async () => BigInt(await l1.readContract({ ...erc20, functionName: 'allowance', args: [wallet.account, asset.l1Portal] }));
-  if ((await allowance()) < amount) {
-    step('approve');
-    let hash: `0x${string}`;
-    try {
-      hash = await wallet.writeContract({ ...erc20, functionName: 'approve', args: [asset.l1Portal, amount], account: wallet.account });
-    } catch (e) {
-      throw new DepositError(declined(e) ? 'rejected' : 'approval', e);
-    }
-    step('approving', hash);
-    const r = await l1.waitForTransactionReceipt({ hash }).catch((e) => { throw new DepositError('approval', e); });
-    if (r.status !== 'success') throw new DepositError('approval');
-    // Another server of the same RPC may be a block behind. The person may also have lowered the amount in the wallet.
-    for (let i = 0; (await allowance()) < amount; i++) {
-      if (i === 5) throw new DepositError('approval');
-      await wait(3000);
-    }
-  }
+  await approveExact({ l1, wallet, token: asset.underlying, spender: asset.l1Portal, amount, words, wait, onStep: (h) => (h ? step('approving', h) : step('approve')) });
 
   // The message this deposit would send must be the one our token and the enclave would look for.
   const call = { address: asset.l1Portal, abi: PORTAL_ABI, functionName: 'deposit', args: [commitment, amount], account: wallet.account } as const;
@@ -299,80 +262,82 @@ async function run(ctx: DepositContext, amount: bigint): Promise<DepositEntry> {
     result = (await l1.simulateContract(call)).result;
     gas = (await l1.estimateContractGas(call)) * 2n; // a limit, not a cost: the Inbox insert varies with its index
   } catch (e) {
-    throw new DepositError('simulate', e);
+    throw new DepositError(lost(e) ? 'network' : 'simulate', e);
   }
   const [key, leafIndex, credited] = result;
   const expected = await depositMessageHash(asset, pins, { salt: new Fr(ctx.salts[index]), recipient: ctx.me, amount, leafIndex: BigInt(leafIndex) });
   if (BigInt(credited) !== amount || BigInt(key) !== expected.toBigInt()) throw new DepositError('message');
 
+  if (store.list().some((e) => isOpen(e, now()))) throw new DepositError('open'); // the approval takes minutes: another tab may have deposited meanwhile
   const entry: DepositEntry = { id: `oxd-${now()}-${index}`, index, amount: amount.toString(), state: 'started', updatedAt: now() };
-  store.put(entry); // a device that cannot write it down does not deposit
-  step('deposit');
-  let hash: `0x${string}`;
-  try {
-    hash = await wallet.writeContract({ ...call, gas });
-  } catch (e) {
-    store.put({ ...entry, state: 'failed', updatedAt: now() });
-    throw new DepositError(declined(e) ? 'rejected' : 'simulate', e);
-  }
-  const sent: DepositEntry = { ...entry, state: 'sent', l1TxHash: hash, updatedAt: now() };
-  store.put(sent);
-  step('depositing', hash);
-  return confirmDeposit(ctx, sent);
+  const said = await sendOnce({
+    l1, wallet, call: { ...call, gas }, store, entry, words, now, onAsk: () => step('deposit'), onSent: (h) => step('depositing', h),
+    find: async () => {
+      await findDeposits(ctx);
+      return store.list().find((x) => x.id === entry.id && (x.state === 'mined' || x.state === 'stored'));
+    },
+  });
+  return 'found' in said ? said.found : confirmDeposit(ctx, said.sent);
+}
+
+type FindContext = Pick<DepositContext, 'l1' | 'asset' | 'pins' | 'me' | 'salts' | 'store' | 'now' | 'search'>;
+
+/** An event of the portal as a deposit of this account, checked against the message it must be; null when it is not. */
+async function fromEvent(ctx: FindContext, a: any, index: number, commitment: string, l1TxHash: unknown): Promise<Omit<DepositEntry, 'id'> | null> {
+  if (!same(a?.recipientCommitment, commitment) || !hex32(a.key) || !hex32(l1TxHash)) return null;
+  let [amount, leafIndex] = [0n, 0n];
+  try { [amount, leafIndex] = [BigInt(a.amount), BigInt(a.index)]; } catch { return null; } // not numbers: one bad answer does not hide the rest
+  if (amount <= 0n || amount >= 1n << 128n || leafIndex < 0n || leafIndex >= 1n << 128n) return null;
+  const { Fr } = await import('@aztec-labs/aztec.js/fields');
+  const hash = await depositMessageHash(ctx.asset, ctx.pins, { salt: new Fr(ctx.salts[index]), recipient: ctx.me, amount, leafIndex });
+  if (hash.toBigInt() !== BigInt(a.key)) return null;
+  return { index, amount: amount.toString(), state: 'mined', l1TxHash, leafIndex: leafIndex.toString(), messageHash: a.key, updatedAt: (ctx.now ?? Date.now)() };
 }
 
 /** Ethereum's answer for a deposit that was sent: mined with our message, refused, or not known yet. */
-export async function confirmDeposit(ctx: Pick<DepositContext, 'l1' | 'asset' | 'pins' | 'me' | 'salts' | 'store' | 'now'>, e: DepositEntry): Promise<DepositEntry> {
-  const now = ctx.now ?? Date.now;
-  let receipt: any;
-  try {
-    receipt = await ctx.l1.waitForTransactionReceipt({ hash: e.l1TxHash, timeout: 180_000 });
-  } catch (cause) {
-    throw new DepositError('unconfirmed', cause);
-  }
-  // A wallet can replace a transaction (speed up, cancel): what counts is the portal's event for our commitment.
+export async function confirmDeposit(ctx: FindContext, e: DepositEntry): Promise<DepositEntry> {
+  const receipt = await ctx.l1.waitForTransactionReceipt({ hash: e.l1TxHash, timeout: 180_000 }).catch((cause: unknown) => { throw new DepositError('unconfirmed', cause); });
+  return settleDeposit(ctx, e, receipt).catch((x: unknown) => { throw x instanceof DepositError ? x : new DepositError('unconfirmed', x); });
+}
+
+/** Writes down what a receipt says of a deposit: mined with our message, or why it was not made (and then throws). */
+export async function settleDeposit(ctx: FindContext, e: DepositEntry, receipt: any): Promise<DepositEntry> {
   const commitment = await depositCommitment(ctx.salts[e.index], ctx.me);
   const { decodeEventLog } = await import('viem');
+  let mined: DepositEntry | null = null;
   for (const log of receipt.status === 'success' ? receipt.logs : []) {
     if (!same(log.address, ctx.asset.l1Portal)) continue;
     let d: any;
     try { d = decodeEventLog({ abi: PORTAL_ABI, data: log.data, topics: log.topics }); } catch { continue; }
-    if (d.eventName !== 'Deposit' || !same(d.args.recipientCommitment, commitment) || BigInt(d.args.amount) !== BigInt(e.amount)) continue;
-    const mined: DepositEntry = { ...e, state: 'mined', l1TxHash: receipt.transactionHash ?? e.l1TxHash, leafIndex: BigInt(d.args.index).toString(), messageHash: String(d.args.key), updatedAt: now() };
-    ctx.store.put(mined);
-    return mined;
+    const found = d.eventName === 'Deposit' && (await fromEvent(ctx, d.args, e.index, commitment, receipt.transactionHash ?? e.l1TxHash));
+    if (found) mined = { ...e, ...found, id: e.id };
   }
-  ctx.store.put({ ...e, state: 'failed', updatedAt: now() });
-  throw new DepositError('reverted');
+  const end = settle(ctx.store, e, receipt, mined, ['mined', 'stored'], ctx.now ?? Date.now);
+  if ('is' in end) return end.is;
+  throw new DepositError(end.not === 'cancelled' ? 'cancelled' : 'reverted');
+}
+
+/** What finds the deposits of an account: kept for as long as the page is open, because the first look is long (deposits/search.ts). */
+export async function depositSearch(l1: DepositL1, asset: OxideAsset, me: any, salts: readonly bigint[], now?: () => number): Promise<DepositSearch> {
+  const commitments = await Promise.all(salts.map((s) => depositCommitment(s, me)));
+  return new DepositSearch(l1, { address: asset.l1Portal, event: PORTAL_ABI.find((x) => x.type === 'event')!, args: { recipientCommitment: commitments } }, DEPOSITS_FROM_BLOCK, now);
 }
 
 /**
  * Every deposit of this account on Ethereum, from its salts alone: after a sign-out, on another device, or when this
- * one lost sight of a deposit it sent. Each must hash to the message the portal recorded.
+ * one lost sight of a deposit it sent. Each must hash to the message the portal recorded. Returns how many are new.
  */
-export async function findDeposits(ctx: Pick<DepositContext, 'l1' | 'asset' | 'pins' | 'me' | 'salts' | 'store' | 'now'>): Promise<number> {
-  const [{ portalLogs }, { Fr }] = await Promise.all([import('../fee-juice'), import('@aztec-labs/aztec.js/fields')]);
+export async function findDeposits(ctx: FindContext): Promise<number> {
+  const logs = (await (ctx.search ?? (await depositSearch(ctx.l1, ctx.asset, ctx.me, ctx.salts, ctx.now))).read()).filter((l) => same(l?.address, ctx.asset.l1Portal));
+  if (!logs.length) return 0;
   const commitments = await Promise.all(ctx.salts.map((s) => depositCommitment(s, ctx.me)));
-  const event = PORTAL_ABI.find((x) => x.type === 'event')!;
-  const logs = await portalLogs(ctx.l1 as any, { address: ctx.asset.l1Portal, event, args: { recipientCommitment: commitments }, fromBlock: DEPOSITS_FROM_BLOCK });
-  const known = ctx.store.list();
-  let found = 0;
+  const found: Array<Omit<DepositEntry, 'id'>> = [];
   for (const log of logs) {
-    const a = log.args ?? {};
-    const index = commitments.findIndex((c) => same(c, a.recipientCommitment));
-    if (index < 0 || !same(log.address, ctx.asset.l1Portal)) continue;
-    const amount = BigInt(a.amount);
-    const leafIndex = BigInt(a.index);
-    const hash = await depositMessageHash(ctx.asset, ctx.pins, { salt: new Fr(ctx.salts[index]), recipient: ctx.me, amount, leafIndex });
-    if (hash.toBigInt() !== BigInt(a.key)) continue;
-    if (known.some((e) => e.messageHash && BigInt(e.messageHash) === BigInt(a.key))) continue;
-    const open = known.find((e) => (e.state === 'sent' || e.state === 'started' || e.state === 'failed') && !e.messageHash && (same(e.l1TxHash, log.transactionHash) || (e.index === index && BigInt(e.amount) === amount)));
-    const entry: DepositEntry = { id: open?.id ?? `oxd-${leafIndex}`, index, amount: amount.toString(), state: 'mined', l1TxHash: log.transactionHash, leafIndex: leafIndex.toString(), messageHash: String(a.key), updatedAt: (ctx.now ?? Date.now)() };
-    ctx.store.put(entry);
-    if (open) known.splice(known.indexOf(open), 1);
-    found++;
+    const index = commitments.findIndex((c) => same(c, log.args?.recipientCommitment));
+    const d = index < 0 ? null : await fromEvent(ctx, log.args, index, commitments[index], log.transactionHash);
+    if (d) found.push(d);
   }
-  return found;
+  return takeIn(ctx.store, found, (d) => `oxd-${d.leafIndex}`, (e, d) => e.index === d.index && e.amount === d.amount);
 }
 
 /** What the private node says about a deposit that Aztec knows. */

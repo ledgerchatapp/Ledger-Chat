@@ -2,11 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { ALL_TEXTS, SEND_MESSAGES } from '@/lib/aztec/oxide/texts';
+import { readDictionary } from '@/lib/i18n/fragments';
 
 describe('Oxide texts', () => {
   for (const l of ['es', 'ru', 'de', 'zh']) {
     it(`${l}: every one has its translation`, () => {
-      const d = JSON.parse(fs.readFileSync(`lib/i18n/messages/${l}.json`, 'utf8'));
+      const d = readDictionary(l as 'es');
       expect(ALL_TEXTS.filter((x) => typeof d[x] !== 'string' || !d[x] || d[x] === x)).toEqual([]);
     });
   }

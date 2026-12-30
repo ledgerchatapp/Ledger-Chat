@@ -50,14 +50,11 @@ import {
   PRIVATE_FEES_BUILD_ON,
   PRIVATE_FPC_ADDRESS,
   PRIVATE_FPC_SALT,
-  loadPrivateDeposits,
-  nextPrivateSaltIndex,
   privateFeeChoice,
   feeFallbackDecision,
   PrivateFeeUnavailableError,
   publicFeeConfirmedBy,
   type PublicFeeOption,
-  savePrivateDeposits,
   versionMatches,
   type PrivateFeeDeposit,
 } from '../private-fees';
@@ -78,24 +75,19 @@ import {
   assertNodeFeeJuiceMatchesPins,
   assertNodeForValue,
   agreementFeeCheck,
-  bridgeFeeJuice as bridgeOnL1,
   feePlan,
   largestReadyClaim,
   suggestedDeposit,
   budgetFeeFor,
   gasLimitsFromSimulation,
-  loadClaims,
-  mergeClaims,
-  nextSecretIndex,
-  recoverClaims,
-  saveClaims,
   consumedMessageHash,
   sameMessageHash,
   type BridgeStep,
   type FeeJuiceClaim,
   type FeePlan,
-  type L1Clients,
 } from '../fee-juice';
+import { FeeDepositError, FeeDeposits, type FeeDeposit, type FeeL1 } from '../fee-juice-deposits';
+import type { EthereumWallet } from '../deposits/send';
 
 /** How many claim secrets are derived (and scanned when recovering deposits). */
 const CLAIM_SECRETS = 16;
@@ -103,7 +95,7 @@ const CLAIM_SECRETS = 16;
  * The claim secret reserved for Fee Juice a contact pays for you (sponsored deposits,
  * feeRequestLink). Your own deposits never use it, so a sponsor's deposit and yours can
  * never share a secret. Several sponsored deposits may share it: each is a separate L1->L2
- * message, consumed once, and tracked by message hash (CONSUMED_HASHES_KEY).
+ * message, used once, and Aztec says which ones were (fee-juice-deposits.ts).
  */
 export const SPONSOR_SECRET_INDEX = CLAIM_SECRETS - 1;
 
@@ -116,6 +108,8 @@ export interface FeeJuiceState {
   balance: bigint;
   /** Deposits made on L1 and not yet claimed, with whether each can be claimed now. */
   claims: { claim: FeeJuiceClaim; ready: boolean }[];
+  /** Deposits that Ethereum has not confirmed, and those that were not made in the end. Null when the list on this device cannot be read. */
+  unsettled: FeeDeposit[] | null;
   /** How the next transaction will pay. */
   plan: FeePlan['kind'];
   /** Fee Juice a transaction must be able to cover (its maximum fee), 0 if unknown. */
@@ -304,7 +298,9 @@ class PrivateWallet {
   /** Portal master secret P (lib/portal/receivers.ts), derived from the signature at connect. */
   private portalMaster: string | null = null;
   private portalArtifactCache: any = null;
-  private claimPoll: ReturnType<typeof setInterval> | null = null;
+  private claimPoll: ReturnType<typeof setTimeout> | null = null;
+  /** This account's AZTEC on its way from Ethereum. */
+  private feeDeposits: FeeDeposits | null = null;
   private tokens = new Map<TokenKey, any>();
   /** Which token ABI each loaded token speaks (lib/aztec/token-dialect.ts): cUSDC is aztec-standards. */
   private tokenDialects = new Map<TokenKey, TokenDialect>();
@@ -387,6 +383,7 @@ class PrivateWallet {
     this.oxideSalts = [];
     this.salt = null;
     this.claimSecrets = [];
+    this.feeDeposits = null;
     this.portalMaster = null; // a closed wallet keeps no secret in memory (it stayed here until 22 Dec 2026)
     this.tokens.clear();
     this.tokenDialects.clear();
@@ -597,6 +594,7 @@ class PrivateWallet {
         };
       }
       this.set({ aztecAddress: this.me.toString() });
+      if (AZTEC_WALLET_CONFIG.network === 'mainnet') this.feeDeposits = await this.openFeeDeposits();
 
       this.set({ step: AZTEC_WALLET_CONFIG.network === 'mainnet' ? 'Loading tokens' : 'Loading the test tokens' });
       // A token that cannot be checked or loaded right now (a slow node, a dropped request) no longer
@@ -733,19 +731,23 @@ class PrivateWallet {
     });
   }
 
-  private dropClaim(c: FeeJuiceClaim) {
-    const me = this.me.toString();
-    saveClaims(me, loadClaims(me).filter((x) => x.messageHash.toLowerCase() !== c.messageHash.toLowerCase()));
-    if (c.secretIndex === SPONSOR_SECRET_INDEX) {
-      // Reusable index: remember the deposit itself, not the index.
-      const hashes = consumedHashes(me);
-      try { localStorage.setItem(CONSUMED_HASHES_KEY(me), JSON.stringify([...hashes, c.messageHash.toLowerCase()].slice(-200))); } catch {}
-      return;
-    }
-    const used = consumedIndexes(me);
-    if (!used.includes(c.secretIndex)) {
-      try { localStorage.setItem(CONSUMED_KEY(me), JSON.stringify([...used, c.secretIndex])); } catch {}
-    }
+  /** The secrets are lent one by one, and only while this wallet is open. */
+  private async openFeeDeposits(): Promise<FeeDeposits> {
+    const deposits = new FeeDeposits({
+      me: this.me.toString(), storage: localStorage, secrets: CLAIM_SECRETS, reserved: SPONSOR_SECRET_INDEX, from: AZTEC_WALLET_CONFIG.l1FromBlock,
+      shared: () => (this.privateFpc ? PRIVATE_FPC_ADDRESS : null),
+      secret: async (index, kind) => {
+        const own = this.claimSecrets[index];
+        if (own === undefined) throw new Error('This Fee Juice deposit was made with a key this wallet does not have.');
+        return kind === 'own' ? own : (await this.privateBridgeMaterial(index)).secret.toBigInt();
+      },
+    });
+    await deposits.bringOld().catch(() => {}); // a list that cannot be read is said on the screen of the deposits
+    return deposits;
+  }
+
+  private dropClaim(c: Pick<FeeJuiceClaim, 'messageHash'>) {
+    this.feeDeposits?.take(c.messageHash);
   }
 
   /** Reads the Fee Juice balance and pending deposits (Alpha). */
@@ -762,28 +764,21 @@ class PrivateWallet {
 
   async refreshFeeJuice(): Promise<FeeJuiceState> {
     const sdk = this.sdk!;
-    const me = this.me.toString();
     const balance = BigInt(await sdk.getFeeJuiceBalance(this.me, this.node));
-    const claims = await Promise.all(
-      loadClaims(me).map(async (claim) => ({
-        claim,
-        ready: await sdk.isL1ToL2MessageReady(this.node, sdk.Fr.fromHexString(claim.messageHash)).catch(() => false),
-      })),
-    );
+    const arrived = (hash: string) => sdk.isL1ToL2MessageReady(this.node, sdk.Fr.fromHexString(hash));
+    const mine = this.feeDeposits;
+    const claims = ((await mine?.claims('own', this.node, arrived)) ?? []).map(({ ready, ...claim }) => ({ claim, ready }));
+    let unsettled: FeeDeposit[] | null = null;
+    try { unsettled = mine?.unsettled() ?? []; } catch { /* said on the screen, with the button that makes the list again */ }
     const minForTx = await this.node
       .getCurrentMinFees()
       .then((f: any) => budgetFeeFor({ feePerL2Gas: BigInt(f.feePerL2Gas.toString()), feePerDaGas: BigInt(f.feePerDaGas.toString()) }))
       .catch(() => 0n);
     const plan = feePlan({ network: 'mainnet', hasSponsor: false, feeJuiceBalance: balance, minBalance: minForTx > 0n ? minForTx : 1n, claims }).kind;
-    const state: FeeJuiceState = { balance, claims, plan, minForTx };
+    const state: FeeJuiceState = { balance, claims, unsettled, plan, minForTx };
     if (this.privateFpc) {
       state.privateBalance = await this.privateFeeBalance().catch(() => undefined);
-      state.privateDeposits = await Promise.all(
-        loadPrivateDeposits(me).map(async (deposit) => ({
-          deposit,
-          ready: await sdk.isL1ToL2MessageReady(this.node, sdk.Fr.fromHexString(deposit.messageHash)).catch(() => false),
-        })),
-      );
+      state.privateDeposits = ((await mine?.claims('private', this.node, arrived)) ?? []).map(({ ready, ...deposit }) => ({ deposit: { ...deposit, claimer: this.me.toString().toLowerCase() }, ready }));
     }
     this.feeJuiceReadAt = Date.now();
     this.set({ feeJuice: state });
@@ -876,23 +871,15 @@ class PrivateWallet {
    * PrivateFPC as recipient and a secret bound to this account. The deposit on Ethereum is public;
    * which Aztec account later uses it is not.
    */
-  async bridgePrivateFeeJuice(l1: L1Clients, amount: string | bigint, onStep?: (step: BridgeStep, l1TxHash?: string) => void) {
+  async bridgePrivateFeeJuice(l1: FeeL1, wallet: EthereumWallet, amount: bigint, onStep?: (step: BridgeStep, l1TxHash?: string) => void) {
     if (!this.privateFpc) throw new Error('Private fees are not available on this network right now.');
-    if (!this.me || !this.sdk) throw new Error('Open your private wallet first.');
+    if (!this.me || !this.sdk || !this.feeDeposits) throw new Error('Open your private wallet first.');
     await this.assertNodeStillPinned();
     const info: any = await this.node.getNodeInfo();
     if (!versionMatches(info?.nodeVersion)) throw new Error('The network changed version: private fees are off until Ledger Chat is updated. Nothing was sent.');
-    const units = typeof amount === 'bigint' ? amount : parseUnits(amount, 18);
-    const me = this.me.toString();
-    const pending = loadPrivateDeposits(me);
-    const index = nextPrivateSaltIndex(pending);
-    if (index >= SPONSOR_SECRET_INDEX) throw new Error('Too many private Fee Juice deposits on their way. Wait for them to arrive.');
-    const { secret } = await this.privateBridgeMaterial(index);
-    const secretHash = (await this.sdk.computeSecretHash(secret)).toString();
-    const claim = await bridgeOnL1(l1, { network: 'mainnet', recipient: PRIVATE_FPC_ADDRESS, amount: units, secretHash, secretIndex: index }, onStep);
-    savePrivateDeposits(me, [...pending, { ...claim, claimer: me.toLowerCase() }]);
-    await this.refreshFeeJuice();
-    return claim;
+    const deposit = await this.feeDeposits.deposit(l1, wallet, amount, 'private', onStep);
+    await this.refreshFeeJuice().catch(() => undefined); // it was made: a balance that cannot be read now says nothing of it
+    return deposit;
   }
 
   /**
@@ -925,11 +912,6 @@ class PrivateWallet {
     return null;
   }
 
-  private dropPrivateDeposit(d: PrivateFeeDeposit) {
-    const me = this.me.toString();
-    savePrivateDeposits(me, loadPrivateDeposits(me).filter((x) => x.messageHash !== d.messageHash));
-  }
-
   /** Fee options for the next transaction, and the deposit it consumes (if any). */
   private async resolveFee(opts?: { estimated?: boolean }): Promise<{ fee: any; consumes?: FeeJuiceClaim }> {
     if (AZTEC_WALLET_CONFIG.network !== 'mainnet') return { fee: this.sponsoredFee };
@@ -959,53 +941,39 @@ class PrivateWallet {
   }
 
   /**
-   * Bridges `amount` whole AZTEC from the user's Ethereum wallet into Fee
-   * Juice for this account (Alpha only). Returns once the L1 deposit is mined;
-   * the account is created automatically when the deposit reaches Aztec.
+   * Bridges `amount` of AZTEC (base units) from the user's Ethereum wallet into Fee Juice for this account (Alpha only,
+   * fee-juice-deposits.ts). Returns once Ethereum has confirmed it; the account is created by itself when it reaches Aztec.
    */
-  async bridgeFeeJuice(l1: L1Clients, amount: string | bigint, onStep?: (step: BridgeStep, l1TxHash?: string) => void) {
+  async bridgeFeeJuice(l1: FeeL1, wallet: EthereumWallet, amount: bigint, onStep?: (step: BridgeStep, l1TxHash?: string) => void) {
     if (AZTEC_WALLET_CONFIG.network !== 'mainnet') throw new Error('Fee Juice is only needed on Aztec Alpha. The test network sponsors fees.');
-    if (!this.me || !this.sdk) throw new Error('Open your private wallet first.');
+    if (!this.me || !this.sdk || !this.feeDeposits) throw new Error('Open your private wallet first.');
     // The deposit goes to the pinned portal regardless; a drifted node could never deliver the claim.
     await this.assertNodeStillPinned();
-    const units = typeof amount === 'bigint' ? amount : parseUnits(amount, 18);
-    const me = this.me.toString();
-    const pending = loadClaims(me);
-    const index = nextSecretIndex(pending, [...consumedIndexes(me), SPONSOR_SECRET_INDEX]);
-    if (index >= SPONSOR_SECRET_INDEX) throw new Error('Too many unclaimed Fee Juice deposits. Wait for the pending ones to arrive.');
-    const secretHash = (await this.sdk.computeSecretHash(new this.sdk.Fr(this.claimSecrets[index]))).toString();
-    const claim = await bridgeOnL1(l1, { network: 'mainnet', recipient: me, amount: units, secretHash, secretIndex: index }, onStep);
-    saveClaims(me, mergeClaims(loadClaims(me), [claim]));
-    await this.refreshFeeJuice();
+    const deposit = await this.feeDeposits.deposit(l1, wallet, amount, 'own', onStep);
+    await this.refreshFeeJuice().catch(() => undefined); // it was made: a balance that cannot be read now says nothing of it
     this.pollClaims();
-    return claim;
+    return deposit;
   }
 
   /**
-   * Finds this account's Fee Juice deposits on L1 again (after clearing the
-   * browser, or on a new device) by re-deriving claim secrets. `l1.getLogs`
-   * is viem's PublicClient.getLogs.
+   * Looks on Ethereum for this account's deposits: what became of the ones it had not confirmed, and the ones this device does not know
+   * (made on another one, or by a contact), whose secrets are derived again. `l1` is viem's public client. Returns how many are new.
    */
-  async recoverFeeJuiceClaims(l1: Required<Pick<L1Clients, 'getLogs'>> & Pick<L1Clients, 'getBlockNumber'>) {
-    if (!this.me || !this.sdk) throw new Error('Open your private wallet first.');
-    const me = this.me.toString();
-    const sdk = this.sdk;
-    const found = await recoverClaims(l1, {
-      network: 'mainnet',
-      recipient: me,
-      fromBlock: AZTEC_WALLET_CONFIG.l1FromBlock,
-      maxIndex: this.claimSecrets.length,
-      secretHashForIndex: async (i) => (await sdk.computeSecretHash(new sdk.Fr(this.claimSecrets[i]))).toString(),
-    });
-    const used = new Set(consumedIndexes(me));
-    const usedHashes = new Set(consumedHashes(me));
-    // The sponsor index is reused across deposits from contacts: those are filtered by message hash.
-    const fresh = found.filter((c) => (c.secretIndex === SPONSOR_SECRET_INDEX ? !usedHashes.has(c.messageHash.toLowerCase()) : !used.has(c.secretIndex)));
-    saveClaims(me, mergeClaims(loadClaims(me), fresh));
-    const state = await this.refreshFeeJuice();
-    // A deposit found for an account still waiting: finish setup as soon as it can be claimed.
-    if (this.snapshot.phase === 'needs-fee-juice' && (state.plan === 'claim' || state.plan === 'wait-claim' || largestReadyClaim(state.claims))) this.pollClaims();
-    return fresh.length;
+  async recoverFeeJuiceClaims(l1: FeeL1): Promise<number> {
+    if (!this.me || !this.sdk || !this.feeDeposits) throw new Error('Open your private wallet first.');
+    try {
+      return await this.feeDeposits.look(l1);
+    } finally {
+      // Also when Ethereum did not answer to everything. A deposit of an account still waiting: finish setup as soon as it can be claimed.
+      const state = await this.refreshFeeJuice().catch(() => null);
+      if (state && this.snapshot.phase === 'needs-fee-juice' && (state.plan === 'claim' || state.plan === 'wait-claim' || largestReadyClaim(state.claims))) this.pollClaims();
+    }
+  }
+
+  /** Makes the list of deposits of this device again, when it cannot be read, from what Ethereum has. */
+  async rebuildFeeDeposits(l1: FeeL1): Promise<void> {
+    this.feeDeposits?.rebuild();
+    await this.recoverFeeJuiceClaims(l1);
   }
 
   /**
@@ -1051,31 +1019,33 @@ class PrivateWallet {
     }
   }
 
-  /** While a deposit is on its way, checks every 15 s and finishes setup when it can be claimed. */
+  /**
+   * While a deposit is on its way, checks every 15 s and finishes setup when it can be claimed; after 45 minutes, every 2. A node that
+   * does not answer is asked again: it says nothing of the deposit, and the wallet is as open as it was.
+   */
   private pollClaims() {
     if (this.claimPoll) return;
     const started = Date.now();
-    this.claimPoll = setInterval(async () => {
-      if (Date.now() - started > 45 * 60 * 1000 || !this.me) return this.stopPoll();
-      try {
-        const state = await this.refreshFeeJuice();
-        // 'top-up' with a deposit that arrived: the budget rose while it crossed, and creating the account usually
-        // needs far less. Tried once; deployAccount says what is missing if it does not cover it.
-        if (this.snapshot.phase === 'needs-fee-juice' && (state.plan === 'claim' || (state.plan === 'top-up' && largestReadyClaim(state.claims)))) {
-          this.stopPoll();
-          await this.finishSetup();
-        } else if (state.plan !== 'wait-claim') {
-          this.stopPoll();
-        }
-      } catch (err) {
+    const again = () => { this.claimPoll = setTimeout(() => void look(), Date.now() - started < 45 * 60_000 ? 15_000 : 120_000); };
+    const look = async () => {
+      if (!this.me) return this.stopPoll();
+      const state = await this.refreshFeeJuice().catch(() => null);
+      if (!this.claimPoll) return; // stopped meanwhile
+      if (!state) return again();
+      // 'top-up' with a deposit that arrived: the budget rose while it crossed, and creating the account usually
+      // needs far less. Tried once; deployAccount says what is missing if it does not cover it.
+      if (this.snapshot.phase === 'needs-fee-juice' && (state.plan === 'claim' || (state.plan === 'top-up' && largestReadyClaim(state.claims)))) {
         this.stopPoll();
-        this.set({ phase: 'error', step: undefined, error: humanError(err) });
-      }
-    }, 15_000);
+        // Still waiting, with its deposits: the button of the screen tries again.
+        await this.finishSetup().catch((err) => this.set({ phase: 'needs-fee-juice', step: humanError(err) }));
+      } else if (state.plan === 'wait-claim') again();
+      else this.stopPoll();
+    };
+    again();
   }
 
   private stopPoll() {
-    if (this.claimPoll) clearInterval(this.claimPoll);
+    if (this.claimPoll) clearTimeout(this.claimPoll);
     this.claimPoll = null;
   }
 
@@ -1964,10 +1934,10 @@ class PrivateWallet {
       kind,
     );
     if (receipt && consumes) this.dropClaim(consumes);
-    if (receipt && privateFee?.deposit) this.dropPrivateDeposit(privateFee.deposit);
+    if (receipt && privateFee?.deposit) this.dropClaim(privateFee.deposit);
     // A private deposit another transaction already claimed is in the private balance: forget it.
     if (!receipt && privateFee?.deposit && consumedMessageHash(this.lastSendError) !== null && sameMessageHash(privateFee.deposit.messageHash, consumedMessageHash(this.lastSendError)!)) {
-      this.dropPrivateDeposit(privateFee.deposit);
+      this.dropClaim(privateFee.deposit);
     }
     // Confirmed means confirmed: a failed balance read afterwards must not read as a failed payment.
     await this.refreshQuietly();
@@ -1999,10 +1969,7 @@ class PrivateWallet {
   private healConsumedClaim(err: unknown): boolean {
     const h = consumedMessageHash(err);
     if (h === null || !this.me) return false;
-    const c = loadClaims(this.me.toString()).find((x) => sameMessageHash(x.messageHash, h));
-    if (!c) return false;
-    this.dropClaim(c);
-    return true;
+    try { return this.feeDeposits?.take(`0x${h.toString(16).padStart(64, '0')}`) ?? false; } catch { return false; }
   }
 
   private async sendAndWait(sendFn: () => Promise<any>, id: string, kind: ActivityKind) {
@@ -2226,28 +2193,6 @@ class PrivateWallet {
   }
 }
 
-const CONSUMED_KEY = (me: string) => `hl.aztec.feejuice.consumed.${me.toLowerCase()}`;
-const CONSUMED_HASHES_KEY = (me: string) => `hl.aztec.feejuice.consumed-msgs.${me.toLowerCase()}`;
-
-function consumedHashes(me: string): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CONSUMED_HASHES_KEY(me)) || '[]');
-    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Claim secret indexes already used by a consumed deposit, so they are never reused. */
-function consumedIndexes(me: string): number[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CONSUMED_KEY(me)) || '[]');
-    return Array.isArray(v) ? v.filter((x) => Number.isInteger(x)) : [];
-  } catch {
-    return [];
-  }
-}
-
 function unwrap(sim: any): bigint | number | string {
   // `simulate` returns `{ result }` in v6; older shapes returned the value itself.
   const v = sim && typeof sim === 'object' && 'result' in sim ? sim.result : sim;
@@ -2318,6 +2263,8 @@ export function humanError(err: any): string {
     return humanError(reasons.find((r) => !isTransientNodeError(r)) ?? reasons[0]);
   }
   const msg = String(err?.shortMessage || err?.message || err || 'Unknown error');
+  // Their sentences are whole already, and say where the money is (one that names Fee Juice read as "Not enough Fee Juice" below).
+  if (err instanceof FeeDepositError || err instanceof AddMoneyError) return err.message;
   if (msg.startsWith(ROLLUP_CHANGED_MESSAGE)) return ROLLUP_CHANGED_MESSAGE;
   // Already exact: what the transaction may cost, what the account has, what to add.
   if (msg.startsWith(FEE_SHORT_PREFIX)) return msg;

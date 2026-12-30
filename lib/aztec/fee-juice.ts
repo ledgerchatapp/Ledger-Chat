@@ -31,12 +31,11 @@
  *  - Claim secrets are DERIVED from the wallet signature (keys.ts,
  *    deriveFeeJuiceClaimSecret), never only stored. Fee Juice bridged to an
  *    address whose claim secret is lost can never be used, so the secret must
- *    be recoverable on any device: recoverClaims() finds deposits to the
+ *    be recoverable on any device: fee-juice-deposits.ts finds deposits to the
  *    account on L1 and re-derives their secrets.
  */
 import { AZTEC_NETWORKS, type AztecNetworkId } from './sequencer/networks';
 import { identifyNode, type FeeNetwork } from './fees';
-import { APPROVAL_UNCONFIRMED_MESSAGE, DEPOSIT_UNCONFIRMED_MESSAGE, ethereumReceipt } from '../payments/ethereum-end';
 
 // ─── Pins ───────────────────────────────────────────────────────────────────
 
@@ -122,42 +121,6 @@ export interface FeeJuiceClaim {
   messageLeafIndex: string;
   l1TxHash?: string;
   createdAt: number;
-}
-
-const STORE_KEY = (recipient: string) => `hl.aztec.feejuice.claims.${recipient.toLowerCase()}`;
-
-/** Pending claims for an account. Contains no secrets (those are re-derived). */
-export function loadClaims(recipient: string, storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): FeeJuiceClaim[] {
-  try {
-    const raw = storage?.getItem(STORE_KEY(recipient));
-    const list = raw ? (JSON.parse(raw) as FeeJuiceClaim[]) : [];
-    return Array.isArray(list) ? list.filter((c) => c && c.recipient?.toLowerCase() === recipient.toLowerCase()) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveClaims(recipient: string, claims: FeeJuiceClaim[], storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage): void {
-  try {
-    storage?.setItem(STORE_KEY(recipient), JSON.stringify(claims));
-  } catch {
-    // Storage full or blocked: claims are recoverable from L1 (recoverClaims).
-  }
-}
-
-/** Merges by message hash; later information wins. */
-export function mergeClaims(a: FeeJuiceClaim[], b: FeeJuiceClaim[]): FeeJuiceClaim[] {
-  const m = new Map<string, FeeJuiceClaim>();
-  for (const c of [...a, ...b]) m.set(c.messageHash.toLowerCase(), { ...m.get(c.messageHash.toLowerCase()), ...c });
-  return [...m.values()].sort((x, y) => x.createdAt - y.createdAt);
-}
-
-/** The next unused secret index for new deposits. */
-export function nextSecretIndex(claims: FeeJuiceClaim[], consumedIndexes: number[] = []): number {
-  const used = new Set([...claims.map((c) => c.secretIndex), ...consumedIndexes]);
-  let i = 0;
-  while (used.has(i)) i++;
-  return i;
 }
 
 // ─── Fee plan ───────────────────────────────────────────────────────────────
@@ -325,7 +288,7 @@ export const ERC20_ABI = [
   },
 ] as const;
 
-/** Minimal viem surface used here (PublicClient + WalletClient for the user's account). */
+/** viem's public client and the person's wallet, for the portal of Ledger Chat (lib/portal/l1.ts). */
 export interface L1Clients {
   account: `0x${string}`;
   chainId: number;
@@ -352,111 +315,6 @@ export type BridgeStep = 'checking' | 'approving' | 'approval-confirming' | 'dep
  */
 export const L1_GAS_BUDGET = 310_000n;
 
-const to32 = (hex: string) => ('0x' + hex.replace(/^0x/, '').toLowerCase().padStart(64, '0')) as `0x${string}`;
-
-/**
- * Deposits `amount` AZTEC into the pinned FeeJuicePortal for `recipient`.
- * Approves first if needed. Returns once the L1 transaction is mined.
- * The gas limit is doubled, as aztec.js does for Inbox deposits (the
- * Inbox insert cost swings by ~40k gas with the message index).
- */
-export async function bridgeFeeJuice(
-  l1: L1Clients,
-  args: { network: AztecNetworkId; recipient: string; amount: bigint; secretHash: string; secretIndex: number },
-  onStep: (step: BridgeStep, l1TxHash?: string) => void = () => {},
-): Promise<FeeJuiceClaim> {
-  onStep('checking');
-  const pin = pinnedFeeJuice(args.network);
-  if (l1.chainId !== pin.l1ChainId) {
-    throw new Error(`Switch your wallet to ${AZTEC_NETWORKS[args.network].l1ChainName} to add Fee Juice.`);
-  }
-  if (args.amount <= 0n) throw new Error('Enter an amount of AZTEC to bridge.');
-  const portal = pin.portal as `0x${string}`;
-  const token = pin.token as `0x${string}`;
-
-  const balance: bigint = await l1.readContract({ address: token, abi: ERC20_ABI, functionName: 'balanceOf', args: [l1.account] });
-  if (balance < args.amount) throw new Error('Your Ethereum wallet does not hold enough AZTEC for this amount.');
-
-  // Refuse before the approval if the wallet cannot also pay for the deposit:
-  // an approval followed by a deposit that runs out of ETH strands nothing,
-  // but it costs gas and confuses people.
-  if (l1.getBalance && l1.estimateFeesPerGas) {
-    const [eth, fees] = await Promise.all([l1.getBalance({ address: l1.account }), l1.estimateFeesPerGas()]);
-    const price = fees.maxFeePerGas ?? fees.gasPrice ?? 0n;
-    if (price > 0n && eth < L1_GAS_BUDGET * price) {
-      throw new Error('Your Ethereum wallet does not hold enough ETH to pay Ethereum gas for the approval and the deposit.');
-    }
-  }
-
-  const allowance: bigint = await l1.readContract({ address: token, abi: ERC20_ABI, functionName: 'allowance', args: [l1.account, portal] });
-  if (allowance < args.amount) {
-    // Exact amount, never an unlimited approval.
-    onStep('approving');
-    const h = await l1.writeContract({ address: token, abi: ERC20_ABI, functionName: 'approve', args: [portal, args.amount], account: l1.account });
-    onStep('approval-confirming', h);
-    await ethereumReceipt(l1, h, { reverted: 'The approval failed on Ethereum. Nothing was bridged.', unknown: APPROVAL_UNCONFIRMED_MESSAGE });
-  }
-
-  const call = {
-    address: portal,
-    abi: FEE_JUICE_PORTAL_ABI,
-    functionName: 'depositToAztecPublic',
-    args: [to32(args.recipient), args.amount, to32(args.secretHash)],
-    account: l1.account,
-  } as const;
-  onStep('depositing');
-  const gas = (await l1.estimateContractGas(call)) * 2n;
-  const hash = await l1.writeContract({ ...call, gas });
-  onStep('deposit-confirming', hash);
-  const receipt = await ethereumReceipt(l1, hash, { reverted: 'The deposit failed on Ethereum. Your AZTEC was not moved.', unknown: DEPOSIT_UNCONFIRMED_MESSAGE });
-
-  const ev = await findDepositEvent(receipt.logs, portal, args.recipient, args.amount, args.secretHash);
-  if (!ev) throw new Error('The deposit was mined but its event was not found. Do not bridge again; reload to recover it.');
-  onStep('deposited', hash);
-  return {
-    recipient: args.recipient.toLowerCase(),
-    claimAmount: args.amount.toString(),
-    secretIndex: args.secretIndex,
-    messageHash: ev.key,
-    messageLeafIndex: ev.index.toString(),
-    l1TxHash: receipt.transactionHash,
-    createdAt: Date.now(),
-  };
-}
-
-/** Decodes DepositToAztecPublic logs from the portal and returns the one matching our deposit. */
-async function findDepositEvent(logs: any[], portal: string, recipient: string, amount: bigint, secretHash: string) {
-  let decodeEventLog: ((a: any) => any) | null = null;
-  for (const log of logs) {
-    if (String(log.address).toLowerCase() !== portal.toLowerCase()) continue;
-    decodeEventLog ??= (await import('viem')).decodeEventLog as any;
-    try {
-      const d = decodeEventLog!({ abi: FEE_JUICE_PORTAL_ABI, data: log.data, topics: log.topics });
-      if (d.eventName !== 'DepositToAztecPublic') continue;
-      const a = d.args;
-      if (
-        String(a.to).toLowerCase() === to32(recipient) &&
-        BigInt(a.amount) === amount &&
-        String(a.secretHash).toLowerCase() === to32(secretHash)
-      ) {
-        return { key: String(a.key), index: BigInt(a.index), amount: BigInt(a.amount), secretHash: String(a.secretHash) };
-      }
-    } catch {
-      // Not our event.
-    }
-  }
-  return null;
-}
-
-/**
- * Rebuilds pending claims from L1 after local storage was lost: finds
- * DepositToAztecPublic events to `recipient` on the pinned portal and matches
- * each secretHash against the first `maxIndex` derived secrets.
- *
- * `secretHashForIndex` is computeSecretHash(deriveFeeJuiceClaimSecret(i)).
- * Already-consumed claims are filtered by the caller (the L2 claim nullifier
- * makes a second consumption fail anyway).
- */
 /** Block window for log searches; most public RPCs refuse eth_getLogs over more than 10,000 blocks. */
 export const LOG_WINDOW = 9_000n;
 /** How far back a windowed search goes when no start block is configured: about 41 days of L1 blocks (the wallet has run on Alpha since 11 Nov 2026). */
@@ -492,34 +350,6 @@ export async function portalLogs(
     }
     return out;
   }
-}
-
-export async function recoverClaims(
-  l1: Required<Pick<L1Clients, 'getLogs'>> & Pick<L1Clients, 'getBlockNumber'>,
-  args: { network: AztecNetworkId; recipient: string; fromBlock: bigint; maxIndex?: number; secretHashForIndex: (i: number) => Promise<string> },
-): Promise<FeeJuiceClaim[]> {
-  const pin = pinnedFeeJuice(args.network);
-  const event = FEE_JUICE_PORTAL_ABI[1];
-  const logs = await portalLogs(l1, { address: pin.portal, event, args: { to: to32(args.recipient) }, fromBlock: args.fromBlock });
-  const hashes = new Map<string, number>();
-  for (let i = 0; i < (args.maxIndex ?? 16); i++) hashes.set((await args.secretHashForIndex(i)).toLowerCase().replace(/^0x/, '').padStart(64, '0'), i);
-  const out: FeeJuiceClaim[] = [];
-  for (const log of logs) {
-    const a = log.args ?? {};
-    const sh = String(a.secretHash ?? '').toLowerCase().replace(/^0x/, '').padStart(64, '0');
-    const idx = hashes.get(sh);
-    if (idx === undefined) continue; // not ours (someone else's deposit to this address)
-    out.push({
-      recipient: args.recipient.toLowerCase(),
-      claimAmount: BigInt(a.amount).toString(),
-      secretIndex: idx,
-      messageHash: String(a.key),
-      messageLeafIndex: BigInt(a.index).toString(),
-      l1TxHash: log.transactionHash,
-      createdAt: Date.now(),
-    });
-  }
-  return out;
 }
 
 /**

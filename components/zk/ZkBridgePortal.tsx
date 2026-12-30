@@ -25,14 +25,18 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Clock, ExternalLink, Fuel, Loa
 import { useAccount, useBalance, useChainId, useDisconnect, usePublicClient, useReadContract, useSwitchChain, useWalletClient } from 'wagmi';
 import { useWalletWindow } from '@/lib/wallet/walletWindow';
 import { fundingLinks, selfFundLink } from '@/lib/aztec/fund-links';
-import { formatUnits } from 'viem';
+import { formatUnits, type WalletClient } from 'viem';
 import { typedAmount } from '@/lib/aztec/wallet/amounts';
 import { toast } from 'sonner';
 
 import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
 import { useAztecWallet } from '@/lib/aztec/wallet/useAztecWallet';
 import { fmtAztecExact, getPrivateWallet, humanError } from '@/lib/aztec/wallet/client';
-import { ERC20_ABI, l1ClientsFromViem, pinnedFeeJuice, type BridgeStep, type FeeJuiceClaim } from '@/lib/aztec/fee-juice';
+import { ERC20_ABI, pinnedFeeJuice, type BridgeStep, type FeeJuiceClaim } from '@/lib/aztec/fee-juice';
+import { FEE_DEPOSIT_MESSAGES, FeeDepositError, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
+import { ethereumWallet } from '@/lib/aztec/deposits/send';
+import { useReading } from '@/lib/aztec/deposits/useReading';
+import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
 import { useT } from '@/lib/i18n/client';
 
 interface ZkBridgePortalProps {
@@ -51,6 +55,9 @@ const STEP_LABEL: Record<BridgeStep, string> = {
   'deposit-confirming': 'Depositing on Ethereum. Waiting for the block',
   deposited: 'Deposited on Ethereum',
 };
+
+/** Of a deposit that was not made in the end. */
+const WHY_TEXT = { refused: 'Ethereum refused it. Your AZTEC is still in your Ethereum wallet.', cancelled: SAID.cancelled, unknown: SAID.unknown } as const;
 
 const shortHash = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : '');
 
@@ -160,20 +167,29 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
   const { open: openWalletModal } = useWalletWindow();
   const { disconnect } = useDisconnect();
   const busy = step !== null && step !== 'deposited';
+  const l1 = publicClient as unknown as FeeL1 | undefined;
+
+  /* Looked for on Ethereum when this opens: what was sent from another device, by a contact, or from a page that was closed. And again
+     while one is not confirmed. What this device knows is on the screen meanwhile. */
+  const unsettled = fj?.unsettled ?? [];
+  const waiting = unsettled.some((d) => d.state !== 'failed');
+  const unreadable = fj?.unsettled === null;
+  const looking = useReading(useMemo(() => (l1 && ready && state.aztecAddress ? () => getPrivateWallet().recoverFeeJuiceClaims(l1) : null), [l1, ready, state.aztecAddress]), () => (waiting ? 30_000 : null), busy);
 
   const bridge = useCallback(async () => {
-    if (submitting.current || !units || !walletClient || !publicClient || !ackPublic) return;
+    const signer = walletClient as WalletClient | undefined;
+    if (submitting.current || !units || !signer?.account || !signer.chain || !l1 || !ackPublic) return;
     submitting.current = true;
     setError(null);
     setL1Tx(undefined);
     try {
-      const l1 = l1ClientsFromViem(publicClient, walletClient);
+      const wallet = ethereumWallet(signer);
       const onStep = (s: BridgeStep, hash?: string) => {
         setStep(s);
         if (hash) setL1Tx(hash);
       };
-      if (usePrivate) await getPrivateWallet().bridgePrivateFeeJuice(l1, units, onStep);
-      else await getPrivateWallet().bridgeFeeJuice(l1, units, onStep);
+      if (usePrivate) await getPrivateWallet().bridgePrivateFeeJuice(l1, wallet, units, onStep);
+      else await getPrivateWallet().bridgeFeeJuice(l1, wallet, units, onStep);
       setAmount('');
       setAckPublic(false);
       refetchAztec();
@@ -181,33 +197,40 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
     } catch (err) {
       setError(t(humanError(err)));
       setStep(null);
+      // Sent or not, the list says it from now on.
+      void getPrivateWallet().refreshFeeJuice().catch(() => {});
     } finally {
       submitting.current = false;
     }
-  }, [units, walletClient, publicClient, refetchAztec, ackPublic, usePrivate]);
+  }, [units, walletClient, l1, refetchAztec, ackPublic, usePrivate, t]);
+
+  /* What is said after a press is under everything else, and may be below the edge of the sheet. */
+  const says = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!step && !error) return;
+    says.current?.scrollIntoView?.({ block: 'nearest', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [step, error]);
 
   // Quiet search while the person deposits from their wallet app: a toast only when something is found.
   const lookQuietly = useCallback(async (): Promise<number> => {
-    if (!publicClient) return 0;
-    const n = await getPrivateWallet()
-      .recoverFeeJuiceClaims({ getLogs: (a) => publicClient.getLogs(a), getBlockNumber: () => (publicClient as any).getBlockNumber() })
-      .catch(() => 0);
+    if (!l1) return 0;
+    const n = await getPrivateWallet().recoverFeeJuiceClaims(l1).catch(() => 0);
     if (n) toast.success(t("Your deposit was found. Your account is created as soon as it reaches Aztec, in a few minutes."));
     return n;
-  }, [publicClient]);
+  }, [l1, t]);
 
   const recover = useCallback(async () => {
-    if (!publicClient || recovering) return;
+    if (!l1 || recovering) return;
     setRecovering(true);
     try {
-      const n = await getPrivateWallet().recoverFeeJuiceClaims({ getLogs: (a) => publicClient.getLogs(a), getBlockNumber: () => (publicClient as any).getBlockNumber() });
-      toast.success(n ? t("Found {n} deposit{value} on Ethereum.", { n, value: n === 1 ? '' : 's' }) : t("No deposits to this account were found on Ethereum."));
+      const n = await getPrivateWallet().recoverFeeJuiceClaims(l1);
+      toast.success(n ? t("Found {n} deposit{value} on Ethereum.", { n, value: n === 1 ? '' : 's' }) : t("There are no other deposits to this account on Ethereum."));
     } catch (err) {
       toast.error(t(humanError(err)));
     } finally {
       setRecovering(false);
     }
-  }, [publicClient, recovering]);
+  }, [l1, recovering, t]);
 
   if (!state.aztecAddress) {
     return (
@@ -316,16 +339,21 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
         )}
         <button
           type="button"
-          disabled={!units || tooMuch || tooSmall || busy || !walletClient || !ackPublic}
+          disabled={!units || tooMuch || tooSmall || busy || !walletClient || !ackPublic || waiting || unreadable}
           onClick={bridge}
           className="kit-ink w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold flex items-center justify-center gap-2 disabled:opacity-40"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
           {busy ? t(STEP_LABEL[step!]) : t("Add Fee Juice")}
         </button>
+        {/* A closed button always says why. */}
+        {!busy && !unreadable && (waiting ? <p role="status" className="text-[13px] text-[#4b4f3b]">{t(FEE_DEPOSIT_MESSAGES.open)}</p>
+          : !walletClient ? <p role="status" className="text-[13px] text-[#4b4f3b]">{t(SAID.noSigner)}</p>
+          : units && !tooMuch && !tooSmall && !ackPublic ? <p role="status" className="text-[13px] text-[#4b4f3b]">{t(SAID.tick)}</p> : null)}
         </>
       )}
 
+      <div ref={says} className="space-y-2 empty:hidden">
       {step && (
         <p className="text-[13px] text-[#4b4f3b] flex items-center gap-2" role="status">
           {step === 'deposited' ? <CheckCircle2 size={14} className="text-[#6F9400]" /> : <Clock size={14} />}
@@ -342,11 +370,21 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
           <AlertTriangle size={14} className="mt-0.5 shrink-0" /> {error}
         </p>
       )}
+      </div>
 
-      {fj && fj.claims.length > 0 && (
+      {unreadable && l1 && (
+        <div className="rounded-xl border border-[#F1C7C3] bg-[#FFF4F4] px-4 py-3 space-y-2 text-[13.5px] leading-relaxed text-[#C0362C]" role="alert">
+          <p>{t(FEE_DEPOSIT_MESSAGES.unreadable)}</p>
+          <button type="button" onClick={() => void getPrivateWallet().rebuildFeeDeposits(l1).catch((e) => toast.error(t(humanError(e))))} className="min-h-[44px] text-[13px] font-medium text-[#141900] underline">{t(SAID.rebuild)}</button>
+        </div>
+      )}
+      {waiting && looking.failed instanceof FeeDepositError && <p className="text-[13px] text-[#4b4f3b]" role="status">{t(looking.failed.message)}</p>}
+
+      {fj && fj.claims.length + unsettled.length > 0 && (
         <div>
           <h3 className="text-[12px] font-medium text-[#626554] mb-2">{t("Deposits on their way")}</h3>
           <ul className="space-y-2">
+            {unsettled.map((d) => <UnsettledRow key={d.id} deposit={d} />)}
             {fj.claims.map(({ claim, ready: isReady }) => (
               <ClaimRow key={claim.messageHash} claim={claim} ready={isReady} />
             ))}
@@ -362,7 +400,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
         >
           <RefreshCw size={14} />{" "}{t("Refresh")}
         </button>
-        {AZTEC_WALLET_CONFIG.l1FromBlock > 0n && (
+        {l1 && (
           <button type="button" onClick={recover} disabled={recovering} className="min-h-[44px] px-3 text-[13px] font-medium text-[#141900] disabled:opacity-40">
             {recovering ? t("Searching Ethereum…") : t("Find deposits made on another device")}
           </button>
@@ -416,6 +454,27 @@ function ClaimRow({ claim, ready }: { claim: FeeJuiceClaim; ready: boolean }) {
       <span className={`shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-full ${ready ? 'bg-[#FAFFE6] text-[#3D6B00]' : 'bg-[#F2EDE4] text-[#4b4f3b]'}`}>
         {ready ? t("Ready, used by your next transaction") : t("Arriving on Aztec")}
       </span>
+    </li>
+  );
+}
+
+/** One that Ethereum has not confirmed, or that was not made in the end. */
+function UnsettledRow({ deposit: d }: { deposit: FeeDeposit }) {
+  const t = useT();
+  return (
+    <li className="rounded-2xl border border-[#E8E8E6] px-3.5 py-2.5 space-y-1.5" data-testid="fee-deposit-unsettled">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex flex-col min-w-0">
+          <span className="text-[14px] font-semibold text-[#141900] font-mono tabular-nums">{t("{formatUnits} AZTEC", { formatUnits: formatUnits(BigInt(d.amount), 18) })}</span>
+          {d.l1TxHash && (
+            <a href={`https://etherscan.io/tx/${d.l1TxHash}`} target="_blank" rel="noopener noreferrer" className="text-[12px] font-mono text-[#626554] underline truncate">
+              {shortHash(d.l1TxHash)}
+            </a>
+          )}
+        </span>
+        <span className="shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-[#F2EDE4] text-[#4b4f3b]">{t(d.state === 'failed' ? SAID.notMade : SAID.waiting)}</span>
+      </div>
+      {d.state === 'failed' && d.why && <p className="text-[12.5px] leading-snug text-[#4b4f3b]">{t(WHY_TEXT[d.why])}</p>}
     </li>
   );
 }

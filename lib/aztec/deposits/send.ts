@@ -7,7 +7,7 @@
  *   - While the wallet is asked, Ethereum is looked at too: the answer of a phone gets lost on its way back.
  *   - What the wallet sent and nobody confirms is followed by its hash and by its number (`became`), and never sent again.
  */
-import { LOOK_MS, WALLET_MS, declined, lost, refusedBefore, stillPending, unknownTransaction } from './patience';
+import { LOOK_MS, WALLET_MS, ago, declined, lost, refusedBefore, stillPending, unknownTransaction } from './patience';
 import { hex32, type Deposit, type ListStore } from './store';
 
 export type SendReason = 'rejected' | 'chain' | 'wallet' | 'silent' | 'approval' | 'slow' | 'network' | 'unclear';
@@ -19,6 +19,9 @@ export interface EthereumWallet {
   chainId: number;
   writeContract(a: any): Promise<`0x${string}`>;
 }
+/** That wallet, from viem's client of it (wagmi's useWalletClient). Only for one that has an account and a network. */
+export const ethereumWallet = (w: { account?: { address: `0x${string}` }; chain?: { id: number }; writeContract: (a: any) => Promise<`0x${string}`> }): EthereumWallet =>
+  ({ account: w.account!.address, chainId: w.chain!.id, writeContract: (a) => w.writeContract({ ...a, chain: w.chain }) });
 /** What is asked of Ethereum about a deposit that was sent (viem's public client). */
 export interface SentReader {
   getTransaction(a: { hash: `0x${string}` }): Promise<{ from?: unknown; nonce?: unknown }>;
@@ -150,7 +153,7 @@ export async function sendOnce<E extends Deposit>({ l1, wallet, call, store, ent
   try { store.move(entry.id, ['started'], isSent(said)); } catch { /* found again on Ethereum */ }
   onSent(said);
   // Its number, while Ethereum still shows it waiting: if the person cancels it later, that is how it is known.
-  l1.getTransaction({ hash: said }).then((t) => numbered(store, entry.id, t)).catch(() => {});
+  void (async () => numbered(store, entry.id, await l1.getTransaction({ hash: said as `0x${string}` })))().catch(() => {});
   return { sent };
 }
 
@@ -185,4 +188,31 @@ export function settle<E extends Deposit>(store: ListStore<E>, e: E, receipt: { 
   // It went on while Ethereum was answering (found by its event, or finished already): that is what counts.
   if (written && finished.includes(written.state)) return { is: written };
   return mined ? { is: mined } : { not: why };
+}
+
+/** A deposit that Ethereum has not mined in a day, or that it says it does not know any more, is given up. If it appears, it is back. */
+export const SENT_MS = 24 * 3_600_000;
+/** Servers of one RPC may be some blocks apart: that a transaction was replaced has to be true for this long. */
+export const REPLACED_MS = 60_000;
+
+/** Follows the deposits that nobody confirmed, for as long as the page is open. */
+export class Follower<E extends Deposit> {
+  private readonly replacedAt = new Map<string, number>();
+  constructor(private readonly store: ListStore<E>, private readonly settleIt: (e: E, receipt: any) => Promise<unknown>) {}
+
+  /** Asked once, without waiting. `searched`: its event was looked for just now, and is not there. `blind`: it could not be looked for. */
+  async look(l1: SentReader, e: E, now: number, { searched, blind }: { searched: boolean; blind: boolean }): Promise<void> {
+    const end = await became(l1, this.store, e);
+    if (end && typeof end === 'object') {
+      await this.settleIt(e, end.receipt).catch(() => {});
+      return;
+    }
+    const give = (why: 'cancelled' | 'unknown') => this.store.move(e.id, ['sent'], { state: 'failed', why, updatedAt: now } as Partial<E>);
+    if (end === 'taken') {
+      const since = this.replacedAt.get(e.id) ?? now;
+      this.replacedAt.set(e.id, since);
+      if (searched && ago(since, now) >= REPLACED_MS) give('cancelled');
+    } else this.replacedAt.delete(e.id);
+    if (!blind && ago(e.updatedAt, now) > SENT_MS) give('unknown');
+  }
 }

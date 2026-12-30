@@ -4,15 +4,9 @@ import {
   agreementFeeCheck,
   assertNodeFeeJuiceMatchesPins,
   assertNodeForValue,
-  bridgeFeeJuice,
   feePlan,
-  loadClaims,
-  mergeClaims,
-  nextSecretIndex,
   pinnedFeeJuice,
-  saveClaims,
   type FeeJuiceClaim,
-  type L1Clients,
 } from '@/lib/aztec/fee-juice';
 import { deriveAccountKeys, deriveFeeJuiceClaimSecrets, WALLET_TYPED_DATA, WALLET_TYPED_DATA_ALPHA } from '@/lib/aztec/wallet/keys';
 import { assertNetworkAllowed } from '@/lib/aztec/wallet/config';
@@ -102,7 +96,7 @@ describe('feePlan with the maximum fee of Alpha', () => {
     const c = fs.readFileSync('lib/aztec/wallet/client.ts', 'utf8');
     const poll = c.slice(c.indexOf('private pollClaims()'), c.indexOf('private stopPoll()'));
     expect(poll).toMatch(/state\.plan === 'top-up' && largestReadyClaim\(state\.claims\)/);
-    expect(poll).toContain('await this.finishSetup();');
+    expect(poll).toContain('await this.finishSetup()');
     // One creation at a time, whoever starts it: the poll, or the person's button.
     expect(c).toMatch(/this\.settingUp \?\?= /);
     expect(fs.readFileSync('components/zk/ZkBridgePortal.tsx', 'utf8')).toContain('createAccountNow()');
@@ -123,22 +117,6 @@ describe('feePlan with the maximum fee of Alpha', () => {
     const f = maxFeeFor({ feePerL2Gas: 2_115_843_389_038n, feePerDaGas: 0n });
     expect(f).toBe(6_540_000n * 2_115_843_389_038n * 2n);
     expect(f / AZTEC).toBe(27n);
-  });
-});
-
-describe('claims', () => {
-  it('stores without secrets, merges by message hash and never reuses a secret index', () => {
-    const mem = new Map<string, string>();
-    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    const a = claim();
-    const b = claim({ messageHash: '0x' + 'bb'.repeat(32), secretIndex: 1, createdAt: 2 });
-    saveClaims(ME, mergeClaims([a], [b, { ...a, l1TxHash: '0x01' }]), storage);
-    const back = loadClaims(ME, storage);
-    expect(back.length).toBe(2);
-    expect(back[0].l1TxHash).toBe('0x01');
-    expect(JSON.stringify(back)).not.toMatch(/secret"/i);
-    expect(nextSecretIndex(back)).toBe(2);
-    expect(nextSecretIndex(back, [2, 3])).toBe(4);
   });
 });
 
@@ -165,69 +143,6 @@ describe('assertNetworkAllowed', () => {
     expect(() => assertNetworkAllowed(11155111, { network: 'mainnet', alphaEnabled: true })).toThrow(/does not settle/);
     expect(() => assertNetworkAllowed(1, { network: 'mainnet', alphaEnabled: true })).not.toThrow();
     expect(() => assertNetworkAllowed(11155111, { network: 'testnet', alphaEnabled: false })).not.toThrow();
-  });
-});
-
-describe('bridgeFeeJuice (L1)', () => {
-  function fakeL1(over: Partial<L1Clients> & { balance?: bigint; allowance?: bigint } = {}) {
-    const calls: { fn: string; args: any }[] = [];
-    const l1: L1Clients = {
-      account: ('0x' + '22'.repeat(20)) as `0x${string}`,
-      chainId: 1,
-      readContract: async (a: any) => (a.functionName === 'balanceOf' ? over.balance ?? 10n ** 21n : over.allowance ?? 0n),
-      estimateContractGas: async () => 100_000n,
-      writeContract: async (a: any) => {
-        calls.push({ fn: a.functionName, args: a });
-        return ('0x' + '33'.repeat(32)) as `0x${string}`;
-      },
-      waitForTransactionReceipt: async () => ({ status: 'success', logs: [], transactionHash: '0x' + '33'.repeat(32) }),
-      ...over,
-    };
-    return { l1, calls };
-  }
-  const args = { network: 'mainnet' as const, recipient: ME, amount: 10n ** 18n, secretHash: '0x' + '44'.repeat(32), secretIndex: 0 };
-
-  it('refuses the wrong L1 chain and an insufficient AZTEC balance before sending anything', async () => {
-    const wrong = fakeL1({ chainId: 11155111 });
-    await expect(bridgeFeeJuice(wrong.l1, args)).rejects.toThrow(/Switch your wallet to Ethereum Mainnet/);
-    const poor = fakeL1({ balance: 1n });
-    await expect(bridgeFeeJuice(poor.l1, args)).rejects.toThrow(/not hold enough AZTEC/);
-    expect(wrong.calls.length + poor.calls.length).toBe(0);
-  });
-
-  it('approves the exact amount to the pinned portal, deposits with double gas, and stops if no event is found', async () => {
-    const { l1, calls } = fakeL1();
-    // No logs in the receipt: the deposit must not be reported as a claim.
-    await expect(bridgeFeeJuice(l1, args)).rejects.toThrow(/event was not found/);
-    expect(calls[0].fn).toBe('approve');
-    expect(calls[0].args.args[0]).toBe(pinnedFeeJuice('mainnet').portal);
-    expect(calls[0].args.args[1]).toBe(10n ** 18n);
-    expect(calls[1].fn).toBe('depositToAztecPublic');
-    expect(calls[1].args.address).toBe(pinnedFeeJuice('mainnet').portal);
-    expect(calls[1].args.gas).toBe(200_000n);
-    expect(calls[1].args.args[0]).toBe(ME);
-  });
-
-  it('refuses before any approval when ETH cannot cover Ethereum gas', async () => {
-    const { l1, calls } = fakeL1({
-      getBalance: async () => 10n ** 15n, // 0.001 ETH
-      estimateFeesPerGas: async () => ({ maxFeePerGas: 10n ** 10n }), // 10 gwei -> 0.0031 ETH needed
-    });
-    await expect(bridgeFeeJuice(l1, args)).rejects.toThrow(/enough ETH/);
-    expect(calls.length).toBe(0);
-  });
-
-  it('reports each stage with the Ethereum transaction hash', async () => {
-    const { l1 } = fakeL1();
-    const steps: string[] = [];
-    await expect(bridgeFeeJuice(l1, args, (s) => steps.push(s))).rejects.toThrow(/event was not found/);
-    expect(steps).toEqual(['checking', 'approving', 'approval-confirming', 'depositing', 'deposit-confirming']);
-  });
-
-  it('skips the approval when the allowance already covers the amount', async () => {
-    const { l1, calls } = fakeL1({ allowance: 10n ** 18n });
-    await expect(bridgeFeeJuice(l1, args)).rejects.toThrow(/event was not found/);
-    expect(calls.map((c) => c.fn)).toEqual(['depositToAztecPublic']);
   });
 });
 

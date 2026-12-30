@@ -19,9 +19,9 @@
 import { singleFlight } from '../single-flight';
 import { DepositSearch } from '../deposits/search';
 import { approveExact, sendOnce, settle, type EthereumWallet, type SentReader } from '../deposits/send';
-import { amountText, hex32, listStore, same, sameNumber, wellFormedDeposit, type Deposit, type ListStore } from '../deposits/store';
+import { amountText, hex32, isUnconfirmed, listStore, same, sameNumber, takeIn, wellFormedDeposit, type Deposit, type ListStore } from '../deposits/store';
 import { AddMoneyError } from './errors';
-import { ASK_MS, ago, alone, answered, fromEthereum, inWords, lost } from './patience';
+import { ASK_MS, alone, answered, fromEthereum, inWords, lost } from './patience';
 import type { ShieldPins } from './pins';
 import { USDC_DECIMALS } from './pins';
 import { deadlineOf, hasTime, type DepositPermission } from './shield-api';
@@ -137,26 +137,22 @@ const wellFormed = (e: any): e is DepositEntry =>
 export const depositStore = (storage: Pick<Storage, 'getItem' | 'setItem'>, account: string): DepositStore =>
   listStore({ storage, key: `hl.addmoney.deposits.${account.toLowerCase()}`, wellFormed, finished: 'claimed', words: (reason, cause) => new AddMoneyError(reason, cause) });
 
-/** A page closed while the wallet was asking leaves "started": the person may have said yes, so it counts for a while. */
-export const STARTED_MS = 15 * 60_000;
+export { STARTED_MS } from '../deposits/store';
 /**
  * Less than this route ever deposits. Anybody can send next to nothing to this account with a secret hash that they read on Ethereum: it is
  * this person's money all the same, but it must not keep them from adding theirs.
  */
 export const isDust = (e: Pick<DepositEntry, 'amount'>): boolean => BigInt(e.amount) < MIN_DEPOSIT;
-export const isOpen = (e: DepositEntry, now = Date.now()): boolean => !isDust(e) && (e.state === 'sent' || e.state === 'mined' || (e.state === 'started' && ago(e.updatedAt, now) < STARTED_MS));
+export const isOpen = (e: DepositEntry, now = Date.now()): boolean => !isDust(e) && (e.state === 'mined' || isUnconfirmed(e, now));
 
 /* ── Ethereum ────────────────────────────────────────────────────────────────────────────────────── */
 
 /** viem's public client. */
-export interface DepositL1 {
+export interface DepositL1 extends SentReader {
   readContract(a: any): Promise<any>;
   simulateContract(a: any): Promise<{ result: any }>;
   estimateContractGas(a: any): Promise<bigint>;
   waitForTransactionReceipt(a: any): Promise<any>;
-  getTransactionReceipt(a: any): Promise<any>;
-  getTransaction(a: { hash: `0x${string}` }): Promise<{ from: string; nonce: number }>;
-  getTransactionCount(a: { address: `0x${string}` }): Promise<number>;
   getBalance(a: { address: `0x${string}` }): Promise<bigint>;
   estimateFeesPerGas(): Promise<{ maxFeePerGas?: bigint; gasPrice?: bigint }>;
   getBlock(): Promise<{ timestamp: bigint }>;
@@ -399,18 +395,6 @@ export async function findDeposits(ctx: FindContext): Promise<{ changed: number;
     found.push(d);
     messages.add(d.messageHash!.toLowerCase());
   }
-  // From reading the list to writing it nothing is waited for: another tab may be finishing one of these.
-  const known = ctx.store.list();
-  let changed = 0;
-  for (const d of found) {
-    // One that was given up and is on Ethereum after all comes back: given up is not gone.
-    const twin = known.find((e) => e.messageHash && sameNumber(e.messageHash, d.messageHash));
-    if (twin && twin.state !== 'failed') continue;
-    const open = twin ?? known.find((e) => (e.state === 'mined' && same(e.l1TxHash, d.l1TxHash) && !messages.has(String(e.messageHash).toLowerCase()))
-      || (['sent', 'started', 'failed'].includes(e.state) && !e.messageHash && (same(e.l1TxHash, d.l1TxHash) || (e.index === d.index && e.net === d.net))));
-    ctx.store.keep({ ...d, id: open?.id ?? `add-${d.leafIndex}` });
-    if (open) known.splice(known.indexOf(open), 1);
-    changed++;
-  }
+  const changed = takeIn(ctx.store, found, (d) => `add-${d.leafIndex}`, (e, d) => e.index === d.index && e.net === d.net);
   return { changed, messages };
 }

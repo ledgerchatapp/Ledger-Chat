@@ -7,6 +7,8 @@
  *   - A list that cannot be read does not read as empty: that would say that nothing was ever sent. It can be made again (`rebuild`).
  */
 
+import { ago } from './patience';
+
 /** started: nothing sent yet, that we know. sent: on Ethereum, not confirmed. mined: confirmed. The rest is of each kind. */
 export interface Deposit<S extends string = string> {
   id: string;
@@ -41,6 +43,13 @@ export const sameNumber = (a: unknown, b: unknown): boolean => { try { return Bi
 export const hex32 = (v: unknown): v is `0x${string}` => typeof v === 'string' && /^0x[0-9a-fA-F]{64}$/.test(v);
 /** An amount in base units, as text: JSON has no big numbers. */
 export const amountText = (v: unknown): boolean => typeof v === 'string' && /^[1-9]\d{0,38}$/.test(v);
+
+/** A page closed while the wallet was asking leaves "started": the person may have said yes, so it counts for a while. */
+export const STARTED_MS = 15 * 60_000;
+/** One that was not made in the end is shown this long: what was "on its way" does not vanish without a word. */
+export const FAILED_MS = 7 * 24 * 3_600_000;
+/** Sent, or maybe sent, and not confirmed by Ethereum: no other one starts meanwhile. */
+export const isUnconfirmed = (e: Deposit, now = Date.now()): boolean => e.state === 'sent' || (e.state === 'started' && ago(e.updatedAt, now) < STARTED_MS);
 
 const WHYS = ['refused', 'cancelled', 'unknown'];
 /** What every entry has, whatever it carries. `arrived`: the states in which Ethereum has confirmed it, and so its message is known. */
@@ -121,4 +130,25 @@ export function listStore<E extends Deposit>({ storage, key, wellFormed, finishe
       if (write(good)) { given = text; for (const e of good) unsaved.set(e.id, e); }
     },
   };
+}
+
+/**
+ * Takes in what Ethereum shows now. One that this device knows with another message (Ethereum reordered its last blocks) is corrected,
+ * and one that was given up comes back: given up is not gone. `asked`: this entry, with no message yet, is that deposit. Nothing is
+ * waited for from reading the list to writing it: another tab may be finishing one of these. Returns how many entries changed.
+ */
+export function takeIn<E extends Deposit>(store: ListStore<E>, found: ReadonlyArray<Omit<E, 'id'>>, name: (d: Omit<E, 'id'>) => string, asked: (e: E, d: Omit<E, 'id'>) => boolean): number {
+  const known = store.list();
+  const messages = new Set(found.map((d) => String(d.messageHash).toLowerCase()));
+  let changed = 0;
+  for (const d of found) {
+    const twin = known.find((e) => e.messageHash && sameNumber(e.messageHash, d.messageHash));
+    if (twin && twin.state !== 'failed') continue;
+    const open = twin ?? known.find((e) => (e.state === 'mined' && same(e.l1TxHash, d.l1TxHash) && !messages.has(String(e.messageHash).toLowerCase()))
+      || (['sent', 'started', 'failed'].includes(e.state) && !e.messageHash && (same(e.l1TxHash, d.l1TxHash) || asked(e, d))));
+    store.keep({ ...d, id: open?.id ?? name(d) } as E);
+    if (open) known.splice(known.indexOf(open), 1);
+    changed++;
+  }
+  return changed;
 }

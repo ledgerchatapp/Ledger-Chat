@@ -23,8 +23,8 @@
  *     unless the node runs exactly the canonical version, and registration asserts the address;
  *   - the contract keeps the maximum fee (no refund), so it is used only with gas limits estimated
  *     by a simulation; without an estimate the payment uses the account's own Fee Juice as before;
- *   - bridge salts are derived from the wallet signature (never random), so a deposit can be found
- *     again from another device;
+ *   - bridge salts are derived from the wallet signature (never random), so a deposit is found
+ *     again from another device (fee-juice-deposits.ts);
  *   - off unless NEXT_PUBLIC_AZTEC_PRIVATE_FEES=on.
  */
 import canonical from '@alejoamiras/private-fee-juice/canonical-deployment.json';
@@ -50,33 +50,6 @@ export function versionMatches(nodeVersion: string | undefined | null): boolean 
 export interface PrivateFeeDeposit extends FeeJuiceClaim {
   /** Aztec address of the account that may mint it (it is in the secret). */
   claimer: string;
-}
-
-const KEY = (claimer: string) => `hl.aztec.privatefees.deposits.${claimer.toLowerCase()}`;
-
-export function loadPrivateDeposits(claimer: string, storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): PrivateFeeDeposit[] {
-  try {
-    const raw = storage?.getItem(KEY(claimer));
-    const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter((d) => d && typeof d.messageHash === 'string' && typeof d.claimAmount === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-export function savePrivateDeposits(claimer: string, list: PrivateFeeDeposit[], storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage): void {
-  try {
-    storage?.setItem(KEY(claimer), JSON.stringify(list));
-  } catch {
-    /* the deposit can be found again from L1 (deterministic salts) */
-  }
-}
-
-/** The first salt index no pending deposit uses. */
-export function nextPrivateSaltIndex(pending: Pick<PrivateFeeDeposit, 'secretIndex'>[], used: number[] = [], max = 15): number {
-  const taken = new Set([...pending.map((d) => d.secretIndex), ...used]);
-  for (let i = 0; i < max; i++) if (!taken.has(i)) return i;
-  return max;
 }
 
 export type PrivateFeeChoice =
