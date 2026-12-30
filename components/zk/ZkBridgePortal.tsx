@@ -32,8 +32,9 @@ import { toast } from 'sonner';
 import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
 import { useAztecWallet } from '@/lib/aztec/wallet/useAztecWallet';
 import { fmtAztecExact, getPrivateWallet, humanError } from '@/lib/aztec/wallet/client';
-import { ERC20_ABI, pinnedFeeJuice, type BridgeStep, type FeeJuiceClaim } from '@/lib/aztec/fee-juice';
-import { FEE_DEPOSIT_MESSAGES, FEE_DEPOSIT_WHY, FeeDepositError, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
+import { ERC20_ABI, pinnedFeeJuice, type BridgeStep } from '@/lib/aztec/fee-juice';
+import { FEE_DEPOSIT_MESSAGES, FeeDepositError, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSIT_WHY, FEE_STEP_TEXT, feePlanText } from '@/lib/aztec/fee-juice-texts';
 import { ethereumWallet } from '@/lib/aztec/deposits/send';
 import { useReading } from '@/lib/aztec/deposits/useReading';
 import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
@@ -46,15 +47,6 @@ interface ZkBridgePortalProps {
 }
 
 const MAINNET_CHAIN_ID = 1;
-
-const STEP_LABEL: Record<BridgeStep, string> = {
-  checking: 'Checking your AZTEC and ETH balances',
-  approving: 'Approve the exact amount in your wallet',
-  'approval-confirming': 'Waiting for the approval on Ethereum',
-  depositing: 'Confirm the deposit in your wallet',
-  'deposit-confirming': 'Depositing on Ethereum. Waiting for the block',
-  deposited: 'Deposited on Ethereum',
-};
 
 const shortHash = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : '');
 
@@ -274,7 +266,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
         <Stat label={t("Fee Juice on Aztec")} value={fj ? fmtAztecExact(fj.balance) : '…'} />
         <Stat label={t("AZTEC on Ethereum")} value={!evmAddr ? '—' : decimals === undefined || typeof aztecUnits !== 'bigint' ? '…' : formatUnits(held, decimals)} />
         <Stat label={t("ETH for Ethereum gas")} value={!evmAddr ? '—' : eth ? Number(eth.formatted).toFixed(5) : '…'} />
-        <Stat label={t("Next fee paid by")} value={fj ? t(planLabel(fj.plan)) : '…'} />
+        <Stat label={t("Next fee paid by")} value={fj ? t(feePlanText(fj.plan)) : '…'} />
       </dl>
 
       <div>
@@ -341,7 +333,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
           className="kit-ink w-full min-h-[44px] rounded-2xl bg-[#141900] text-white text-[14px] font-semibold flex items-center justify-center gap-2 disabled:opacity-40"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
-          {busy ? t(STEP_LABEL[step!]) : t("Add Fee Juice")}
+          {busy ? t(FEE_STEP_TEXT[step!]) : t("Add Fee Juice")}
         </button>
         {/* A closed button always says why. */}
         {!busy && !unreadable && (waiting ? <p role="status" className="text-[13px] text-[#4b4f3b]">{t(FEE_DEPOSIT_MESSAGES.open)}</p>
@@ -354,7 +346,7 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
       {step && (
         <p className="text-[13px] text-[#4b4f3b] flex items-center gap-2" role="status">
           {step === 'deposited' ? <CheckCircle2 size={14} className="text-[#6F9400]" /> : <Clock size={14} />}
-          {t(STEP_LABEL[step])}
+          {t(FEE_STEP_TEXT[step])}
           {l1Tx && (
             <a href={`https://etherscan.io/tx/${l1Tx}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[12px] underline inline-flex items-center gap-1">
               {shortHash(l1Tx)} <ExternalLink size={11} />
@@ -381,9 +373,11 @@ export function FeeJuiceStation({ userAddress }: { userAddress: string }) {
         <div>
           <h3 className="text-[12px] font-medium text-[#626554] mb-2">{t("Deposits on their way")}</h3>
           <ul className="space-y-2">
-            {unsettled.map((d) => <UnsettledRow key={d.id} deposit={d} />)}
+            {unsettled.map((d) => (
+              <DepositRow key={d.id} units={d.amount} hash={d.l1TxHash} state={t(d.state === 'failed' ? SAID.notMade : SAID.waiting)} why={d.state === 'failed' && d.why ? t(FEE_DEPOSIT_WHY[d.why]) : undefined} />
+            ))}
             {fj.claims.map(({ claim, ready: isReady }) => (
-              <ClaimRow key={claim.messageHash} claim={claim} ready={isReady} />
+              <DepositRow key={claim.messageHash} units={claim.claimAmount} hash={claim.l1TxHash} good={isReady} state={isReady ? t("Ready, used by your next transaction") : t("Arriving on Aztec")} />
             ))}
           </ul>
         </div>
@@ -423,55 +417,22 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-[#F9F3EA] border border-[#E8E8E6] px-3.5 py-2.5">
       <dt className="text-[11.5px] text-[#626554]">{label}</dt>
-      <dd className="text-[15px] font-semibold text-[#141900] font-mono tabular-nums truncate">{value}</dd>
+      <dd className="text-[15px] font-semibold text-[#141900] font-mono tabular-nums [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
 
-function planLabel(plan: string): string {
-  if (plan === 'claim') return 'Arrived deposit';
-  if (plan === 'balance') return 'Your Fee Juice';
-  if (plan === 'wait-claim') return 'Waiting for deposit';
-  if (plan === 'top-up') return 'Add more Fee Juice';
-  return 'Add Fee Juice';
-}
-
-function ClaimRow({ claim, ready }: { claim: FeeJuiceClaim; ready: boolean }) {
+/** One deposit: its amount, its transaction and where it is. In long languages and on small phones the state goes under the amount. */
+function DepositRow({ units, hash, state, good, why }: { units: string; hash?: string; state: string; good?: boolean; why?: string }) {
   const t = useT();
   return (
-    <li className="rounded-2xl border border-[#E8E8E6] px-3.5 py-2.5 flex items-center justify-between gap-3">
-      <span className="flex flex-col min-w-0">
-        <span className="text-[14px] font-semibold text-[#141900] font-mono tabular-nums">{t("{formatUnits} AZTEC", { formatUnits: formatUnits(BigInt(claim.claimAmount), 18) })}</span>
-        {claim.l1TxHash && (
-          <a href={`https://etherscan.io/tx/${claim.l1TxHash}`} target="_blank" rel="noopener noreferrer" className="text-[12px] font-mono text-[#626554] underline truncate">
-            {shortHash(claim.l1TxHash)}
-          </a>
-        )}
-      </span>
-      <span className={`shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-full ${ready ? 'bg-[#FAFFE6] text-[#3D6B00]' : 'bg-[#F2EDE4] text-[#4b4f3b]'}`}>
-        {ready ? t("Ready, used by your next transaction") : t("Arriving on Aztec")}
-      </span>
-    </li>
-  );
-}
-
-/** One that Ethereum has not confirmed, or that was not made in the end. */
-function UnsettledRow({ deposit: d }: { deposit: FeeDeposit }) {
-  const t = useT();
-  return (
-    <li className="rounded-2xl border border-[#E8E8E6] px-3.5 py-2.5 space-y-1.5" data-testid="fee-deposit-unsettled">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex flex-col min-w-0">
-          <span className="text-[14px] font-semibold text-[#141900] font-mono tabular-nums">{t("{formatUnits} AZTEC", { formatUnits: formatUnits(BigInt(d.amount), 18) })}</span>
-          {d.l1TxHash && (
-            <a href={`https://etherscan.io/tx/${d.l1TxHash}`} target="_blank" rel="noopener noreferrer" className="text-[12px] font-mono text-[#626554] underline truncate">
-              {shortHash(d.l1TxHash)}
-            </a>
-          )}
-        </span>
-        <span className="shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-[#F2EDE4] text-[#4b4f3b]">{t(d.state === 'failed' ? SAID.notMade : SAID.waiting)}</span>
+    <li className="rounded-2xl border border-[#E8E8E6] px-3.5 py-2.5 space-y-1" data-testid="fee-deposit">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <span className="text-[14px] font-semibold text-[#141900] font-mono tabular-nums">{t("{formatUnits} AZTEC", { formatUnits: formatUnits(BigInt(units), 18) })}</span>
+        <span className={`text-[12px] font-semibold px-2.5 py-1 rounded-xl ${good ? 'bg-[#FAFFE6] text-[#3D6B00]' : 'bg-[#F2EDE4] text-[#4b4f3b]'}`}>{state}</span>
       </div>
-      {d.state === 'failed' && d.why && <p className="text-[12.5px] leading-snug text-[#4b4f3b]">{t(FEE_DEPOSIT_WHY[d.why])}</p>}
+      {hash && <a href={`https://etherscan.io/tx/${hash}`} target="_blank" rel="noopener noreferrer" className="inline-block text-[12px] font-mono text-[#626554] underline">{shortHash(hash)}</a>}
+      {why && <p className="text-[12.5px] leading-snug text-[#4b4f3b]">{why}</p>}
     </li>
   );
 }

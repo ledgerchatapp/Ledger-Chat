@@ -43,7 +43,7 @@ Quien regala elige y ve exactamente lo que paga. No hay sorteo: pagar por una so
 4. La otra persona ve una caja cerrada en el chat, la abre y aparece en su perfil.
 5. Después puede pasarlo a otra persona gratis o venderlo. En una venta, quien vende recibe el 98 % y la tesorería el 2 % (fijo en el contrato).
 
-**Si algo se corta a mitad.** La app apunta el regalo en el dispositivo antes de enviarlo y lo borra cuando su mensaje ha salido (`lib/gifts/outbox.ts`). Si se pierde la respuesta de la red, pregunta a la cadena: si el regalo ya es de la otra persona, manda el mensaje y no vuelve a cobrar. Si se cerró la página, el chat ofrece enviarlo la próxima vez.
+**Si algo se corta a mitad.** La app apunta el regalo en el dispositivo antes de enviarlo y lo borra cuando su mensaje ha salido (`lib/gifts/outbox.ts`). Si se pierde la respuesta de la red, pregunta a la cadena: si el regalo ya es de la otra persona, manda el mensaje y no vuelve a cobrar. Si se cerró la página, el chat ofrece enviarlo la próxima vez. Cerrar sesión lo conserva, sin la nota (`lib/gifts/forget.ts`).
 
 **En la wallet.** Al pie de la wallet privada hay una fila con los regalos de la cuenta y su USDC en Base (`components/gifts/GiftWallet.tsx`). Dice que son públicos y que no forman parte del saldo privado: están en Base, no en Aztec.
 

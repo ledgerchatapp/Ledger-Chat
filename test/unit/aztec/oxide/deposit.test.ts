@@ -208,6 +208,14 @@ describe('after it is sent', () => {
     expect(await findDeposits(w.ctx)).toBe(1);
     expect(w.store.list()).toMatchObject([{ state: 'mined' }]);
   });
+  it('another device sent one, and Ethereum shows it: this one asks the wallet for nothing', async () => {
+    const w = world();
+    await runOxideDeposit(w.ctx, DAI);
+    const phone = world();
+    phone.events.push(w.events[0]);
+    expect(await reason(runOxideDeposit(phone.ctx, DAI))).toBe('open');
+    expect(phone.writes).toEqual([]);
+  });
   it('one bad answer of a server does not hide the deposit', async () => {
     const w = world();
     await runOxideDeposit(w.ctx, DAI);

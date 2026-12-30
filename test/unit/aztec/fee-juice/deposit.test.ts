@@ -4,7 +4,7 @@
  * sent twice by itself.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FEE_DEPOSIT_MESSAGES, FeeDepositError, TAKEN_MS, feeDepositStore, feeMessageHash, runFeeDeposit } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSIT_MESSAGES, FeeDepositError, TAKEN_MS, feeDepositStore, feeMessageHash, feeMessageUsed, runFeeDeposit } from '@/lib/aztec/fee-juice-deposits';
 import { REPLACED_MS, SENT_MS } from '@/lib/aztec/deposits/send';
 import { STARTED_MS } from '@/lib/aztec/deposits/store';
 import { WALLET_MS } from '@/lib/aztec/deposits/patience';
@@ -272,6 +272,18 @@ describe('what can pay a fee', () => {
     expect(await offered(phone)).toEqual([]);
   });
 
+  it('it says "used" of the same ones that Aztec\'s own wallet refuses to claim again', async () => {
+    // The lookup that its PXE makes before a claim (contract_function_simulator/oracle/protocol_oracle_registry.ts), against the same node.
+    const [{ computeFeeJuiceMessageNullifier, lookUpL1ToL2MessageWitness }, { ProtocolContractAddress }, { Fr }] = await Promise.all([import('@aztec-labs/stdlib/messaging'), import('@aztec-labs/aztec.js/protocol'), import('@aztec-labs/aztec.js/fields')]);
+    const [hash, other, secret] = [Fr.random(), Fr.random(), 1234n];
+    const theirs = async (h: typeof hash, n: any) => (await lookUpL1ToL2MessageWitness({ ...n, getL1ToL2MessageMembershipWitness: async () => [1n, {}] } as any, h, { contractAddress: ProtocolContractAddress.FeeJuice, nullifier: await computeFeeJuiceMessageNullifier(h, new Fr(secret)) }, 'latest')).type;
+    let written = '';
+    await theirs(hash, { findLeavesIndexes: async (_: string, __: number, [n]: any[]) => { written = n.toString(); return [undefined]; } });
+    const node = { findLeavesIndexes: async (_: string, __: number, [n]: any[]) => [n.toString() === written ? { data: 1n } : undefined] };
+    for (const h of [hash, other]) expect(await feeMessageUsed(node, h.toString(), secret, 'latest')).toBe((await theirs(h, node)) === 'nullified');
+    expect(await feeMessageUsed(node, hash.toString(), secret, 'latest')).toBe(true);
+  });
+
   it('one that a transaction of this device took is not offered to the next one, and comes back if it was not used', async () => {
     const s = await openFees();
     const d = s.make();
@@ -369,6 +381,18 @@ describe('paying a contact\'s fees', () => {
     expect(await why(runFeeDeposit(ctx(ME, slow), s.wallet, s.w.person.address, order(ME)))).toBe('unconfirmed');
     expect(await why(runFeeDeposit(ctx(ME), s.wallet, s.w.person.address, order(ME)))).toBe('open');
     expect(await why(runFeeDeposit(ctx(SHARED), s.wallet, s.w.person.address, order(SHARED)))).toBe('no error');
+  });
+
+  it('what somebody else paid with the same link is not said to be this wallet\'s, and what this one paid is', async () => {
+    const s = await openFees();
+    const { findFeeDeposits, feeSearch, paidFeesStore } = await import('@/lib/aztec/fee-juice-deposits');
+    const secretHash = `0x${'11'.repeat(32)}`;
+    await s.w.send(s.token, s.w.usdcAbi, 'mint', [s.w.other.address, 50n * AZTEC]);
+    await s.deposit(4n * AZTEC, secretHash, ME, s.w.other);
+    await s.deposit(6n * AZTEC, secretHash, ME);
+    const store = paidFeesStore(s.store, s.w.person.address);
+    await findFeeDeposits({ l1: s.l1, pins: s.pins, store, by: s.w.person.address, search: feeSearch(s.l1, s.pins, [ME], 26_578_000n), ours: async () => [{ recipient: ME, secretHash }] });
+    expect(store.list().map((e) => e.amount)).toEqual([String(6n * AZTEC)]);
   });
 });
 

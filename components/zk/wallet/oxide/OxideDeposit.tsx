@@ -11,7 +11,9 @@ import { useAppKit } from '@reown/appkit/react';
 import type { PublicClient, WalletClient } from 'viem';
 import { useT } from '@/lib/i18n/client';
 import { humanError } from '@/lib/aztec/wallet/client';
-import { formatUnits, parseAmountText } from '@/lib/aztec/wallet/amounts';
+import { formatUnits, typedAmount } from '@/lib/aztec/wallet/amounts';
+import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
+import { ethereumWallet } from '@/lib/aztec/deposits/send';
 import { DEPOSIT_GAS_BUDGET, DepositError, ERC20_ABI, MAX_DEPOSIT, type DepositEntry, type DepositStep } from '@/lib/aztec/oxide/deposit';
 import { DEPOSIT_STEP_TEXT, DEPOSIT_TEXT } from '@/lib/aztec/oxide/texts';
 import type { OxideWallet } from '@/lib/aztec/oxide/wallet';
@@ -60,7 +62,7 @@ export function OxideDeposit({ oxide, l1, balance, deposits, disabled, onDone, o
   useEffect(() => { void look(); }, [look]);
 
   const onTheWay = deposits.some((d) => d.state !== 'stored' && d.state !== 'failed');
-  const units = (() => { try { return parseAmountText(amount, asset.decimals); } catch { return null; } })();
+  const typed = typedAmount(amount, asset.decimals), units = typed.units;
   const room = MAX_DEPOSIT * 10n ** BigInt(asset.decimals) - (balance ?? 0n);
   const problem = units === null ? null
     : units > room ? DEPOSIT_TEXT.tooMuch
@@ -73,7 +75,6 @@ export function OxideDeposit({ oxide, l1, balance, deposits, disabled, onDone, o
   const run = async () => {
     const signer = wallet as WalletClient | undefined;
     if (!ready || !signer?.account || !signer.chain) return;
-    const { account, chain } = signer;
     setError(null);
     setHash(null);
     setDone(false);
@@ -81,7 +82,7 @@ export function OxideDeposit({ oxide, l1, balance, deposits, disabled, onDone, o
     try {
       await oxide.deposit({
         amount,
-        wallet: { account: account.address, chainId: chain.id, writeContract: (a) => signer.writeContract({ ...a, chain }) },
+        wallet: ethereumWallet(signer),
         onStep: (s, h) => { setStep(s); if (h) setHash(h); },
       });
       setDone(true);
@@ -113,7 +114,10 @@ export function OxideDeposit({ oxide, l1, balance, deposits, disabled, onDone, o
         <>
           <KV k={t(DEPOSIT_TEXT.from)} v={<span className="font-mono text-[13px]">{shortHex(address)}</span>} />
           <KV k={t(DEPOSIT_TEXT.to)} v={<span className="font-mono text-[13px]">{shortHex(oxide.account)}</span>} />
-          <AmountInput value={amount} onChange={setAmount} symbol="DAI" decimals={asset.decimals} availableLabel={t('Available')} available={held ? formatUnits(held.dai, asset.decimals, 2) : '…'} onMax={() => { const most = held && held.dai < room ? held.dai : room; if (most > 0n) setAmount(formatUnits(most, asset.decimals, asset.decimals).replace(/,/g, '')); }} invalid={problem ? t(problem) : null} />
+          {/* Why an amount is not accepted is read whole: the field cuts a long line (as in AddMoney.tsx). */}
+          <div className="[&_.truncate]:whitespace-normal [&_.truncate]:leading-snug [&_.truncate]:[overflow-wrap:anywhere]">
+            <AmountInput value={amount} onChange={setAmount} symbol="DAI" decimals={asset.decimals} availableLabel={t('Available')} available={held ? formatUnits(held.dai, asset.decimals, 2) : '…'} onMax={() => { const most = held && held.dai < room ? held.dai : room; if (most > 0n) setAmount(formatUnits(most, asset.decimals, asset.decimals).replace(/,/g, '')); }} invalid={typed.problem ? t(typed.problem.says, typed.problem.vars) : problem ? t(problem) : null} />
+          </div>
           <KV k={t(DEPOSIT_TEXT.gas)} hint={t(DEPOSIT_TEXT.gasHint)} v={held ? `${formatUnits(held.gas, 18, 6)} ETH` : '…'} />
           <label className="flex items-start gap-2 text-[13px] leading-snug text-[#4b4f3b]">
             <input type="checkbox" className="mt-0.5" checked={ack} disabled={busy} onChange={(e) => setAck(e.target.checked)} />
@@ -121,6 +125,9 @@ export function OxideDeposit({ oxide, l1, balance, deposits, disabled, onDone, o
           </label>
           {onTheWay && <Notice>{t(DEPOSIT_TEXT.onItsWay)}</Notice>}
           <PrimaryButton onClick={() => void run()} disabled={!ready} busy={busy}>{t(DEPOSIT_TEXT.button)}</PrimaryButton>
+          {/* A closed button always says why. */}
+          {!busy && !onTheWay && (!wallet?.account ? <p role="status" className="text-[14px] text-[#4b4f3b]">{t(SAID.noSigner)}</p>
+            : units !== null && !problem && !ack ? <p role="status" className="text-[14px] text-[#4b4f3b]">{t(SAID.tick)}</p> : null)}
         </>
       )}
 

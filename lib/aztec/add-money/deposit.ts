@@ -327,7 +327,7 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
 
 type FindContext = Pick<DepositContext, 'l1' | 'pins' | 'me' | 'secret' | 'store' | 'now' | 'search'>;
 
-/** What finds the deposits of an account: kept for as long as the page is open, because the first look is long (search.ts). */
+/** What finds the deposits of an account: kept for as long as the page is open, because the first look is long (deposits/search.ts). */
 export const depositSearch = (l1: DepositL1, pins: ShieldPins, me: string, now?: () => number): DepositSearch =>
   new DepositSearch(l1, { address: pins.l1Portal, event: PORTAL_ABI.find((x) => x.type === 'event')!, args: { to: me as `0x${string}` } }, DEPOSITS_FROM_BLOCK, now);
 

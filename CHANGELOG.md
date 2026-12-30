@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fee Juice and DAI on their way are never lost sight of (30 December 2026)
+
+- AZTEC sent to Fee Juice is written down before the wallet is asked, and shown until it can pay a fee. A page closed before Ethereum
+  confirmed it forgot it, and Fee Juice cannot be sent back.
+- A deposit that was used on another device is no longer offered. Every payment failed on it.
+- Two deposits with the same secret no longer hide each other, and there is always a next one after fifteen.
+- The page where a contact pays your fees shows what they already sent, so nobody pays twice.
+- Signing out keeps what is on its way: Fee Juice, Oxide, gifts whose message has not gone out, and your payment limits. No secret stays.
+- Adding money, Fee Juice and Oxide now share one piece of code for deposits (`lib/aztec/deposits`): what is repaired in one is repaired in all.
+- For some hours of that day Fee Juice could not be added: a wrong check, merged before it was finished, stopped it before the AZTEC left.
+- `docs/audit/VERIFICATION_2026-12-30_DEPOSITOS_EN_CAMINO.md`. Not tried with a real deposit yet.
+
 ### On Android, messages say that they have arrived (30 December 2026)
 
 - A message of a chat that is not open brings its alert, and its line goes up in the list at once. Chrome on Android refused the alert, and

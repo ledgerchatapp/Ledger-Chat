@@ -1,9 +1,10 @@
 /** Every sentence about AZTEC on its way is translated, says where the money is, and promises nothing. */
 import { describe, expect, it } from 'vitest';
-import { FEE_DEPOSIT_MESSAGES, FEE_DEPOSIT_WHY } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSIT_MESSAGES } from '@/lib/aztec/fee-juice-deposits';
+import { ALL_FEE_TEXTS, FEE_DEPOSIT_WHY } from '@/lib/aztec/fee-juice-texts';
 import { readDictionary } from '@/lib/i18n/fragments';
 
-const ALL = [...Object.values(FEE_DEPOSIT_MESSAGES), ...Object.values(FEE_DEPOSIT_WHY)];
+const ALL = [...Object.values(FEE_DEPOSIT_MESSAGES), ...ALL_FEE_TEXTS];
 /** Where the AZTEC may already have left: none of these may say that it is still in the wallet. */
 const MAY_HAVE_LEFT = ['open', 'unconfirmed', 'unclear'] as const;
 
