@@ -62,7 +62,10 @@ const words = (reason: FeeDepositReason, cause?: unknown) => new FeeDepositError
 export interface FeePins { portal: string; token: string; l1ChainId: number; rollupVersion: number }
 export const feePins = (): FeePins => ({ ...pinnedFeeJuice('mainnet'), rollupVersion: AZTEC_NETWORKS.mainnet.rollupVersion });
 
-/** The message the Fee Juice portal sends for this deposit, as Aztec will look for it. */
+/**
+ * The message of this deposit, as Aztec will look for it. Its sender is not the portal: Aztec's Inbox writes the address of Fee Juice
+ * itself in its place (Inbox.sol, "a magic address"), so that the network knows it before the portal exists.
+ */
 export async function feeMessageHash(pins: FeePins, d: { to: string; amount: bigint; secretHash: string; leafIndex: bigint }): Promise<bigint> {
   const [{ encodeFunctionData, sha256 }, { L1ToL2Message, L1Actor, L2Actor }, { EthAddress }, { ProtocolContractAddress }, { Fr }] = await Promise.all([
     import('viem'), import('@aztec-labs/aztec.js/messaging'), import('@aztec-labs/aztec.js/addresses'), import('@aztec-labs/aztec.js/protocol'), import('@aztec-labs/aztec.js/fields'),
@@ -73,7 +76,7 @@ export async function feeMessageHash(pins: FeePins, d: { to: string; amount: big
   });
   const content = Fr.fromHexString(`0x00${sha256(text).slice(2, 64)}`);
   return new L1ToL2Message(
-    new L1Actor(EthAddress.fromString(pins.portal), pins.l1ChainId), new L2Actor(ProtocolContractAddress.FeeJuice, pins.rollupVersion), content, Fr.fromHexString(d.secretHash), new Fr(d.leafIndex),
+    new L1Actor(EthAddress.fromField(ProtocolContractAddress.FeeJuice.toField()), pins.l1ChainId), new L2Actor(ProtocolContractAddress.FeeJuice, pins.rollupVersion), content, Fr.fromHexString(d.secretHash), new Fr(d.leafIndex),
   ).hash().toBigInt();
 }
 
