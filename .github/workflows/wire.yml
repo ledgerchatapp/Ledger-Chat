@@ -322,6 +322,11 @@ jobs:
       ENCLAVE_PIN_PEPPER: test_pepper_secret_minimum_32_chars
       ENCLAVE_PIN_SECRET: test_pin_secret_minimum_32_chars
       NEXTAUTH_SECRET: test_secret_key_minimum_32_characters_long_for_ci
+      # The two people have a wallet and no document. From 1 January 2027 that no longer opens the chat (ETHEREUM_ACCESS_UNTIL), and this
+      # job would stop at /connect. What it tries is the messages; the date has its own tests (test/unit/access).
+      PERSONHOOD_REQUIRED: 'off'
+      # Without it the status says that signing in is broken, and the notice of maintenance covers the chat after a minute.
+      PERSONHOOD_ID_SECRET: test_personhood_secret_minimum_32_characters
       NEXT_PUBLIC_APP_URL: http://localhost:3100
       NEXT_PUBLIC_WIRE: 'on'
       NEXT_PUBLIC_WIRE_URL: wss://localhost:3443/wire
