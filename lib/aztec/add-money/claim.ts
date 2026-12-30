@@ -84,11 +84,11 @@ export async function checkBridge(ctx: NodeContext, me: any): Promise<void> {
   let current: unknown;
   let outcome: ClaimOutcome;
   try {
-    const [{ AztecAddress }, { Fr }] = await Promise.all([import('@aztec-labs/aztec.js/addresses'), import('@aztec-labs/aztec.js/fields')]);
+    const [{ AztecAddress }, { randomField }] = await Promise.all([import('@aztec-labs/aztec.js/addresses'), import('../random')]);
     const instance = await ctx.node.getContract(AztecAddress.fromStringUnsafe(ctx.pins.l2Bridge));
     current = instance?.currentContractClassId;
     if (String(current).toLowerCase() !== ctx.pins.l2BridgeClass.toLowerCase()) throw new AddMoneyError('bridge');
-    outcome = await claimOutcome(ctx, { to: me, amount: 1n, secret: Fr.random().toBigInt(), leafIndex: 0n });
+    outcome = await claimOutcome(ctx, { to: me, amount: 1n, secret: randomField().toBigInt(), leafIndex: 0n });
   } catch (e) {
     throw e instanceof AddMoneyError ? e : new AddMoneyError('probe', e);
   }
