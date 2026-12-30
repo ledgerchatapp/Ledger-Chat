@@ -22,10 +22,10 @@ const ana = { inboxId: 'a1'.repeat(32) }, bea = { inboxId: 'b2'.repeat(32) };
 const vapid = () => { const e = createECDH('prime256v1'); e.generateKeys(); return { publicKey: e.getPublicKey('base64url'), privateKey: e.getPrivateKey('base64url') }; };
 
 /** The relay, and everything a browser of one person has. The two of them live in one jsdom: each has its own localStorage. */
-let relay: { registry: InstanceType<typeof PushRegistry>; key: string; offers: boolean; down: boolean; busy: number; pushes: string[]; asked: { url: string; init: RequestInit }[]; now: number };
+let relay: { registry: InstanceType<typeof PushRegistry>; key: string; offers: boolean; down: boolean; busy: number; slowCalls: number; pushes: string[]; asked: { url: string; init: RequestInit }[]; now: number };
 function newRelay() {
   const k = vapid();
-  relay = { key: k.publicKey, offers: true, down: false, busy: 0, pushes: [], asked: [], now: 1_000_000, registry: null as never };
+  relay = { key: k.publicKey, offers: true, down: false, busy: 0, slowCalls: 0, pushes: [], asked: [], now: 1_000_000, registry: null as never };
   relay.registry = new PushRegistry({ ...k, subject: 'https://r.example', ttlDays: 60, dir: '', againMs: 1 }, async (url: string) => { relay.pushes.push(url); return { status: 201 }; }, () => relay.now);
 }
 class Browser {
@@ -78,6 +78,7 @@ beforeEach(() => {
     if (url.endsWith('/device')) { await relay.registry.forget(body.secret); return answer(204); }
     if (url.endsWith('/test')) { const r = await relay.registry.test(body); return answer(r.status, r.body); }
     if (relay.busy > 0) { relay.busy--; return answer(429, { error: 'Slow down' }); }
+    if (relay.slowCalls && body.kind === 'call') await new Promise((ok) => setTimeout(ok, relay.slowCalls));
     const r = await relay.registry.wake(body); return answer(r.status, r.body);
   });
 });
@@ -199,8 +200,9 @@ describe('a call that rings on a closed phone has an end', () => {
   });
   it('hung up while the ring is on its way: the end goes after it, and is heard', async () => {
     hears((await anaIsTold([{ chat: BEA, group: false }]))[0].text); relay.asked.length = 0;
+    relay.slowCalls = 250;
     const going = wakeAfter(bea, dmWithAna, offer('in-flight'));
-    await vi.waitFor(() => expect(kinds()).toHaveLength(1)); endRing('in-flight', 'over'); await going; await settle(); await relay.registry.idle();
+    await vi.waitFor(() => expect(kinds()).toHaveLength(1), { interval: 5 }); endRing('in-flight', 'over'); await going; await settle(); await settle(); await settle(); await relay.registry.idle();
     expect(kinds().map((k) => k[0])).toEqual(['call', 'over']);
     expect(relay.pushes).toHaveLength(2);
   });
@@ -251,12 +253,16 @@ describe('what this page leaves for its worker', () => {
     expect(JSON.stringify(relay.asked.map((a) => a.init.body))).not.toMatch(/Bea|Climbing|0xb|ledgerb/);
     alertsSay(() => null); await refresh(ANA, loud);
     expect(JSON.stringify(book())).not.toMatch(/Bea|Climbing/);
+    expect(Object.values(book().chats).map((x: any) => 'n' in x)).toEqual([false, false]);
   });
   it('gone with the account, and with whoever used this browser before', async () => {
     await anaIsTold([{ chat: BEA, group: false }]);
     await turnOn(CAT, loud);
     expect(JSON.stringify(book())).not.toContain(BEA);
     await leaveWake();
+    expect([...phone.cache.keys()].filter((k) => k.startsWith('hl-wake'))).toEqual([]);
+    // Also when nothing else is left that says whose it was.
+    await anaIsTold([{ chat: BEA, group: false }]); phone.store.clear(); await turnOff(true);
     expect([...phone.cache.keys()].filter((k) => k.startsWith('hl-wake'))).toEqual([]);
   });
   it('where a call is declined: the server that sets them up, or nowhere', () => {
