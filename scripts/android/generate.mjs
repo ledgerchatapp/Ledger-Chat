@@ -105,14 +105,17 @@ try {
         <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" />
     </application>`],
     // Nothing of the app goes to a cloud copy or to another phone.
-    ['android:allowBackup="true"', 'android:allowBackup="false"'],
+    // From Android 12 allowBackup only speaks of the cloud: the copy from phone to phone has rules of its own.
+    ['android:allowBackup="true"', 'android:allowBackup="false"\n        android:fullBackupContent="false"\n        android:dataExtractionRules="@xml/data_extraction_rules"\n        tools:targetApi="s"'],
     ['<data android:scheme="https"\n                    android:host="@string/hostName"\n                \n                />',
       `<data android:scheme="https" android:host="@string/hostName" />\n${APP_PATHS.map((p) => `                <data android:pathPrefix="${p}" />`).join('\n')}`],
   ]);
   swap(path.join(out, 'build.gradle'), [['jcenter()', 'mavenCentral()']]); // jcenter closed
   swap(path.join(out, 'app/build.gradle'), [
     [`${local}/manifest.json`, config.webManifestUrl],
-    ["implementation fileTree(include: ['*.jar'], dir: 'libs')", "implementation fileTree(include: ['*.jar'], dir: 'libs')\n    testImplementation 'junit:junit:4.13.2'"],
+    ["implementation fileTree(include: ['*.jar'], dir: 'libs')", "implementation fileTree(include: ['*.jar'], dir: 'libs')\n    testImplementation 'junit:junit:4.13.2'\n    testImplementation 'org.robolectric:robolectric:4.16'"],
+    // NearActivityTest draws the questions with the words of the app.
+    ['    lintOptions {', '    testOptions {\n        unitTests.includeAndroidResources = true\n    }\n    lintOptions {'],
   ]);
   swap(path.join(out, APP[1], 'LauncherActivity.java'), [[
     '        // Get the original launch Url.\n        Uri uri = super.getLaunchingUrl();\n\n        \n\n        return uri;',
@@ -152,7 +155,13 @@ import org.ledgerchat.app.near.Page;
   cpSync(path.join(OWN, 'LaunchUrls.java'), path.join(out, APP[1], 'LaunchUrls.java'));
   cpSync(path.join(OWN, 'LaunchUrlsTest.java'), path.join(out, 'app/src/test/java/org/ledgerchat/app/LaunchUrlsTest.java'));
   for (const f of readdirSync(path.join(OWN, 'near'))) cpSync(path.join(OWN, 'near', f), path.join(out, f.endsWith('Test.java') ? 'app/src/test/java/org/ledgerchat/app/near' : `${APP[1]}/near`, f));
-  for (const d of readdirSync(RES)) cpSync(path.join(RES, d, 'near.xml'), path.join(res, d, 'near.xml'));
+  for (const d of readdirSync(RES)) for (const f of readdirSync(path.join(RES, d))) cpSync(path.join(RES, d, f), path.join(res, d, f));
+  // The icon in the colours of the phone (Android 13 and later), for whoever has them on. The shape is the one of the notifications.
+  cpSync(path.join(ROOT, FILES['/android/monochrome-512.png']), path.join(res, 'drawable-nodpi/ic_monochrome.png'), { recursive: true });
+  swap(path.join(res, 'mipmap-anydpi-v26/ic_launcher.xml'), [['</adaptive-icon>', `    <monochrome>
+        <inset android:drawable="@drawable/ic_monochrome" android:inset="23dp" />
+    </monochrome>
+</adaptive-icon>`]]);
   // Our words are in five languages; what ties the app to its site is in none.
   const strings = path.join(res, 'values/strings.xml'), words = readFileSync(strings, 'utf8'), tie = '<string name="assetStatements">';
   if (!words.includes(tie)) throw new Error('the generator wrote no assetStatements');

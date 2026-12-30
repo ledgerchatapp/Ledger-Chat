@@ -49,7 +49,8 @@ const SHARE_CACHE = 'hl-share';
 const SHARE_KEY = '/__share/pending';
 const SHARE_PATH = '/share-target';
 const ICON = '/icon-192.png';
-const BADGE = '/favicon-32x32.png';
+// Android draws only the shape of this one: white on nothing. The favicon has a background, and was a white square.
+const BADGE = '/badge-96.png';
 
 // V12: the notification words, in the language the page last said (English until then).
 const I18N_CACHE = 'hl-i18n';
@@ -318,15 +319,19 @@ self.addEventListener('notificationclick', (event) => {
     );
     return;
   }
-  const target = new URL(data.url || '/chat', self.location.origin).href;
+  const page = new URL(data.url || '/chat', self.location.origin);
+  // Alerts of this device only (lib/push/local-alert.ts): the chat goes after the #, which never reaches a server.
+  if (typeof data.peerAddress === 'string' && data.peerAddress) page.hash = `chat=${data.peerAddress}`;
+  const target = page.href;
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      for (const client of windows) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-          client.postMessage({ type: 'NAVIGATE_CHAT', peerAddress: data.peerAddress });
-          return client.focus();
-        }
+      const mine = windows.filter((client) => client.url.startsWith(self.location.origin) && 'focus' in client);
+      // The one with the chat, when there are several: only that one can open the conversation.
+      const client = mine.find((c) => new URL(c.url).pathname === '/chat') || mine[0];
+      if (client) {
+        client.postMessage({ type: 'NAVIGATE_CHAT', peerAddress: data.peerAddress });
+        return client.focus();
       }
       return self.clients.openWindow ? self.clients.openWindow(target) : undefined;
     }),
