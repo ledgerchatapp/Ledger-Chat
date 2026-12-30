@@ -21,26 +21,29 @@ export interface CallControls {
 }
 
 interface CallMediaStore {
+  /** Who the call is with (lower-case address): its card in that chat leads back to it. */
+  peer: string | null;
   remote: MediaStream | null;
   local: MediaStream | null;
   controls: CallControls | null;
   /** True while a <video> of this call is in the browser's picture in picture. */
   inBrowserPip: boolean;
-  register(media: { remote: MediaStream | null; local: MediaStream | null; controls: CallControls }): void;
+  register(media: { remote: MediaStream | null; local: MediaStream | null; controls: CallControls; peer?: string | null }): void;
   clear(): void;
   setInBrowserPip(on: boolean): void;
 }
 
 export const useCallMedia = create<CallMediaStore>((set) => ({
+  peer: null,
   remote: null,
   local: null,
   controls: null,
   inBrowserPip: false,
-  register({ remote, local, controls }) {
-    set({ remote, local, controls });
+  register({ remote, local, controls, peer = null }) {
+    set({ remote, local, controls, peer });
   },
   clear() {
-    set({ remote: null, local: null, controls: null, inBrowserPip: false });
+    set({ peer: null, remote: null, local: null, controls: null, inBrowserPip: false });
   },
   setInBrowserPip(on) {
     set({ inBrowserPip: on });

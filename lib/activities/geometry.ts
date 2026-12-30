@@ -55,11 +55,12 @@ export function cornerByKey(corner: Corner, key: string): Corner | null {
   }
 }
 
+/** Said when the window lands there; each one is a key of the dictionaries. */
 export const CORNER_LABEL: Record<Corner, string> = {
-  'top-left': 'top left',
-  'top-right': 'top right',
-  'bottom-left': 'bottom left',
-  'bottom-right': 'bottom right',
+  'top-left': 'Call window at the top left',
+  'top-right': 'Call window at the top right',
+  'bottom-left': 'Call window at the bottom left',
+  'bottom-right': 'Call window at the bottom right',
 };
 
 /**

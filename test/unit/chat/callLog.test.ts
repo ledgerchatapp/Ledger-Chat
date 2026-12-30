@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { deriveCallLog, callEntryLabel, decodeCallEntry, encodeCallEntry, formatDuration, isCallSignal, type CallSignal } from '@/lib/chat/callLog';
+import { deriveCallLog, callEntryLabel, decodeCallEntry, encodeCallEntry, formatDuration, isCallSignal, mergeCallSignals, type CallSignal } from '@/lib/chat/callLog';
 
 const T = 1_800_000_000_000;
 const sig = (id: string, content: string, sec: number, fromMe: boolean): CallSignal =>
@@ -94,5 +94,40 @@ describe('both called at the same moment (26 Dec 2026)', () => {
   it('a call back a while later is another call', () => {
     const log = deriveCallLog([crossed[0], at('b', '__CALL_OFFER__:ledger2:audio', 9_000, false), at('c', '__CALL_ANSWER__:ledger1', 10_000, true)], 11_000);
     expect(log.map((x) => x.status)).toEqual(['missed', 'ongoing']);
+  });
+});
+
+describe('what this device saw of its own call (30 Dec 2026)', () => {
+  const one = 'call-number-1'; const two = 'call-number-2';
+  const offer = (id: string, sec: number, call: string, here = false): CallSignal => ({ ...sig(id, `__CALL_OFFER__:x:video:${call}`, sec, true), here });
+  const seen = (type: string, sec: number, fromMe: boolean, call = one): CallSignal => ({ ...sig(`here-${fromMe}-${type}-${call}`, `__CALL_${type}__:${type === 'ANSWER' ? 'x:' : ''}${call}`, sec, fromMe), here: true });
+  const read = (list: CallSignal[], sec = 3_600) => deriveCallLog(list, T + sec * 1000).map((e) => [e.status, e.durationSec ?? null, (e.startedAtMs - T) / 1000]);
+
+  it('a call that rang out says so when it ends, not when the message has gone out', () => {
+    const list = mergeCallSignals([offer('o', 0, one, true)], [seen('HANGUP', 45, true)]);
+    expect(read(list, 46)).toEqual([['missed', null, 0]]);
+  });
+  it('an answered call is answered, though their message comes after the end or never', () => {
+    const list = mergeCallSignals([offer('o', 0, one)], [seen('ANSWER', 17, false), seen('HANGUP', 60, true)]);
+    expect(read(list)).toEqual([['answered', 43, 0]]);
+    expect(read(mergeCallSignals(list, [sig('late', `__CALL_ANSWER__:x:${one}`, 100, false)]))).toEqual([['answered', 43, 0]]);
+  });
+  it('an answer that reads as earlier than its offer is still its answer', () => {
+    expect(read([offer('o', 12, one, true), sig('a', `__CALL_ANSWER__:x:${one}`, 5, false), sig('h', `__CALL_HANGUP__:${one}`, 60, true)])).toEqual([['answered', 48, 12]]);
+  });
+  it('a clock ten minutes slow: each call has its own time, in order, as soon as the network has said the hour', () => {
+    let list = mergeCallSignals([], [offer('o1', -600, one, true)]);
+    list = mergeCallSignals(list, [offer('o1', 0, one)]);
+    list = mergeCallSignals(list, [seen('HANGUP', -555, true)]);
+    expect(read(list)).toEqual([['missed', null, 0]]);
+    list = mergeCallSignals(list, [offer('o2', -480, two, true)]);
+    expect(read(list, 125).map((x) => x[2])).toEqual([0, 120]);
+    // The network's copies take the place of ours: nothing is counted twice.
+    list = mergeCallSignals(list, [sig('h1', `__CALL_HANGUP__:${one}`, 45, true), offer('o2', 121, two)]);
+    expect(list).toHaveLength(3);
+    expect(read(list).map((x) => x[2])).toEqual([0, 121]);
+  });
+  it('the end of an earlier call, arriving late, does not end the next one', () => {
+    expect(read([offer('o1', 0, one), offer('o2', 50, two), sig('h1', `__CALL_HANGUP__:${one}`, 52, true), sig('a2', `__CALL_ANSWER__:x:${two}`, 55, false)], 60).map((x) => x[0])).toEqual(['missed', 'ongoing']);
   });
 });
