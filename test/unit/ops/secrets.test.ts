@@ -73,7 +73,7 @@ describe('what to do with each key', () => {
   });
   it('knows a secret by its name', () => {
     for (const n of ['JWT_SECRET', 'DATABASE_URL', 'ALPHA_INVITE_PEPPER', 'JWT_EDDSA_PRIVATE_JWK']) expect(looksSecret(n)).toBe(true);
-    for (const n of ['NEXT_PUBLIC_NAMES_LOG_KEY', 'PORT', 'JWT_EDDSA_PUBLIC_JWK']) expect(looksSecret(n)).toBe(false);
+    for (const n of ['NEXT_PUBLIC_NAMES_LOG_KEY', 'PORT', 'JWT_EDDSA_PUBLIC_JWK', 'RAILWAY_PRIVATE_DOMAIN', 'RAILWAY_SERVICE_KEYHOLE_URL', 'XMTP_JWKS_URL']) expect(looksSecret(n)).toBe(false);
   });
 });
 

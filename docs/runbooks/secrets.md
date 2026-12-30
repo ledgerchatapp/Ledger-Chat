@@ -34,7 +34,7 @@ Guárdalos fuera de Railway (`backup.md`).
 
 `node scripts/ops/secrets.mjs --change` hace lo que se puede hacer sin perder nada: claves nuevas para `JWT_SECRET`, `NEXTAUTH_SECRET`, `ENCRYPTION_KEY`, `ADMIN_SECRET` y las de los cron si estaban a la vista (las tres primeras, también si faltan); borra de la web las que estaban a la vista y nadie lee; despliega una sola vez y espera a que la web conteste. Nunca toca las de «No se cambian sin perder algo», ni Postgres, ni las de otras empresas: te dice cuáles son y dónde se cambian.
 
-Necesita un token del proyecto, entorno *production*, en `RAILWAY_TOKEN` (Railway › el proyecto › *Settings* › *Tokens*), y una copia del repositorio con toda la historia (`HISTORY=ruta` si no es esta). Al terminar, borra el token.
+Necesita un token del proyecto, entorno *production*, en `RAILWAY_TOKEN` (Railway › el proyecto › *Settings* › *Tokens*), y una copia del repositorio con toda la historia (`HISTORY=ruta` si no es esta). Los PR cerrados sin fusionar también son públicos y un clon normal no los trae: `git fetch origin '+refs/pull/*/head:refs/pull/*/head'`. Al terminar, borra el token.
 
 **Postgres**, en Railway: *Database* › *Config* › *Regenerate*. Cambia sola en los servicios que la leen con una referencia (`${{Postgres.DATABASE_URL}}`); donde esté pegada hay que cambiarla a mano, y el script dice dónde. No la cambies editando la variable ni con `ALTER USER`: Railway avisa de que la base y la variable dejan de coincidir.
 

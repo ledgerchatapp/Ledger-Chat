@@ -39,7 +39,8 @@ export const ELSEWHERE = {
   STRIPE_SECRET_KEY: 'dashboard.stripe.com › Developers', CLOUDFLARE_TURN_API_TOKEN: 'dash.cloudflare.com',
 };
 const SECRETISH = /SECRET|KEY|JWK|PRIVATE|TOKEN|PEPPER|PASS|CREDENTIAL|DATABASE.*URL|REDIS.*URL|DSN/;
-const PUBLIC = /^NEXT_PUBLIC_|_KEY_ID$|PUBLIC_(KEY|JWK)$/;
+// Also what Railway writes by itself (names of services and their addresses), and where public keys are read.
+const PUBLIC = /^NEXT_PUBLIC_|^RAILWAY_|_KEY_ID$|PUBLIC_(KEY|JWK)$|JWKS_URL$/;
 export const looksSecret = (name) => SECRETISH.test(name) && !PUBLIC.test(name);
 
 /** What could be found in a file: the value, the password alone when it is an address, and the private part when it is a JWK. */
@@ -97,7 +98,7 @@ export async function inHistory(strings, cwd = process.cwd()) {
 /** A copy with every commit. A part of the history would call clean a key that is in the rest. */
 function wholeHistory(dir = process.env.HISTORY || process.cwd()) {
   if (execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: dir, encoding: 'utf8' }).trim() !== 'false') {
-    throw new Error('Esta copia no tiene toda la historia (ocupa unos 15 GB). Usa una que la tenga: HISTORY=ruta, o git fetch --unshallow');
+    throw new Error('Esta copia no tiene toda la historia (ocupa unos 15 GB). Usa una que la tenga: HISTORY=ruta, o git fetch --unshallow. Y los PR cerrados: docs/runbooks/secrets.md');
   }
   return dir;
 }
