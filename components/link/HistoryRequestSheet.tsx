@@ -10,6 +10,7 @@ import { MessagesSquare } from 'lucide-react';
 import { HISTORY_REQUEST_EVENT, type HistoryRequestDetail } from '@/lib/sync/history-relay-runtime';
 import { HISTORY_APPROVAL_TIMEOUT_MS } from '@/lib/sync/history-relay';
 import { TopSheet } from '@/components/link/TopSheet';
+import { useSheetTurn } from '@/lib/chat/sheet-turn';
 import { useT } from '@/lib/i18n/client';
 
 export function HistoryRequestSheet() {
@@ -33,7 +34,9 @@ export function HistoryRequestSheet() {
     return () => clearTimeout(t);
   }, [ask]);
 
-  if (!ask) return null;
+  // «Is this new device yours?» comes for the same device, and it is the question to answer first.
+  const myTurn = useSheetTurn('history-request', !!ask);
+  if (!ask || !myTurn) return null;
   const answer = (ok: boolean) => { ask.respond(ok); setAsks((all) => all.filter((a) => a !== ask)); };
   return (
     <TopSheet key={`${ask.inst}-${ask.at}`} labelledBy="history-request-title" testId="history-request">

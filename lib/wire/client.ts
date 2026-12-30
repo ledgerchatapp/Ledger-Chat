@@ -25,6 +25,8 @@ const WAIT_MS = 15_000;
 const CONNECT_MS = 4_000;
 /** Somebody who was not here may come. Somebody who is here stays. */
 const NOBODY_FOR_MS = 60_000;
+/** What a group is called comes right after it. One that has no name at all is told after this long. */
+const NAMELESS_MS = 10_000;
 
 export class WireOfflineError extends Error {
   constructor(what = 'no connection with the message server') { super(what); this.name = 'WireOfflineError'; }
@@ -507,18 +509,27 @@ class Conversations implements ChatConversations {
   }
   private async newOnes<T>(kind: WireChat['kind']): Promise<ChatStream<T>> {
     const known = new Set((await this.c.chats()).filter((c) => c.kind === kind).map((c) => c.id));
+    const waiting = new Set<string>();
     const s = new Stream<T>();
+    const tell = (c: WireChat) => { if (known.has(c.id)) return; known.add(c.id); s.push(this.c.wrap(c) as T); };
+    const look = async (group: string, late = false): Promise<void> => {
+      const c = await this.c.link.call('chat', { group });
+      if (!c || c.kind !== kind || c.state !== 'in' || known.has(c.id)) return;
+      // Whoever is invited comes in first, and what the group is called arrives a moment later. By its name and its description
+      // the chat knows whether it is a chat at all: a community's channel, or the group that keeps one's own devices in step, is not.
+      if (kind !== 'group' || c.name || c.description) return tell(c);
+      // Still without a name, and nobody in it but one's own devices: the next change of the group brings us here again.
+      if (late) return (await (this.c.wrap(c) as ChatGroup).members()).some((m) => m.inboxId !== this.c.inboxId) ? tell(c) : undefined;
+      if (waiting.has(c.id)) return;
+      waiting.add(c.id);
+      setTimeout(() => { waiting.delete(c.id); void look(group, true).catch(() => {}); }, NAMELESS_MS);
+    };
     return s.from(this.c.link.onNote((n) => {
       if (n.kind === 'old' && n.state === 'here') {
         // The history of before has arrived, with all its conversations.
-        void this.c.chats().then((all) => all.filter((c) => c.kind === kind && !known.has(c.id)).forEach((c) => { known.add(c.id); s.push(this.c.wrap(c) as T); })).catch(() => {});
+        void this.c.chats().then((all) => all.filter((c) => c.kind === kind).forEach(tell)).catch(() => {});
       }
-      if (n.kind !== 'group' || known.has(n.group)) return;
-      void this.c.link.call('chat', { group: n.group }).then((c) => {
-        if (!c || c.kind !== kind || c.state !== 'in' || known.has(c.id)) return;
-        known.add(c.id);
-        s.push(this.c.wrap(c) as T);
-      }).catch(() => {});
+      if (n.kind === 'group' && !known.has(n.group)) void look(n.group).catch(() => {});
     }));
   }
   /** Groups and private chats that appear, as SDK 5.2 gives them. */

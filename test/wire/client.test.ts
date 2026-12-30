@@ -148,6 +148,29 @@ describe.skipIf(!built)('our own network, through the contract of the chat', () 
     expect(await texts(await tablet.client.conversations.getDmByInboxId(ben.client.inboxId!))).not.toContain('only for the phone');
   }, 60_000);
 
+  it('a group is announced with its name, also to the other device of who made it', async () => {
+    const key = generatePrivateKey();
+    const [ana, ben] = [await phone(key), await phone()], other = await phone(key);
+    const seen: (string | undefined)[] = [];
+    for (const p of [ben, other]) {
+      const news = await (p.client.conversations as any).streamGroups();
+      void (async () => { for await (const g of news) seen.push((g as ChatGroup).name); })();
+    }
+    await ana.client.conversations.newGroupWithIdentifiers([eth(ben.address)], { name: 'Garzas' });
+    await soon(async () => seen.length, (n) => n === 2);
+    // Without a name, the chat cannot know that a group is the one that keeps one's own devices in step, and lists it.
+    expect(seen).toEqual(['Garzas', 'Garzas']);
+  });
+
+  it('a group with only one\'s own devices and no name is never announced', async () => {
+    const key = generatePrivateKey(), ana = await phone(key), other = await phone(key), seen: string[] = [];
+    const news = await (other.client.conversations as any).streamGroups();
+    void (async () => { for await (const g of news) seen.push((g as ChatGroup).id); })();
+    await ana.client.conversations.newGroup([], {});
+    await new Promise((r) => { setTimeout(r, 11_000); }); // longer than NAMELESS_MS
+    expect(seen).toEqual([]);
+  }, 20_000);
+
   it('groups: name, admins, who comes and who goes', async () => {
     const [ana, ben, eva] = [await phone(), await phone(), await phone()];
     const hers: ChatGroup[] = [];
