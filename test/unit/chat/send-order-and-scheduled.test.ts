@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import {
-  ADOPT_NETWORK_TIME_AFTER_MS, adoptOptimistic, failOptimistic, findMatchingOptimisticIndex, optimisticMessage,
+  adoptOptimistic, failOptimistic, findMatchingOptimisticIndex, optimisticMessage,
   reconcileIncomingBatch, reconcileIncomingMessage, renderKey,
 } from '@/lib/chat/optimistic-send';
 import { RELAY_AFTER_MS, dueScheduled, sendsHere, type ScheduledMessage } from '@/lib/chat/scheduled';
@@ -43,10 +43,10 @@ describe('a confirmed message takes the network time when the device clock is of
     expect(renderKey(list[0])).toBe('optimistic-1'); // no remount
   });
 
-  it('within a minute, the local time is kept', () => {
+  it('also within a minute (30 Dec 2026), and keeps its own while the network gives none', () => {
     const opt = { id: 'o', clientKey: 'o', sentAtNs: T, status: 'sending' };
-    expect(adoptOptimistic(opt, { id: 'r', sentAtNs: T + ADOPT_NETWORK_TIME_AFTER_MS, status: 'sent' }).sentAtNs).toBe(T);
-    expect(adoptOptimistic(opt, { id: 'r', sentAtNs: T + ADOPT_NETWORK_TIME_AFTER_MS + 1, status: 'sent' }).sentAtNs).toBe(T + ADOPT_NETWORK_TIME_AFTER_MS + 1);
+    expect(adoptOptimistic(opt, { id: 'r', sentAtNs: T + 900, status: 'sent' }).sentAtNs).toBe(T + 900);
+    expect(adoptOptimistic(opt, { id: 'r', sentAtNs: 0, status: 'sent' }).sentAtNs).toBe(T);
   });
 });
 

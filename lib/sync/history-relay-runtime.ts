@@ -99,6 +99,8 @@ export type RequestOutcome = 'sent' | 'done' | 'waiting' | 'gave-up' | 'skipped'
 
 export class HistoryRelay {
   private answering = new Set<string>();
+  /** Installations with a question open or an answer on its way: another request of theirs is the same question. */
+  private serving = new Set<string>();
   private othersAnswering = new Set<string>();
   private answerTimes: number[] = [];
   /** Capsules are applied one at a time: each one reads and writes this installation's mark. */
@@ -172,12 +174,16 @@ export class HistoryRelay {
     if (now - req.at > REQUEST_MAX_AGE_MS || req.at > now + RESEND_AFTER_MS) return;
     if (this.answering.has(req.rid) || this.answeredIds().some(([r]) => r === req.rid)) return;
     const inst = req.inst.replace(/^0x/, '');
-    if (this.servedInstallations().includes(inst)) return; // each installation gets the history once
+    if (this.serving.has(inst) || this.servedInstallations().includes(inst)) return; // each installation gets the history once
     this.answerTimes = this.answerTimes.filter((t) => now - t < ANSWER_WINDOW_MS);
     if (this.answerTimes.length >= ANSWERS_PER_WINDOW) return;
     this.answering.add(req.rid);
     this.answerTimes.push(now);
+    this.serving.add(inst);
+    try { await this.answer(req, inst, now); } finally { this.serving.delete(inst); }
+  }
 
+  private async answer(req: { rid: string; at: number }, inst: string, now: number): Promise<void> {
     // The person decides on this device. Nothing is read or sent before a yes. The request counts as
     // answered once they did: an app closed with the question open asks it again (24 Dec 2026).
     const yes = await this.d.approve({ inst, at: req.at }).catch(() => false);

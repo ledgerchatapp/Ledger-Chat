@@ -6,6 +6,7 @@ import { ArchivedEntry, ArchivedHeader, ArchivedNote } from '@/components/chat/l
 import { LocalSearchResults } from '@/components/chat/list/LocalSearchResults';
 import { localSearch, searchableOf, type SearchChat, type SearchItem, type SearchKind } from '@/lib/chat/local-search';
 import { DISAPPEARING_PREVIEW, disappears, unwrapMessage } from '@/lib/chat/unwrap-message';
+import { BURN_READ_EVENT, useVanishedLines } from '@/lib/chat/vanished-line';
 import { ConversationHeader } from '@/components/chat/conversation/ConversationHeader';
 import { DeviceChangeLine } from '@/components/chat/conversation/DeviceChangeLine';
 import { deviceChangesFor, isDeviceNotice, lastSeenDevices, observePeerDevices, readPeerDevices, withDeviceNotices, type DeviceChange } from '@/lib/chat/device-change';
@@ -52,7 +53,7 @@ import { callDurationSeconds, callRecordStatus, monotonicMs, wasAnswered } from 
 import { diag, short } from '@/lib/xmtp/diag';
 import { reportDelivery } from '@/lib/xmtp/client';
 import { pqTransformList } from '@/lib/xmtp/pq-bridge';
-import { MOVED_EVENT } from '@/lib/xmtp/settle';
+import { MOVED_EVENT, sentAtOnNetwork } from '@/lib/xmtp/settle';
 import { OTHER_TAB_NOTICE, PAUSED_TAB_PATH, watchTabLease } from '@/lib/xmtp/tab-presence';
 import { messageDbWiped } from '@/lib/xmtp/db-lock';
 import { getXMTPClient, peerRegistration, sendMessage, getMessages, destroyXMTPClient, nsToDate, discoverNewPeers, scanDmsForActivity, scanGroupsForActivity, forgetResolvedPeer, streamMessages, streamGroupCreations, streamDmCreations, resolveSenderAddress, extractPeerAddress, revokeXMTPInstallations, syncOfflineQueue, installPublishFlushListeners, flushPendingPublishes, recentDmMessages, recentDmMessagesFull, getOpenXmtpClient, outboxPass, waitsToPublish } from '@/lib/xmtp/client';
@@ -530,7 +531,7 @@ import { EndedCalls, newCallId, newerCallRings } from '@/lib/calls/call-ids';
 import { afterWait, destroyPeerOnPurpose, destroyedOnPurpose, peerInitRetryDelay, peerNeedsRebuild, reinitOnError, SIGNALLING_PING_MS, signallingRetryMs, wantedIcePolicy, type IcePolicy } from '@/lib/calls/peer-lifecycle';
 import { CALL_END_SIGNAL_MAX_AGE_MS, CALL_ID, SIGNAL_SCAN_WINDOW, callAnswerText, callEndText, callOfferText, callSignalBucket, CALL_OFFER_LIMIT, CALL_REACTION_LIMIT, isCallSignalText, isEndSignal, parseCallSignal, signalAgeMs } from '@/lib/calls/signals';
 import { callVideo, tuneSenders, iceConfigFor, pickPeerServer, relayIsBack, RELAY_RETURN_MS } from '@/lib/calls/media';
-import { adoptOptimistic, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
+import { adoptOptimistic, atNetworkTime, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
 import { moveStored } from '@/lib/chat/moved-message';
 import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
 import { CLEAN_CLOSE_GRACE_MS, closeWithBye, closedWhileUp, idleVideoSender, listenControl, mediaStateOf, sendControl, trackPath, type MediaState } from '@/lib/calls/control';
@@ -1226,7 +1227,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const now = Date.now(), peer = activePeerRef.current?.toLowerCase();
     burnsRef.current.seen(msg.id, now);
     setMessages(prev => prev.map(m => (m.id === msg.id ? burnsRef.current.settle(m) : m)));
-    chatDB.saveMessages([burnsRef.current.settle(msg)]).catch(() => {});
+    chatDB.saveMessages([burnsRef.current.settle(msg)]).catch(() => {}).then(() => window.dispatchEvent(new Event(BURN_READ_EVENT)));
     if (address && peer) { try { setSynced(address, { [`burnread:${peer}`]: BurnClock.tell(getSynced(address, `burnread:${peer}`), msg.id, now) }); } catch { /* the other devices count by themselves */ } }
   }, [address]);
 
@@ -1458,6 +1459,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const noteReceipt = useCallback((id: string, status: 'delivered' | 'read') => {
     const m = earlyReceiptsRef.current;
     m.set(id, strongerStatus(m.get(id), status) as string);
+    chatDB.noteHeard([{ id, status }]).catch(() => {}); // the chat opens with it the next time
     if (m.size > 200) m.delete(m.keys().next().value as string);
   }, []);
   const applyEarlyReceipt = useCallback(<T extends { id: string; status?: string }>(msg: T): T => {
@@ -3138,7 +3140,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       for (const k of keys) {
         if (!k.startsWith('burnread:') || !burnsRef.current.hear(store.get(k))) continue;
         setMessages(prev => prev.map(m => burnsRef.current.settle(m)));
-        void settleStored(chatDB, `dm-${k.slice('burnread:'.length)}`, burnsRef.current);
+        void settleStored(chatDB, `dm-${k.slice('burnread:'.length)}`, burnsRef.current).then(() => window.dispatchEvent(new Event(BURN_READ_EVENT)));
       }
       // ── Saved messages synced from another device ──
       const savedKeys = keys.filter(k => k.startsWith('savedmsg:'));
@@ -3415,7 +3417,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       else toast.info(tr("New message by Bluetooth from {name}", { name: getDisplayName(row.senderAddress) }));
       loadConversations();
     },
-    delivered: (id: string) => setMessages(prev => prev.map(m => (m.id === id ? { ...m, status: strongerStatus(m.status, 'delivered') } : m))),
+    delivered: (id: string) => { noteReceipt(id, 'delivered'); setMessages(prev => prev.map(m => (m.id === id ? { ...m, status: strongerStatus(m.status, 'delivered') } : m))); },
   });
 
   // Detect Offline Status & Process Queue
@@ -6836,6 +6838,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }, 5_000);
   }, [address, effectiveAddress]);
 
+  // A disappearing message that went: its chat shows the last message left.
+  useVanishedLines(conversations, async (peer) => {
+    const cut = clearedAtMs(peer, [effectiveAddress, address]);
+    const rows = await chatDB.getMessagesForConversation(`dm-${peer}`, 100);
+    return rows.filter((m: any) => typeof m.content === 'string' && !isSystemSignal(m.content) && survivesClear(m.sentAtNs, cut) && !isHidden(peer, String(m.id))).map((m: any) => burnsRef.current.settle(m));
+  }, (peer, lineAt, last) => setConversations(prev => {
+    const updated = prev.map(c => c.peerAddress.toLowerCase() !== peer || c.lastMessage !== DISAPPEARING_PREVIEW || toMs(c.lastAt) !== lineAt ? c
+      : last ? { ...c, lastMessage: clipPreview(lastMessageOf(last.content, last.burnAtNs), 80), lastAt: new Date(last.sentAtNs) } : { ...c, lastMessage: '' });
+    persistToLocal(updated);
+    return updated;
+  }));
+
   // Load messages when active peer changes (handled by loadConversations but filtered in render)
   useEffect(() => {
     if (!client || !activePeer) return;
@@ -7214,7 +7228,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const curConv = conversationsRef.current.find(c => c.peerAddress.toLowerCase() === pLower);
                 const curMs = curConv?.lastAt ? new Date(curConv.lastAt).getTime() : 0;
                 const prevUpd = previewUpdates.get(pLower);
-                if (okClear && msgMs > curMs + 500 && (!prevUpd || msgMs > toMs(prevUpd.lastAt))) {
+                const gone = isOver(burnsRef.current.open(m.id, rawContent, msgMs, String(m.senderInboxId ?? '').toLowerCase() === myInboxId).burnAtNs, Date.now());
+                if (okClear && !gone && msgMs > curMs + 500 && (!prevUpd || msgMs > toMs(prevUpd.lastAt))) {
                   // The live stream missed this message (sleep, reconnect, or sent from our other
                   // device). Its preview is set here; its text is fetched and stored below.
                   if (!missedSince.has(pLower) || curMs < (missedSince.get(pLower) as number)) missedSince.set(pLower, curMs);
@@ -7409,7 +7424,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   const okClear = cutMs === 0 || survivesClear(msgMs, cutMs) || isRescuedMessage(gid, String(m.id), [effectiveAddress, address]);
                   const curConv = conversationsRef.current.find(c => c.peerAddress.toLowerCase() === gid);
                   const curMs = curConv?.lastAt ? new Date(curConv.lastAt).getTime() : 0;
-                  if (okClear && msgMs > curMs + 500) {
+                  const gone = isOver(burnsRef.current.open(m.id, rawC, msgMs, String(m.senderInboxId ?? '').toLowerCase() === myInboxId).burnAtNs, Date.now());
+                  if (okClear && !gone && msgMs > curMs + 500) {
                     const isFromPeer = String(m.senderInboxId ?? '').toLowerCase() !== myInboxId;
                     const readTs = address ? Number(getSynced(address, `read:${gid}`) || 0) : 0;
                     const isActive = activePeerRef.current?.toLowerCase() === gid;
@@ -7576,6 +7592,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                  const hasSignalUpdates =
                    pollEdits.size > 0 || pollRevokes.size > 0 ||
                    pollReads.size > 0 || pollDelivered.size > 0 || pollReactions.length > 0;
+                 chatDB.noteHeard([...[...pollDelivered].map(id => ({ id, status: 'delivered' })), ...[...pollReads].map(id => ({ id, status: 'read' }))]).catch(() => {});
                  const editedToSave: any[] = [];
                  let pollLastRealMsg: any = null;
                  const pollAppendRef = { count: 0 };
@@ -9267,6 +9284,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           else if (deliveredReceipts.has(m.id) && m.status !== 'read') m.status = 'delivered';
         }
         if (editedHistMsgs.length > 0) chatDB.saveMessages(editedHistMsgs).catch(() => {});
+        chatDB.noteHeard(processedMsgs).catch(() => {});
 
         // Auto-send read receipt if there is an unread DM message from the peer
         // D31: never a read receipt to a request still held by the G8 shield.
@@ -9338,7 +9356,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             const newestPreview = clipPreview(lastMessageOf(newest.content, newest.burnAtNs), 80);
             const newestDate = new Date(newest.sentAtNs || Date.now());
             const existingMs = existing?.lastAt ? new Date(existing.lastAt).getTime() : 0;
-            if (existing && existing.lastMessage && existingMs >= newest.sentAtNs) {
+            // The line of this same message takes its time; any other line only gives way to a newer message.
+            const itsLine = existing?.lastMessage === newestPreview && !messagesRef.current.some(m => m.id !== newest.id && (m.conversationId || '').toLowerCase() === `dm-${pLower}` && m.sentAtNs > newest.sentAtNs);
+            if (existing && existing.lastMessage && (itsLine ? existingMs === newest.sentAtNs : existingMs >= newest.sentAtNs)) {
               return prev;
             }
             const next = existing
@@ -9712,6 +9732,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }
 
     const optimisticId = newOptimisticId();
+    const shownAt = Date.now();
+    let sentAt = shownAt;
     // Not kept: what carries a key, calls, and payment notices, which have their own list (notice-outbox.ts).
     const parked = !isOpaqueMsg && !isCallSig && !carriesSecret(finalContent) && !parsePaymentMessage(content) && (isOffline || (!isSignal && !isReaction));
 
@@ -9733,6 +9755,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           senderInboxId: client?.inboxId || '',
           content: displayContent,
           burnAtNs,
+          sentAtNs: shownAt,
           conversationId: `dm-${activePeer.toLowerCase()}`
         });
         setMessages(prev => insertOptimistic(prev, optimisticMsg));
@@ -9810,14 +9833,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         optimisticContentMap.current.delete(finalContent);
         confirmedMsgIds.current.add(realId);
         if (sentNear) nearChat.became(peerAtSend, optimisticId, realId);
+        // The bubble, this device's store and the list take one time: the network's, or the bubble's own while it waits to go out.
+        const networkMs = await sentAtOnNetwork(client, realId);
         const curClearCut = clearedAtMs(peerAtSend, [effectiveAddress, address]);
-        const sentAtMs = Math.max(Date.now(), curClearCut > 0 ? curClearCut + 1 : 0);
+        sentAt = Math.max(networkMs || shownAt, curClearCut > 0 ? curClearCut + 1 : 0);
         unmarkDeleted(peerAtSend.toLowerCase(), [effectiveAddress, address]);
         if (address) {
           try { setSynced(address.toLowerCase(), { [`deleted:${peerAtSend.toLowerCase()}`]: null }); } catch {}
         }
         // The stream echo may already have put the real message in: then our copy is dropped.
-        setMessages(prev => confirmOptimistic(prev, optimisticId, realId).map(m => (m.id === realId ? applyEarlyReceipt(m) : m)));
+        setMessages(prev => atNetworkTime(confirmOptimistic(prev, optimisticId, realId), realId, sentAt).map(m => (m.id === realId ? applyEarlyReceipt(m) : m)));
         // Persist the REAL message (never the optimistic id) so it survives reloads.
         import('@/lib/chat/indexeddb').then(({ chatDB }) => {
           chatDB.saveMessages([{
@@ -9826,7 +9851,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             senderAddress: address.toLowerCase(),
             content: displayContent,
             burnAtNs,
-            sentAtNs: sentAtMs, // milliseconds, like every other message in the chat
+            sentAtNs: sentAt, // milliseconds, like every other message in the chat
             conversationId: `dm-${activePeer.toLowerCase()}`,
             status: 'sent',
           }]).catch(() => {});
@@ -9841,8 +9866,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         const _peerAddr = activePeer;
         setConversations(prev => {
           const updated = prev.find(c => c.peerAddress.toLowerCase() === _peerAddr.toLowerCase())
-            ? prev.map(c => c.peerAddress.toLowerCase() === _peerAddr.toLowerCase() ? { ...c, lastMessage: _lastMessage, lastAt: new Date() } : c)
-            : [{ peerAddress: _peerAddr, lastMessage: _lastMessage, lastAt: new Date() }, ...prev];
+            ? prev.map(c => c.peerAddress.toLowerCase() === _peerAddr.toLowerCase() ? { ...c, lastMessage: _lastMessage, lastAt: new Date(sentAt) } : c)
+            : [{ peerAddress: _peerAddr, lastMessage: _lastMessage, lastAt: new Date(sentAt) }, ...prev];
           persistToLocal(updated);
           return updated;
         });
