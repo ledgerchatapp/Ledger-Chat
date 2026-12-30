@@ -98,8 +98,9 @@ export async function inProduction(origin = 'https://ledgerchat.org'): Promise<s
     for (const code of await Promise.all(all.slice(i, i + 12).map(get))) {
       const at = code.indexOf('pins-unverified');
       if (at < 0) continue;
-      const near = code.slice(Math.max(0, at - 900), at);
-      return `${origin} says: ${/="on"/.test(near) ? 'on' : /="finish"/.test(near) ? 'finish' : 'off'}`;
+      // The value the build wrote as the default of the first argument: `e="on"`, or `arguments[0]:"on"` once compiled for older browsers.
+      const written = [...code.slice(Math.max(0, at - 900), at).matchAll(/(?:arguments\[0\]:|[^=!]=)"(on|finish)"/g)].pop()?.[1];
+      return `${origin} says: ${written ?? 'off'}`;
     }
   }
   return `${origin}: the piece with the switch was not found among ${all.length}`;
