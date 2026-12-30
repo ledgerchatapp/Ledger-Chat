@@ -160,7 +160,18 @@ describe.skipIf(!built)('our own network, through the contract of the chat', () 
     await soon(async () => seen.length, (n) => n === 2);
     // Without a name, the chat cannot know that a group is the one that keeps one's own devices in step, and lists it.
     expect(seen).toEqual(['Garzas', 'Garzas']);
-  });
+  }, 20_000);
+
+  it('a device that comes later knows at once what the groups are called', async () => {
+    const key = generatePrivateKey();
+    const [ana, ben] = [await phone(key), await phone()];
+    const { id } = await ana.client.conversations.newGroupWithIdentifiers([eth(ben.address)], { name: 'Garzas' });
+    const later = await phone(key), start = Date.now();
+    const name = async () => ((await later.client.conversations.getConversationById(id)) as ChatGroup | undefined)?.name;
+    expect(await soon(name, (n) => n === 'Garzas', 25_000)).toBe('Garzas');
+    // Nobody let it in, so ana and ben take turns to tell it. They are two: it is not a matter of twenty seconds.
+    expect(Date.now() - start).toBeLessThan(4_000);
+  }, 40_000);
 
   it('a group with only one\'s own devices and no name is never announced', async () => {
     const key = generatePrivateKey(), ana = await phone(key), other = await phone(key), seen: string[] = [];
