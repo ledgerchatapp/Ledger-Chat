@@ -14,6 +14,7 @@
  * never shown. The portal checks the signature itself, in the simulation before the deposit.
  */
 import { AddMoneyError, declined, type AddMoneyReason } from './errors';
+import { SIGN_MS, answered, lost, refusedBefore } from './patience';
 import { MAX_ANSWER_CHARS, RELAY_PATH, isToken, type ShieldOp, type ShieldPayload, type ShieldReply } from './relay';
 
 export interface Authorization {
@@ -33,6 +34,8 @@ const UINT256 = (1n << 256n) - 1n;
 /** Seconds an authorization must still have when the deposit is sent. */
 export const MIN_SECONDS_LEFT = 180n;
 const TIMEOUT_MS = 30_000;
+/** How far this device's clock may be from Ethereum's last block, which is some seconds old. */
+const CLOCK_MS = 120_000;
 const SIGN_IN_STATEMENT = 'Sign in to Aztec Bridge to manage your cross-chain operations.';
 
 /** Why Shield says no (its 403 answers), in our words. */
@@ -89,14 +92,14 @@ export class ShieldApi {
 
   /** Permission to deposit `amount` into the pinned portal (relay.ts writes which). `chainSeconds` is Ethereum's clock, not this device's. */
   async permission(who: ShieldSigner, amount: bigint, chainSeconds: () => Promise<bigint>): Promise<DepositPermission> {
-    const fresh = await this.signIn(who);
+    const fresh = await this.signIn(who, chainSeconds);
     try {
       return await this.ask(amount, chainSeconds);
     } catch (e) {
       // A sign-in kept from an earlier deposit may have expired: once, and only once, sign in again.
       if (!(e instanceof ShieldAnswer) || e.status !== 401 || fresh) throw this.inWords(e);
       this.signOut();
-      await this.signIn(who);
+      await this.signIn(who, chainSeconds);
       try {
         return await this.ask(amount, chainSeconds);
       } catch (again) {
@@ -111,7 +114,7 @@ export class ShieldApi {
       if (e.status === 401) { this.signOut(); return new AddMoneyError('signin', e); }
       if (e.status === 403 && e.reason && Object.hasOwn(REFUSALS, e.reason)) return new AddMoneyError(REFUSALS[e.reason], e);
     }
-    return new AddMoneyError('service', e);
+    return new AddMoneyError(lost(e) ? 'network' : 'service', e);
   }
 
   /** The identity route first, as Shield's own SDK does; if it has nothing for this wallet, the score route. */
@@ -130,7 +133,7 @@ export class ShieldApi {
   }
 
   /** True when the person had to sign now; false when an earlier sign-in of the same two addresses is kept. */
-  private async signIn(who: ShieldSigner): Promise<boolean> {
+  private async signIn(who: ShieldSigner, chainSeconds: () => Promise<bigint>): Promise<boolean> {
     const key = `${who.l1Address}:${who.l2Address}:${who.chainId}`.toLowerCase();
     if (this.token?.for === key) return false;
     this.token = null;
@@ -141,12 +144,14 @@ export class ShieldApi {
       throw this.inWords(e);
     }
     if (!isSafeNonce(nonce)) throw new AddMoneyError('answer');
-    const message = await signInMessage(who, nonce, new Date(this.now()));
+    // The text lasts five minutes. With this device's clock wrong Shield would never take it: then Ethereum says what time it is.
+    const chain = Number(await chainSeconds()) * 1000;
+    const message = await signInMessage(who, nonce, new Date(Math.abs(this.now() - chain) > CLOCK_MS ? chain : this.now()));
     let signature: string;
     try {
-      signature = await who.signMessage(message);
+      signature = await answered(who.signMessage(message), SIGN_MS, 'silent');
     } catch (e) {
-      throw new AddMoneyError(declined(e) ? 'rejected' : 'signin', e);
+      throw e instanceof AddMoneyError ? e : new AddMoneyError(declined(e) ? 'rejected' : refusedBefore(e) ?? 'signin', e);
     }
     let answer: any;
     try {

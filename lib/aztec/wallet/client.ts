@@ -1487,6 +1487,8 @@ class PrivateWallet {
 
   /* --------------------------------------------------------------- reading */
 
+  /** The tokens whose balance on the screen is an earlier one, because the last read of it failed. */
+  private unreadKeys: ReadonlySet<string> = new Set();
   /** The balance read in progress, shared by every caller (18 Dec 2026, C14). */
   private refreshing: Promise<void> | null = null;
 
@@ -1513,9 +1515,10 @@ class PrivateWallet {
     // its last known balance (never a silent 0 or a missing row); the error line names it.
     const previous = new Map((this.snapshot.balances ?? []).map((b) => [b.key, b]));
     const unread: string[] = [];
+    const unreadKeys = new Set<string>();
     const reads = await Promise.all(AZTEC_WALLET_CONFIG.tokens.map(async (t): Promise<TokenBalance | null> => {
       const c = this.tokens.get(t.key);
-      const keep = () => { unread.push(t.symbol); return previous.get(t.key) ?? null; };
+      const keep = () => { unread.push(t.symbol); unreadKeys.add(t.key); return previous.get(t.key) ?? null; };
       if (!c) return keep();
       try {
         const [priv, pub] = await Promise.all([
@@ -1529,6 +1532,7 @@ class PrivateWallet {
       }
     }));
     const balances: TokenBalance[] = reads.filter((b): b is TokenBalance => b !== null);
+    this.unreadKeys = unreadKeys;
     if (unread.length && !tokenIssues.length) tokenIssues.push(...unread.map((sym) => `the ${sym} balance could not be read`));
     await this.reconcilePending().catch(() => undefined);
     // Only balances read just now: a kept one is not a new reading.
@@ -2125,7 +2129,8 @@ class PrivateWallet {
       secret: async (index) => (await import('../add-money/deposit')).depositSecret(root, me, index),
       held: async () => {
         await this.refresh();
-        const b = this.snapshot.balances.find((x) => x.key === 'CUSDC');
+        // A failed read keeps the last balance on the screen. Here that would be a limit counted on an old figure.
+        const b = this.unreadKeys.has('CUSDC') ? undefined : this.snapshot.balances.find((x) => x.key === 'CUSDC');
         if (!b) throw new Error('Your cUSDC balance could not be read. Tap Sync, then try again. Nothing was sent.');
         return b.privateUnits + b.publicUnits;
       },

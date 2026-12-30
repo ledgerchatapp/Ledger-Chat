@@ -1,0 +1,14 @@
+{
+  "Another deposit is being made right now, in this tab or in another one. Answer it in your Ethereum wallet, or wait a few minutes. Nothing was moved.": "此标签页或另一个标签页中正在进行另一笔存款。请在你的以太坊钱包中处理它，或等待几分钟。没有转移任何资金。",
+  "If your Ethereum wallet does not open by itself, open it: the request waits there.": "如果你的以太坊钱包没有自动打开，请手动打开：请求正在那里等待。",
+  "It is taking longer than usual. Nothing is lost: the money waits for this wallet, and the last step can be done on any device.": "所需时间比平时长。没有任何损失：资金在等待此钱包，最后一步可以在任何设备上完成。",
+  "Look for my deposits on Ethereum": "在以太坊上查找我的存款",
+  "No connection. Nothing is lost: a deposit on its way goes on by itself, and this screen updates when the connection comes back.": "没有网络连接。没有任何损失：途中的存款会自动继续，连接恢复后此页面会更新。",
+  "Reading your balances and the fee of Shield…": "正在读取你的余额和 Shield 的手续费…",
+  "Something this needs could not be read, so the button stays closed. Trying again by itself.": "有些必要信息无法读取，因此按钮暂时不可用。系统会自动重试。",
+  "The connection failed before the deposit was sent. Your USDC is still in your Ethereum wallet. Check your connection and try again.": "存款发出之前连接中断了。你的 USDC 仍在你的以太坊钱包中。请检查网络连接后重试。",
+  "The list of deposits on this device cannot be read, so no new one can be made. Nothing is lost: the list can be made again from Ethereum.": "无法读取此设备上的存款列表，因此不能进行新的存款。没有任何损失：可以从以太坊重新生成该列表。",
+  "This page cannot reach your Ethereum wallet. Open it and check that it is on this account, or connect it again.": "此页面无法连接到你的以太坊钱包。请打开钱包并确认使用的是此账户，或重新连接。",
+  "Your Ethereum wallet did not answer. Open it and look for a request that is waiting there, then try again. Your USDC is still in your Ethereum wallet.": "你的以太坊钱包没有回应。请打开钱包，查看是否有等待处理的请求，然后重试。你的 USDC 仍在你的以太坊钱包中。",
+  "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your USDC is still in your Ethereum wallet.": "你的以太坊钱包没有接受该请求。请解锁钱包，确认使用的是同一个账户，并且没有其他等待处理的请求，然后重试。你的 USDC 仍在你的以太坊钱包中。"
+}

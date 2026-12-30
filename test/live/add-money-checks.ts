@@ -26,7 +26,10 @@ export async function portalAnswers(l1: any, pins: ShieldPins): Promise<string> 
 /** Every public deposit made so far, by anyone, has the message this wallet computes. */
 export async function pastDepositsMatch(l1: any, pins: ShieldPins): Promise<{ seen: number; line: string }> {
   const event = PORTAL_ABI.find((x) => x.type === 'event')!;
-  const logs = await portalLogs(l1, { address: pins.l1Portal, event, args: {}, fromBlock: PORTAL_SINCE });
+  const logs = await portalLogs(l1, { address: pins.l1Portal, event, args: {}, fromBlock: PORTAL_SINCE }).catch((cause: unknown) => {
+    // The same question the app asks before every deposit: with such a server nobody could deposit.
+    throw new Error('this Ethereum server does not give old logs. Use another one: ETH_RPC_URL here, NEXT_PUBLIC_ETH_RPC_URL in the app', { cause });
+  });
   for (const { args: a, transactionHash } of logs) {
     const mine = await depositMessageHash(pins, { to: a.to, net: BigInt(a.amount), secretHash: a.secretHash, leafIndex: BigInt(a.index) });
     if (mine !== BigInt(a.key)) throw new Error(`the message of ${transactionHash} is not the one computed here`);

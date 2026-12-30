@@ -23,7 +23,7 @@
   "components/zk/wallet/WalletParticles.tsx": "8f57425e585b1f0f804bdc13391c1f0ffbbdb9b9fcf652ac56dffc6323201fac",
   "components/zk/wallet/WalletSheets.tsx": "406cedd1ae5ba1d9e0836aee801366cc2f1d3a7d721f710436cbd6fb7e0669e3",
   "components/zk/wallet/WalletUI.tsx": "c3f913d65f2ebbdf767cc058a8aa367526616c3c91b10d607e48c8ce2a60d7cf",
-  "components/zk/wallet/add-money/AddMoney.tsx": "d32742f027944af968e034cd9371300bf20f49d24f3fea20fdea17817804f0e4",
+  "components/zk/wallet/add-money/AddMoney.tsx": "b2552e15e09c4a3ec08e0116b84c081b4733e37653241073cb8ec5029fa430bb",
   "components/zk/wallet/oxide/OxideCard.tsx": "0543b07b025f9b12d9854841f59ccc72c7dbb52110424df7f8bc9a8c54fe5bd7",
   "components/zk/wallet/oxide/OxideConsent.tsx": "293ca53555ba44a22daac8fb899c6763e6a46d19da23883893217c74335e6270",
   "components/zk/wallet/oxide/OxideDeposit.tsx": "391581b20b1d5d24630fcf18e54a9d0c91d355c823d731ea857f5cb1f81dc4f8",
