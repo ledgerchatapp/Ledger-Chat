@@ -11,6 +11,7 @@ import type { ShieldPins } from '@/lib/aztec/add-money/pins';
 import { askShield } from '@/lib/aztec/add-money/relay';
 import { isSafeNonce } from '@/lib/aztec/add-money/shield-api';
 import { portalLogs } from '@/lib/aztec/fee-juice';
+import { SPARE_BLOCKS, askSpare, type SpareServer } from '@/lib/aztec/l1-logs';
 
 /** Shield put its portal on Ethereum on 2 November 2026. */
 const PORTAL_SINCE = 26_325_000n;
@@ -73,6 +74,31 @@ export async function appServerRemembers(l1: any, pins: ShieldPins, known: { blo
   await match(pins, [...old, ...first.logs]);
   if (second.logs.length < first.logs.length) throw new Error('the second look finds fewer deposits than the first');
   return `the Ethereum server of the app remembers block ${known.block}, and gives the deposits of one account since ${DEPOSITS_FROM_BLOCK} (${first.logs.length}) in ${first.said}; and again in ${second.said}`;
+}
+
+/**
+ * A spare server of Ethereum (lib/aztec/l1-logs.ts), on its own: a page of `origin` may read it, it gives a deposit that is known to be
+ * there, and how many of the windows of a whole search it gives, four at once. One that gives less than half of them is to be replaced.
+ */
+export async function spareAnswers(spare: SpareServer, pins: ShieldPins, known: { block: bigint; to: string }, origin = 'https://ledgerchat.org', fetchImpl: typeof fetch = fetch): Promise<string> {
+  const may = await fetchImpl(spare.url, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } });
+  const [who, what] = ['origin', 'headers'].map((h) => may.headers.get(`access-control-allow-${h}`) ?? '');
+  if (!may.ok || !['*', origin].includes(who) || !/\*|content-type/i.test(what)) throw new Error(`${spare.url} does not let a page read it (${may.status}, ${who}, ${what})`);
+  const question = (from: bigint, to: bigint, args = {}) => askSpare(spare, { ...ask(pins), args, fromBlock: from, toBlock: to }, to).then((logs) => ({ logs, said: '' }), (e: any) => ({ logs: null, said: String(e.details ?? e.shortMessage ?? e.message).slice(0, 80) }));
+  let old = await question(known.block - 100n, known.block + 100n, { to: known.to });
+  for (let i = 0; !old.logs && i < 3; i++) old = await question(known.block - 100n, known.block + 100n, { to: known.to });
+  if (!old.logs?.some((l) => l.blockNumber === known.block)) throw new Error(`${spare.url} gives no deposit in block ${known.block}, and there is one (${old.said || 'it said none'})`);
+  await match(pins, old.logs);
+  const latest = await spare.getBlockNumber().catch(() => spare.getBlockNumber()).catch(() => spare.getBlockNumber()); // one question of ten may get no answer
+  const windows: bigint[] = [];
+  for (let a = latest - 20n * SPARE_BLOCKS; a + SPARE_BLOCKS <= latest; a += SPARE_BLOCKS) windows.push(a);
+  const got: Awaited<ReturnType<typeof question>>[] = [];
+  const began = Date.now();
+  for (let i = 0; i < windows.length; i += 4) got.push(...await Promise.all(windows.slice(i, i + 4).map((a) => question(a, a + SPARE_BLOCKS - 1n))));
+  const good = got.filter((g) => g.logs).length;
+  const line = `${spare.url}: a page may read it; ${good} of ${windows.length} windows in ${Date.now() - began} ms${good < windows.length ? `; the others: ${[...new Set(got.map((g) => g.said).filter(Boolean))].join(', ')}` : ''}`;
+  if (good * 2 < windows.length) throw new Error(`${line}. Replace it`);
+  return line;
 }
 
 /** Shield's bridge on Aztec runs the pinned class and answers a claim of nothing as Aztec's own message check does. */

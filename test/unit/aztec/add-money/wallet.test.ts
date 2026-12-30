@@ -27,7 +27,7 @@ async function setup(over: Partial<AddMoneyHost> = {}) {
   let t = Date.now();
   const claims: any[] = [];
   const host: AddMoneyHost = {
-    wallet: {}, node: {}, me, pins: w.pins, newDeposits: true, secret: (i) => depositSecret(7n, me, i), held: async () => 0n, assertCanDeposit: vi.fn(async () => {}), assertCanClaim: vi.fn(async () => {}), canPay: async () => true,
+    wallet: {}, node: {}, me, pins: w.pins, newDeposits: true, spares: [], secret: (i) => depositSecret(7n, me, i), held: async () => 0n, assertCanDeposit: vi.fn(async () => {}), assertCanClaim: vi.fn(async () => {}), canPay: async () => true,
     claimAndShield: async (units, claim) => { claims.push({ units, claim }); return {}; }, ...over,
   };
   const l1 = { ...w.pub } as any;

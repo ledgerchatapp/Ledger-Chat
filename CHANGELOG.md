@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ claude/buscar-depositos-sin-limite
+### Adding money goes on when an Ethereum server refuses (30 December 2026)
+
+- Before every deposit the earlier ones are looked for on Ethereum. The server that was asked refused 7 of every 100 questions, and one
+  refusal stopped the deposit. Now three others are asked. The same for Fee Juice and Oxide deposits.
+- They are asked for everybody's deposits, so they do not learn whose are looked for. One that lost those blocks is not believed.
+- The first look takes 1 second. It took 12: it no longer reads blocks in which nobody made a deposit.
+- `docs/audit/VERIFICATION_2026-12-30_BUSCAR_DEPOSITOS.md`. Not tried with a real deposit yet.
+
 ### One logo, and screens that look finished (30 December 2026)
 
 - The QR codes carry the current logo. They still had the world map of the former name, on the screen and in the picture that is saved.
@@ -16,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a phone, the tables of Security and Trust, the figures of Protocol and the one-page brief are in your language, not half in English.
 - Russian no longer leaves the screen on small phones, in the brief, Security and the closed alpha.
 - `docs/audit/VERIFICATION_2026-12-30_LOGO_Y_VISIBILIDAD.md`. Not tried on real phones yet.
+ main
 
 ### The chat sounds soft (30 December 2026)
 

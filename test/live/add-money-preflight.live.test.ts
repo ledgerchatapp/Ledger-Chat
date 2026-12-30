@@ -10,7 +10,8 @@ import { createPublicClient, fallback, http } from 'viem';
 import { mainnet } from 'viem/chains';
 import { shieldPins } from '@/lib/aztec/add-money/pins';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
-import { appServerRemembers, bridgeAnswers, inProduction, knownDepositsMatch, portalAnswers, serviceAnswers } from './add-money-checks';
+import { SPARE_SERVERS, withSpares } from '@/lib/aztec/l1-logs';
+import { appServerRemembers, bridgeAnswers, inProduction, knownDepositsMatch, pastDepositsMatch, portalAnswers, serviceAnswers, spareAnswers } from './add-money-checks';
 
 const LIVE = process.env.ADD_MONEY_PREFLIGHT === '1';
 
@@ -31,13 +32,29 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
   it('the portal on Ethereum is the pinned one, open, with the fee we allow', () => say(portalAnswers(l1, pins)), 60_000);
   // The three of test/unit/aztec/add-money/mainnet.test.ts.
   it('its past public deposits carry the message this wallet computes', () => say(knownDepositsMatch(l1, history, pins, [26_528_598n, 26_550_509n, 26_557_400n]).then((r) => r.line)), 180_000);
-  // wagmi's client of the app asks Reown (config/appkit.tsx), and gives each question viem's 10 seconds: here it must be the same.
-  // It answers by project, and a project may only take calls from its own site.
-  it('the Ethereum server of the app gives the old deposits, or nobody could make one', () => {
-    const project = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || '47cce4049225582027fdeeecb2868ead';
-    const app = createPublicClient({ chain: mainnet, transport: http(`https://rpc.walletconnect.org/v1/?chainId=eip155:1&projectId=${project}`, { fetchOptions: { headers: { origin: 'https://ledgerchat.org' } } }) });
-    return say(appServerRemembers(app, pins, { block: 26_550_509n, to: '0x043fcce8e29f5fa77ab087082de143870eac2f073a06cc2d5222b6d74f34dd18' }));
+  // The client of the app, as wagmi makes it (config/appkit.tsx, and CaipNetworksUtil.getViemTransport of @reown/appkit-utils): Reown first,
+  // then Cloudflare, with viem's 10 seconds for each question. Reown answers by project, and a project may only take calls from its own site.
+  const project = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || '47cce4049225582027fdeeecb2868ead';
+  const page = { fetchOptions: { headers: { origin: 'https://ledgerchat.org', 'content-type': 'text/plain' } } };
+  const app = createPublicClient({ chain: mainnet, transport: fallback([http(`https://rpc.walletconnect.org/v1/?chainId=eip155:1&projectId=${project}`, page), http(process.env.NEXT_PUBLIC_ETH_RPC_URL || 'https://cloudflare-eth.com')]) });
+  const old = { block: 26_550_509n, to: '0x043fcce8e29f5fa77ab087082de143870eac2f073a06cc2d5222b6d74f34dd18' };
+  /** The spares, counting what they are asked. */
+  const counted = () => { const n = { asked: 0 }; return { n, spares: SPARE_SERVERS.map((s) => ({ ...s, getLogs: (q: any) => { n.asked++; return s.getLogs(q); } })) }; };
+  it('the Ethereum servers of the app give the old deposits, or nobody could make one', () => {
+    const { n, spares } = counted();
+    return say(appServerRemembers(withSpares(app, spares), pins, old).then((line) => `${line}. The spares were asked ${n.asked} times`));
   }, 180_000);
+  it('and also when its own one refuses every search, as it refuses some: every deposit since the portal is there, from the spares alone', () => {
+    const { n, spares } = counted();
+    const l1 = withSpares({ ...app, getLogs: async () => { throw new Error('ranges over 100 blocks are not supported on free plan'); } }, spares);
+    return say((async () => {
+      const began = Date.now();
+      const past = await pastDepositsMatch(l1, pins);
+      expect(past.seen).toBeGreaterThanOrEqual(11); // those of 2 November to 30 December 2026
+      return `with its own one refusing every search: ${past.line}, in ${Date.now() - began} ms; ${await appServerRemembers(l1, pins, old)}. The spares were asked ${n.asked} times`;
+    })());
+  }, 240_000);
+  it.each([...SPARE_SERVERS])('the spare server $url, on its own', (spare) => say(spareAnswers(spare, pins, old)), 180_000);
   it('the bridge on Aztec runs the pinned class and answers a claim', async () => {
     const { createAztecNodeClient } = await import('@aztec-labs/aztec.js/node');
     const node = createAztecNodeClient(process.env.AZTEC_MAINNET_NODE_URL || AZTEC_NETWORKS.mainnet.publicNodeRpc, { maxBatchSize: 3 });

@@ -9,6 +9,7 @@ import { ADD_MONEY_MESSAGES, type AddMoneyReason } from '@/lib/aztec/add-money/e
 import { ASK_MS } from '@/lib/aztec/add-money/patience';
 import { ShieldApi } from '@/lib/aztec/add-money/shield-api';
 import { ARRIVED_MS, AddMoneyWallet, type AddMoneyHost } from '@/lib/aztec/add-money/wallet';
+import { PAUSES_MS, WITNESS } from '@/lib/aztec/l1-logs';
 import { ORIGIN, USDC, memory, openWorld, shieldService } from './world';
 
 const me = AztecAddress.fromStringUnsafe('0x1cf28fb5c786f5d7587c3a97790cef3d5e4dc453d485efd0b463cb1a8e81fe42');
@@ -29,14 +30,15 @@ let hung = false;
 export function quickMinutes(): void {
   const real = globalThis.setTimeout;
   vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: any, ms: number = 0, ...a: any[]) => {
-    if ((ms < ASK_MS && ms !== ARRIVED_MS) || ms === 180_000) return real(f, ms === 3_000 ? 1 : ms, ...a);
+    if ((ms < ASK_MS && ms !== ARRIVED_MS) || ms === 180_000) return real(f, ms === 3_000 || PAUSES_MS.includes(ms) ? 1 : ms, ...a);
     const id = setInterval(() => { if (hung) { clearInterval(id); f(...a); } }, 5);
     id.unref();
     return id;
   }) as any);
 }
 
-export async function openStage() {
+/** `refused`: the server of the app refuses every search for deposits, and two spare ones are behind it. Their questions can fail too. */
+export async function openStage(o: { refused?: boolean } = {}) {
   hung = false;
   const w = await openWorld();
   const client = w.as(w.person);
@@ -59,9 +61,14 @@ export async function openStage() {
   const storage: Device = { getItem: store.getItem, setItem: (k, v) => { names.push('disk'); if (plan(names.length)) throw new Error('QuotaExceeded'); store.setItem(k, v); } };
   const l1 = { ...w.pub } as any;
   for (const f of L1) l1[f] = (a: any) => ask(f, () => (w.pub as any)[f](f === 'waitForTransactionReceipt' ? { ...a, timeout: 5_000 } : a));
+  const spare = {
+    getBlockNumber: () => ask('spare getBlockNumber', () => w.pub.getBlockNumber()),
+    getLogs: (q: any) => ask('spare getLogs', async () => [{ address: WITNESS.address, blockNumber: q.fromBlock, args: {} }, ...(await w.pub.getLogs({ address: q.address[0], event: q.events[0], fromBlock: q.fromBlock, toBlock: q.toBlock } as any))]),
+  };
+  if (o.refused) l1.getLogs = () => ask('getLogs', async () => { throw Object.assign(new Error('ranges over 100 blocks are not supported on free plan'), { name: 'RpcRequestError', code: 35 }); });
   const shield = shieldService(w);
   const host: AddMoneyHost = {
-    wallet: {}, node: { ask: () => ask('aztec', async () => {}), arrived: () => ask('arrived', async () => true), outcome: () => ask('outcome', async () => (aztec.claimed ? 'claimed' : 'claimable')) }, me, pins: w.pins, newDeposits: true, secret: (i) => depositSecret(7n, me, i),
+    wallet: {}, node: { ask: () => ask('aztec', async () => {}), arrived: () => ask('arrived', async () => true), outcome: () => ask('outcome', async () => (aztec.claimed ? 'claimed' : 'claimable')) }, me, pins: w.pins, newDeposits: true, spares: o.refused ? [spare, spare] : [], secret: (i) => depositSecret(7n, me, i),
     held: () => ask('held', async () => 0n), assertCanDeposit: () => ask('allowed', async () => {}), assertCanClaim: () => ask('claim allowed', async () => {}), canPay: () => ask('juice', async () => true),
     claimAndShield: () => ask('claim', async () => { if (aztec.claimed) throw new Error('nullifier'); aztec.claimed = true; aztec.paid++; return {}; }),
   };

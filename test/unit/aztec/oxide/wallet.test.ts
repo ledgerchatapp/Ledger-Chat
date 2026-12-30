@@ -9,10 +9,11 @@ vi.mock('@/lib/aztec/oxide/token', () => ({ registerOxideToken: vi.fn(async () =
 import { registerOxideToken } from '@/lib/aztec/oxide/token';
 import { isPrivateFeeUnavailable } from '@/lib/aztec/private-fees';
 import { TX_LIFETIME_MS, storageJournal } from '@/lib/aztec/oxide/journal';
-import { SENT_MS, depositStore } from '@/lib/aztec/oxide/deposit';
+import { DEPOSITS_FROM_BLOCK, SENT_MS, depositStore } from '@/lib/aztec/oxide/deposit';
 import { oxidePins } from '@/lib/aztec/oxide/pins';
 import type { OxidePipeline } from '@/lib/aztec/oxide/send';
 import { OxideWallet, type OxideHost } from '@/lib/aztec/oxide/wallet';
+import { WITNESS } from '@/lib/aztec/l1-logs';
 import { PENDING_MESSAGE } from '@/lib/aztec/oxide/wallet-messages';
 
 const HASH = `0x${'0b'.repeat(32)}`; // a transaction hash is a field element
@@ -39,7 +40,7 @@ function setup(over: Partial<OxideHost> = {}, receipt: () => any = () => ({ isMi
     };
   }) as any;
   const host: OxideHost = {
-    wallet: {}, node: { getTxReceipt: async () => receipt() }, me: ME, keys: {} as any, pins: oxidePins()!, depositSalts: [1n, 2n], pilot: false, privateFeesOffered: false,
+    wallet: {}, node: { getTxReceipt: async () => receipt() }, me: ME, keys: {} as any, pins: oxidePins()!, spares: [], depositSalts: [1n, 2n], pilot: false, privateFeesOffered: false,
     assertCanSend: async () => {}, assertCanExit: async () => {}, validAddress: async (v) => address(v), limitProblem: () => null, feeBalance: async () => 1n, exclusive: (fn) => fn(), ...over,
   };
   return { w: new OxideWallet(host, { readContract } as any, storage, make), made, submit, journal: storageJournal(storage, ME.toString()), depositedOf: (account: string) => depositStore(storage, account) };
@@ -129,6 +130,18 @@ describe('OxideWallet', () => {
     }
     expect(s.made).toEqual([]);
   });
+  it('looks for earlier deposits on the spare servers when the one of the app refuses', async () => {
+    const latest = DEPOSITS_FROM_BLOCK + 20_000n;
+    const spare = { getBlockNumber: vi.fn(async () => latest), getLogs: vi.fn(async (q: any) => [{ address: WITNESS.address, blockNumber: q.toBlock, args: {} }]) };
+    for (const spares of [[], [spare]]) {
+      const s = setup({ spares, depositSalts: [] });
+      Object.assign((s.w as any).l1, { getBlockNumber: async () => latest, getLogs: async () => { throw new Error('ranges over 100 blocks are not supported on free plan'); } });
+      if (spares.length) expect(await s.w.deposits()).toEqual([]);
+      else await expect(s.w.deposits()).rejects.toThrow('ranges over 100 blocks');
+    }
+    expect(spare.getLogs).toHaveBeenCalledTimes(3);
+  });
+
   it('a deposit is not given up when Ethereum refuses the search for it', async () => {
     const s = setup({ me: AztecAddress.fromFieldUnsafe(new Fr(101n)) });
     const store = s.depositedOf(new Fr(101n).toString());

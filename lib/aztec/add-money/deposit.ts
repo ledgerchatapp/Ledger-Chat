@@ -30,8 +30,11 @@ export const MIN_DEPOSIT = 1n * UNIT;
 export const MAX_HELD = 100n * UNIT;
 /** Secrets tried when looking for deposits. One may serve two deposits (they stay two messages), so running out loses nothing. */
 export const DEPOSIT_SECRETS = 64;
-/** Ledger Chat made no deposit through Shield before this Ethereum block (7 December 2026). */
-export const DEPOSITS_FROM_BLOCK = 26_578_000n;
+/**
+ * Nobody, in Ledger Chat or elsewhere, made a public deposit through Shield's portal from block 26,578,000 (7 December 2026) to 26,744,042
+ * (30 December, when this was turned on): read four times, each window with its witness (l1-logs.ts). What comes before this is not asked for.
+ */
+export const DEPOSITS_FROM_BLOCK = 26_740_000n;
 /** Gas set aside for the approval and the deposit, for the check that the wallet can pay both. The deposit used 149,879 on the real bytecode. */
 export const DEPOSIT_GAS_BUDGET = 400_000n;
 

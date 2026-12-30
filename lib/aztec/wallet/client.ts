@@ -68,6 +68,7 @@ import { oxideAvailability } from '../oxide/flag';
 import { DEPOSIT_SALTS } from '../oxide/deposit';
 import { askOxidePilot } from '../oxide/pilot';
 import type { OxideHost } from '../oxide/wallet';
+import { SPARE_SERVERS, withSpares, type LogServer } from '../l1-logs';
 import { AddMoneyError } from '../add-money/errors';
 import { addMoneyAvailability } from '../add-money/flag';
 import type { AddMoneyHost } from '../add-money/wallet';
@@ -990,7 +991,7 @@ class PrivateWallet {
     if (!this.me || !this.sdk) throw new Error('Open your private wallet first.');
     const me = this.me.toString();
     const sdk = this.sdk;
-    const found = await recoverClaims(l1, {
+    const found = await recoverClaims(l1.getBlockNumber ? withSpares(l1 as LogServer, SPARE_SERVERS) : l1, {
       network: 'mainnet',
       recipient: me,
       fromBlock: AZTEC_WALLET_CONFIG.l1FromBlock,
@@ -2130,6 +2131,7 @@ class PrivateWallet {
       me,
       pins: a.pins,
       newDeposits: a.newDeposits,
+      spares: SPARE_SERVERS,
       secret: async (index) => (await import('../add-money/deposit')).depositSecret(root, me, index),
       held: async () => {
         still();
@@ -2180,6 +2182,7 @@ class PrivateWallet {
       pins: a.pins,
       pilot: a.pilot,
       depositSalts: this.oxideSalts,
+      spares: SPARE_SERVERS,
       privateFeesOffered: PRIVATE_FEES_BUILD_ON,
       assertCanSend: async () => {
         await assertNewValueAllowed();
