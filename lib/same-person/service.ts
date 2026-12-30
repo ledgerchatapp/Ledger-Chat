@@ -283,7 +283,7 @@ async function untold(client: any, owner: string): Promise<any[]> {
   return dms.filter((d) => sent[String(d?.id ?? '')] !== mark);
 }
 export async function shareAll(client: any, owner: string): Promise<number> {
-  const dms = await untold(client, owner).catch(() => [] as any[]);
+  const dms = await untold(client, owner).catch((): any[] => []);
   let next = 0, sent = 0;
   await Promise.all(Array.from({ length: Math.min(LANES, dms.length) }, async () => {
     while (next < dms.length) {
