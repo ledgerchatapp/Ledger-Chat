@@ -26,7 +26,7 @@
   "Your other device said that this one is yours.": "你的另一台设备确认这台是你的。",
   "You passed the same document as before.": "你通过了与之前相同的证件验证。",
   "People who know you have confirmed it.": "认识你的人已经确认。",
-  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device and say that this one is yours.": "你的联系人会看到提醒，在确认之前无法在聊天中向你付款。请在另一台设备上打开 Ledger Chat，并确认这台是你的。",
+  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device, not on a linked computer, and say that this one is yours.": "你的联系人会看到提醒，在确认之前无法在聊天中向你付款。请在另一台设备（已关联的电脑除外）上打开 Ledger Chat，并确认这台是你的。",
   "No longer have it? Talk to two people who know you and ask them to press “Check it is them” in your chat. So far: {n}.": "已经没有那台设备了？请联系两位认识你的人，请他们在你们的聊天中点按“确认是谁”。目前：{n} 位。",
   "Their other device confirmed it.": "对方的另一台设备已确认。",
   "{people} have confirmed it.": "{people} 已确认。",

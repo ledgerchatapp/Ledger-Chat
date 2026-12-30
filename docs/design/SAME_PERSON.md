@@ -30,6 +30,8 @@ To check, your phone fetches the files of the circuits from ZKPassport, asks an 
 
 A device you knew can also say **"it is not mine"**. That wins over everything except your own check, also when it comes later.
 
+Only a device that holds the account asks and answers (30 December 2026). A computer linked from the phone does not: it has no passkey to ask for, and a tap by whoever sat at it was enough. If its own passkey for the account is on it, it asks, with Face ID.
+
 The answer does not wait for the chats (30 December 2026). It is signed and kept, a device that is not yours is removed, and then every chat is told, behind; what is left goes on when the application opens again. A device that could not be removed is asked about again each time.
 
 Until then the chat says so, and paying, giving a gift or opening an agreement **from the chat** first asks you to check who it is. Writing and calling go on as always: calling is how you find out.
@@ -45,6 +47,7 @@ What a contact says about you reaches the others closed with a key made from tha
 | Attacker | What happens |
 | --- | --- |
 | Takes the wallet key and adds a phone | Everybody sees "not confirmed". The thief's own yes is worth nothing. The person's phone asks if it is theirs, and removes it |
+| Sits at an unlocked linked computer | It does not ask there. The phone does |
 | Also throws out the old devices | Still not confirmed: who speaks must be in the account at that moment |
 | Steals an unlocked phone and vouches for their own | Face ID is asked, if the account has a passkey. Another device of the person can take it back |
 | Makes two accounts and has them vouch | They do not count: you have not written to them |
@@ -58,6 +61,8 @@ What a contact says about you reaches the others closed with a key made from tha
 - It says nothing about who someone is **the first time**. What is there on the first day is what is remembered; clearing the browser starts again.
 - It does not stop someone who deceives or forces the real person, on their own phone.
 - An account opened with an Ethereum wallet and no passkey confirms with a tap, without Face ID.
+- That a linked computer does not answer is a rule of the application on it. Contacts cannot tell it from your other devices.
+- With the phone lost and only a linked computer left, that computer cannot speak for the new phone: the passport, the document or two people do.
 - If the person confirms the new phone and removes the old one before a contact opens the chat, that contact has to check it.
 - Payments started **outside** the chat (from the wallet, to an address) do not ask.
 - Groups and communities: not yet.

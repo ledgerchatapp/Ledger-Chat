@@ -122,8 +122,8 @@ export const MESSAGING_TEXT: Readonly<Record<string, string>> = {
     "They proved a passport, but not one they had shown before. Check it before you trust this chat.",
   "Nobody has confirmed that {name} is still the same person. Check it before you trust this chat or pay.":
     "Nobody has confirmed that {name} is still the same person. Check it before you trust this chat.",
-  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device and say that this one is yours.":
-    "Your contacts see a warning until they check it. Open Ledger Chat on your other device and say that this one is yours.",
+  "Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device, not on a linked computer, and say that this one is yours.":
+    "Your contacts see a warning until they check it. Open Ledger Chat on your other device, not on a linked computer, and say that this one is yours.",
   "We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey or your wallet.":
     "We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey.",
   "Whoever has that device will open your account, your messages and your balances. Different code, or not you? Tap Not me.":

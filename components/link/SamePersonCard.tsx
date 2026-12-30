@@ -29,7 +29,7 @@ export function SamePersonCard({ address }: { address?: string | null }) {
         : self.by === 'passport' ? t('You proved it with your passport.')
         : self.by === 'document' ? t('You passed the same document as before.')
         : self.by === 'contacts' ? t('People who know you have confirmed it.')
-        : t('Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device and say that this one is yours.')
+        : t('Your contacts see a warning and cannot pay you until they check it. Open Ledger Chat on your other device, not on a linked computer, and say that this one is yours.')
       }</p>
       {self.by ? null : <p className="ld-meta" style={{ margin: '6px 0 0' }}>{t('No longer have it? Talk to two people who know you and ask them to press “Check it is them” in your chat. So far: {n}.', { n: self.contacts })}</p>}
       </> : null}

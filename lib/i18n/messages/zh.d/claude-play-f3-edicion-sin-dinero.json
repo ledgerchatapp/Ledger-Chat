@@ -51,7 +51,7 @@
   "Some things may change or fail. Tell us in Settings → Support and reports.": "有些内容可能会变化或出错。请在“设置 → 支持与举报”中告诉我们。",
   "They proved a passport, but not one they had shown before. Check it before you trust this chat.": "对方证明了一本护照，但不是之前出示过的那本。信任此聊天前请先核实。",
   "Nobody has confirmed that {name} is still the same person. Check it before you trust this chat.": "没有人确认 {name} 仍是同一个人。信任此聊天前请先核实。",
-  "Your contacts see a warning until they check it. Open Ledger Chat on your other device and say that this one is yours.": "在你的联系人核实之前，他们会看到警告。请在另一台设备上打开 Ledger Chat，确认这台设备属于你。",
+  "Your contacts see a warning until they check it. Open Ledger Chat on your other device, not on a linked computer, and say that this one is yours.": "在你的联系人核实之前，他们会看到警告。请在另一台设备（已关联的电脑除外）上打开 Ledger Chat，确认这台设备属于你。",
   "We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey.": "我们会将其从你的聊天中移除，并告知你的联系人不要信任它。如果你不知道是谁，请检查谁能使用你的通行密钥。",
   "Whoever has that device will open your account and your messages. Different code, or not you? Tap Not me.": "持有该设备的人将能打开你的账户和消息。代码不同，或不是你？请点按“不是我”。",
   "It opens your account, already verified with ZKPassport, on that computer. No new verification.": "它会在那台电脑上打开你已用 ZKPassport 验证的账户。无需再次验证。",

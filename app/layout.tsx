@@ -617,6 +617,10 @@ document.addEventListener('focusout',off,true);
 
       >
 
+        {/* Cloudflare hides e-mail addresses behind a link that only works with JavaScript, also the ones to report a child at risk
+            or to delete the account. This note tells it to leave them as they are, from here to the end of the page. */}
+        <span hidden dangerouslySetInnerHTML={{ __html: '<!--email_off-->' }} />
+
         {/* A copy of the app to try things on (lib/site/test-copy.ts): it looks the same, and nobody should take one for the other. */}
         {testCopy() ? (
           <p className="pointer-events-none fixed left-1/2 top-[env(safe-area-inset-top)] z-[9999] -translate-x-1/2 rounded-b-lg bg-ink px-3 py-0.5 text-xs font-medium text-paper">
