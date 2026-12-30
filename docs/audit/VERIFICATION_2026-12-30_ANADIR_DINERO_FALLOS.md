@@ -1,6 +1,6 @@
 # Añadir dinero: qué pasa cuando algo falla (30-12-2026)
 
-Revisión interna, no una auditoría externa. Medido sobre `main` en `c74f8c492` y puesto después sobre `7c6caeb53`, rama `claude/anadir-dinero-seguridad`. El método y todas las situaciones: `docs/plan/PROMPT_ANADIR_DINERO.md`.
+Revisión interna, no una auditoría externa. Medido sobre `main` en `c74f8c492` y puesto después sobre `a9dfcc671`, rama `claude/anadir-dinero-seguridad`. El método y todas las situaciones: `docs/plan/PROMPT_ANADIR_DINERO.md`.
 **Sigue apagado** (`NEXT_PUBLIC_ADD_MONEY`). No se ha enviado ninguna transacción real.
 
 ## El resultado
@@ -44,7 +44,7 @@ En la primera vuelta del sabotaje se notaron 27 de 32. Se escribieron las cinco 
 | 21 | Nuestro servidor leía entera cualquier respuesta de Shield, por grande que fuera | 2 |
 | 22 | Los avisos bajo el importe se cortaban con puntos suspensivos; al 150 % de letra, una etiqueta pisaba el saldo | 2 |
 
-La comprobación de seguridad de `main`, en rojo por `Fr.random()` en `claim.ts`, la arregló #1012.
+La comprobación de seguridad de `main`, en rojo por `Fr.random()` en `claim.ts`, la arregló #1012, y «Add money preflight», #1014.
 
 Ninguno permitía a un tercero llevarse dinero. Los de daño 5 lo dejaban escondido o contaban mal dónde estaba.
 
@@ -54,8 +54,9 @@ Se corrigen cinco que daban por bueno lo que aquí se arregla: el depósito que 
 
 ## No verificado
 
-- **«Add money preflight» nunca ha pasado entero.** Tres de sus cuatro líneas pasan. La que falta pide registros antiguos, y el servidor público de Ethereum contesta que hacen falta credenciales. **La app hace esa misma pregunta antes de cada depósito: si el servidor de producción contesta igual, no podrá depositar nadie.** No se ha comprobado cuál usa producción. El flujo ya acepta el secreto `ETH_RPC_URL`.
-- `verifiedOnChain` está en `true` por lo leído desde un navegador el 30-12, no por esa comprobación.
+- **Si el servidor de Ethereum que usa la app guarda registros antiguos.** La app los pide antes de cada depósito, desde el bloque 26578000. El
+  público de publicnode solo da los del último día: **con uno así no podría depositar nadie.** «Add money preflight» pasa entero desde #1014,
+  pero pregunta a otros servidores, no al de la app.
 - Que Shield acepte a una persona real desde ledgerchat.org, y un depósito real de principio a fin.
 - Un móvil real, y las wallets de Ethereum una a una. Las pantallas son de Chrome con datos de ejemplo.
 - La pantalla con un lector de pantalla.

@@ -23,18 +23,36 @@ export async function portalAnswers(l1: any, pins: ShieldPins): Promise<string> 
   return `portal ${pins.l1Portal}: ${(code.length - 2) / 2} bytes, open, 50 USDC give ${Number(q.net) / 1e6} cUSDC`;
 }
 
-/** Every public deposit made so far, by anyone, has the message this wallet computes. */
-export async function pastDepositsMatch(l1: any, pins: ShieldPins): Promise<{ seen: number; line: string }> {
-  const event = PORTAL_ABI.find((x) => x.type === 'event')!;
-  const logs = await portalLogs(l1, { address: pins.l1Portal, event, args: {}, fromBlock: PORTAL_SINCE }).catch((cause: unknown) => {
-    // The same question the app asks before every deposit: with such a server nobody could deposit.
-    throw new Error('this Ethereum server does not give old logs. Use another one: ETH_RPC_URL here, NEXT_PUBLIC_ETH_RPC_URL in the app', { cause });
-  });
+/** Each of these events of the portal has the message this wallet computes. */
+async function match(pins: ShieldPins, logs: any[]): Promise<void> {
   for (const { args: a, transactionHash } of logs) {
     const mine = await depositMessageHash(pins, { to: a.to, net: BigInt(a.amount), secretHash: a.secretHash, leafIndex: BigInt(a.index) });
     if (mine !== BigInt(a.key)) throw new Error(`the message of ${transactionHash} is not the one computed here`);
   }
+}
+const ask = (pins: ShieldPins) => ({ address: pins.l1Portal, event: PORTAL_ABI.find((x) => x.type === 'event')!, args: {} });
+
+/** Every public deposit made so far, by anyone, has the message this wallet computes. */
+export async function pastDepositsMatch(l1: any, pins: ShieldPins): Promise<{ seen: number; line: string }> {
+  const logs = await portalLogs(l1, { ...ask(pins), fromBlock: PORTAL_SINCE });
+  await match(pins, logs);
   return { seen: logs.length, line: `public deposits on Ethereum: ${logs.length}, all with the message this wallet computes` };
+}
+
+/** What a public node still gives without a token: about a day. */
+const RECENT = 7_000n;
+/**
+ * The same of the deposits in `blocks`, which are known to be there, and of whatever came in the last day. On mainnet nobody gives all
+ * of them for free in one go (30 Dec 2026). A node that forgot a known one does not pass: it would say that there are none, and that all are right.
+ */
+export async function knownDepositsMatch(l1: any, history: any, pins: ShieldPins, blocks: readonly bigint[]): Promise<{ recent: number; line: string }> {
+  const known = await Promise.all(blocks.map((b) => history.getLogs({ ...ask(pins), fromBlock: b, toBlock: b })));
+  const lost = blocks.filter((_, i) => known[i].length === 0);
+  if (lost.length) throw new Error(`no deposit in block ${lost.join(', ')}, and there is one`);
+  const now: bigint = await l1.getBlockNumber();
+  const recent = await l1.getLogs({ ...ask(pins), fromBlock: now > RECENT ? now - RECENT : 0n, toBlock: now });
+  await match(pins, [...known.flat(), ...recent]);
+  return { recent: recent.length, line: `public deposits on Ethereum: those of blocks ${blocks.join(', ')} and ${recent.length} in the last ${RECENT} blocks, all with the message this wallet computes` };
 }
 
 /** Shield's bridge on Aztec runs the pinned class and answers a claim of nothing as Aztec's own message check does. */

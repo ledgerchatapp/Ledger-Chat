@@ -1503,5 +1503,5 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - A deposit counts as money moving (`single-flight.ts`), so the page does not reload and the private wallet does not close meanwhile.
 - Pitfall: `humanError` turns a failed download of a part of the page into «Nothing was sent». After sending, never let a raw error reach it.
 - Pitfall: a wallet's -32002 means "busy", and an Ethereum server's -32002 means "no answer in time". Only with the word "pending" is it certain that nothing left.
-- For the operator: the secret `ETH_RPC_URL` for the preflight, which has never passed whole; the first real deposit. Not verified: Shield with a real person, a phone, the server that production uses.
+- For the operator: whether the Ethereum server of the app gives logs since block 26578000 (the preflight, green since #1014, asks others); the first real deposit. Not verified: Shield with a real person, a phone, the server that production uses.
 

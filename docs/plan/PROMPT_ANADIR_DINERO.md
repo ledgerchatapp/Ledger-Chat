@@ -199,7 +199,7 @@ En este orden. Cada paso depende del anterior.
 
 | # | Qué | Quién | Cómo se sabe |
 |---|---|---|---|
-| 1 | **El servidor de Ethereum de la app guarda registros antiguos.** El público no los da, y con uno así nadie puede depositar | Operador: el secreto `ETH_RPC_URL` en GitHub, con el mismo servidor que `NEXT_PUBLIC_ETH_RPC_URL` | «Add money preflight» en verde, las cuatro líneas |
+| 1 | **El servidor de Ethereum de la app da registros desde el bloque 26578000.** El público de publicnode solo da los del último día, y con uno así nadie puede depositar. «Add money preflight» pregunta a otros servidores: su verde no lo demuestra | Operador, en la copia de prueba con la función encendida | La lista de depósitos se lee sin error en una cuenta que no tiene ninguno |
 | 2 | La decisión sobre BN254 (`docs/beta/BN254_DECISION_2026-12.md`) | Operador | Escrita |
 | 3 | Que Shield acepte el inicio de sesión de una página de ledgerchat.org | Operador, en la copia de prueba | Una firma, sin dinero |
 | 4 | El primer depósito real: **5 USDC** | Operador | Los dos números de transacción, en `ADD_MONEY.md` |

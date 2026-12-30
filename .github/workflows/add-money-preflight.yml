@@ -36,7 +36,4 @@ jobs:
       - name: Ethereum, Aztec and Shield, read-only
         env:
           ADD_MONEY_PREFLIGHT: '1'
-          # The Ethereum server of the app, or one like it: the public one that is used without this keeps no old logs, and then the
-          # second line fails. Only this repository's own branches see it.
-          ETH_RPC_URL: ${{ secrets.ETH_RPC_URL }}
         run: npx vitest run test/live/add-money-preflight.live.test.ts --retry=0

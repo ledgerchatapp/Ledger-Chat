@@ -82,12 +82,12 @@ It is worth asking human.tech for it.
 
 ## Before turning it on
 
-1. Run the preflight. All four lines must pass. **They never have:** on 30 December 2026 the second one failed, because the public Ethereum
-   server keeps no old logs. Set the repository secret `ETH_RPC_URL` to the server that the app uses (`NEXT_PUBLIC_ETH_RPC_URL`). The app
-   asks for the same logs before every deposit, so if that server refuses them, nobody can deposit.
-2. The operator decides about BN254 (`docs/beta/BN254_DECISION_2026-12.md`): cUSDC on Aztec depends on it.
-3. `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and build again.
-4. The operator makes the first real deposit, of a few USDC, and records both transactions here.
+1. Run the preflight. All four lines must pass; they do since #1014 (30 December 2026).
+2. Check that **the Ethereum server of the app** gives logs since block 26578000. The preflight asks other servers, and the public one of
+   publicnode only gives the last day. The app asks for them before every deposit, so if its server refuses, nobody can deposit.
+3. The operator decides about BN254 (`docs/beta/BN254_DECISION_2026-12.md`): cUSDC on Aztec depends on it.
+4. `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and build again.
+5. The operator makes the first real deposit, of a few USDC, and records both transactions here.
 
 To stop it: build with `NEXT_PUBLIC_ADD_MONEY=finish`. No deposit starts, and the ones on their way can still be finished. Remove the
 variable only when none is left. Exits-only mode (`AZTEC_VALUE_MODE`) also stops new deposits, at once and without a build.
