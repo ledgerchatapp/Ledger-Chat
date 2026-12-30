@@ -58,7 +58,8 @@ export async function POST(req: NextRequest) {
     const same = createHash('sha256').update(JSON.stringify(shown)).digest('hex').slice(0, 24);
     const first = await checkRateLimit(`${caller}:${same}`, { max: 1, windowSec: 4, prefix: 'rl:push-same' });
     if (!first.allowed) return NextResponse.json({ skipped: true, reason: 'Already sent' });
-    const r = await sendToDevices(caller, shown);
+    // A phone that is asleep gets a normal one when it wakes up by itself, which may be much later.
+    const r = await sendToDevices(caller, shown, { urgency: 'high' });
     if (!r.devices) return NextResponse.json({ skipped: true, reason: 'No subscription' });
     if (r.sent) return NextResponse.json({ sent: true, devices: r.sent });
     if (r.gone === r.devices) return NextResponse.json({ skipped: true, reason: 'Subscription expired' });

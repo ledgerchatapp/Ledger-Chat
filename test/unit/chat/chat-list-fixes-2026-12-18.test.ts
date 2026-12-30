@@ -78,7 +78,7 @@ describe('A16-A19, A21-A23, A26: what each line shows', () => {
     expect(ui).toContain('timeLabel={conv.lastMessage && conv.lastAt ? formatRowTime(conv.lastAt) : null}');
   });
   it('A21, A22: the alert names the person and replaces the previous one for that chat', () => {
-    expect(ui).toContain("tag: `ledger-msg:${String(msgConvPeer || '').toLowerCase()}`");
+    expect(ui).toContain("showAlert({ ...note, tag: messageTag(String(msgConvPeer || ''))"); // lib/push/local-alert.ts
     expect(ui).toContain('messageNotification(ledgerSettings as any, getDisplayName(String(msgConvPeer');
   });
   it('A23: "read up to" is never before the newest message', () => {
