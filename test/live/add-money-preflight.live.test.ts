@@ -6,7 +6,7 @@
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { createPublicClient, http } from 'viem';
+import { createPublicClient, fallback, http } from 'viem';
 import { mainnet } from 'viem/chains';
 import { shieldPins } from '@/lib/aztec/add-money/pins';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
@@ -18,7 +18,9 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
   const pins = shieldPins()!;
   const l1 = createPublicClient({ chain: mainnet, transport: http(process.env.ETH_RPC_URL || 'https://ethereum-rpc.publicnode.com') });
   // The node above gives the events of the last day or so and asks for a token for older ones, and the first deposit is of November.
-  const history = createPublicClient({ chain: mainnet, transport: http(process.env.ETH_HISTORY_RPC_URL || 'https://rpc.mevblocker.io') });
+  // These two keep them. Neither gives all of it at once: `portalLogs` asks again in windows, and what one refuses the other is asked for.
+  const nodes = process.env.ETH_HISTORY_RPC_URL ? [process.env.ETH_HISTORY_RPC_URL] : ['https://eth.drpc.org', 'https://rpc.mevblocker.io'];
+  const history = createPublicClient({ chain: mainnet, transport: fallback(nodes.map((n) => http(n, { timeout: 20_000, retryCount: 1 })), { retryCount: 2 }) });
   const report: string[] = [];
   const say = async (p: Promise<string>) => { report.push(await p.catch((e) => { report.push(`FAILED: ${e.message}${e.cause ? ` (${e.cause.message ?? e.cause})` : ''}`); throw e; })); };
   afterAll(() => {
