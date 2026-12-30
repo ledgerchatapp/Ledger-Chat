@@ -82,6 +82,7 @@ export function pushNeeds(/** @type {RelayConfig} */ c) {
   if (!c.push.dir) return 'RELAY_PUSH_DIR';
   if (c.push.lostOnDeploy) return 'volume';
   if (Boolean(c.push.publicKey) !== Boolean(c.push.privateKey)) return 'RELAY_VAPID_PUBLIC_KEY and RELAY_VAPID_PRIVATE_KEY';
+  // On Railway a volume is root's and this image runs as another user: there it needs RAILWAY_RUN_UID=0.
   return canKeep(c.push.dir) ? null : 'write permission';
 }
 
