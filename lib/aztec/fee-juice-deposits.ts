@@ -11,7 +11,6 @@
  *   - Whether one was used is asked of Aztec (`feeMessageUsed`), and not remembered by the number of its secret: a number may serve two
  *     deposits, and another device remembers nothing.
  */
-import { ADD_MONEY_TEXT } from './add-money/texts';
 import { ago, alone, answered, lost } from './deposits/patience';
 import { DepositSearch } from './deposits/search';
 import { Follower, approveExact, sendOnce, settle, type EthereumWallet, type SentReader } from './deposits/send';
@@ -46,8 +45,6 @@ export const FEE_DEPOSIT_MESSAGES = {
   unclear: 'Your Ethereum wallet did not say whether it sent the deposit. Look at its history before trying again. If it was sent, it appears here.',
 } as const;
 export type FeeDepositReason = keyof typeof FEE_DEPOSIT_MESSAGES;
-/** Of one that was not made in the end, and why. The last two are of every deposit. */
-export const FEE_DEPOSIT_WHY = { refused: 'Ethereum refused it. Your AZTEC is still in your Ethereum wallet.', cancelled: ADD_MONEY_TEXT.cancelled, unknown: ADD_MONEY_TEXT.unknown } as const;
 
 export class FeeDepositError extends Error {
   constructor(readonly reason: FeeDepositReason, readonly cause?: unknown) {

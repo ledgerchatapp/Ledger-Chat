@@ -13,6 +13,8 @@
   "The deposit would not have been claimable on Aztec, so it was stopped. Your AZTEC is still in your Ethereum wallet.": "El depósito no se habría podido cobrar en Aztec, así que se ha detenido. Tus AZTEC siguen en tu billetera de Ethereum.",
   "There are no other deposits to this account on Ethereum.": "No hay más depósitos a esta cuenta en Ethereum.",
   "This device could not record the deposit, so it was not made. Your AZTEC is still in your Ethereum wallet.": "Este dispositivo no ha podido anotar el depósito, así que no se ha hecho. Tus AZTEC siguen en tu billetera de Ethereum.",
+  "Waiting for deposit": "Esperando el depósito",
+  "Waiting for the approval on Ethereum": "Esperando la aprobación en Ethereum",
   "You already sent {value} AZTEC to this account from this wallet. Ethereum confirmed it.": "Ya enviaste {value} AZTEC a esta cuenta desde esta billetera. Ethereum lo ha confirmado.",
   "You declined it in your Ethereum wallet. Your AZTEC is still there.": "Lo has rechazado en tu billetera de Ethereum. Tus AZTEC siguen ahí.",
   "Your Ethereum wallet did not answer. Open it and look for a request that is waiting there, then try again. Your AZTEC is still in your Ethereum wallet.": "Tu billetera de Ethereum no ha contestado. Ábrela, mira si hay una solicitud esperando e inténtalo de nuevo. Tus AZTEC siguen en tu billetera de Ethereum.",
@@ -20,5 +22,6 @@
   "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your AZTEC is still in your Ethereum wallet.": "Tu billetera de Ethereum no ha aceptado la solicitud. Desbloquéala, comprueba que está en esta misma cuenta y que no hay otra solicitud esperando, e inténtalo de nuevo. Tus AZTEC siguen en tu billetera de Ethereum.",
   "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your DAI is still in your Ethereum wallet.": "Tu billetera de Ethereum no ha aceptado la solicitud. Desbloquéala, comprueba que está en esta misma cuenta y que no hay otra solicitud esperando, e inténtalo de nuevo. Tus DAI siguen en tu billetera de Ethereum.",
   "Your Ethereum wallet does not hold enough AZTEC. Nothing was moved.": "Tu billetera de Ethereum no tiene suficientes AZTEC. No se ha movido nada.",
+  "Your Fee Juice": "Tu Fee Juice",
   "Your deposits could not be looked up on Ethereum right now. Nothing is lost: try again in a few minutes.": "Ahora mismo no se han podido buscar tus depósitos en Ethereum. No se pierde nada: inténtalo de nuevo en unos minutos."
 }

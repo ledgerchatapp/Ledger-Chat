@@ -50,11 +50,11 @@ Ledger Chat uses its service this way, and ask them to allow ledgerchat.org, so 
 - **One at a time, and never twice.** One deposit in this browser, whatever the tab. The hash is written down as soon as there is one.
   "Not known yet" is never treated as failed: a deposit is given up only when its event is gone, Aztec does not have the message and
   Ethereum does not know the transaction, and it is back if it appears.
-- **No answer is not a no** (`patience.ts`). A wallet has 5 minutes to sign and 10 to send; meanwhile Ethereum is asked too, because the
+- **No answer is not a no** (`lib/aztec/deposits/patience.ts`). A wallet has 5 minutes to sign and 10 to send; meanwhile Ethereum is asked too, because the
   answer of a phone gets lost. An error that does not say whether it was sent counts as sent for a quarter of an hour.
-- **Every question of a deposit has been made to fail**, in five ways (`every-call.test.ts`), and also two at once (`every-pair.test.ts`): what the screen says about the money is
+- **Every question of a deposit has been made to fail**, in five ways (`every-call.test.ts`), and also two and three at once (`every-pair.test.ts`): what the screen says about the money is
   true, what left is found on any device, and trying again never sends it twice.
-- **Looking for earlier deposits goes on from where it was** (`search.ts`). It is asked before every deposit. It begins at block
+- **Looking for earlier deposits goes on from where it was** (`lib/aztec/deposits/search.ts`). It is asked before every deposit. It begins at block
   26740000, because nobody made a deposit from 26578000 to there. What this device knows is shown at once.
 - **One Ethereum server that refuses does not stop a deposit** (`lib/aztec/l1-logs.ts`). The one of the app refused 7 of every 100 questions
   on 30 December 2026. Then three spare ones are asked. They are not told whose deposits are looked for, and "there are none" is only taken

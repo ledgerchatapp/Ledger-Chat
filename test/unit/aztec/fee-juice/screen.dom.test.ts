@@ -85,7 +85,7 @@ describe('the person\'s own', () => {
     h.state.v = { ...h.state.v, feeJuice: { ...h.state.v.feeJuice, unsettled: [one()] } };
     await open();
     type('5'); agree();
-    const row = document.querySelector('[data-testid="fee-deposit-unsettled"]')!;
+    const row = document.querySelector('[data-testid="fee-deposit"]')!;
     expect(row.textContent).toContain('5 AZTEC');
     expect(row.textContent).toContain(SAID.waiting);
     expect(row.querySelector('a')!.href).toBe(`https://etherscan.io/tx/0x${'ab'.repeat(32)}`);
@@ -165,6 +165,13 @@ describe('the one that a contact opens', () => {
     expect(pay()!.disabled).toBe(true);
     await settle(31_000);
     expect(h.look.fn.mock.calls.length).toBe(2);
+  });
+
+  it('what this device knows is there before Ethereum says anything', async () => {
+    h.look.fn = vi.fn(() => new Promise(() => {}));
+    put(one());
+    await open();
+    expect(text()).toContain(FEE_DEPOSIT_MESSAGES.open);
   });
 
   it('one that Ethereum confirmed is said with its amount, and another one can be paid if the person wants', async () => {

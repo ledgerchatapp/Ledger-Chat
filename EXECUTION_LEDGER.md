@@ -1597,3 +1597,16 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `lib/brand/retired.json`: pictures taken out and where their addresses lead. `test/unit/brand/one-logo.test.ts` looks for the world map by its drawing, not by its name.
 - Pitfall: the harness of Settings had the containers of November, and hid a fault that people saw. A harness copies `ChatSurface`.
 - For the operator: the icons that «How it works» asks DuckDuckGo for, which no document mentions; the social preview of GitHub. Not verified: any real phone, Safari, Firefox, native readers of 14 texts.
+
+## 30 Dec 2026 — Everything that is on its way: Fee Juice, Oxide, and signing out (claude/depositos-en-camino, claude/arreglo-mensaje-fee-juice, claude/depositos-acabado)
+- Asked for by the operator: repair everything, and make it one coherent whole. Third pass of `docs/plan/PROMPT_ANADIR_DINERO.md`.
+- Three deposits from Ethereum had each their own code, and only adding money had been hardened. `lib/aztec/deposits/` is the one piece now: `store.ts` (the list), `send.ts` (approve, send once, follow), `search.ts`, `patience.ts`, `useReading.ts`. A repair goes there.
+- `lib/aztec/fee-juice-deposits.ts` replaces the claims of `fee-juice.ts` and `private-fees.ts`. The old lists are moved in once (`bringOld`). Whether a deposit was used is asked of Aztec, not remembered.
+- **#1034 was merged half done, with a fault of ours:** the message of a Fee Juice deposit had the portal as its sender, and Aztec's Inbox puts the address of Fee Juice there. Every deposit stopped before it was sent. #1035 repairs it.
+- Pitfall: **a double that is written by whoever writes the code agrees with the code.** The tests had a double of the Inbox. They use Aztec's own Inbox now (its artifact deploys the portal too), and four real deposits are in `mainnet.test.ts`.
+- Pitfall: GitHub offers a pull request for any branch as soon as it is pushed. #1029 and #1034 were merged so, unfinished. Work that is not finished stays off `claude/*` on GitHub, or says so in its name.
+- `kept-on-sign-out.test.ts` classifies every key that the wallet writes. A new key fails it until somebody decides.
+- `add-money-preflight.yml` also runs for `lib/aztec/deposits/**`, `fee-juice*.ts` and `l1-logs.ts`, and compares the last real Fee Juice deposits each week. Its runs cancel each other across branches: look for "cancelled" before trusting that it passed.
+- `human-gate-track.test.ts` sat on its own limit (114 of 120), and passed or failed with the version of Node.
+- Not verified: a real deposit, Aztec saying "used" of a real one, a real phone, a screen reader.
+

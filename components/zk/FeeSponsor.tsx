@@ -29,20 +29,13 @@ import { useReading } from '@/lib/aztec/deposits/useReading';
 import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
 import { ERC20_ABI, pinnedFeeJuice, type BridgeStep } from '@/lib/aztec/fee-juice';
 import { SPARE_SERVERS, withSpares } from '@/lib/aztec/l1-logs';
-import { FEE_DEPOSITS_FROM_BLOCK, FEE_DEPOSIT_MESSAGES, FEE_DEPOSIT_WHY, feePins, feeSearch, lookForFees, paidFeesStore, runFeeDeposit, settleFeeDeposit, unsettledFees, type FeeContext, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSITS_FROM_BLOCK, FEE_DEPOSIT_MESSAGES, feePins, feeSearch, lookForFees, paidFeesStore, runFeeDeposit, settleFeeDeposit, unsettledFees, type FeeContext, type FeeDeposit, type FeeL1 } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSIT_WHY, FEE_STEP_TEXT } from '@/lib/aztec/fee-juice-texts';
 import { useT } from '@/lib/i18n/client';
 import { linkAmount } from '@/lib/aztec/fund-links';
 
 const MAINNET = 1;
 const HEX32 = /^0x[0-9a-fA-F]{64}$/;
-const STEP_TEXT: Record<BridgeStep, string> = {
-  checking: 'Checking…',
-  approving: 'Approve the amount in your wallet…',
-  'approval-confirming': 'Waiting for the approval on Ethereum…',
-  depositing: 'Confirm the deposit in your wallet…',
-  'deposit-confirming': 'Waiting for the deposit on Ethereum…',
-  deposited: 'Deposited',
-};
 
 export function FeeSponsor() {
   const t = useT();
@@ -172,7 +165,7 @@ export function FeeSponsor() {
             <button type="button" onClick={pay} disabled={!units || !ack || busy || waiting || !walletClient || (typeof held === 'bigint' && !!units && units > held)}
               className="lg-ink mt-5 w-full h-12 rounded-2xl bg-[#141900] text-white text-[14.5px] font-semibold disabled:opacity-40 flex items-center justify-center gap-2">
               {busy && <Loader2 size={16} className="animate-spin" />}
-              {busy ? t(STEP_TEXT[step!]) : self ? t("Add {value} AZTEC", { value: units ? typed.text : '0' }) : t("Pay {value} AZTEC of fees", { value: units ? typed.text : '0' })}
+              {busy ? t(FEE_STEP_TEXT[step!]) : self ? t("Add {value} AZTEC", { value: units ? typed.text : '0' }) : t("Pay {value} AZTEC of fees", { value: units ? typed.text : '0' })}
             </button>
           )}
           {/* A closed button always says why. What is on its way is said above. */}
@@ -212,7 +205,7 @@ export function FeeRequestBox() {
     } catch (e) {
       setNote(t(humanError(e)));
     }
-  }, []);
+  }, [t]);
 
   const check = useCallback(async () => {
     if (!publicClient || checking) return;
@@ -227,7 +220,7 @@ export function FeeRequestBox() {
     } finally {
       setChecking(false);
     }
-  }, [publicClient, checking]);
+  }, [publicClient, checking, t]);
 
   return (
     <div className="mx-5 mb-5 rounded-2xl border border-black/[0.06] p-4">

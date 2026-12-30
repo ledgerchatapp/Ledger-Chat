@@ -62,7 +62,7 @@ Every section heading carries its source in grey: **this device** (kept only in 
 | Counterparties, with the number and totals of payments | Same, grouped by Aztec address | Memory only | this device |
 | "Address proven in a chat" | Verified peer bindings (`hl.aztec_peer.verified:<inbox>`, `lib/aztec/peer-binding.ts`) | localStorage | this device |
 | Contact names | `ledger_contacts_<address>` (`lib/wallet/localAddressBook.ts`) | localStorage | this device |
-| Receive-only setting | `hl.payments.limits.v1` (`lib/payments/personal-limits.ts`) | localStorage | this device |
+| Receive-only setting | `hl.payments.limits.v1` (`lib/payments/personal-limits.ts`) | localStorage, kept when signing out | this device |
 | Alerts: no Fee Juice, deposits ready to claim, stuck or failed transactions | `computeAlerts`; shown only when there is one | Memory only | this device and public chain |
 | Notes: receive-only, the audit status | `computeAlerts` (info level), as plain notes under the summary | Memory only | — |
 | Wallet state, current step, Aztec address, when notes last synced | `WalletSnapshot`, `PrivateWallet.openedFor`, the live notes read | Memory | this device |
