@@ -29,12 +29,8 @@ describe('the text being typed follows you across devices', () => {
     expect(ds).toMatch(/setItem\(`ledger_draft_\$\{acc\}_\$\{peer\}`, encodeDraft\(v\)\)/);
   });
 
-  it('the chat uses the rule and does not echo text back to the device it came from', () => {
-    const chat = read('components/terminal/LedgerChatV2.tsx');
-    expect(chat).not.toMatch(/setInputText\(cur => \(cur \? cur :/);
-    expect(chat).toMatch(/setInputText\(cur => inputAfterRemoteDraft\(cur, lastFromRemote,/);
-    expect(chat).toMatch(/if \(fromOtherDevice !== undefined && fromOtherDevice === inputText\) return;/);
-  });
+  // What the box does with it, on two devices: shared-draft.dom.test.ts.
+  it('the chat uses it', () => { expect(read('components/terminal/LedgerChatV2.tsx')).toContain('useSharedDraft(address, activePeer, inputText, setInputText);'); });
 });
 
 describe('community groups never show up as chats', () => {

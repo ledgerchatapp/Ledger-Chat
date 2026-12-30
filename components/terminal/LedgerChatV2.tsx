@@ -12,6 +12,7 @@ import { DeviceChangeLine } from '@/components/chat/conversation/DeviceChangeLin
 import { deviceChangesFor, isDeviceNotice, lastSeenDevices, observePeerDevices, readPeerDevices, withDeviceNotices, type DeviceChange } from '@/lib/chat/device-change';
 import { SamePersonLayer } from '@/components/chat/same-person/SamePersonSheets';
 import { useSamePerson } from '@/hooks/useSamePerson';
+import { useSharedDraft } from '@/hooks/useSharedDraft';
 import { SIGNAL as SAME_PERSON_SIGNAL } from '@/lib/same-person/core';
 import { hear as hearSamePerson } from '@/lib/same-person/service';
 import { HeaderMenu } from '@/components/chat/conversation/HeaderMenu';
@@ -67,7 +68,6 @@ import { SaveContactSheet } from '@/components/chat/SaveContactSheet';
 import { contactSheetMode } from '@/lib/chat/contact-name';
 import { PermissionSheet, type PermissionAsk } from '@/components/chat/PermissionSheet';
 import { isCommunityGroup, isLegacyCommunityGroupName } from '@/lib/communities/group-marker';
-import { encodeDraft, inputAfterRemoteDraft } from '@/lib/chat/draft-sync';
 import { syncCommunitiesMlsMembership } from '@/lib/communities/mls';
 import { JoinRequestSentSheet, requestedCommunityName } from '@/components/communities/JoinRequestSentSheet';
 import { completeSessionHandshake } from '@/lib/scan/sessionHandshake';
@@ -2775,8 +2775,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // An empty box is one line high, whoever emptied it: with the Send button of a phone it stayed as high as the message (30 Dec 2026).
   useEffect(() => { if (!inputText && inputRef.current?.style.height) inputRef.current.style.height = '44px'; }, [inputText]);
   const activePeerRef = useRef<string | null>(null);
-  /** Per chat, the last draft this device took from another one (lib/chat/draft-sync.ts). */
-  const lastRemoteDraftRef = useRef<Record<string, string>>({});
   const activePeerDmIdRef = useRef<string | null>(null);
   const peerToConvId = useRef<Map<string, string>>(new Map());
   // Last time the global scan fetched messages the stream missed, per chat (bounds that work).
@@ -3167,30 +3165,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           return next;
         });
       }
-      // ── Drafts synced from another device ──
-      const draftKeys = keys.filter(k => k.startsWith('draft:'));
-      if (draftKeys.length) {
-        for (const k of draftKeys) {
-          const peer = k.slice('draft:'.length);
-          const val = store.get(k);
-          const draftLsKey = `ledger_draft_${me}_${peer}`;
-          if (typeof val === 'string' && val) {
-            try { localStorage.setItem(draftLsKey, encodeDraft(val)); } catch {}
-          } else {
-            try { localStorage.removeItem(draftLsKey); } catch {}
-          }
-          // The open chat follows the other device: typing, changing and deleting, unless this
-          // device typed since (lib/chat/draft-sync.ts).
-          if (activePeerRef.current?.toLowerCase() === peer) {
-            const lastFromRemote = lastRemoteDraftRef.current[peer] ?? '';
-            lastRemoteDraftRef.current[peer] = typeof val === 'string' ? val : '';
-            setInputText(cur => inputAfterRemoteDraft(cur, lastFromRemote, typeof val === 'string' ? val : null));
-          } else {
-            lastRemoteDraftRef.current[peer] = typeof val === 'string' ? val : '';
-          }
-        }
-      }
-
       // ── Contacts, Call history, Scheduled meetings, Scheduled messages & Peer names ──
       if (keys.some(k => k.startsWith('contact:'))) {
         setLocalContacts(getLocalContacts(me));
@@ -3509,34 +3483,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     conn.addEventListener('change', handleNetworkChange);
     return () => conn.removeEventListener('change', handleNetworkChange);
   }, [client, address]);
-
-  // Extreme Security: Draft Persistence & Typing Telemetry
-  useEffect(() => {
-    if (!activePeer || !address) return;
-    const draftKey = `ledger_draft_${address.toLowerCase()}_${activePeer.toLowerCase()}`;
-    
-    if (inputText.trim()) {
-      idleStorage.set(draftKey, btoa(encodeURIComponent(inputText))); // every keystroke: batched
-    } else {
-      localStorage.removeItem(draftKey);
-    }
-
-    // ── Sync draft to other devices (debounced: fires on every inputText change,
-    // but setSynced merges and batches internally) ──
-    // Text that just arrived from another device is not sent back: an echo could bring back
-    // what that device has deleted since (lib/chat/draft-sync.ts).
-    const fromOtherDevice = lastRemoteDraftRef.current[activePeer.toLowerCase()];
-    if (fromOtherDevice !== undefined && fromOtherDevice === inputText) return;
-    try {
-      setSynced(address, {
-        [`draft:${activePeer.toLowerCase()}`]: inputText.trim() ? inputText.slice(0, 4000) : null,
-      });
-    } catch {}
-
-    // Typing is signalled end-to-end over XMTP (`__TYPING__`, see the input's
-    // onChange). The old server telemetry wrote to Redis on every keystroke
-    // and nobody read it, so it is gone.
-  }, [inputText, activePeer, address]);
 
   const stopTypingSignal = () => {};
 
@@ -6389,22 +6335,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }
   }, [isRecording, activePeer, cancelRecording]);
 
-  // Draft Loading on Peer Switch
-  useEffect(() => {
-    if (activePeer && address) {
-      const draftKey = `ledger_draft_${address.toLowerCase()}_${activePeer.toLowerCase()}`;
-      const saved = idleStorage.read(draftKey);
-      if (saved) {
-          try {
-              setInputText(decodeURIComponent(atob(saved)));
-          } catch {
-              setInputText('');
-          }
-      } else {
-          setInputText('');
-      }
-    }
-  }, [activePeer, address]);
+  // The text being written: loaded when its chat opens, kept, and the same on your other devices.
+  useSharedDraft(address, activePeer, inputText, setInputText);
 
   const loadConversations = useCallback(async () => {
     try {

@@ -9,6 +9,7 @@ import type { ChatClient, ChatDm, ChatGroup, ChatMessage } from '@/lib/xmtp/cont
 import { wireClient } from '@/lib/wire/client';
 import { comeIn, Runner } from '@/lib/wire/runner';
 import { wireAccount } from '@/lib/wire/account';
+import { fromHex } from '@/lib/wire/core';
 import { built, NativeCore, Server } from './native';
 
 if (process.env.WIRE_BIN && !built) throw new Error('the programs of the engine are not in WIRE_BIN');
@@ -251,4 +252,19 @@ describe.skipIf(!built)('our own network, through the contract of the chat', () 
     await comeIn(runner);
     expect((await runner.call('me', {})).in).toBe(true);
   });
+
+  it('a device that is taken out leaves the group that only my own devices share, with nobody writing in it', async () => {
+    const key = generatePrivateKey();
+    const [phone1, stranger] = [await phone(key), await phone(key)];
+    const own = await phone1.client.conversations.newGroup([], { name: 'hl.device-sync.v1' });
+    const inside = async () => (await own.members()).flatMap((m) => m.installationIds);
+    expect(await soon(inside, (i) => i.length === 2)).toHaveLength(2);
+    await phone1.client.revokeInstallations([fromHex(stranger.client.installationId!)]);
+    expect(await soon(inside, (i) => i.length === 1)).toEqual([phone1.client.installationId]);
+    await own.send('what I write now');
+    const theirs = (await stranger.client.conversations.listGroups()).find((g) => g.id === own.id);
+    expect(await texts(theirs)).not.toContain('what I write now');
+    await expect((async () => { if (!theirs) throw new Error('out'); await theirs.send('__HL_DEVHIST_REQ__'); })()).rejects.toThrow();
+    expect(await texts(own)).toEqual(['what I write now']);
+  }, 60_000);
 });

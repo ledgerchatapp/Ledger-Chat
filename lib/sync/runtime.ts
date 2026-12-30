@@ -29,6 +29,7 @@ import { HistoryRelay, HISTORY_RELAYED_EVENT, HISTORY_REQUEST_EVENT, HISTORY_SEN
 import { reportSyncCode } from './telemetry-report';
 import { clearedAtMs, deletedAtMs } from '@/lib/chat/cleared-chats';
 import { isHidden } from '@/lib/chat/deleted-messages';
+import { SAME_PERSON_EVENT, mayHaveHistory } from '@/lib/same-person/service';
 
 // Ensure local writers (contacts, calls, meetings, scheduled, call favorites) can
 // record sync ops into DeviceStateStore immediately, even before XMTP finishes starting.
@@ -213,6 +214,22 @@ function listedConversations(account: string): Set<string> {
   return out;
 }
 
+/** Waits for «is it yours?», of this device and of any other one that would read it too. Without a yes in time, no. */
+async function untilMine(client: Client, account: string, inst: string): Promise<boolean> {
+  const end = Date.now() + HISTORY_APPROVAL_TIMEOUT_MS;
+  for (;;) {
+    const mine = await mayHaveHistory(client, account, inst).catch(() => null);
+    if (mine !== null) return mine;
+    const left = end - Date.now();
+    if (left <= 0) return false;
+    await new Promise<void>((resolve) => {
+      const go = () => { clearTimeout(timer); window.removeEventListener(SAME_PERSON_EVENT, go); resolve(); };
+      const timer = setTimeout(go, Math.min(left, 60_000)); // it can also be settled without a word here
+      window.addEventListener(SAME_PERSON_EVENT, go);
+    });
+  }
+}
+
 /** What the history relay needs from this browser (lib/sync/history-relay-runtime.ts). */
 function historyRelayDeps(client: Client, account: string, send: (text: string) => Promise<void>): HistoryRelayDeps {
   const owners = [account, account.toLowerCase()];
@@ -237,17 +254,21 @@ function historyRelayDeps(client: Client, account: string, send: (text: string) 
     // Said while letting that computer in, with the same Face ID, or to this same question (lib/sync/history-consent.ts): not
     // asked twice. A device asks again every ten minutes while nothing comes, for one because there was nothing to send.
     // Otherwise the person approves on this device (components/link/HistoryRequestSheet.tsx shows the question). No answer in time, or no
-    // screen listening: no.
-    approve: (req) => new Promise<boolean>((resolve) => {
+    // screen listening: no. And none of it, not even a yes said before, for a device that is not known to be mine (31 Dec 2026).
+    approve: async (req) => {
+      if (historyConsent(account, req.inst) === false || !(await untilMine(client, account, req.inst))) return false;
       const said = historyConsent(account, req.inst);
-      if (said !== null) { resolve(said); return; }
-      let settled = false;
-      const done = (ok: boolean) => { if (!settled) { settled = true; clearTimeout(timer); resolve(ok); } };
-      const timer = setTimeout(() => done(false), HISTORY_APPROVAL_TIMEOUT_MS);
-      try {
-        window.dispatchEvent(new CustomEvent<HistoryRequestDetail>(HISTORY_REQUEST_EVENT, { detail: { inst: req.inst, at: req.at, respond: (ok) => { noteHistoryConsent(account, [req.inst], ok); done(ok); } } }));
-      } catch { done(false); }
-    }),
+      if (said !== null) return said;
+      const yes = await new Promise<boolean>((resolve) => {
+        const done = (ok: boolean) => { clearTimeout(timer); resolve(ok); };
+        const timer = setTimeout(() => done(false), HISTORY_APPROVAL_TIMEOUT_MS);
+        try {
+          window.dispatchEvent(new CustomEvent<HistoryRequestDetail>(HISTORY_REQUEST_EVENT, { detail: { inst: req.inst, at: req.at, respond: (ok) => { noteHistoryConsent(account, [req.inst], ok); done(ok); } } }));
+        } catch { done(false); }
+      });
+      // The question can be ten minutes on the screen: another device may have come in, or this one gone.
+      return yes && untilMine(client, account, req.inst);
+    },
     nativeFloor: async (convs) => {
       const d = await db();
       const out = new Map<string, number>();

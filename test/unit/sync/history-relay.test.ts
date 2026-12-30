@@ -396,7 +396,7 @@ describe('wiring', () => {
     expect(fs.readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8')).toContain('<HistoryRequestSheet />');
     const rt = fs.readFileSync('lib/sync/runtime.ts', 'utf8');
     expect(rt).toContain('const said = historyConsent(account, req.inst);');
-    expect(rt).toContain('if (said !== null) { resolve(said); return; }');
+    expect(rt).toContain('if (said !== null) return said;');
   });
 
   it('the local store never lets a relayed copy replace a message it already has', () => {

@@ -3,11 +3,14 @@
 import React, { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n/client';
 import { LdStatus } from '@/components/ledger-ds';
-import { MY_DEVICES_EVENT, myDevicesNow, samePersonOn, type MyDevices } from '@/lib/same-person/service';
+import { useMoment } from '@/components/chat/same-person/SamePersonSheets';
+import { holdsAccount } from '@/hooks/useSamePerson';
+import { answerNow } from '@/lib/same-person/later';
+import { MY_DEVICES_EVENT, currentIds, myDevicesNow, samePersonOn, type MyDevices } from '@/lib/same-person/service';
 import { PassportLink } from './PassportLink';
 
 export function SamePersonCard({ address }: { address?: string | null }) {
-  const t = useT();
+  const t = useT(), moment = useMoment();
   const [mine, setMine] = useState<MyDevices | null>(null);
   const self = mine?.self ?? null;
   useEffect(() => {
@@ -18,9 +21,17 @@ export function SamePersonCard({ address }: { address?: string | null }) {
     return () => window.removeEventListener(MY_DEVICES_EVENT, read);
   }, [address]);
   // Only where the chat has looked at this device's account: that is where the passport would be linked.
-  if (!mine) return null;
+  if (!mine || !address) return null;
+  const here = currentIds()?.id;
   return (
     <div className="ld-card" style={{ padding: 16, margin: '0 0 16px' }} data-testid="same-person-self">
+      {here ? <p className="ld-meta" style={{ margin: '0 0 12px' }}>{t('This device')} · <b>…{here.slice(-6)}</b></p> : null}
+      {/* «Not now» left no place to answer, and the other device waits for it. */}
+      {holdsAccount(address) ? mine.asks.map((a) => <div key={a.id} style={{ margin: '0 0 16px' }} data-testid="same-person-waiting">
+        <p className="ld-title" style={{ fontSize: 16, margin: '0 0 4px' }}>{a.refused ? t('It is not mine') : t('Is this new device yours?')}</p>
+        <p className="ld-meta" style={{ margin: '0 0 8px' }}><b>{t('Device')} …{a.id.slice(-6)}</b> · {t('We noticed it on {date}. It can read what you are sent from now on.', { date: moment(a.at) })}</p>
+        <button type="button" className="ld-btn ld-btn--secondary" onClick={() => answerNow(address.toLowerCase(), a.id)}>{t('Answer now')}</button>
+      </div>) : null}
       {self ? <>
       <p className="ld-title" style={{ fontSize: 16, margin: '0 0 6px' }}>{t('Do your contacts know it is still you?')}</p>
       <LdStatus kind={self.by ? 'ok' : 'warn'}>{self.by ? t('Confirmed') : t('Not confirmed')}</LdStatus>
