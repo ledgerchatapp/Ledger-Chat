@@ -17,6 +17,8 @@ const LIVE = process.env.ADD_MONEY_PREFLIGHT === '1';
 describe.skipIf(!LIVE)('adding money, on the real networks', () => {
   const pins = shieldPins()!;
   const l1 = createPublicClient({ chain: mainnet, transport: http(process.env.ETH_RPC_URL || 'https://ethereum-rpc.publicnode.com') });
+  // The node above gives the events of the last day or so and asks for a token for older ones, and the first deposit is of November.
+  const history = createPublicClient({ chain: mainnet, transport: http(process.env.ETH_HISTORY_RPC_URL || 'https://rpc.mevblocker.io') });
   const report: string[] = [];
   const say = async (p: Promise<string>) => { report.push(await p.catch((e) => { report.push(`FAILED: ${e.message}${e.cause ? ` (${e.cause.message ?? e.cause})` : ''}`); throw e; })); };
   afterAll(() => {
@@ -26,7 +28,11 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
   });
 
   it('the portal on Ethereum is the pinned one, open, with the fee we allow', () => say(portalAnswers(l1, pins)), 60_000);
-  it('its past public deposits carry the message this wallet computes', () => say(pastDepositsMatch(l1, pins).then((r) => r.line)), 180_000);
+  it('its past public deposits carry the message this wallet computes', () => say(pastDepositsMatch(history, pins).then((r) => {
+    // Three are written down in test/unit/aztec/add-money/mainnet.test.ts. A node that forgot them would say that there are none, and that all are right.
+    if (r.seen < 3) throw new Error(`only ${r.seen} deposits seen: this node does not keep the old ones`);
+    return r.line;
+  })), 180_000);
   it('the bridge on Aztec runs the pinned class and answers a claim', async () => {
     const { createAztecNodeClient } = await import('@aztec-labs/aztec.js/node');
     const node = createAztecNodeClient(process.env.AZTEC_MAINNET_NODE_URL || AZTEC_NETWORKS.mainnet.publicNodeRpc, { maxBatchSize: 3 });
