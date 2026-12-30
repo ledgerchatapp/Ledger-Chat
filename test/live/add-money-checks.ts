@@ -6,7 +6,7 @@
 import { AztecAddress } from '@aztec-labs/aztec.js/addresses';
 import { Fr } from '@aztec-labs/aztec.js/fields';
 import { checkBridge } from '@/lib/aztec/add-money/claim';
-import { PORTAL_ABI, depositMessageHash, readPortal } from '@/lib/aztec/add-money/deposit';
+import { DEPOSITS_FROM_BLOCK, PORTAL_ABI, depositMessageHash, readPortal } from '@/lib/aztec/add-money/deposit';
 import type { ShieldPins } from '@/lib/aztec/add-money/pins';
 import { askShield } from '@/lib/aztec/add-money/relay';
 import { isSafeNonce } from '@/lib/aztec/add-money/shield-api';
@@ -55,6 +55,19 @@ export async function knownDepositsMatch(l1: any, history: any, pins: ShieldPins
   return { recent: recent.length, line: `public deposits on Ethereum: those of blocks ${blocks.join(', ')} and ${recent.length} in the last ${RECENT} blocks, all with the message this wallet computes` };
 }
 
+/**
+ * The Ethereum server of the app, asked as the app asks it before every deposit (findDeposits, deposit.ts): the deposits to one account
+ * since DEPOSITS_FROM_BLOCK. And one that is known to be older, so that "there are none" is not taken from a server that forgot them.
+ */
+export async function appServerRemembers(l1: any, pins: ShieldPins, known: { block: bigint; to: string }): Promise<string> {
+  const old = await l1.getLogs({ ...ask(pins), fromBlock: known.block, toBlock: known.block });
+  if (!old.length) throw new Error(`the server of the app gives no deposit in block ${known.block}, and there is one: nobody could deposit`);
+  const from = Date.now();
+  const mine = await portalLogs(l1, { ...ask(pins), args: { to: known.to }, fromBlock: DEPOSITS_FROM_BLOCK });
+  await match(pins, [...old, ...mine]);
+  return `the Ethereum server of the app remembers block ${known.block}, and gives the deposits of one account since ${DEPOSITS_FROM_BLOCK} (${mine.length}) in ${Date.now() - from} ms`;
+}
+
 /** Shield's bridge on Aztec runs the pinned class and answers a claim of nothing as Aztec's own message check does. */
 export async function bridgeAnswers(node: any, pins: ShieldPins): Promise<string> {
   await checkBridge({ node, pins }, AztecAddress.fromFieldUnsafe(Fr.random()));
@@ -68,4 +81,27 @@ export async function serviceAnswers(pins: ShieldPins, fetchImpl?: (url: string,
   const refused = await askShield(pins, 'passport', { token: 'not-a-sign-in', amount: '1000000' }, fetchImpl);
   if (refused?.status !== 401) throw new Error(`a question with no sign-in was answered ${refused?.status}, not 401`);
   return `${pins.apiUrl}: gives a nonce, and asks for the sign-in`;
+}
+
+/**
+ * Whether the app that people have says "on", "finish" or neither. NEXT_PUBLIC_ADD_MONEY is written into the code when it is built, so the
+ * variables of the server do not tell. It reads the pieces of the page until it finds the one with the switch (lib/aztec/add-money/flag.ts).
+ */
+export async function inProduction(origin = 'https://ledgerchat.org'): Promise<string> {
+  const get = async (path: string) => { const r = await fetch(origin + path); return r.ok ? r.text() : ''; };
+  const first = [...new Set([...(await get('/chat')).matchAll(/\/_next\/static\/chunks\/[^"'\\ ]+?\.js/g)].map((m) => m[0]))];
+  const runtime = await get(first.find((f) => /\/webpack-/.test(f)) ?? '');
+  const name = new Map([...runtime.matchAll(/(\d+):"([^"]+)"/g)].filter((m) => !/^[0-9a-f]{16}$/.test(m[2])).map((m) => [m[1], m[2]]));
+  const later = [...runtime.matchAll(/(\d+):"([0-9a-f]{16})"/g)].flatMap(([, id, hash]) => [`/_next/static/chunks/${name.get(id) ?? id}.${hash}.js`, `/_next/static/chunks/${name.get(id) ?? id}-${hash}.js`]);
+  const all = [...new Set([...first, ...later])];
+  for (let i = 0; i < all.length; i += 12) {
+    for (const code of await Promise.all(all.slice(i, i + 12).map(get))) {
+      const at = code.indexOf('pins-unverified');
+      if (at < 0) continue;
+      // The value the build wrote as the default of the first argument: `e="on"`, or `arguments[0]:"on"` once compiled for older browsers.
+      const written = [...code.slice(Math.max(0, at - 900), at).matchAll(/(?:arguments\[0\]:|[^=!]=)"(on|finish)"/g)].pop()?.[1];
+      return `${origin} says: ${written ?? 'off'}`;
+    }
+  }
+  return `${origin}: the piece with the switch was not found among ${all.length}`;
 }

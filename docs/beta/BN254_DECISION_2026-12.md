@@ -1,8 +1,18 @@
 # Closed cUSDC beta and the BN254 warning: decision for the operator (7 December 2026)
 
-> **Status: waiting for the operator's decision.** Nothing here has been changed. No cap, gate, flag or
-> variable that touches real value is changed by an agent (`deployments/aztec-mainnet.json`,
-> `CLAUDE.md` §1). Each option below lists exactly what to change and where.
+> **Status: the beta goes on (option A), 30 December 2026.** See "The decision" below. The member notice has
+> not been sent. The rest of this document is as it was written on 7 December.
+
+## The decision
+
+- On 30 December 2026 the operator asked for «Add money» to be switched on. He had been told that it waited for
+  this decision and for a first real deposit. It is read here as option A: the beta goes on, and it can now also
+  take new money.
+- Changed: `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and nothing else. No cap, contract or gate was touched: at most
+  100 cUSDC in the wallet through this route, and only for members of the beta.
+- Not decided: whether to send the member notice (variant A, below). It has not been sent.
+- To go back: `AZTEC_VALUE_MODE=exits-only` stops new deposits at once (option C1), and
+  `NEXT_PUBLIC_ADD_MONEY=finish` with the next build (`docs/payments/ADD_MONEY.md`).
 
 ## The facts
 
