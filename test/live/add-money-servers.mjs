@@ -12,7 +12,7 @@ let id = 0;
 async function ask(url, method, params, type = 'application/json') {
   const t = Date.now();
   try {
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': type, origin: 'https://ledgerchat.org' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }), signal: AbortSignal.timeout(20_000) });
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': type, origin: 'https://ledgerchat.org' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }), signal: AbortSignal.timeout(8_000) });
     const text = await r.text();
     let j; try { j = JSON.parse(text); } catch { return { ms: Date.now() - t, http: r.status, error: 'not JSON: ' + text.slice(0, 80) }; }
     return { ms: Date.now() - t, http: r.status, cors: r.headers.get('access-control-allow-origin'), size: text.length, by: r.headers.get('x-provider') ?? r.headers.get('x-upstream') ?? undefined, ...(j.error ? { error: `${j.error.code}: ${String(j.error.message).slice(0, 140)}` } : { result: j.result }) };
@@ -35,16 +35,19 @@ for (const [name, address] of [['shield', portal], ['fee juice', FEE]]) {
   for (let a = 26_325_000; a < latest; a += W) { const r = await raw(app, address, a, Math.min(a + W - 1, latest)); per.push(r.error ? said(r) : r.result.length); if (r.result?.length && per.filter((x) => x > 0).length === 1) console.log(`${name} ${address} first: block ${Number(r.result[0].blockNumber)} topic ${r.result[0].topics[0]} tx ${r.result[0].transactionHash}`); }
   console.log(`${name}, logs in each ${W}: ${per.join(' ')}`);
 }
-const cand = [['https://rpc.flashbots.net', 2000], ['https://rpc.flashbots.net', 2001], ['https://rpc.flashbots.net/fast', 2000], ['https://rpc.mevblocker.io', 9000], ['https://rpc.mevblocker.io/fast', 9000], ['https://rpc.mevblocker.io/noreverts', 9000], ['https://gateway.tenderly.co/public/mainnet', 1000], ['https://gateway.tenderly.co/public/mainnet', 100], ['https://0xrpc.io/eth', 9000], ['https://eth1.lava.build', 9000], ['https://ethereum.rpc.thirdweb.com', 1000], ['https://1.rpc.thirdweb.com', 1000], ['https://rpc.eth.gateway.fm', 9000], ['https://ethereum-mainnet.gateway.tatum.io', 9000], ['https://public-eth.nownodes.io', 9000], ['https://eth.blockrazor.xyz', 9000], ['https://ethereum.public.blockpi.network/v1/rpc/public', 5000], ['https://ethereum-json-rpc.stakely.io', 9000], ['https://rpc.sentio.xyz/mainnet', 9000]];
+const cand = [['https://rpc.flashbots.net', 2000], ['https://rpc.mevblocker.io', 9000], ['https://gateway.tenderly.co/public/mainnet', 1000], ['https://gateway.tenderly.co/public/mainnet', 100], ['https://0xrpc.io/eth', 9000], ['https://eth1.lava.build', 9000], ['https://ethereum.rpc.thirdweb.com', 1000], ['https://1.rpc.thirdweb.com', 1000], ['https://rpc.eth.gateway.fm', 9000], ['https://ethereum-mainnet.gateway.tatum.io', 9000], ['https://public-eth.nownodes.io', 9000], ['https://eth.blockrazor.xyz', 9000], ['https://ethereum.public.blockpi.network/v1/rpc/public', 5000], ['https://ethereum-json-rpc.stakely.io', 9000], ['https://rpc.sentio.xyz/mainnet', 9000]];
+
 console.log('\n## Spares, asked for the deposits of everybody');
-for (const [url, span] of cand) {
+async function one([url, span]) {
+  const stop = Date.now() + 100_000;
   const n = await ask(url, 'eth_blockNumber', []);
-  if (n.error) { console.log(`${url}: ${said(n)}`); continue; }
+  if (n.error) return `${url}: ${said(n)}`;
   const head = Number((await ask(app, 'eth_blockNumber', [], 'text/plain')).result) - Number(n.result);
   const old = await raw(url, portal, 26_528_598, 26_528_598);
-  const one = await raw(url, FEE, START, START + span - 1);
-  if (one.error && !/429|Timeout/.test(said(one))) { console.log(`${url} by ${span}: old ${said(old)}; ${said(one)}`); continue; }
-  const list = []; for (let i = 0; i < 80; i += 4) list.push(...await Promise.all([0, 1, 2, 3].map((k) => raw(url, portal, START + (i + k) * span % 150_000, START + (i + k) * span % 150_000 + span - 1))));
-  const fee = []; for (let i = 0; i < 10; i++) fee.push(await raw(url, FEE, START + i * span, START + (i + 1) * span - 1));
-  console.log(`${url} by ${span}: ${head} blocks behind, reads from a page ${n.cors}, old ${said(old)} (${old.ms} ms)\n  80 windows, four at once: ${count(list)}; ${ms(list)}\n  fee juice, 10 windows: ${count(fee)}; logs ${fee.map((x) => x.result?.length)}; bytes ${fee.map((x) => x.size)}; ${ms(fee)}`);
+  const first = await raw(url, FEE, START, START + span - 1);
+  if (first.error && !/429|Timeout/.test(said(first))) return `${url} by ${span}: old ${said(old)}; ${said(first)}`;
+  const list = []; for (let i = 0; i < 60 && Date.now() < stop; i += 4) list.push(...await Promise.all([0, 1, 2, 3].map((k) => { const a = START + ((i + k) * span) % 150_000; return raw(url, portal, a, a + span - 1); })));
+  const fee = []; for (let i = 0; i < 8 && Date.now() < stop; i++) fee.push(await raw(url, FEE, START + i * span, START + (i + 1) * span - 1));
+  return `${url} by ${span}: ${head} blocks behind, reads from a page ${n.cors}, old ${said(old)} (${old.ms} ms)\n  ${list.length} windows, four at once: ${count(list)}; ${ms(list)}\n  fee juice, ${fee.length} windows: ${count(fee)}; logs ${fee.map((x) => x.result?.length)}; bytes ${fee.map((x) => x.size)}`;
 }
+for (let i = 0; i < cand.length; i += 5) for (const line of await Promise.all(cand.slice(i, i + 5).map((c) => one(c).catch((e) => `${c[0]}: ${e.message}`)))) console.log(line);

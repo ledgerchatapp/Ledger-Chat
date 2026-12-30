@@ -39,4 +39,5 @@ jobs:
         run: npx vitest run test/live/add-money-preflight.live.test.ts --retry=0
       - name: TEMPORARY, measure the servers
         if: always()
+        timeout-minutes: 9
         run: node test/live/add-money-servers.mjs
