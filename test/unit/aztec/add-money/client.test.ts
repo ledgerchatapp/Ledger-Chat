@@ -4,6 +4,7 @@
  * the private balance.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SPARE_SERVERS } from '@/lib/aztec/l1-logs';
 import registry from '../../../../deployments/aztec-mainnet.json';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -71,6 +72,7 @@ describe('what the wallet lends', () => {
   it('a new deposit asks the pause, the beta and the network; finishing one asks only the network', async () => {
     const { w } = await open();
     const host = w.addMoneyHost();
+    expect(host.spares).toBe(SPARE_SERVERS); // or a refusal of the app's own server of Ethereum stops every deposit
     await host.assertCanDeposit();
     expect([m.value, m.beta, w.assertSameNetwork, w.assertNodeStillPinned].map((f) => f.mock.calls.length)).toEqual([1, 1, 1, 1]);
     expect(m.beta).toHaveBeenCalledWith('CUSDC');

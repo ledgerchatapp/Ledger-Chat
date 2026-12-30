@@ -9,9 +9,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AztecAddress } from '@aztec-labs/aztec.js/addresses';
 import { Fr } from '@aztec-labs/aztec.js/fields';
 import { CLAIM_GAS, CLAIM_SELECTOR, MESSAGE_ABSENT, MESSAGE_CLAIMED, checkBridge, claimInteraction, claimOutcome } from '@/lib/aztec/add-money/claim';
-import { depositSecret, depositStore, runDeposit, type DepositEntry } from '@/lib/aztec/add-money/deposit';
+import { DEPOSITS_FROM_BLOCK, depositMessageHash, depositSecret, depositStore, runDeposit, type DepositEntry } from '@/lib/aztec/add-money/deposit';
 import { AddMoneyError } from '@/lib/aztec/add-money/errors';
 import { ShieldApi } from '@/lib/aztec/add-money/shield-api';
+import { WITNESS } from '@/lib/aztec/l1-logs';
 import { STANDARDS_TOKEN_CLASS_ID } from '@/lib/aztec/standards-token';
 import { openAztec, referenceBridge } from './avm';
 import { ORIGIN, USDC, memory, openWorld, shieldService, type World } from './world';
@@ -115,6 +116,26 @@ describe('the live questions', () => {
     const one = { block: blockNumber!, to: me.toString() };
     expect(await appServerRemembers(f.pub, f.pins, one)).toMatch(/\(1\) in \d+ ms \(1 questions\); and again in \d+ ms \(1 questions\)$/);
     await expect(appServerRemembers({ ...f.pub, getLogs: async () => [] }, f.pins, one)).rejects.toThrow('nobody could deposit');
+  }, 60_000);
+
+  it('a spare server of Ethereum: passes only when a page may read it, it has the old deposits, and gives most of what it is asked', async () => {
+    const { spareAnswers } = await import('../../../live/add-money-checks');
+    const known = { block: 26_550_509n, to: `0x${'0a'.repeat(32)}` };
+    const pins = { ...(await openWorld()).pins };
+    const page = (origin: string | null, status = 204) => (async () => new Response(null, { status, headers: { ...(origin ? { 'access-control-allow-origin': origin } : {}), 'access-control-allow-headers': 'Content-Type' } })) as unknown as typeof fetch;
+    let asked = 0;
+    const spare = (answers: (n: number) => boolean, deposits: any[] = []) => ({ url: 'https://spare.test', getBlockNumber: async () => DEPOSITS_FROM_BLOCK + 90_000n, getLogs: async (q: any) => { if (!answers(asked++)) throw new Error('timeout'); return [{ address: WITNESS.address, blockNumber: q.toBlock, args: {} }, ...deposits]; } });
+    const secretHash = `0x${'0b'.repeat(32)}`;
+    const key = await depositMessageHash(pins, { to: known.to, net: 1n, secretHash, leafIndex: 3n });
+    const one = [{ address: pins.l1Portal, blockNumber: known.block, transactionHash: '0x', args: { to: known.to, amount: 1n, fee: 0n, secretHash, key, index: 3n } }];
+    expect(await spareAnswers(spare(() => true, one), pins, known, ORIGIN, page('*'))).toContain('20 of 20 windows');
+    asked = 0;
+    expect(await spareAnswers(spare((n) => n % 4 !== 3, one), pins, known, ORIGIN, page(ORIGIN))).toMatch(/15 of 20 windows.*the others: timeout/);
+    await expect(spareAnswers(spare(() => true, one), pins, known, ORIGIN, page(null))).rejects.toThrow('does not let a page read it');
+    await expect(spareAnswers(spare(() => true, one), pins, known, ORIGIN, page('*', 403))).rejects.toThrow('does not let a page read it');
+    await expect(spareAnswers(spare(() => true), pins, known, ORIGIN, page('*'))).rejects.toThrow('and there is one (it said none)');
+    asked = 0;
+    await expect(spareAnswers(spare((n) => n === 0, one), pins, known, ORIGIN, page('*'))).rejects.toThrow('Replace it');
   }, 60_000);
 
   it('Shield: pass only with a clean nonce and a refusal of who did not sign in', async () => {

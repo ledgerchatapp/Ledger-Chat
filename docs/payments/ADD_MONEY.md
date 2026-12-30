@@ -54,8 +54,11 @@ Ledger Chat uses its service this way, and ask them to allow ledgerchat.org, so 
   answer of a phone gets lost. An error that does not say whether it was sent counts as sent for a quarter of an hour.
 - **Every question of a deposit has been made to fail**, in five ways (`every-call.test.ts`), and also two at once (`every-pair.test.ts`): what the screen says about the money is
   true, what left is found on any device, and trying again never sends it twice.
-- **Looking for earlier deposits goes on from where it was** (`search.ts`). It is asked before every deposit, and the Ethereum server of the
-  app takes about 12 seconds for the whole range, and 0.2 for the last blocks. What this device knows is shown at once.
+- **Looking for earlier deposits goes on from where it was** (`search.ts`). It is asked before every deposit. It begins at block
+  26740000, because nobody made a deposit from 26578000 to there. What this device knows is shown at once.
+- **One Ethereum server that refuses does not stop a deposit** (`lib/aztec/l1-logs.ts`). The one of the app refused 7 of every 100 questions
+  on 30 December 2026. Then three spare ones are asked. They are not told whose deposits are looked for, and "there are none" is only taken
+  from one that shows it has those blocks.
 - **Nothing from a server is trusted or shown.** Shield's answers have fixed shapes, its nonce cannot write into the text the person signs,
   and its refusals are shown in our words.
 - The closed beta and exits-only mode apply to every new deposit. Money already on its way can always be finished.
@@ -89,7 +92,7 @@ It is worth asking human.tech for it.
 | | Step | State on 30 December 2026 |
 |---|---|---|
 | 1 | The preflight passes, all its lines | Done. Green since #1014. |
-| 2 | **The Ethereum server of the app** gives logs since block 26578000. The app asks for them before every deposit, so without them nobody can deposit | Done. The preflight asks that server too: it gave them in 11 seconds. |
+| 2 | **The Ethereum server of the app** gives logs since block 26740000. The app asks for them before every deposit, so without them nobody can deposit | Done. The preflight asks that server too: it gave them in 11 seconds. |
 | 3 | The operator decides about BN254 | Done: see "The decision" in `docs/beta/BN254_DECISION_2026-12.md`. cUSDC on Aztec depends on that curve. |
 | 4 | `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and build again | Done. The preflight reads it in the code that ledgerchat.org serves. |
 | 5 | The operator makes the first real deposit, of a few USDC, and records both transactions here | **Not done.** Until then, the whole way with real money has not been seen to work. |

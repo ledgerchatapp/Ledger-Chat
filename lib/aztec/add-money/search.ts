@@ -1,8 +1,8 @@
 /**
  * lib/aztec/add-money/search.ts: the deposits to one account in Ethereum's logs, asked for again and again without starting over.
  *
- * It is a long question: every block since DEPOSITS_FROM_BLOCK, more of them each day. On 30 December 2026 the Ethereum server of the
- * app needed 20 questions and 12 seconds, and it is asked when the screen opens, before every deposit, and while one is on its way. So:
+ * It is a long question: every block since DEPOSITS_FROM_BLOCK, more of them each day. The Ethereum server of the app needs 12 seconds
+ * and 20 questions for 23 days, and it is asked when the screen opens, before every deposit, and while one is on its way. So:
  *
  *   - All at once first; when the server refuses, or takes its time, in windows of WINDOW blocks, the oldest first.
  *   - What was read stays read: a connection lost halfway goes on from there, and the next search asks for the last blocks only.
@@ -68,10 +68,14 @@ export class DepositSearch {
       const windows = Array.from({ length: AT_ONCE }, (_, i) => at + BigInt(i) * WINDOW).filter((a) => a <= latest);
       const end = (a: bigint) => a + WINDOW - 1n;
       // The last window has no end: a deposit in a block that came after the question is there too.
-      const got = await Promise.all(windows.map((a) => this.ask(a, end(a) < latest ? end(a) : undefined)));
-      const to = end(windows[windows.length - 1]);
-      this.took(at, got.flat(), to < latest ? to : latest);
-      at = to + 1n;
+      const got = await Promise.allSettled(windows.map((a) => this.ask(a, end(a) < latest ? end(a) : undefined)));
+      // Each one that was read stays read, up to the first that was not: what comes after a gap would hide it.
+      for (const [i, a] of windows.entries()) {
+        const r = got[i];
+        if (r.status === 'rejected') throw r.reason;
+        this.took(a, r.value, end(a) < latest ? end(a) : latest);
+      }
+      at = end(windows[windows.length - 1]) + 1n;
     }
     this.inWindows = true; // this server gives them so: the whole range is not asked for again on this page
     return this.logs;

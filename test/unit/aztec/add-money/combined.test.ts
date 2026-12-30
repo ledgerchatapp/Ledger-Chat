@@ -34,7 +34,7 @@ async function setup(over: Partial<AddMoneyHost> = {}, service: Parameters<typeo
   const client = w.as(w.person);
   let t = Date.now();
   const host: AddMoneyHost = {
-    wallet: {}, node: {}, me, pins: w.pins, newDeposits: true, secret: (i) => depositSecret(ROOT, me, i), held: async () => 0n, assertCanDeposit: vi.fn(async () => {}), assertCanClaim: vi.fn(async () => {}), canPay: async () => true,
+    wallet: {}, node: {}, me, pins: w.pins, newDeposits: true, spares: [], secret: (i) => depositSecret(ROOT, me, i), held: async () => 0n, assertCanDeposit: vi.fn(async () => {}), assertCanClaim: vi.fn(async () => {}), canPay: async () => true,
     claimAndShield: vi.fn(async () => ({})), ...over,
   };
   const l1 = { ...w.pub } as any;
