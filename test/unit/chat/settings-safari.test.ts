@@ -22,7 +22,8 @@ describe('Settings opens its sections on phones and tablets (cause found 18/11/2
   });
   it('opening a section focuses its heading, and Escape returns to the list on one pane', () => {
     expect(settings).toMatch(/sectionTitleRef\.current\?\.focus\(\{ preventScroll: true \}\)/);
-    expect(settings).toMatch(/e\.key === 'Escape'\) setActiveTab\('home'\)/);
+    // …unless a sheet is open over it: then Escape is for the sheet.
+    expect(settings).toContain(`e.key === 'Escape' && !document.querySelector('[aria-modal="true"]')) setActiveTab('home')`);
   });
   it('the WebKit and Chromium test exists and covers desktop, iPhone 15 and iPad Pro 11', () => {
     const t = untranslated(readFileSync('scripts/ui/settings-webkit.mjs', 'utf8'));

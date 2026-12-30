@@ -488,11 +488,18 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
   }, [activeTab]);
   useEffect(() => {
     if (wide || activeTab === 'home') return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setActiveTab('home'); };
+    // With a sheet open, Escape is for the sheet: it used to change the section behind it.
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[aria-modal="true"]')) setActiveTab('home'); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [wide, activeTab]);
   const [modal, setModal] = useState<string | null>(null);
+  useEffect(() => {
+    if (!modal) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && [...document.querySelectorAll('[aria-modal="true"]')].at(-1)?.hasAttribute('data-settings-sheet')) setModal(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modal]);
   // The Appearance studio (theme, wallpaper, bubbles), opened on one of its tabs.
   const [studio, setStudio] = useState<AppearanceTab | null>(null);
   // Full-chat sticker moments, per device (components/chat/StickerSceneHost.tsx).
@@ -990,6 +997,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
       animate={{ x: 0, opacity: 1 }}
       ref={rootRef}
       data-testid="settings-root"
+      data-takes-focus=""
       data-layout={phone ? 'phone' : wide ? 'two-panes' : 'one-pane'}
       className={`${phone ? 'fixed inset-0 z-[1000] w-screen h-[100dvh]' : 'absolute inset-0 z-[200] md:rounded-[28px] lg:rounded-[32px] md:border md:border-black/[0.08] md:shadow-[0_24px_70px_-16px_rgba(20,25,0,0.22),0_0_0_1px_rgba(20,25,0,0.06)]'} lg-canvas flex flex-col overflow-hidden`}
     >
@@ -1967,6 +1975,10 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={tr("Settings")}
+              data-settings-sheet=""
               className="w-full max-w-lg lg-sheet rounded-t-[28px] overflow-hidden flex flex-col"
               style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))', maxHeight: 'calc(100dvh - max(12px, env(safe-area-inset-top)))' }}
             >
