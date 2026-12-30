@@ -4,8 +4,9 @@ import { BLOG_POSTS } from "@/lib/docs/pages/company";
 
 /**
  * The sitemap lists only pages that exist and that describe the product as it
- * is today: the landing page, the sign in page and every page in the
- * documentation registry. It is generated from lib/docs/registry.ts so a page
+ * is today: the landing page, the pages that lib/seo/routes.ts marks "index"
+ * (test/unit/seo/routes.test.ts compares the two) and every page in the
+ * documentation registry. Not the sign in page: it is not something to find. It is generated from lib/docs/registry.ts so a page
  * added there appears here without anyone having to remember.
  *
  * The previous version listed routes that never existed (/qd-token,
@@ -33,11 +34,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${BASE}/connect`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/everything`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/how-it-works`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/play`, changeFrequency: "daily", priority: 0.8 },
     { url: `${BASE}/guess`, changeFrequency: "daily", priority: 0.8 },
+    { url: `${BASE}/security`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE}/trust`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE}/record`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE}/status`, changeFrequency: "daily", priority: 0.4 },
+    { url: `${BASE}/protocol`, changeFrequency: "daily", priority: 0.4 },
+    { url: `${BASE}/brief`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${BASE}/child-safety`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${BASE}/account/delete`, changeFrequency: "yearly", priority: 0.3 },
     ...docs,
     ...posts,
   ];

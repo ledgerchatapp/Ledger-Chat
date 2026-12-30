@@ -4,7 +4,7 @@ import { NearbyScreen } from '@/components/nearby/NearbyScreen';
 
 /** /nearby: messages by Bluetooth, with no internet (docs/protocol/NEARBY_SPEC.md). Everything it shows is on the phone. */
 export const metadata: Metadata = {
-  title: 'Nearby · Ledger Chat',
+  title: 'Nearby',
   robots: { index: false, follow: false },
 };
 

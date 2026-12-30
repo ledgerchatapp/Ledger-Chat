@@ -46,6 +46,7 @@ import { edgeCountry, geoClosed } from './lib/security/geoPolicy';
 import { backupDomain, backupSiteOpen, isBackupHost, onPrimary, relatedOrigins, WEBAUTHN_WELL_KNOWN } from './lib/auth/site-domains';
 
 import { FIXED_LOCALE_HEADER, fixedLocale } from './lib/i18n/locales';
+import { isMissingPage, keepOutOfSearch, NOINDEX } from './lib/seo/routes';
 import { isPhoneRequest, LANDING_ACCEPT_CH, LANDING_TREE_HEADER, LANDING_VARY } from './lib/landing/device';
 import { AGENT_CHAT_PATH, agentChatCsp } from '@/lib/assistant/config';
 
@@ -110,6 +111,7 @@ const PUBLIC_PATHS = new Set([
   '/sw.js',                // service workers may not be served behind a redirect: registration failed for every visitor
   '/ledger-sw.js',
   '/llms.txt',
+  '/humans.txt',
   '/favicon.ico',
   '/robots.txt',
   '/sitemap.xml',
@@ -163,6 +165,7 @@ const PUBLIC_PREFIXES = [
   '/static/',
   '/opengraph',
   '/scan/',
+  '/join/', // An invitation to a community (app/join): whoever gets one has no account yet, and the preview of the link is read by a program. It names a private one to nobody who is signed out.
   '/lottie/',
   '/sounds/',
   '/api/user/register',  // Public: called during onboarding before SIWE session exists
@@ -473,6 +476,43 @@ function limitPing(req: NextRequest): NextResponse | null {
   return applyRateLimit('ping:' + clientIp, 120);
 }
 
+/** What anybody gets, with or without a session: the page, with nothing of the visitor's own headers that could pass for an identity. */
+function openToAll(req: NextRequest, pathname: string): NextResponse {
+  const sanitizedHeaders = new Headers(req.headers);
+  sanitizedHeaders.delete('x-verified-session-address');
+  sanitizedHeaders.delete('x-session-ts');
+  sanitizedHeaders.delete('x-wallet-address');
+  sanitizedHeaders.delete('x-web3-address');
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.next({ request: { headers: sanitizedHeaders } });
+  }
+  const publicNonce = newNonce();
+  sanitizedHeaders.set('x-nonce', publicNonce);
+  // The landing has two trees, decided per request (lib/landing/device.ts): the root layout
+  // reads which one, and every cache keys / on the headers that decide it.
+  sanitizedHeaders.delete(LANDING_TREE_HEADER);
+  const landing = pathname === '/' ? (isPhoneRequest(req.headers) ? 'mobile' : 'desktop') : null;
+  // /play and /lab are drawn without the app's shell on every device, like the phone landing: it must open at once.
+  const tree = landing ?? (pathname === '/play' || pathname === '/guess' || pathname === '/lab' ? 'bare' : pathname === AGENT_CHAT_PATH ? 'agent' : null);
+  if (tree) sanitizedHeaders.set(LANDING_TREE_HEADER, tree);
+  // /lab has one language for everybody. Never the visitor's own header.
+  sanitizedHeaders.delete(FIXED_LOCALE_HEADER);
+  const language = fixedLocale(pathname);
+  if (language) sanitizedHeaders.set(FIXED_LOCALE_HEADER, language);
+  const publicRes = NextResponse.next({ request: { headers: sanitizedHeaders } });
+  publicRes.headers.set('x-nonce', publicNonce);
+  // The chat, the sign-in page and the rest of the app stay out of search engines (lib/seo/routes.ts).
+  if (keepOutOfSearch(pathname)) publicRes.headers.set('X-Robots-Tag', NOINDEX);
+  publicRes.headers.set('Content-Security-Policy', pathname === AGENT_CHAT_PATH ? agentChatCsp(publicNonce) : buildCsp(publicNonce));
+  // It opens in a frame over the chat, and in no other site's: frame-ancestors 'self' says the same to current browsers.
+  if (pathname === AGENT_CHAT_PATH) publicRes.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  if (landing) {
+    publicRes.headers.set('Vary', LANDING_VARY);
+    publicRes.headers.set('Accept-CH', LANDING_ACCEPT_CH);
+  }
+  return publicRes;
+}
+
 export async function middleware(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
   let earlySession: string | null | undefined;
@@ -660,37 +700,7 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   }
 
   if (isPublicPath(pathname)) {
-    const sanitizedHeaders = new Headers(req.headers);
-    sanitizedHeaders.delete('x-verified-session-address');
-    sanitizedHeaders.delete('x-session-ts');
-    sanitizedHeaders.delete('x-wallet-address');
-    sanitizedHeaders.delete('x-web3-address');
-    if (pathname.startsWith('/api/')) {
-      return NextResponse.next({ request: { headers: sanitizedHeaders } });
-    }
-    const publicNonce = newNonce();
-    sanitizedHeaders.set('x-nonce', publicNonce);
-    // The landing has two trees, decided per request (lib/landing/device.ts): the root layout
-    // reads which one, and every cache keys / on the headers that decide it.
-    sanitizedHeaders.delete(LANDING_TREE_HEADER);
-    const landing = pathname === '/' ? (isPhoneRequest(req.headers) ? 'mobile' : 'desktop') : null;
-    // /play and /lab are drawn without the app's shell on every device, like the phone landing: it must open at once.
-    const tree = landing ?? (pathname === '/play' || pathname === '/guess' || pathname === '/lab' ? 'bare' : pathname === AGENT_CHAT_PATH ? 'agent' : null);
-    if (tree) sanitizedHeaders.set(LANDING_TREE_HEADER, tree);
-    // /lab has one language for everybody. Never the visitor's own header.
-    sanitizedHeaders.delete(FIXED_LOCALE_HEADER);
-    const language = fixedLocale(pathname);
-    if (language) sanitizedHeaders.set(FIXED_LOCALE_HEADER, language);
-    const publicRes = NextResponse.next({ request: { headers: sanitizedHeaders } });
-    publicRes.headers.set('x-nonce', publicNonce);
-    publicRes.headers.set('Content-Security-Policy', pathname === AGENT_CHAT_PATH ? agentChatCsp(publicNonce) : buildCsp(publicNonce));
-    // It opens in a frame over the chat, and in no other site's: frame-ancestors 'self' says the same to current browsers.
-    if (pathname === AGENT_CHAT_PATH) publicRes.headers.set('X-Frame-Options', 'SAMEORIGIN');
-    if (landing) {
-      publicRes.headers.set('Vary', LANDING_VARY);
-      publicRes.headers.set('Accept-CH', LANDING_ACCEPT_CH);
-    }
-    return publicRes;
+    return openToAll(req, pathname);
   }
 
 
@@ -709,6 +719,10 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
         { status: 401 }
       );
     }
+    // No page of ours has this address: there is nothing to protect, and Next.js answers 404. The sign-in page answered until
+    // 30 December 2026, so to a search engine every mistyped link was a page that exists. The list of pages is lib/seo/routes.ts;
+    // test/unit/seo/routes.test.ts fails when one of app/ is missing from it, so a page cannot get out through here by being forgotten.
+    if (isMissingPage(pathname)) return openToAll(req, pathname);
     const signInUrl = signInFor(req, pathname);
     // /wallet is the page of the accounts that sign in with an Ethereum wallet (lib/access/ethereum-wallet.ts).
     if (pathname === ETHEREUM_WALLET_PAGE && isEthereumAccessPath(pathname)) signInUrl.searchParams.set('wallet', '1');

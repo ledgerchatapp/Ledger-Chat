@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { shareable } from '@/lib/seo/metadata';
 import React from 'react';
 import mainnet from '../../deployments/aztec-mainnet.json';
 import { EXTERNAL_LINKS } from '@/lib/constants/links';
@@ -16,11 +17,9 @@ import { translateDeep } from '@/lib/i18n/deep';
  */
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Trust centre: Ledger Chat',
-  description: 'Assurance status, disclosure policy, the networks and providers Ledger Chat relies on, what our server stores and why.',
-  alternates: { canonical: '/trust' },
-};
+const TITLE = 'Trust centre';
+const DESCRIPTION = 'Assurance status, disclosure policy, the networks and providers Ledger Chat relies on, what our server stores and why.';
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/trust', title: TITLE, description: DESCRIPTION }) };
 
 const REPO = EXTERNAL_LINKS.github.repo;
 const rec = mainnet as { audit: unknown; internalReview?: { report: string; date: string; baseCommit: string } };

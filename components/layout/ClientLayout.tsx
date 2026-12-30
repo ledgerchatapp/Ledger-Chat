@@ -16,6 +16,7 @@ import { EditionGuard } from '@/components/edition/EditionGuard';
 
 import { ZoomWrapper } from './ZoomWrapper';
 import { isPublicContentPage } from '@/lib/routing/publicPages';
+import { isMissingPage } from '@/lib/seo/routes';
 import { t } from '@/lib/i18n/runtime';
 import dynamic from 'next/dynamic';
 import { DOCUMENT_NEEDED_EVENT, installPassKeeper } from '@/lib/personhood/pass-keeper';
@@ -158,7 +159,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
 
   // Documentation, company and legal pages are public and must never be
   // wrapped in LinkedGate, which redirects visitors without a session.
-  const isPublicPath = pathname === '/' || PUBLIC_PREFIXES.some(p => pathname.startsWith(p)) || isPublicContentPage(pathname);
+  const isPublicPath = pathname === '/' || PUBLIC_PREFIXES.some(p => pathname.startsWith(p)) || isPublicContentPage(pathname) || isMissingPage(pathname);
   const content = !isPublicPath ? <LinkedGate>{children}</LinkedGate> : children;
 
   // For non-landing, non-dashboard pages: content is constrained to the left
