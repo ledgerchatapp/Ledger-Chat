@@ -1,4 +1,9 @@
+ claude/seo-f03-idiomas
 import { publicMetadata } from '@/lib/seo/metadata';
+
+import type { Metadata } from 'next';
+import { shareable } from '@/lib/seo/metadata';
+ main
 import { DeleteAccountPage } from '@/components/settings/DeleteAccountPage';
 
 /**
@@ -8,7 +13,11 @@ import { DeleteAccountPage } from '@/components/settings/DeleteAccountPage';
  */
 const TITLE = 'Delete your account';
 const DESCRIPTION = 'Delete your Ledger Chat account and the data our servers hold for it.';
+ claude/seo-f03-idiomas
 export const generateMetadata = () => publicMetadata({ path: '/account/delete', title: TITLE, description: DESCRIPTION });
+
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/account/delete', title: TITLE, description: DESCRIPTION }) };
+ main
 
 export default function Page() {
   return <DeleteAccountPage />;
