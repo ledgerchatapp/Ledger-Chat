@@ -13021,7 +13021,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                <div className="flex flex-col gap-0.5">
                  <dt className="text-[12px] font-semibold uppercase tracking-wider text-[#626554]">{tr("Encryption protocol")}</dt>
                  <dd className="text-[#4b4f3b] leading-relaxed">
-                   {tr("End to end, with MLS over XMTP. The network still sees when messages are sent. Messages delivered by our server fallback are marked in the chat and are not end to end encrypted.")}
+                   {tr("End to end, with MLS over XMTP. The network still sees when messages are sent. Messages of before 29 October 2026 that went through our server without this encryption are marked in the chat.")}
                  </dd>
                </div>
                <div className="flex flex-col gap-0.5">
