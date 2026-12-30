@@ -66,7 +66,7 @@ Lo que una TWA sola no puede hacer: sonar como una llamada de teléfono con la p
 |---|---|---|---|
 | A-01 | **Con la app cerrada no avisa nadie** hasta que el relé se encienda. Está construido | `docs/runbooks/avisos-app-cerrada.md` | F1 |
 | A-02 | Una llamada con la app cerrada: lo mismo | `docs/protocol/WAKE_SPEC.md` | F1 |
-| A-03 | Compartir desde Fotos a Ledger Chat no se puede: solo acepta texto | `android/twa-manifest.json`, `public/sw.js`, `lib/chat/share-target.ts` | F3 |
+| A-03 | Compartir fotos y archivos está construido (Android 1.1.2). Falta un teléfono y la app firmada | `android/twa-manifest.json`, `public/sw.js`, `lib/chat/share-target.ts` | F3 |
 | A-04 | Nada se ha probado en un teléfono real | `docs/play/HOJA_PARA_EL_TELEFONO.md` | F2 |
 | A-05 | Lo firmado en GitHub es la 1.0 del 25-dic. Las siguientes no han pasado por el flujo que firma | `.github/workflows/android.yml` | F0 |
 | A-06 | El worker manda `FLUSH_OUTBOX` y nadie lo escucha. Los pendientes salen por otro camino; comprueba cuál y si basta | `public/sw.js`, `lib/wallet/NotificationEngine.ts` | F5 |

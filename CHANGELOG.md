@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Photos and files from other apps (30 December 2026)
+
+- Share a photo, a video or a file from another app to Ledger Chat, up to ten at once: open the chat and press «Send here». They wait on the
+  device, never on our server, and go encrypted like any file picked in the chat.
+- Android 1.1.2 (not on Google Play yet): it takes them, and says that it is the app of the whole site, for the alerts to carry its name.
+- `docs/audit/VERIFICATION_2026-12-30_COMPARTIR_ARCHIVOS.md`. Not tried on real phones yet.
+
 ### Alerts with Ledger Chat closed (30 December 2026)
 
 - A message and a call say so with the app closed, from people you have written to. Whoever writes wakes your device through our relay, which

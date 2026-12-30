@@ -19,12 +19,12 @@ export default function manifest(): MetadataRoute.Manifest {
     // Not 'finance': the site is a messenger first, and the Android app 1.0, which names this manifest, declares no financial features.
     categories: ['social', 'productivity', 'utilities'],
     // Ledger Chat in the system share sheet (9 Dec 2026). The service worker reads the share on the
-    // device (public/sw.js); the words never reach the server (lib/chat/share-target.ts).
+    // device (public/sw.js); neither the words nor the files reach the server (lib/chat/share-target.ts).
     share_target: {
       action: '/share-target',
       method: 'POST',
       enctype: 'multipart/form-data',
-      params: { title: 'title', text: 'text', url: 'url' },
+      params: { title: 'title', text: 'text', url: 'url', files: [{ name: 'files', accept: ['image/*', 'video/*', 'audio/*', 'text/*', 'application/*'] }] },
     },
     // The Android app of Google Play is this site (android/). Naming it here lets a window ask Chrome whether it is installed
     // (lib/edition/play.ts); it is not what the browser offers to install.

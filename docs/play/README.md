@@ -150,7 +150,7 @@ Nada de esto se ha probado en un teléfono todavía.
 - [ ] Mensaje, foto, nota de voz y archivo, en los dos sentidos
 - [ ] Llamada de voz y de vídeo; micrófono y cámara piden permiso una vez
 - [ ] Aviso de mensaje y de llamada con la app cerrada; al tocarlo abre ese chat, sin nada de dinero
-- [ ] Compartir un texto desde otra app
+- [ ] Compartir un texto desde otra app, y desde la 1.1.2 una foto, varias fotos y un PDF
 - [ ] Un enlace `ledgerchat.org/join/…` abre la app
 - [ ] Recorrer Ajustes entero: ninguna palabra de dinero
 - [ ] En Chrome, en el mismo teléfono, la cartera de siempre sigue ahí
