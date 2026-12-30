@@ -9,6 +9,7 @@ import { dropRepeatedQuote } from '@/lib/chat/unwrap-message';
 import { sendStatusLabel } from '@/lib/chat/optimistic-send';
 import { stickerRef } from '@/lib/chat/stickers';
 import { claimAutoPlay, requestStickerScene } from './StickerSceneHost';
+import { LinkedText } from './LinkedText';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, useAnimation, PanInfo } from 'framer-motion';
 import {
@@ -1131,7 +1132,7 @@ const MessageBubbleBody = React.memo(({
                   >
                     {isBurned
                       ? <span className={`italic ${isMe ? 'text-white/60' : 'text-[#626554]'}`}>{tr("This message was deleted")}</span>
-                      : content.replace(/^\[GIF\](?=https?:)/, '')}
+                      : <LinkedText>{content.replace(/^\[GIF\](?=https?:)/, '')}</LinkedText>}
                     {msg.edited && !isBurned && !metaInside && (
                       <span className={`text-[12px] ml-1.5 ${isMe ? 'text-white/75' : 'text-[#626554]'}`}>{tr("edited")}</span>
                     )}
