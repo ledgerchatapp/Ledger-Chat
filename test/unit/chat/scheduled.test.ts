@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   addScheduled,
-  describeSendTime,
   dueScheduled,
   loadScheduled,
   markAttempt,
@@ -9,6 +8,7 @@ import {
   scheduleTimeError,
   scheduledForPeer,
 } from '@/lib/chat/scheduled';
+import { whenLabel } from '@/components/chat/ScheduleMessageSheet';
 
 const OWNER = '0x1ba9c5cc429ac7b8742f58c0215d6d58c009f675';
 const MAYA = '0x' + 'b'.repeat(40);
@@ -71,9 +71,11 @@ describe('scheduled messages', () => {
     expect(scheduleTimeError(NOW + 3_600_000, NOW)).toBeNull();
   });
 
-  it('describe the send time plainly', () => {
-    fresh();
-    expect(describeSendTime(NOW + 3_600_000, NOW, 'en-GB')).toMatch(/^Today at /);
-    expect(describeSendTime(NOW + 86_400_000, NOW, 'en-GB')).toMatch(/^Tomorrow at /);
+  it('describe the send time in the language of the app, whole', () => {
+    const es: Record<string, string> = { 'today at {time}': 'hoy a las {time}', 'tomorrow at {time}': 'mañana a las {time}', '{date} at {time}': '{date} a las {time}' };
+    const tr = ((k: string, v: Record<string, string>) => es[k].replace(/\{(\w+)\}/g, (_, n) => v[n])) as never;
+    expect(whenLabel(NOW + 60_000, tr, NOW)).toMatch(/^hoy a las /);
+    expect(whenLabel(NOW + 86_400_000, tr, NOW)).toMatch(/^mañana a las /);
+    expect(whenLabel(NOW + 300 * 86_400_000, tr, NOW)).toMatch(/ a las /);
   });
 });

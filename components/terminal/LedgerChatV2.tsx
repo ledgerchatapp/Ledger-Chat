@@ -561,7 +561,7 @@ import { GuessRow } from '@/components/guess/GuessRow';
 import { GuessGlyph } from '@/components/guess/parts';
 import { MEETING_JOIN_EVENT, MEETINGS_EVENT, loadMeetings, meetingPreview, parseMeeting, rememberMeeting, upcomingMeetings, type StoredMeeting } from '@/lib/chat/meeting';
 import { forgetReceivedInvite, ownInviteHosts, rememberInvitesFrom } from '@/lib/communities/received-invites';
-import { SCHEDULED_EVENT, addScheduled, describeSendTime, dueScheduled, loadScheduled, markAttempt, removeScheduled, scheduleTimeError, scheduledForPeer, thisDeviceId, type ScheduledMessage } from '@/lib/chat/scheduled';
+import { SCHEDULED_EVENT, addScheduled, dueScheduled, loadScheduled, markAttempt, removeScheduled, scheduleTimeError, scheduledForPeer, thisDeviceId, type ScheduledMessage } from '@/lib/chat/scheduled';
 import { shortAddress as formatAddress } from '@/lib/ui/format';
 import { looksLikeUsername, parseProfileLink } from '@/lib/chat/usernames';
 import { lookupUsername, openProfileLink } from '@/lib/chat/useUsername';
@@ -10153,7 +10153,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (sendAt > Date.now() + 30_000 && address && activePeer) {
         try {
           addScheduled(address, { peer: activePeer, content: txt, sendAt });
-          toast.success(tr("Scheduled for {toLowerCase}", { toLowerCase: describeSendTime(sendAt).toLowerCase() }), {
+          toast.success(tr("Scheduled for {when}", { when: whenLabel(sendAt, tr) }), {
             description: tr("It is sent from this device. If Ledger Chat is closed then, it goes the next time you open it."),
           });
         } catch {
@@ -11735,7 +11735,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 <div className="mx-3 mt-2 pl-3 pr-1.5 h-10 lg-card rounded-full flex items-center justify-between">
                   <span className="flex items-center gap-2 text-[13.5px] text-[#141900]">
                     <Clock size={15} strokeWidth={1.9} className="text-[#4b4f3b]" aria-hidden="true" />
-                    {tr("Sends")}{" "}{describeSendTime(scheduledAt.getTime()).toLowerCase()}
+                    {tr("Sends")}{" "}{whenLabel(scheduledAt.getTime(), tr)}
                   </span>
                   <button type="button" onClick={() => setScheduledAt(null)} className="icon-btn px-3 h-8 rounded-full text-[13px] font-medium text-[#4b4f3b] hover:bg-[#f2ede4]">{tr("Cancel")}</button>
                 </div>
@@ -11753,7 +11753,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                           <span className="shrink-0 font-medium">{(() => { const w = whenLabel(m.sendAt, tr); return w.charAt(0).toUpperCase() + w.slice(1); })()}</span>
                           <span className="truncate text-[var(--ld-text-3)]">{previewWords(formatMessagePreview(m.content), tr, m.content)}</span>
                         </span>
-                        <button type="button" onClick={() => removeScheduled(address, m.id)} className="icon-btn px-3 h-8 rounded-full text-[13px] font-medium text-[var(--ld-text-2)] hover:bg-[var(--ld-subtle)] shrink-0" aria-label={tr("Cancel the message scheduled for {describeSendTime}", { describeSendTime: describeSendTime(m.sendAt) })}>{tr("Cancel")}</button>
+                        <button type="button" onClick={() => removeScheduled(address, m.id)} className="icon-btn px-3 h-8 rounded-full text-[13px] font-medium text-[var(--ld-text-2)] hover:bg-[var(--ld-subtle)] shrink-0" aria-label={tr("Cancel the message scheduled for {describeSendTime}", { describeSendTime: whenLabel(m.sendAt, tr) })}>{tr("Cancel")}</button>
                       </div>
                     ))}
                     {mine.length > 3 && (
@@ -13498,7 +13498,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             onClose={() => setShowScheduleSheet(false)}
             onSchedule={(date) => {
               setScheduledAt(date);
-              toast.success(tr("Scheduled for {toLocaleTimeString}", { toLocaleTimeString: date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }));
+              // Nothing is scheduled yet: only the hour has been chosen. «Scheduled», with nothing written, sent people away.
+              toast(inputText.trim() ? tr("Now send it: it goes {when}", { when: whenLabel(date.getTime(), tr) }) : tr("Now write the message: it goes {when}", { when: whenLabel(date.getTime(), tr) }));
             }}
           />
         )}
