@@ -251,6 +251,7 @@ import { AGENT_REPLY_EVENT, type AgentReplyDetail } from '@/lib/agents/linked-ag
 import { usePushNotifications } from '@/lib/push/usePushNotifications';
 import { alertWorker, chatInHash, closeAlerts, messageTag, noticedInApp, showAlert, tappedChat } from '@/lib/push/local-alert';
 import { useWake } from '@/components/push/useWake';
+import { AlertsCard } from '@/components/push/AlertsCard';
 import { wakeKind } from '@/lib/push/wake/signal';
 import { endRing } from '@/lib/push/wake/theirs';
 import { answerWasTapped, noteCall } from '@/lib/push/wake/book';
@@ -10864,6 +10865,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               <NewDeviceSheet address={address} />
               {/* Text another app shared into Ledger Chat: pick the chat (9 Dec 2026). */}
               <SharedTextBanner place="list" />
+              {/* On a phone: without the alerts nothing rings (components/push/AlertsCard.tsx). */}
+              {!isEmailUser && <AlertsCard turnOn={push.subscribe} />}
               {/* Designs 045/046: while the field has text, the list is the search on this device. */}
               {sidebarTab === 'chats' && peerInput.trim() && conversations.length > 0 ? renderLocalSearch() : (<>
               {/* Design 044: "Archived" and how many; inside, a header with Back and the count. */}

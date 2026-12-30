@@ -3,6 +3,5 @@
  "Alerts arrive while Ledger Chat is open or in the background.": "Los avisos llegan mientras Ledger Chat está abierto o en segundo plano.",
  "Turn them on to know when someone writes to you.": "Actívalos para saber cuándo te escriben.",
  "Open Ledger Chat to answer.": "Abre Ledger Chat para contestar.",
- "When something arrives for you with Ledger Chat closed": "Cuándo te llega algo con Ledger Chat cerrado",
- "Our relay wakes your device: it sees when, whether it is a message or a call, and the IP address of whoever writes. Not who writes, to which account or what.": "Nuestro relé despierta tu dispositivo: ve cuándo, si es un mensaje o una llamada, y la dirección IP de quien escribe. No ve quién escribe, a qué cuenta ni qué."
+ "When something arrives for you with Ledger Chat closed": "Cuándo te llega algo con Ledger Chat cerrado"
 }

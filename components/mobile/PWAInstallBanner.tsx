@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Download, Share, Bell } from "lucide-react";
-import { Sheet, PrimaryButton } from "@/components/chat/ui/kit";
+import { X, Download } from "lucide-react";
+import { InstallSteps, asAnApp } from "@/components/push/InstallSteps";
+import { isAppleMobile } from "@/lib/push/pushStatus";
 import { useT } from '@/lib/i18n/client';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -20,12 +21,7 @@ export function PWAInstallBanner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Check if already in standalone PWA mode
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-
-    if (isStandalone) return;
+    if (asAnApp()) return;
 
     // Check if dismissed recently (within 7 days)
     const dismissedAt = localStorage.getItem("hl_pwa_dismissed");
@@ -33,8 +29,7 @@ export function PWAInstallBanner() {
       return;
     }
 
-    const ua = window.navigator.userAgent;
-    const isIosDevice = /iPhone|iPad|iPod/i.test(ua);
+    const isIosDevice = isAppleMobile(window.navigator.userAgent, window.navigator.maxTouchPoints || 0);
     setIsIOS(isIosDevice);
 
     const handleBeforeInstall = (e: Event) => {
@@ -51,12 +46,13 @@ export function PWAInstallBanner() {
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
 
-    // For iOS users with an active session, show the helpful Share prompt
+    // On an iPhone or iPad, whoever is in, and whoever is about to sign in: the app of the Home Screen has a session of its own,
+    // so it is better added before than after.
     if (isIosDevice) {
       const hasSession =
         document.cookie.includes("system_handshake=") ||
         Boolean(localStorage.getItem("system_session_v2"));
-      if (hasSession) {
+      if (hasSession || window.location.pathname.startsWith("/connect")) {
         const timer = setTimeout(() => setShow(true), 3500);
         return () => clearTimeout(timer);
       }
@@ -84,8 +80,8 @@ export function PWAInstallBanner() {
     localStorage.setItem("hl_pwa_dismissed", Date.now().toString());
   };
 
-  // Design 293 (14 Dec 2026): a light card on the norm's tokens; on iPhone, "How" opens the three
-  // steps, because Safari has no install button a page can call.
+  // Design 293 (14 Dec 2026): a light card on the norm's tokens; on iPhone, "How" opens the
+  // steps (components/push/InstallSteps.tsx), because Safari has no install button a page can call.
   return (
     <>
       <div
@@ -112,7 +108,7 @@ export function PWAInstallBanner() {
         <img src="/apple-touch-icon.png" alt="" width={40} height={40} style={{ borderRadius: "10px", flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <p className="ld-body" style={{ fontWeight: 600 }}>{t("Install Ledger Chat")}</p>
-          <p className="ld-small">{t("Open it from your home screen, like an app.")}</p>
+          <p className="ld-small">{isIOS ? t("On iPhone, messages and calls only ring from the Home Screen.") : t("Open it from your home screen, like an app.")}</p>
         </div>
         {isIOS ? (
           <button type="button" onClick={() => setSteps(true)} className="ld-btn ld-btn--secondary ld-btn--compact" style={{ width: "auto" }}>
@@ -127,21 +123,7 @@ export function PWAInstallBanner() {
           <X size={16} strokeWidth={2.2} />
         </button>
       </div>
-      <Sheet
-        open={steps}
-        onClose={() => setSteps(false)}
-        title={t("Install Ledger Chat")}
-        footer={<PrimaryButton className="w-full" onClick={() => { setSteps(false); handleDismiss(); }}>{t("Got it")}</PrimaryButton>}
-      >
-        <div className="px-5 pb-4 flex flex-col gap-3" data-testid="pwa-install-steps">
-          <ol className="ld-card ld-card--pad list-decimal pl-9 space-y-2 ld-body">
-            <li><span className="inline-flex items-center gap-1">{t("Tap Share in Safari's bar")} <Share size={14} strokeWidth={2.2} aria-hidden="true" /></span></li>
-            <li>{t("Choose \"Add to Home Screen\".")}</li>
-            <li>{t("Open Ledger Chat from the new icon.")}</li>
-          </ol>
-          <div className="ld-note"><span style={{ flex: "none", marginTop: 2 }}><Bell size={16} aria-hidden="true" /></span><span>{t("On iPhone, notifications only work when the app is added to the Home Screen.")}</span></div>
-        </div>
-      </Sheet>
+      <InstallSteps open={steps} onClose={() => setSteps(false)} onDone={() => { setSteps(false); handleDismiss(); }} />
     </>
   );
 }

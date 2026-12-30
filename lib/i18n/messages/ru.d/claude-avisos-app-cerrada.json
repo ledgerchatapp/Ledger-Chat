@@ -3,6 +3,5 @@
  "Alerts arrive while Ledger Chat is open or in the background.": "Уведомления приходят, пока Ledger Chat открыт или работает в фоне.",
  "Turn them on to know when someone writes to you.": "Включите их, чтобы знать, когда вам пишут.",
  "Open Ledger Chat to answer.": "Откройте Ledger Chat, чтобы ответить.",
- "When something arrives for you with Ledger Chat closed": "Когда вам что-то приходит при закрытом Ledger Chat",
- "Our relay wakes your device: it sees when, whether it is a message or a call, and the IP address of whoever writes. Not who writes, to which account or what.": "Наш ретранслятор пробуждает ваше устройство: он видит, когда, сообщение это или звонок, и IP-адрес того, кто пишет. Не видит, кто пишет, какой учётной записи и что."
+ "When something arrives for you with Ledger Chat closed": "Когда вам что-то приходит при закрытом Ledger Chat"
 }

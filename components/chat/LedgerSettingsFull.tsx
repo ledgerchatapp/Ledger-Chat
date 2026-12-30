@@ -46,6 +46,8 @@ import { useAccount, useBalance, useDisconnect, useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { usePushNotifications } from '@/lib/push/usePushNotifications';
+import { InstallSteps } from '@/components/push/InstallSteps';
+import { TryAlerts } from '@/components/push/TryAlerts';
 import { PUSH_DEVICE_COPY, isAppleMobile, needsHomeScreenForPush, pushDeviceState, pushDeviceText } from '@/lib/push/pushStatus';
 import { completeSessionHandshake } from '@/lib/scan/sessionHandshake';
 
@@ -691,6 +693,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
     setTimeout(() => window.location.reload(), 1000);
   }, []);
 
+  const [installSteps, setInstallSteps] = useState(false);
   const requestNotificationPermission = useCallback(async () => {
     if (!('Notification' in window)) { toast.error(tr("Notifications not supported")); return; }
     const perm = await Notification.requestPermission();
@@ -1277,7 +1280,14 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   )}
                 </div>
                 <p className="ld-meta !mt-2">{tr(pushDeviceText(state, push.whenClosed))}</p>
-                {homeScreen && <p className="ld-small !mt-1">{tr("On iPhone and iPad, alerts arrive with Ledger Chat closed only after you add it to the Home Screen.")}</p>}
+                {homeScreen && (
+                  <>
+                    <p className="ld-small !mt-1">{tr("On iPhone and iPad, alerts arrive with Ledger Chat closed only after you add it to the Home Screen.")}</p>
+                    <button type="button" onClick={() => setInstallSteps(true)} className="ld-btn ld-btn--secondary ld-btn--compact !mt-2" style={{ minHeight: 44 }}>{tr("How")}</button>
+                    <InstallSteps open={installSteps} onClose={() => setInstallSteps(false)} />
+                  </>
+                )}
+                {state === 'on' && push.whenClosed && walletAddrForDevices && <TryAlerts account={walletAddrForDevices} />}
               </div>
 
               <Group

@@ -16,6 +16,8 @@ const WORKER = '/wake-sw.js';
 const OFF = 'hl.wake.off';
 /** It is on here: read by who draws the alerts, without loading this. */
 export const WAKE_ON = 'hl.wake.on';
+/** On the window, when the person turns the alerts on: the chat gives its tokens then, and not the next time it opens. */
+export const WAKE_BEGINS = 'hl-wake-begins';
 const place = (account: string) => `hl.wake.mine.v1.${account.toLowerCase()}`;
 /** A list that did not change is sent again: the relay forgets a device it has not heard from in two months. */
 const AGAIN_MS = 12 * 3600_000;
