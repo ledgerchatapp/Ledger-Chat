@@ -108,7 +108,7 @@ export function AccountSummary({ acct, account, now, onMore }: { acct: AccountLi
         <div className={s.fact}>
           <span className={s.factLabel}>{t('Closed cUSDC beta')}</span>
           <span className={s.factValue}>{t(beta.value)}</span>
-          <span className={s.factSub}>{t(beta.sub)}</span>
+          <span className={s.factSub}>{t(beta.sub, beta.vars)}</span>
         </div>
         <div className={s.fact}>
           <span className={s.factLabel}>{t('Ledger Chat')}</span>
@@ -198,7 +198,7 @@ export function AccountView({
               <dt>{t('State')}</dt>
               <dd>
                 <strong>{t(member?.title ?? summary.value)}</strong>
-                <div className={s.muted}>{t(member?.sub ?? summary.sub, { date: member?.date ? day(Date.parse(member.date)) : '' })}</div>
+                <div className={s.muted}>{t(member?.sub ?? summary.sub, { ...summary.vars, date: member?.date ? day(Date.parse(member.date)) : '' })}</div>
               </dd>
               <dt>{t('cUSDC in this account')}</dt>
               <dd>{t(BETA_HOLD[b.visibility])}</dd>

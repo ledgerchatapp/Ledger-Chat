@@ -39,6 +39,8 @@ export const HISTORY_RELAYED_EVENT = 'hl:history-relayed';
 export interface HistoryRelayedDetail { conversationIds: string[]; count: number; done: boolean }
 /** Another device of the person asks for the history: the screen asks the person and calls respond. */
 export const HISTORY_REQUEST_EVENT = 'hl:history-request';
+/** This device finished sending its messages to another one of the person. */
+export const HISTORY_SENT_EVENT = 'hl:history-sent';
 export interface HistoryRequestDetail { inst: string; at: number; respond: (ok: boolean) => void }
 
 /** A request with no complete answer is sent again after this long (on the next start or sync). */

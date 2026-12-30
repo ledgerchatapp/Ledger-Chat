@@ -229,7 +229,8 @@ describe('runtime end to end (one page, a message from another device)', () => {
     noteHistoryConsent(me, [pc], true);
     noteHistoryConsent(me, [other], false);
     const asks: unknown[] = [];
-    (globalThis as any).window.dispatchEvent = (e: any) => { if (e.type === 'hl:history-request') asks.push(e.detail); return true; };
+    let told = 0; // «Your recent messages were sent»
+    (globalThis as any).window.dispatchEvent = (e: any) => { if (e.type === 'hl:history-request') asks.push(e.detail); if (e.type === 'hl:history-sent') told++; return true; };
     const say = (id: string, inst: string, rid: string) => ({ id, content: encodeRequest({ rid: rid.repeat(32), inst, at: Date.now() }), conversationId: 'g-pc', senderInboxId: SELF });
 
     const early = say('m1', pc, 'a');
@@ -242,6 +243,7 @@ describe('runtime end to end (one page, a message from another device)', () => {
     await vi.waitFor(() => expect(capsules().length).toBeGreaterThan(0), { timeout: 5_000 });
     expect(capsules()[0]).toContain('hola');
     expect(asks).toHaveLength(0); // said with Face ID: not asked twice
+    await vi.waitFor(() => expect(told).toBe(1));
 
     const before = capsules().length;
     rt.handleDeviceSyncMessage(say('m2', other, 'b')); // the person turned it off
@@ -251,6 +253,7 @@ describe('runtime end to end (one page, a message from another device)', () => {
     await vi.waitFor(() => expect(asks).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 2_600));
     expect(capsules()).toHaveLength(before);
+    expect(told).toBe(1);
     rt.stopDeviceSync();
   }, 15_000);
 

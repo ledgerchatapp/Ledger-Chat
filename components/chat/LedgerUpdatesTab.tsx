@@ -345,7 +345,7 @@ export const LedgerUpdatesTab: React.FC<LedgerUpdatesTabProps> = ({ myAddress, m
         <EmptyState
           icon={G.ring}
           title={t("No updates yet")}
-          text={t("When people you saved, and who saved you, share a status, it shows up here for 24 hours.")}
+          text={`${t("When people you saved, and who saved you, share a status, it shows up here for 24 hours.")} ${t("Open a chat and choose Save contact from its menu.")}`}
         />
       ) : (
         <>
@@ -522,6 +522,12 @@ export const LedgerUpdatesTab: React.FC<LedgerUpdatesTabProps> = ({ myAddress, m
               <span style={{ color: 'var(--ld-text-3)' }}>{G.chev}</span>
             </button>
           </div>
+
+          {contacts.length === 0 && (
+            <p className="ld-note mt-3" role="status" data-testid="story-nobody">
+              {t("You have no saved contacts yet.")} {t("Nobody sees this status until you save someone and they save you.")} {t("Open a chat and choose Save contact from its menu.")}
+            </p>
+          )}
 
           <p className="ld-note mt-3">
             {t("{0}Status is stored on our server and is not end-to-end encrypted. Photos and videos are encrypted at rest, but the server holds their key.", { 0: <span className="mt-[2px] shrink-0" aria-hidden="true">{G.info}</span> })}</p>

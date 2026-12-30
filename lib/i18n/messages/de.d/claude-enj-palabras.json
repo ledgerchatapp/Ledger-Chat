@@ -1,0 +1,19 @@
+{
+  "cUSDC, a dollar token issued by human.tech": "cUSDC (ein von human.tech ausgegebener Dollar-Token)",
+  "cUSDC, a dollar token issued by human.tech, for members of the closed beta": "cUSDC (ein von human.tech ausgegebener Dollar-Token, für Mitglieder der geschlossenen Beta)",
+  "Private payments in {phrase}": "Private Zahlungen in {phrase}",
+  "{remaining} of {capacity} places left. Join with your invitation code.": "Noch {remaining} von {capacity} Plätzen frei. Tritt mit deinem Einladungscode bei.",
+  "Private Notes": "Private Notizen",
+  "Group Chat": "Gruppenchat",
+  "Private wallet (testnet)": "Privates Wallet (Testnetz)",
+  "To talk with several people, create a community and send them its link.": "Um mit mehreren Personen zu schreiben, erstelle eine Community und schicke ihnen den Link.",
+  "To talk with several people": "Um mit mehreren Personen zu schreiben",
+  "See communities": "Communitys ansehen",
+  "Nobody sees this status until you save someone and they save you.": "Niemand sieht diesen Status, bis du jemanden speicherst und diese Person dich speichert.",
+  "A passkey is kept by your phone or computer, for example in iCloud Keychain or Google Password Manager. Other devices signed in to the same Apple or Google account may be able to use it: check the list of devices of that account.": "Dein Telefon oder Computer bewahrt den Passkey auf, zum Beispiel im iCloud-Schlüsselbund oder im Google Passwortmanager. Andere Geräte mit demselben Apple- oder Google-Konto können ihn möglicherweise verwenden: Sieh in der Geräteliste dieses Kontos nach.",
+  "Sending your recent messages to your other device. Keep Ledger Chat open here.": "Deine letzten Nachrichten werden an dein anderes Gerät gesendet. Lass Ledger Chat hier geöffnet.",
+  "Your recent messages were sent to your other device.": "Deine letzten Nachrichten wurden an dein anderes Gerät gesendet.",
+  "Keep your messages, or bring them to a new phone": "Nachrichten sichern oder auf ein neues Telefon mitnehmen",
+  "On a new phone, first sign in to this same account, the same way as here. Then take this file there and open it in Settings › Chat history backup › Restore a backup.": "Melde dich auf einem neuen Telefon zuerst bei demselben Konto an, genauso wie hier. Übertrage dann diese Datei dorthin und öffne sie unter Einstellungen › Sicherung des Chatverlaufs › Eine Sicherung wiederherstellen.",
+  "Who pays": "Wer zahlt"
+}

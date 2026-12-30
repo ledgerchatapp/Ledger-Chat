@@ -24,7 +24,7 @@ import { CameraSheet } from '@/components/chat/conversation/CameraSheet';
 import { usesInAppCamera } from '@/lib/chat/in-app-camera';
 import { ScheduledMessagesSheet } from '@/components/chat/ScheduledMessagesSheet';
 import { whenLabel } from '@/components/chat/ScheduleMessageSheet';
-import { ChatListDesktopTitle, ChatListMobileBar, ChatListSearch } from '@/components/chat/list/ChatListHeader';
+import { barNames, ChatListDesktopTitle, ChatListMobileBar, ChatListSearch } from '@/components/chat/list/ChatListHeader';
 import { ChatPickPane } from '@/components/chat/list/ChatPickPane';
 import { ChatSelectionActions, ChatSelectionHeader } from '@/components/chat/list/ChatSelection';
 import { bulkNotice, deleteQuestion, liveSelection, planSelection, startChatSelection, toggleChatSelection, type BulkAction } from '@/lib/chat/list-selection';
@@ -574,7 +574,7 @@ import { forgetReceivedInvite, ownInviteHosts, rememberInvitesFrom } from '@/lib
 import { SCHEDULED_EVENT, addScheduled, dueScheduled, loadScheduled, markAttempt, removeScheduled, scheduleTimeError, scheduledForPeer, thisDeviceId, type ScheduledMessage } from '@/lib/chat/scheduled';
 import { shortAddress as formatAddress } from '@/lib/ui/format';
 import { looksLikeUsername, parseProfileLink } from '@/lib/chat/usernames';
-import { lookupUsername, openProfileLink } from '@/lib/chat/useUsername';
+import { lookupUsername, openProfileLink, useUsername } from '@/lib/chat/useUsername';
 import { linkPreviewsEnabled } from '@/lib/chat/link-previews';
 import { leaveOrTell, leaveWords } from '@/lib/chat/leave-group';
 import { holdWalletConnectAutoOpen, isIOSBrowser, peerWalletLinks, signRequestLink, watchSentSignRequest, type WalletOpenLink } from '@/lib/auth/wc-sign-request';
@@ -991,6 +991,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const storyComposerStarted = useCallback(() => setStoryComposeOnOpen(false), []);
   // Design 054: «New community» in the New chat sheet opens the Communities tab with its create sheet.
   const [communityCreateOnOpen, setCommunityCreateOnOpen] = useState(false);
+  const openCommunities = (create: boolean) => { setActivePeer(null); setActiveCommunity(null); setSidebarTab('communities'); setShowList(true); if (create) setCommunityCreateOnOpen(true); };
   const communityCreateStarted = useCallback(() => setCommunityCreateOnOpen(false), []);
   const [showSaveContactModal, setShowSaveContactModal] = useState(false);
   const [saveContactName, setSaveContactName] = useState('');
@@ -1082,6 +1083,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const contactNames = useMemo(() => new Map(localContacts.map((c) => [c.peerAddress.toLowerCase(), c.name])), [localContacts]);
   // Your own name, as others see it: the verified one, else the one in Settings. '' when you have none.
   const ownName = verifiedNameOf(effectiveAddress) || profileNameOrNull(chatName) || '';
+  const ownUsername = useUsername(!!address);
 
   /**
    * The name of a person or a group on every screen of the chat (29 Dec 2026: the list, the search, the
@@ -10589,7 +10591,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           onOpenContact={(peer) => { setShowNewChat(false); setActiveCommunity(null); setActivePeer(peer); setSidebarTab('chats'); setShowList(false); }}
           onStart={(text) => { void handleStartConversationWithPeer(text); }}
           onSearchNetwork={(q) => { setShowNewChat(false); setUserSearchQuery(q); setShowUserSearch(true); }}
-          onNewCommunity={() => { setShowNewChat(false); setActivePeer(null); setActiveCommunity(null); setSidebarTab('communities'); setShowList(true); setCommunityCreateOnOpen(true); }}
+          onNewCommunity={() => { setShowNewChat(false); openCommunities(true); }}
           onScan={() => { setShowNewChat(false); setShowScanner(true); }}
           onClose={() => setShowNewChat(false)}
         />
@@ -10722,9 +10724,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               else lives in the "More" menu so the name never gets squeezed. */}
           <ChatListMobileBar
             avatar={<Avatar address={effectiveAddress} isMe={true} size={36} />}
-            name={ownName || formatAddress(effectiveAddress)}
+            {...barNames({ name: ownName, address: formatAddress(effectiveAddress), username: ownUsername.username, known: ownUsername.loaded && !ownUsername.error }, tr)}
             verified={typeof verifiedNameOf(effectiveAddress) === 'string'}
-            subtitle={ownName ? formatAddress(effectiveAddress) : tr("Add your name")}
             addressTitle={effectiveAddress || undefined}
             pendingRequestCount={pendingRequestCount}
             moreOpen={showSidebarMore}
@@ -10746,7 +10747,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     ...(sidebarTab === 'chats' && conversations.length > 0 ? [{ label: tr("Select chats"), icon: <CheckSquare size={16} strokeWidth={1.75} />, onClick: () => setChatSelection(startChatSelection()) }] : []),
                     { label: tr("My QR code or link"), icon: <QrCode size={16} strokeWidth={1.75} />, onClick: () => { setMyCodeView('share'); setShowMyQR(true); } },
                     { label: tr("Scan a code"), icon: <ScanQrCode size={16} strokeWidth={1.75} />, onClick: () => setShowScanner(true) },
-                    ...(money ? [{ label: AZTEC_WALLET_CONFIG.network === 'mainnet' ? 'Private wallet' : 'Private wallet (testnet)', icon: <Lock size={16} strokeWidth={1.75} />, onClick: () => setShowZkWallet(true) }] : []),
+                    ...(money ? [{ label: AZTEC_WALLET_CONFIG.network === 'mainnet' ? tr("Private wallet") : tr("Private wallet (testnet)"), icon: <Lock size={16} strokeWidth={1.75} />, onClick: () => setShowZkWallet(true) }] : []),
                     { label: tr("Appearance"), icon: <Palette size={16} strokeWidth={1.75} />, onClick: () => openAppearance() },
                     { label: tr("Settings"), icon: <Settings size={16} strokeWidth={1.75} />, onClick: () => setShowFullSettings(true) },
                   ].map((item, i) => (
@@ -10933,11 +10934,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 // Pinned first, then the last message (sent or received), newest at the top
                 // (lib/chat/chat-order.ts). Decided here, at render, so every update path agrees.
                 .sort((a, b) => compareChats(a, b, pinnedPeers));
-              if (list.length === 0) {
-                return (
-                  <ChatListFilterEmpty filter={chatFilter} onAddChats={activeFolder ? () => setFolderEdit(activeFolder.id) : undefined} />
-                );
-              }
+              if (list.length === 0) return <ChatListFilterEmpty filter={chatFilter} onCommunities={openCommunities} onAddChats={activeFolder ? () => setFolderEdit(activeFolder.id) : undefined} />;
               // Pinned chats come first (compareChats): two cards, "Pinned · n" and "Chats" (designs 040, 057).
               const renderRow = (conv: ConversationMeta) => {
               const isActive = activePeer?.toLowerCase() === conv.peerAddress.toLowerCase();

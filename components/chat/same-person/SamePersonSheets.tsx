@@ -29,7 +29,10 @@ export function MyNewDeviceSheet({ at, id, refused = false, waiting = 1, busy, o
   return (
     <LdSheet open title={sure ? t('It is not mine') : t('Is this new device yours?')} onClose={onClose} over>
       <div data-testid="same-person-mine">
-        {sure ? <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey or your wallet.')}</p> : <>
+        {sure ? <>
+          <p className="ld-meta" style={{ margin: '0 0 8px' }}>{t('We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey or your wallet.')}</p>
+          <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('A passkey is kept by your phone or computer, for example in iCloud Keychain or Google Password Manager. Other devices signed in to the same Apple or Google account may be able to use it: check the list of devices of that account.')}</p>
+        </> : <>
           {waiting > 1 ? <p className="ld-meta" style={{ margin: '0 0 8px', fontWeight: 600 }}>{t('{count} new devices are waiting for your answer. This is one of them.', { count: waiting })}</p> : null}
           <p className="ld-meta" style={{ margin: '0 0 8px' }}>{t('We noticed it on {date}. It can read what you are sent from now on.', { date: moment(at) })}</p>
           <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('If it is yours, say so from here: your contacts will see that you are still the same person.')}</p>

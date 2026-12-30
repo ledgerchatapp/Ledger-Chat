@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { backupErrorMessage, backupProblem, KNOWN_BACKUP_MESSAGES } from '@/lib/backup/messages';
+import { readDictionary } from '@/lib/i18n/fragments';
 import { MIN_PASSPHRASE, passphraseProblem } from '@/lib/backup/encrypted-archive';
 import { nodeUrlProblem } from '@/lib/aztec/wallet/node-choice';
 import { nodeChoiceAction } from '@/components/chat/settings/NodeChoiceSheet';
@@ -14,7 +15,7 @@ const read = (p: string) => fs.readFileSync(p, 'utf8');
 const backup = read('components/chat/settings/HistoryBackupSheet.tsx');
 const node = read('components/chat/settings/NodeChoiceSheet.tsx');
 const LOCALES = ['es', 'de', 'ru', 'zh'] as const;
-const dicts = Object.fromEntries(LOCALES.map((l) => [l, JSON.parse(read(`lib/i18n/messages/${l}.json`)) as Record<string, string>]));
+const dicts = Object.fromEntries(LOCALES.map((l) => [l, readDictionary(l) as Record<string, string>]));
 
 describe('backup failures say what happened, in the reader language', () => {
   it('maps every sentence the archive and the restore throw to a key', () => {

@@ -160,6 +160,8 @@ export interface AgreementCardProps {
   isMe: boolean;
   /** The XMTP inbox of the other person in this direct conversation (absent in groups). */
   dmPeerInboxId?: string;
+  /** The name of the other person in this direct conversation (absent in groups). */
+  dmPeerName?: string;
   /** The XMTP inbox that sent this message. */
   senderInboxId?: string;
   /** Our own XMTP inbox (checks G7 proofs). */
@@ -168,10 +170,10 @@ export interface AgreementCardProps {
   sentAtMs?: number;
 }
 
-export const AgreementCard = React.memo(function AgreementCard({ raw, isMe, dmPeerInboxId, senderInboxId, selfInboxId, sentAtMs }: AgreementCardProps) {
+export const AgreementCard = React.memo(function AgreementCard({ raw, isMe, dmPeerInboxId, dmPeerName, senderInboxId, selfInboxId, sentAtMs }: AgreementCardProps) {
   const kind = agreementMessageKind(raw);
   if (kind === 'payment') return <PaymentCard raw={raw} isMe={isMe} senderInboxId={senderInboxId} />;
-  if (kind === 'request') return <PaymentRequestCard raw={raw} isMe={isMe} sentAtMs={sentAtMs} />;
+  if (kind === 'request') return <PaymentRequestCard raw={raw} isMe={isMe} sentAtMs={sentAtMs} peerName={dmPeerName} />;
   if (kind === 'address_request') return <AddressRequestCard isMe={isMe} />;
   if (kind === 'gift') return <GiftCard raw={raw} isMe={isMe} />;
   if (kind === 'address') return <AddressAnnouncement raw={raw} isMe={isMe} dmPeerInboxId={dmPeerInboxId} senderInboxId={senderInboxId} selfInboxId={selfInboxId} />;

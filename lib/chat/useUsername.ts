@@ -66,7 +66,7 @@ export function useUsername(enabled = true) {
   );
   useEffect(() => {
     if (!enabled) return;
-    if (!state.loaded) void load();
+    if (!state.loaded || state.error) void load();
     let lastRefresh = 0;
     const refreshIfStale = () => {
       const now = Date.now();
