@@ -102,6 +102,7 @@ export function PWAInstallBanner() {
           alignItems: "center",
           gap: "12px",
           boxShadow: "0 12px 32px rgba(20, 25, 0, 0.16)",
+          background: "var(--ld-surface)", // over a page of text: what is behind was read through it
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}

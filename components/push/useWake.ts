@@ -13,8 +13,8 @@ export interface WakeChat {
   client: { inboxId?: string } | null | undefined;
   /** The chats of the list, the newest first. */
   chats: () => string[];
-  /** Muted, blocked, or no alerts at all now. */
-  quiet: (chat: string) => boolean;
+  /** Muted or blocked: true. No alerts of messages now («Do not disturb»): 'messages', and its calls still ring. */
+  quiet: (chat: string) => boolean | 'messages';
   open: string | null;
   /** What an alert may call a chat; null when the person keeps the names out of the alerts. */
   nameOf: ((chat: string) => string) | null;

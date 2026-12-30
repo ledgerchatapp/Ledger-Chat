@@ -291,6 +291,22 @@ export const CASES = [
     },
   },
   {
+    name: 'push: «Do not disturb» rests the messages of a chat and not its calls; muted rests both',
+    async fn() {
+      const { reg, calls, phone, token, put } = pushLab(), n = 'callnumber1';
+      const heard = async (/** @type {0 | 1 | 2} */ paused) => {
+        calls.length = 0; await put({ wakers: [[wakerId(token), paused]] });
+        for (const kind of ['message', 'group', 'call', 'over']) await reg.wake({ tokens: [token], kind, call: n });
+        await reg.idle();
+        return calls.map((c) => JSON.parse(phone.open(c.init.body)).k).join('');
+      };
+      assert.equal(await heard(0), 'mgco');
+      assert.equal(await heard(1), '');
+      assert.equal(await heard(2), 'co');
+      reg.stop();
+    },
+  },
+  {
     name: 'push: a burst is one alert, a flood ends, and a call still rings',
     async fn() {
       const { reg, calls, token, put, clock } = pushLab();
@@ -432,7 +448,7 @@ export const CASES = [
       await put({ wakers: [[wakerId(token), 0]] });
       const thief = pushLab({ registry: reg });
       assert.equal((await thief.put({ wakers: [[wakerId(token), 1]] })).status, 201);
-      assert.equal(reg.wakers.get(wakerId(token))?.paused, false);
+      assert.equal(reg.wakers.get(wakerId(token))?.paused, 0);
       const files = readdirSync(dir).map((f) => readFileSync(path.join(dir, f), 'utf8')).join();
       assert.ok(!files.includes(token) && !files.includes(secret), 'neither the token nor the secret is on the disk');
       const again = pushLab({ dir });
@@ -450,7 +466,7 @@ export const CASES = [
     async fn() {
       const { reg, put, token } = pushLab({ maxDevices: 1 });
       const ok = [[wakerId(token), 0]];
-      for (const bad of [{ secret: 'short' }, { endpoint: 'https://evil.example/x' }, { p256dh: `B${'A'.repeat(86)}` }, { auth: 'x' }, { wakers: 'all' }, { wakers: [['x', 0]] }, { wakers: [[wakerId(token), 2]] }, { wakers: Array.from({ length: 601 }, () => ok[0]) }]) {
+      for (const bad of [{ secret: 'short' }, { endpoint: 'https://evil.example/x' }, { p256dh: `B${'A'.repeat(86)}` }, { auth: 'x' }, { wakers: 'all' }, { wakers: [['x', 0]] }, { wakers: [[wakerId(token), 3]] }, { wakers: [[wakerId(token), true]] }, { wakers: Array.from({ length: 601 }, () => ok[0]) }]) {
         assert.equal((await put({ wakers: ok, ...bad })).status, 400, JSON.stringify(bad).slice(0, 60));
       }
       for (const bad of [null, {}, { tokens: [], kind: 'message' }, { tokens: [token], kind: 'x' }, { tokens: [token], kind: '__proto__' }, { tokens: Array(65).fill(token), kind: 'call' }, { tokens: [1], kind: 'call' }, { tokens: [token], kind: 'test' }, { tokens: [token], kind: 'call', call: 'short' }, { tokens: [token], kind: 'call', call: 7 }]) assert.equal((await reg.wake(bad)).status, 400);

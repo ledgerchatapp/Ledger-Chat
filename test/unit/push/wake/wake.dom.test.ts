@@ -133,6 +133,15 @@ describe('two people', () => {
     other.use(); await wakeAfter(bea, dmWithAna, 'two'); await relay.registry.idle();
     expect(relay.pushes).toHaveLength(1);
   });
+  it('«Do not disturb»: a message does not wake it and a call does; a chat that began meanwhile has its token all the same', async () => {
+    const said = await anaIsTold([{ chat: BEA, group: false }], () => 'messages' as never);
+    expect(said).toHaveLength(1);
+    hears(said[0].text);
+    await wakeAfter(bea, dmWithAna, 'one'); await relay.registry.idle();
+    expect(relay.pushes).toHaveLength(0);
+    await wakeAfter(bea, dmWithAna, '__CALL_OFFER__:ledgeraaaaaaaaaa:audio:a-call-id'); await relay.registry.idle();
+    expect(relay.pushes).toHaveLength(1);
+  });
   it('a group has its own token: whoever mutes the group is still told by its people', async () => {
     const said = await anaIsTold([{ chat: BEA, group: false }, { chat: GROUP, group: true }]);
     expect(said.map((s) => readOffer(s.text)!.g)).toEqual([undefined, 1]);

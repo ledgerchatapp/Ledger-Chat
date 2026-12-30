@@ -16,7 +16,7 @@ export function InstallSteps({ open, onClose, onDone }: { open: boolean; onClose
   return (
     <Sheet open={open} onClose={onClose} title={t('Install Ledger Chat')} footer={<PrimaryButton className="w-full" onClick={onDone ?? onClose}>{t('Got it')}</PrimaryButton>}>
       <div className="px-5 pb-4 flex flex-col gap-3" data-testid="pwa-install-steps">
-        <ol className="ld-card ld-card--pad list-decimal pl-9 space-y-2 ld-body">
+        <div className="ld-card ld-card--pad"><ol className="list-decimal pl-6 space-y-2 ld-body">
           <li>
             {t('In Safari, tap the three dots and then Share. If you see Share in the bar, tap it there.')}{' '}
             <span className="inline-flex items-center gap-1 align-[-2px]" aria-hidden="true"><MoreHorizontal size={16} strokeWidth={2.2} /><Share size={14} strokeWidth={2.2} /></span>
@@ -24,7 +24,7 @@ export function InstallSteps({ open, onClose, onDone }: { open: boolean; onClose
           <li>{t('Choose "Add to Home Screen", leave "Open as Web App" on, and tap Add.')}</li>
           <li>{t('Open Ledger Chat from the new icon and sign in there. It does not share your session with Safari.')}</li>
           <li>{t('Turn on the alerts when it asks you.')}</li>
-        </ol>
+        </ol></div>
         <div className="ld-note"><span style={{ flex: 'none', marginTop: 2 }}><Bell size={16} aria-hidden="true" /></span><span>{t('On iPhone, notifications only work when the app is added to the Home Screen.')}</span></div>
       </div>
     </Sheet>

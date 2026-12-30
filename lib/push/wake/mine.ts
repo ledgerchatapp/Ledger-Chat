@@ -27,7 +27,9 @@ const MOST = 600;
 
 interface Chat { t: string; told: number; g?: 1; at: number }
 interface Mine { secret: string; dev: string; key: string; chats: Record<string, Chat>; put: string; at: number }
-export type Paused = (chat: string) => boolean;
+/** True: nothing of this chat wakes the device. 'messages': only its calls do, which is what «Do not disturb» says. */
+export type Paused = (chat: string) => boolean | 'messages';
+const weight = (p: boolean | 'messages'): 0 | 1 | 2 => (p === 'messages' ? 2 : p ? 1 : 0);
 /** What an alert may call a chat, or null when it shows no names. Said by the chat, which knows the settings and the contacts. */
 let naming: (() => ((chat: string) => string) | null) = () => null;
 export const alertsSay = (names: typeof naming): void => { naming = names; };
@@ -76,9 +78,9 @@ async function subscription(reg: ServiceWorkerRegistration, key: string): Promis
 async function send(account: string, m: Mine, sub: PushSubscription, paused: Paused, leaving: boolean): Promise<boolean> {
   const relay = wakeRelay(), j = sub.toJSON();
   if (!relay || !j.endpoint || !j.keys?.p256dh || !j.keys.auth) return false;
-  const wakers: [string, 0 | 1][] = [];
+  const wakers: [string, 0 | 1 | 2][] = [];
   const pages: [string, string, boolean][] = [];
-  for (const [chat, c] of Object.entries(m.chats)) { const id = await wakerId(c.t); wakers.push([id, paused(chat) ? 1 : 0]); pages.push([id, chat, !!c.g]); }
+  for (const [chat, c] of Object.entries(m.chats)) { const id = await wakerId(c.t); wakers.push([id, weight(paused(chat))]); pages.push([id, chat, !!c.g]); }
   await keepBook(account, pages, naming());
   wakers.sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const now = JSON.stringify([2, j.endpoint, wakers]);
@@ -149,7 +151,7 @@ export function give(account: string, chats: { chat: string; group: boolean }[],
   return inLine(async () => {
     const m = read(account), now = Date.now();
     if (!m || !wakeIsOn()) return 0;
-    const due = chats.map((c) => ({ ...c, chat: c.chat.toLowerCase() })).filter((c) => !paused(c.chat) && now - (m.chats[c.chat]?.told ?? 0) > TOLD_MS);
+    const due = chats.map((c) => ({ ...c, chat: c.chat.toLowerCase() })).filter((c) => paused(c.chat) !== true && now - (m.chats[c.chat]?.told ?? 0) > TOLD_MS);
     if (!due.length) return 0;
     for (const c of due) m.chats[c.chat] = { t: m.chats[c.chat]?.t ?? randomId(), told: 0, at: now, ...(c.group ? { g: 1 as const } : {}) };
     const over = Object.keys(m.chats).length - MOST;

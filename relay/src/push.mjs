@@ -142,9 +142,10 @@ class Bucket {
 }
 
 /**
- * @typedef {{ endpoint: string; p256dh: string; auth: string; expiresAt: number; wakers: [string, 0 | 1][]; v?: number }} Saved
+ * @typedef {0 | 1 | 2} Paused 1: nothing of this chat wakes the device. 2: only its calls do («Do not disturb»).
+ * @typedef {{ endpoint: string; p256dh: string; auth: string; expiresAt: number; wakers: [string, Paused][]; v?: number }} Saved
  * @typedef {Saved & { messages: Bucket; calls: Bucket; tests: Bucket; owed?: NodeJS.Timeout; owedTo?: string; tested?: number }} Device
- * @typedef {{ device: string; paused: boolean; last: number; messages: Bucket; calls: Bucket; rang?: { call: string; at: number } }} Waker
+ * @typedef {{ device: string; paused: Paused; last: number; messages: Bucket; calls: Bucket; rang?: { call: string; at: number } }} Waker
  */
 export class PushRegistry {
   /**
@@ -195,16 +196,16 @@ export class PushRegistry {
 
   hold(/** @type {string} */ key, /** @type {Saved} */ s) {
     const before = this.devices.get(key);
-    /** @type {[string, 0 | 1][]} */
+    /** @type {[string, Paused][]} */
     const wakers = [];
     const kept = new Set(s.wakers.map(([id]) => id));
     for (const [id] of before?.wakers ?? []) if (!kept.has(id)) this.wakers.delete(id);
     for (const [id, paused] of s.wakers) {
       const w = this.wakers.get(id);
       if (w && w.device !== key) continue; // of another device: it stays there
-      if (w) w.paused = Boolean(paused);
-      else this.wakers.set(id, { device: key, paused: Boolean(paused), last: -Infinity, messages: new Bucket(10, 6_000), calls: new Bucket(3, 20_000) });
-      wakers.push([id, paused ? 1 : 0]);
+      if (w) w.paused = paused;
+      else this.wakers.set(id, { device: key, paused, last: -Infinity, messages: new Bucket(10, 6_000), calls: new Bucket(3, 20_000) });
+      wakers.push([id, paused]);
     }
     this.devices.set(key, { ...s, wakers, messages: before?.messages ?? new Bucket(20, 3_000), calls: before?.calls ?? new Bucket(6, 10_000), tests: before?.tests ?? new Bucket(3, 60_000), owed: before?.owed, owedTo: before?.owedTo, tested: before?.tested });
   }
@@ -227,7 +228,7 @@ export class PushRegistry {
     if (typeof endpoint !== 'string' || endpoint.length > 1024 || !isPushEndpoint(endpoint)) return { status: 400, body: { error: 'A Web Push endpoint of a browser push service is required.' } };
     if (!POINT.test(p256dh) || !AUTH.test(auth)) return { status: 400, body: { error: 'The keys of the subscription are required.' } };
     try { sealPush('', p256dh, auth); } catch { return { status: 400, body: { error: 'The keys of the subscription are required.' } }; }
-    if (!Array.isArray(wakers) || wakers.length > MAX_WAKERS || !wakers.every((w) => Array.isArray(w) && w.length === 2 && ID.test(w[0]) && (w[1] === 0 || w[1] === 1))) {
+    if (!Array.isArray(wakers) || wakers.length > MAX_WAKERS || !wakers.every((w) => Array.isArray(w) && w.length === 2 && ID.test(w[0]) && (w[1] === 0 || w[1] === 1 || w[1] === 2))) {
       return { status: 400, body: { error: `Up to ${MAX_WAKERS} wakers, each with its hash and whether it is paused.` } };
     }
     const key = createHash('sha256').update(secret).digest('hex'), first = !this.devices.has(key);
@@ -262,7 +263,7 @@ export class PushRegistry {
     for (const token of new Set(tokens)) {
       const id = wakerId(token), w = this.wakers.get(id), d = w && this.devices.get(w.device);
       if (!w || !d || d.expiresAt <= now) { gone.push(token); continue; }
-      if (w.paused || woken.has(w.device)) continue;
+      if (w.paused === 1 || (w.paused === 2 && (kind === 'message' || kind === 'group')) || woken.has(w.device)) continue;
       if (ends) {
         // Only of a call that rang there, once, and for a device that knows what it is.
         const rang = w.rang;

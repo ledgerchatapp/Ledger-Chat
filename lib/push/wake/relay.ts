@@ -30,7 +30,7 @@ export async function relayKey(relay: string): Promise<string | null> {
   return i.capabilities?.push === true && typeof i.pushPublicKey === 'string' && /^B[A-Za-z0-9_-]{86}$/.test(i.pushPublicKey) ? i.pushPublicKey : null;
 }
 
-export interface DeviceList { v: 2; secret: string; endpoint: string; p256dh: string; auth: string; wakers: [string, 0 | 1][] }
+export interface DeviceList { v: 2; secret: string; endpoint: string; p256dh: string; auth: string; wakers: [string, 0 | 1 | 2][] }
 /** The whole list of this device. `leaving`: the page is going to the background, and it goes out all the same. */
 export async function putDevice(relay: string, d: DeviceList, leaving = false): Promise<boolean> {
   const res = await ask(`${relay}/v0/push/device`, 'PUT', d, leaving && JSON.stringify(d).length < 60_000);

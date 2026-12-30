@@ -5976,8 +5976,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     chats: () => conversationsRef.current.map((c) => String(c.peerAddress || '')),
     quiet: (chat) => {
       const s = ledgerSettings as any;
-      if (s?.notifications_private === false || blockedPeersRef.current.has(chat)) return true;
-      try { return !!localStorage.getItem('ledger_muted_' + chat) || quietForChat(s?.do_not_disturb, chatAlwaysNotifies(chat, localStorage)); } catch { return false; }
+      if (blockedPeersRef.current.has(chat)) return true;
+      try {
+        if (localStorage.getItem('ledger_muted_' + chat)) return true;
+        // Both are of messages, and Settings says so: «Calls still ring».
+        return (s?.notifications_private === false || quietForChat(s?.do_not_disturb, chatAlwaysNotifies(chat, localStorage))) && 'messages';
+      } catch { return false; }
     },
     open: activeCommunity ? null : activePeer,
     nameOf: alertShows(ledgerSettings as any) === 'none' ? null : (chat) => getDisplayName(chat),
@@ -5999,8 +6003,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
       const settings = ledgerSettings as any;
       const p = String(peer || '').toLowerCase();
-      // Design 217: a chat marked "Always notify" is the one exception to Do not disturb.
-      if (quietForChat(settings?.do_not_disturb, chatAlwaysNotifies(p, localStorage)) || settings?.notifications_private === false) return;
+      // «Do not disturb» and «Message notifications» are of messages: Settings says «Calls still ring», and until 30 Dec 2026 they did
+      // not with the app behind. A muted chat is quiet for both.
       if (p && localStorage.getItem('ledger_muted_' + p)) return;
       // Design 291: the rules of 290 (the name unless the alert shows only «New message»), and
       // «Decline» on the alert through the service worker (lib/calls/call-notification.ts).
