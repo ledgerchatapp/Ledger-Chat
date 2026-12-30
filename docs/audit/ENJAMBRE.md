@@ -1,0 +1,62 @@
+# El enjambre: primer piloto
+
+30 de diciembre de 2026, sobre `main` en `862261ce3`. Encargo 1 de `docs/plan/PROMPT_ENJAMBRE.md`. Revisión interna: **aquí hablan agentes, no usuarios.**
+
+## Lo que más daño hacía
+
+**Un mensaje que desaparece no desaparecía del todo.** Una persona simulada mandó una clave en un chat secreto. Se fue del chat a los 15 segundos y se quedó escrita en la lista de chats, en los dos lados, también tras cerrar y abrir la app. Arreglado en #1001.
+
+## La cuenta
+
+`causas 26 = hecha 7 + cubierta 0 + decidida 0 + descartada 4 + bloqueada 3 + aparcada 12 + pendiente 0`
+
+Ninguna es V4: no se ha preguntado a nadie real. La lista entera, con su nivel y su destino, está en `TABLERO_ENJAMBRE/causas.jsonl`.
+
+| PR | Qué | Antes | Después |
+|---|---|---|---|
+| **#999, caduca el 1 de enero** | La prueba del motor propio y la copia de prueba pedirían el pasaporte | Se para en `/connect` | 14 de 14 |
+| #1001 | Lo que deja un mensaje que desaparece | 3 sitios de cada lado | Ninguno |
+| #1000 | Pantallas que dicen que podemos leer mensajes que no podemos | 3 | 0 |
+| #1002 | A una cuenta nueva se le avisa de un «dispositivo nuevo» | 5 de 16 participantes | No sale |
+
+Los cuatro juntos, en la app compilada y con dos personas: 17 de 17. La batería entera: 8.478 pasan y 84 se saltan. Falló una, por una frase de #1001 que ya está corregida, y su carpeta pasa.
+
+## Cuánto creerle
+
+| | Resultado |
+|---|---|
+| Conversaciones | 8, con 16 participantes y tres modelos |
+| Defectos sembrados que vio | **8 de 12.** A dos no llegó. Se le escaparon seis segundos de silencio y una hora cambiada |
+| Rumores falsos que dio por vistos | 0 de 2. Son muy pocos para decir nada |
+| Coste | 79.500 tokens y 5,8 minutos por participante, de media en 15. Uno se paró antes de acabar |
+
+**No ve el tiempo.** La sala ya lo mide por él: con el mismo defecto dice «ha tardado 6,2 segundos».
+
+## Lo que decide el operador
+
+1. **¿El tiempo de un mensaje que desaparece cuenta desde que se envía o desde que se lee?** Hoy, desde que se envía: quien abre el chat a los 20 segundos no lo ve nunca. Desde que se lee, ese hueco se cierra, y a cambio el mensaje puede esperar días en el otro móvil.
+2. **¿Que uno active el chat secreto lo activa para los dos?** Hoy no. #1001 solo lo dice.
+3. **¿Tiene producción un relay para las llamadas?** Aquí no lo había, y sin él no se llama con la IP oculta, que viene puesta de fábrica. Se ve en `/status`.
+4. **Cuánto gastar en el Encargo 2:**
+
+| Qué se cubre | Conversaciones | Tokens | Horas en un ordenador como este |
+|---|---:|---:|---:|
+| **La cadena, por parejas.** Lo que se propone | 87 | 14 millones | 3 |
+| Las 35 funciones, dos mitades | 631 | 100 millones | 18 |
+| La cadena, por tríos | 897 | 143 millones | 26 |
+
+Calculado con lo que costó el piloto, a cuatro conversaciones a la vez en dos núcleos. Los testigos y las tertulias van aparte.
+
+## Lo que ya está bien
+
+Se entiende qué hacer en un chat vacío. Las marcas de enviado, entregado y leído se entienden sin preguntar. «Verify» se encuentra a la primera. El mensaje escrito sin red sale solo y una vez.
+
+## Lo que no se pudo comprobar
+
+- **Nada en un móvil real, ni en Firefox ni en WebKit.**
+- **La entrada.** Lleva la comprobación de presencia, y un programa no debe pasarla.
+- Un segundo dispositivo, el historial antiguo, las llamadas, los pagos y los grupos.
+- Dos de las diez conversaciones previstas no se hicieron.
+- **Los participantes tenían una terminal,** además de los mandos de la sala. Uno la usó para mirar la hora. Su navegador sí estaba cerrado a internet.
+- Los 100 millones del simulador. Hoy, 800 mundos y 144.162 entregas, sin un fallo.
+- La web se conectó a PostgreSQL con otro adaptador de Prisma, porque aquí no se podía descargar su motor.

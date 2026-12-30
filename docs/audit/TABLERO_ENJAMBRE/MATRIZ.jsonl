@@ -1,0 +1,34 @@
+{"id":"AR-01","bloque":"Bloque 0 · Arranque","que":"Qué ha cambiado desde `862261ce3`, qué datos de este documento ya no valen y qué ficheros tocan los PR abiertos","g":"A","estado":"probado","prueba":"git log --oneline 08c5f54..862261ce3; gh api …/pulls?state=open","salida":"docs/audit/TABLERO_ENJAMBRE/salidas/AR-01.txt","control":"Salieron cuatro cambios y siete PR; el prompt tenía tres cifras que la herramienta corrigió","at":"2026-12-30T00:43:34.781Z"}
+{"id":"AR-02","bloque":"Bloque 0 · Arranque","que":"El laboratorio arranca: la app compilada, nuestro servidor y dos personas que se escriben","g":"C","estado":"probado","prueba":"scripts/wire/two-people.mjs, con los pasos del trabajo app de wire.yml","salida":"docs/audit/TABLERO_ENJAMBRE/salidas/AR-02.txt","control":"La misma orden, con el reloj en el 1 de enero y sin #999, se para en /connect; y sin #1001 falla en el chat secreto","segunda":"Ocho parejas de agentes que no conocían el laboratorio hablaron en él (AR-06.txt)","at":"2026-12-30T00:43:34.809Z"}
+{"id":"AR-03","bloque":"Bloque 0 · Arranque","que":"La sala de la Parte 5.1","g":"C","estado":"bloqueado","motivo":"El navegador de cada uno está cerrado a internet, pero en este piloto los participantes tenían además una terminal: falta el agente propio que solo tenga la sala (Parte 5.1)","at":"2026-12-30T00:43:34.835Z"}
+{"id":"AR-04","bloque":"Bloque 0 · Arranque","que":"El generador de situaciones, `scripts/enjambre/situaciones.mjs`, con semilla","g":"A","estado":"probado","prueba":"node scripts/enjambre/situaciones.mjs, y --comprobar sin una fila","salida":"docs/audit/TABLERO_ENJAMBRE/salidas/AR-04.txt","control":"Al quitar la fila 100 dice los siete pares que faltan","at":"2026-12-30T00:43:34.862Z"}
+{"id":"AR-05","bloque":"Bloque 0 · Arranque","que":"El comprobador de fichas de la Parte 5.5","g":"A","estado":"probado","prueba":"npx vitest run test/unit/enjambre","salida":"docs/audit/TABLERO_ENJAMBRE/salidas/AR-05.txt","control":"Rechaza ocho fichas malas, cada una por su motivo, y acepta la buena","at":"2026-12-30T00:43:34.895Z"}
+{"id":"AR-06","bloque":"Bloque 0 · Arranque","que":"Un piloto de diez sesiones","g":"A","estado":"probado","prueba":"ocho conversaciones con scripts/enjambre/sala.mjs y guion.mjs","salida":"docs/audit/TABLERO_ENJAMBRE/salidas/AR-06.txt","control":"De P-05 a P-10 llevaban un defecto por persona: P-01 y P-03, ninguno. Faltan P-02 y P-04","at":"2026-12-30T00:43:34.920Z"}
+{"id":"MA-01","bloque":"Bloque 1 · La masa","que":"Cien millones de entregas simuladas, con semillas que nadie haya usado, repartidas en varias máquinas","g":"C","estado":"pendiente"}
+{"id":"MA-02","bloque":"Bloque 1 · La masa","que":"Tres desgracias que el simulador aún no tiene. Lee `engine/crates/wire-sim/src/lib.rs` y elige; por ejemplo, alguien que vuelve a los 90 días, o dos versiones de la app en la misma conversación","g":"A","estado":"pendiente"}
+{"id":"MA-03","bloque":"Bloque 1 · La masa","que":"Mucha gente real contra el servidor real, con `wire-load`, en una máquina como la de fly.io. Nunca contra la desplegada","g":"A","estado":"pendiente"}
+{"id":"CA-01","bloque":"Bloque 2 · Calibrar","que":"La siembra: doce defectos y treinta sesiones que pasan por ellos","g":"C","estado":"en-curso","at":"2026-12-30T00:43:34.947Z"}
+{"id":"CA-02","bloque":"Bloque 2 · Calibrar","que":"El rumor falso, en veinte sesiones","g":"A","estado":"pendiente"}
+{"id":"CA-03","bloque":"Bloque 2 · Calibrar","que":"Mejorar lo que se dice a cada participante, una sola vez, con lo aprendido","g":"M","estado":"pendiente"}
+{"id":"SE-01","bloque":"Bloque 3 · Las sesiones","que":"Mitad A: todos los pares, dos personas por sesión","g":"A","estado":"pendiente"}
+{"id":"SE-02","bloque":"Bloque 3 · Las sesiones","que":"Mitad B: igual, con otra semilla y sin leer la A","g":"A","estado":"pendiente"}
+{"id":"SE-03","bloque":"Bloque 3 · Las sesiones","que":"Los tríos de las cinco funciones de la cadena","g":"A","estado":"pendiente"}
+{"id":"SE-04","bloque":"Bloque 3 · Las sesiones","que":"Los testigos repiten todo V1 con daño 3 o más","g":"C","estado":"pendiente"}
+{"id":"SE-05","bloque":"Bloque 3 · Las sesiones","que":"Cuánto queda por ver, con las dos mitades","g":"A","estado":"pendiente"}
+{"id":"TE-01","bloque":"Bloque 4 · La conversación","que":"Una tertulia de cinco por función, en un grupo de la app","g":"A","estado":"pendiente"}
+{"id":"TE-02","bloque":"Bloque 4 · La conversación","que":"El cruce: portavoces en tertulias de otras funciones","g":"A","estado":"pendiente"}
+{"id":"TE-03","bloque":"Bloque 4 · La conversación","que":"El mapa de desacuerdos","g":"A","estado":"pendiente"}
+{"id":"TE-04","bloque":"Bloque 4 · La conversación","que":"Lo que nadie dijo: situaciones, funciones o idiomas sin una sola ficha","g":"M","estado":"pendiente"}
+{"id":"TE-05","bloque":"Bloque 4 · La conversación","que":"La lista de aciertos: qué no se toca","g":"M","estado":"pendiente"}
+{"id":"CS-01","bloque":"Bloque 5 · Las causas","que":"Todas las opiniones, con su causa","g":"C","estado":"pendiente"}
+{"id":"CS-02","bloque":"Bloque 5 · Las causas","que":"La lista, con sus cinco números","g":"C","estado":"pendiente"}
+{"id":"CS-03","bloque":"Bloque 5 · Las causas","que":"Tumbarla: un agente nuevo recibe solo la lista y el repositorio","g":"C","estado":"pendiente"}
+{"id":"CS-04","bloque":"Bloque 5 · Las causas","que":"El destino y la ola de cada causa","g":"A","estado":"pendiente"}
+{"id":"HA-01","bloque":"Bloque 6 · Hacerlo","que":"Ola 0","g":"C","estado":"pendiente"}
+{"id":"HA-02","bloque":"Bloque 6 · Hacerlo","que":"Ola 1","g":"C","estado":"pendiente"}
+{"id":"HA-03","bloque":"Bloque 6 · Hacerlo","que":"Ola 2","g":"A","estado":"pendiente"}
+{"id":"HA-04","bloque":"Bloque 6 · Hacerlo","que":"Ola 3","g":"M","estado":"pendiente"}
+{"id":"HA-05","bloque":"Bloque 6 · Hacerlo","que":"Volver a preguntar: las situaciones de todo lo hecho, y cien nuevas","g":"C","estado":"pendiente"}
+{"id":"PE-01","bloque":"Bloque 7 · Las personas","que":"Una hoja de 20 minutos para una persona con su móvil: cinco encargos sin nombrar botones, y tres preguntas al final","g":"A","estado":"pendiente"}
+{"id":"PE-02","bloque":"Bloque 7 · Las personas","que":"Veinte personas, de las que cinco no hayan visto nunca la app y cuatro usen lector de pantalla, letra grande o un móvil de menos de 150 €","g":"C","estado":"pendiente"}
+{"id":"PE-03","bloque":"Bloque 7 · Las personas","que":"Comparar: qué vieron ellas y no el enjambre, y al revés","g":"A","estado":"pendiente"}
