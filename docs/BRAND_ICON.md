@@ -1,8 +1,12 @@
 # Ledger Chat logo ("Dialogue") and app icons
 
 Status: 23 December 2026 (unchanged since 3 December: the logo keeps its own ink and gold; the rest of the product follows `docs/design/BRAND.md`). Official logo of Ledger Chat, chosen by the operator.
-The Ledger Chat world map (`/worldmap.png`, `HLLogo` with the default label) stays the
-company's mark; "Dialogue" is the app's.
+It is the only logo. The world map of the former name was taken out on 30 December 2026, the last place being the
+middle of the QR code; its addresses lead here (`lib/brand/retired.json`), and `test/unit/brand/one-logo.test.ts`
+fails if it comes back under any name.
+
+In the QR code (`lib/chat/brandedQr.ts`) it is `ledger-chat-mark.svg` on the white disc, and the 1024 px PNG in the
+picture that is saved. At 0.7 of the disc the bubbles stay inside it.
 
 ## Masters
 

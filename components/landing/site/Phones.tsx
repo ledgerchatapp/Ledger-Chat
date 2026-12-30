@@ -242,7 +242,7 @@ async function Profile() {
           <b className={p.profName}>{t('Amara')}</b>
           <span className={p.handle}>{t('@amara')}</span>
           <div className={p.qrCard}>
-            <div className={p.qrBox}><BrandedQr logoSrc="/worldmap-192.webp" value="https://ledgerchat.org" title={t('QR code for ledgerchat.org')} /></div>
+            <div className={p.qrBox}><BrandedQr value="https://ledgerchat.org" title={t('QR code for ledgerchat.org')} /></div>
             <span>{t('Scan to start a private chat')}</span>
           </div>
           <div className={p.kvList}><div><span>{t('Phone number')}</span><b>{t('Not needed')}</b></div></div>

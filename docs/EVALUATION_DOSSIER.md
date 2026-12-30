@@ -472,7 +472,7 @@ The TXE counts are read from the log of the "Aztec contracts" run named in the t
 <p align="center">
   <img src="../docs/readme/landing-mobile.jpg" width="250" alt="ledgerchat.org on a phone: encrypted messages and private payments, in one place">
   &nbsp;
-  <img src="../docs/readme/entry-screen-mobile.jpg" width="250" alt="Opening the channel on a phone: wallet connected, unlock this device, open the encrypted inbox; and the error state">
+  <img src="../docs/readme/entry-screen-mobile.jpg" width="250" alt="Signing in on a phone: create an account, or open the one you already have">
 </p>
 
 <p align="center">
@@ -497,7 +497,7 @@ The TXE counts are read from the log of the "Aztec contracts" run named in the t
 * **Appearance**: 40 themes, 59 wallpapers and 14 bubble styles.
 * **Stickers**: three packs since 24 November 2026, Hoops, Hammy and Noel (40 stickers, raster art supplied by the operator; licence recorded in [`public/stickers/CREDITS.md`](../public/stickers/CREDITS.md)). Each plays a short moment of under three seconds across the whole window that never blocks a tap. Stickers from the earlier, drawn packs still show in chats.
 
-Screenshots: `ledgerchat.org` on 14 November 2026 (phone), and components rendered from this repository. Images that still need a live session are listed in [`docs/readme/IMAGES_TODO.md`](../docs/readme/IMAGES_TODO.md).
+Screenshots: the first page and the sign-in on a phone, from this repository on 30 December 2026, and components rendered from this repository. Images that still need a live session are listed in [`docs/readme/IMAGES_TODO.md`](../docs/readme/IMAGES_TODO.md).
 
 ---
 

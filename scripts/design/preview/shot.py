@@ -1,5 +1,5 @@
 """Screenshot a design preview: shot.py <out-dir>/index.html <out.png> [WxH] [--dark] [--webkit] [--full] [?query]
-Serves the preview over http, with the app's public/ folder for absolute URLs (/worldmap.png ...)."""
+Serves the preview over http, with the app's public/ folder for absolute URLs (/favicon.svg ...)."""
 import sys, os, threading, functools
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright

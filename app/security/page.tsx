@@ -90,9 +90,9 @@ export default async function SecurityPage() {
                   {crypto.map((r) => (
                     <tr key={r.part}>
                       <th scope="row">{r.part}</th>
-                      <td data-k="How">{r.how}</td>
-                      <td data-k="Standard">{r.standard}</td>
-                      <td data-k="Keys">{r.keys}</td>
+                      <td data-k={__t("How")}>{r.how}</td>
+                      <td data-k={__t("Standard")}>{r.standard}</td>
+                      <td data-k={__t("Keys")}>{r.keys}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -140,9 +140,9 @@ export default async function SecurityPage() {
                   {threats.map((t) => (
                     <tr key={t.who}>
                       <th scope="row">{t.who}</th>
-                      <td data-k="Can today">{t.can}</td>
-                      <td data-k="Cannot">{t.cannot}</td>
-                      <td data-k="What limits it">{t.mitigation}</td>
+                      <td data-k={__t("Can today")}>{t.can}</td>
+                      <td data-k={__t("Cannot")}>{t.cannot}</td>
+                      <td data-k={__t("What limits it")}>{t.mitigation}</td>
                     </tr>
                   ))}
                 </tbody>

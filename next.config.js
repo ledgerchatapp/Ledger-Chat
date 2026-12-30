@@ -569,6 +569,8 @@ const nextConfig = {
     async redirects() {
         return [
             { source: '/keyhole/:path*', destination: 'https://keyhole.ledgerchat.org/:path*', permanent: false },
+            // The pictures of the former brand (30 Dec 2026): whoever still asks for one gets the current logo.
+            ...require('./lib/brand/retired.json').files.map(({ from, to }) => ({ source: from, destination: to, permanent: true })),
         ];
     },
     async headers() {
