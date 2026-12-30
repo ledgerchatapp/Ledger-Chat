@@ -2,27 +2,24 @@
  * lib/communities/member-names.ts
  *
  * The Ledger Chat name of each wallet, for community posts and member lists, so people in a group
- * can tell who wrote what. A name is the one the person chose (User.chatName, unless it is still
- * the default "Ledger User"), else their profile display name. Wallets with neither get no entry:
- * the screen shows the shortened wallet instead.
+ * can tell who wrote what. The rule is the one of the whole app (lib/chat/public-name.ts): the name
+ * the person wrote in Settings first, and the handle of the old onboarding only when there is none.
+ * Until 29 Dec 2026 the handle went first here, so a new name never showed in communities.
+ * Wallets with neither get no entry: the screen shows the shortened wallet instead.
  *
  * These are the same names /api/chat/users/search already returns to any signed-in person, so a
  * community member learns nothing new about another member from them.
  */
 
 import { prisma } from '@/lib/prisma';
+import { publicName } from '@/lib/chat/public-name';
+import { usernamesOf } from '@/lib/chat/public-names';
 
-const DEFAULT_NAME = 'Ledger User';
-const MAX_NAME = 40;
 const ADDRESS = /^0x[0-9a-f]{40}$/;
 
 /** A name fit to show: trimmed, one line, at most 40 characters, never the default name. */
 export function cleanName(chatName?: string | null, displayName?: string | null): string | null {
-  for (const raw of [chatName, displayName]) {
-    const s = (raw ?? '').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim();
-    if (s && s !== DEFAULT_NAME) return s.length > MAX_NAME ? `${s.slice(0, MAX_NAME - 1)}…` : s;
-  }
-  return null;
+  return publicName({ displayName, chatName });
 }
 
 /** lowercase wallet -> name, for the wallets that have one. Never throws: no names is a valid answer. */
@@ -39,9 +36,12 @@ export async function memberNames(addresses: Array<string | null | undefined>): 
   } catch {
     return out;
   }
+  const nameless = users.filter((u) => !publicName({ displayName: u.displayName })).map((u) => String(u.walletAddress).toLowerCase());
+  const usernames = await usernamesOf(nameless);
   for (const u of users) {
-    const name = cleanName(u.chatName, u.displayName);
-    if (name) out.set(String(u.walletAddress).toLowerCase(), name);
+    const a = String(u.walletAddress).toLowerCase();
+    const name = publicName({ displayName: u.displayName, username: usernames.get(a), chatName: u.chatName });
+    if (name) out.set(a, name);
   }
   return out;
 }

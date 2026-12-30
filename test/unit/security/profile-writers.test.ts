@@ -5,13 +5,13 @@ import { isRetiredApiRoute } from '@/lib/security/retiredRoutes';
 
 const ME = '0x1111111111111111111111111111111111111111';
 const { db, binding } = vi.hoisted(() => ({
-  db: { user: { findFirst: vi.fn(async () => null), upsert: vi.fn(async ({ update }: any) => update) } },
+  db: { chatUsername: { findUnique: vi.fn(async () => null) }, user: { findFirst: vi.fn(async () => null), upsert: vi.fn(async ({ update }: any) => update) } },
   binding: { current: null as { displayName: string } | null },
 }));
 vi.mock('@/lib/prisma', () => ({ prisma: db, prismaRead: db, default: db }));
 vi.mock('@/lib/security/requireWallet', () => ({ requireWallet: vi.fn(async () => ({ walletAddress: ME })) }));
 vi.mock('@/lib/security/rateLimiter', () => ({ checkRateLimit: vi.fn(async () => ({ allowed: true })) }));
-vi.mock('@/lib/redis', () => ({ safeRedisSet: vi.fn() }));
+vi.mock('@/lib/redis', () => ({ safeRedisSet: vi.fn(), safeRedisDel: vi.fn(async () => {}) }));
 vi.mock('@/lib/personhood/store', () => ({ bindingForWallet: vi.fn(async () => binding.current) }));
 
 import { POST } from '@/app/api/user/register/route';

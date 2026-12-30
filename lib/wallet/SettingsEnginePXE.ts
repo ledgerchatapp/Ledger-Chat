@@ -113,6 +113,13 @@ class SettingsEnginePXE {
   private dirtyAccounts = new Set<string>();
   /** Consecutive failed server pushes per account; unlocks refresh after 3 failures so it never wedges forever. */
   private dirtyFailures = new Map<string, number>();
+  /**
+   * Which settings changed on this device and are not on the server yet, per account (their names, never
+   * their values), also in localStorage so that closing the app does not lose them. Reading the server
+   * never replaces these, and a save says which they are, so that it never replaces the others
+   * (29 Dec 2026: a name went back to the old one by itself in both ways).
+   */
+  private unsaved = new Map<string, Set<string>>();
   private lastActiveKey = '';
   /** In-flight mount/refresh promises to avoid concurrent fetches racing. */
   private mountInFlight = new Map<string, Promise<LedgerProtocolSettings>>();
@@ -138,6 +145,37 @@ class SettingsEnginePXE {
     return p;
   }
 
+  private unsavedOf(k: string): Set<string> {
+    let set = this.unsaved.get(k);
+    if (!set) {
+      set = new Set();
+      try {
+        const kept: unknown = JSON.parse(localStorage.getItem(`ledger_settings_unsent_${k}`) || '[]');
+        if (Array.isArray(kept)) for (const f of kept) if (typeof f === 'string' && Object.prototype.hasOwnProperty.call(DEFAULT_PXE_SETTINGS, f)) set.add(f);
+      } catch { /* no storage: this session only */ }
+      this.unsaved.set(k, set);
+    }
+    return set;
+  }
+
+  private keepUnsaved(k: string): void {
+    const set = this.unsavedOf(k);
+    try {
+      if (set.size) localStorage.setItem(`ledger_settings_unsent_${k}`, JSON.stringify([...set]));
+      else localStorage.removeItem(`ledger_settings_unsent_${k}`);
+    } catch { /* storage full or closed */ }
+  }
+
+  /** `from`, with what this device changed and the server does not have yet taken from `mine`. */
+  private withUnsaved<T extends Partial<LedgerProtocolSettings>>(k: string, from: T, mine: Partial<LedgerProtocolSettings> | null | undefined): T {
+    const out: Record<string, unknown> = { ...from };
+    for (const f of this.unsavedOf(k)) {
+      const v = (mine as Record<string, unknown> | null | undefined)?.[f];
+      if (v !== undefined) out[f] = v;
+    }
+    return out as T;
+  }
+
   private async doMount(rawAddress: string, k: string): Promise<LedgerProtocolSettings> {
     try {
       let rawData = await vault.getItem(`pxe_settings_${k}`);
@@ -157,6 +195,8 @@ class SettingsEnginePXE {
 
       // 2. Fetch from Global Database (Decentralized Prisma Backend)
       let serverNewer = false;
+      let serverRead = typeof window === 'undefined';
+      let serverEmpty = true;
       let serverTs = 0;
       if (typeof window !== 'undefined') {
         try {
@@ -166,11 +206,13 @@ class SettingsEnginePXE {
           });
           if (res.ok) {
             const data = await res.json();
+            serverRead = true;
             if (data.settings && Object.keys(data.settings).length > 0) {
+              serverEmpty = false;
               serverTs = Number(data.settings.last_synced_at || 0);
               const localTs = Number(parsed?.last_synced_at || 0);
               if (!parsed || serverTs > localTs) {
-                parsed = data.settings;
+                parsed = this.withUnsaved(k, data.settings as Partial<LedgerProtocolSettings>, parsed);
                 serverNewer = true;
                 await vault.setItem(`pxe_settings_${k}`, JSON.stringify(parsed));
               }
@@ -185,9 +227,11 @@ class SettingsEnginePXE {
         // First run — initialize defaults and persist
         const pending = this.pendingRemote[k];
         delete this.pendingRemote[k];
-        const fresh = { ...DEFAULT_PXE_SETTINGS, ...(pending || {}), last_synced_at: Date.now() };
+        // Not read is not the same as empty: saving the defaults there and then took the name, the photo and
+        // everything else from an account whose settings could not be read once on a new device.
+        const fresh = { ...DEFAULT_PXE_SETTINGS, ...(pending || {}), last_synced_at: serverRead ? Date.now() : 0 };
         this.cache[k] = fresh;
-        await this.syncToPXE(k, fresh);
+        if (serverRead) await this.syncToPXE(k, fresh);
         this.broadcast(k, fresh);
         if (pending) syncOwnProfileMirrors(pending as Record<string, unknown>);
         Object.entries(fresh).forEach(([field, v]) => this.applyDOMSideEffects(field as keyof LedgerProtocolSettings, v));
@@ -208,8 +252,9 @@ class SettingsEnginePXE {
       }
       Object.entries(migrated).forEach(([field, v]) => this.applyDOMSideEffects(field as keyof LedgerProtocolSettings, v));
 
-      // If local settings were newer than the server copy (e.g., modified offline), push them up.
-      if (!serverNewer && Number(migrated.last_synced_at || 0) > serverTs && typeof window !== 'undefined') {
+      // What this device changed and could not save (offline, for instance) goes up now. A copy that only looks
+      // newer does not: its clock can be ahead, and it carried old values over the ones changed elsewhere.
+      if (serverRead && (serverEmpty || this.unsavedOf(k).size) && typeof window !== 'undefined') {
         void this.pushServer(k, migrated);
       }
 
@@ -260,7 +305,9 @@ class SettingsEnginePXE {
         // have a slightly lagging clock but newer field values synced via XMTP
         // device-sync). The authoritative LWW source is the XMTP pref:* channel,
         // but settings refreshed from the server must still converge.
-        const migrated = this.migrateSchema(remote as LedgerProtocolSettings);
+        const migrated = this.withUnsaved(k, this.migrateSchema(remote as LedgerProtocolSettings), cur);
+        // The server answers again and something of this device is not there: after reading, it goes.
+        if (this.unsavedOf(k).size) setTimeout(() => { void this.pushServer(k, this.cache[k]); }, 0);
         const changed = (Object.keys(DEFAULT_PXE_SETTINGS) as Array<keyof LedgerProtocolSettings>).filter(
           (field) => field !== 'last_synced_at' && field !== 'schema_version' && cur[field] !== migrated[field],
         );
@@ -307,6 +354,8 @@ class SettingsEnginePXE {
     this.lastActiveKey = k;
     this.dirtyAccounts.add(k);
     this.dirtyFailures.delete(k);
+    this.unsavedOf(k).add(String(key));
+    this.keepUnsaved(k);
     // 1. Optimistic in-memory update (zero latency for UI)
     this.cache[k] = { ...this.cache[k], [key]: value, last_synced_at: syncAt };
     this.broadcast(k, this.cache[k]);
@@ -346,6 +395,8 @@ class SettingsEnginePXE {
     this.lastActiveKey = k;
     this.dirtyAccounts.add(k);
     this.dirtyFailures.delete(k);
+    for (const f of Object.keys(mutations)) this.unsavedOf(k).add(f);
+    this.keepUnsaved(k);
     this.cache[k] = { ...this.cache[k], ...mutations, last_synced_at: syncAt };
     this.broadcast(k, this.cache[k]);
     const syncChanges: Record<string, string | number | boolean | null> = {};
@@ -451,6 +502,8 @@ class SettingsEnginePXE {
     delete this.cache[k];
     delete this.pendingRemote[k];
     this.dirtyAccounts.delete(k);
+    this.unsaved.set(k, new Set());
+    this.keepUnsaved(k);
     clearTimeout(this.writeDebounce[k]);
     await vault.setItem(`pxe_settings_${k}`, '');
     const fresh = { ...DEFAULT_PXE_SETTINGS, last_synced_at: Date.now() };
@@ -494,14 +547,19 @@ class SettingsEnginePXE {
   }
 
   private async pushServer(k: string, snapshot: LedgerProtocolSettings): Promise<boolean> {
+    const changed = [...this.unsavedOf(k)] as Array<keyof LedgerProtocolSettings>;
     try {
       const res = await fetch('/api/chat/settings', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: snapshot }),
+        // `changed`: the server keeps its own value for the rest (lib/settings/merge.ts).
+        body: JSON.stringify(changed.length ? { settings: snapshot, changed } : { settings: snapshot }),
       });
       if (res.ok) {
+        // Saved, unless it was changed again while it was on its way.
+        for (const f of changed) if (this.cache[k]?.[f] === snapshot[f]) this.unsavedOf(k).delete(f);
+        this.keepUnsaved(k);
         if (this.cache[k]?.last_synced_at === snapshot.last_synced_at) {
           this.dirtyAccounts.delete(k);
           this.dirtyFailures.delete(k);

@@ -91,7 +91,7 @@ describe('the wiring', () => {
     expect(chat).not.toContain('setPendingRequestCount');
     expect(chat).toContain('bellCount(pendingIncomingCount, inboxUnreadCount)');
     expect(chat).toContain('setInboxUnreadCount(data.unreadCount)');
-    expect(chat).toContain('setPendingIncomingCount(data.requests.length)');
+    expect(chat).toContain("setPendingIncomingCount(typeof data.total === 'number' ? data.total : data.requests.length)");
   });
   it('requests are counted with no chat open: their poll has its own effect', () => {
     const i = chat.indexOf('const fetchFriendRequests');
@@ -107,10 +107,10 @@ describe('the wiring', () => {
     expect(panel).toContain("fetch('/api/notifications/inbox'");
     expect(panel).toContain("JSON.stringify({ all: true })");
     expect(panel).toContain('notifications-activity');
-    expect(panel).toContain('onPendingCount?.(list.length)');
+    expect(panel).toContain('onPendingCountRef.current?.(list.length + more)');
   });
   it('every place that creates a personal notification clears the cached inbox', () => {
-    for (const f of ['app/api/chat/contacts/request/route.ts', 'app/api/chat/contacts/request/[action]/route.ts', 'lib/queues/bullmq.ts']) {
+    for (const f of ['app/api/chat/contacts/request/route.ts', 'lib/notifications/contact-accepted.ts', 'lib/queues/bullmq.ts']) {
       const src = read(f);
       expect(src, f).toContain('inboxCacheKey(');
       expect(src, f).not.toContain('notif:inbox:v1');

@@ -2,13 +2,20 @@
 // Sovereign Local Address Book - 100% Client Side, Zero-Knowledge
 
 import { syncLocal } from '@/lib/sync/syncBridge';
+import { isPlaceholderName, profileNameOrNull } from '@/lib/chat/public-name';
 
 export interface LocalContact {
   id: string;
   peerAddress: string;
+  /** The name you see for them, or '' when there is none yet (never "Ledger User", never a wallet). */
   name: string;
   avatar?: string;
   createdAt: number;
+  /**
+   * true: the app filled the name in from their profile, so it follows them when they change it.
+   * false: you wrote it, and nothing but you changes it. Missing: saved before 29 Dec 2026.
+   */
+  auto?: boolean;
 }
 
 const getStorageKey = (walletAddress: string) => `ledger_contacts_${walletAddress.toLowerCase()}`;
@@ -24,8 +31,10 @@ function readContacts(walletAddress: string): { list: LocalContact[]; byPeer: Ma
   let list: LocalContact[] = [];
   try { list = raw ? (JSON.parse(raw) as LocalContact[]) : []; } catch (e) { console.error("Failed to parse local contacts", e); list = []; }
   const byPeer = new Map<string, LocalContact>();
-  for (const c of Array.isArray(list) ? list : []) if (c?.peerAddress) byPeer.set(String(c.peerAddress).toLowerCase(), c);
-  parsed = { key, raw, list: Array.isArray(list) ? list : [], byPeer };
+  // Older versions saved "Ledger User", "Chat 0x1234" or the wallet itself as a contact's name: that is no name.
+  list = (Array.isArray(list) ? list : []).map((c) => (c?.name && isPlaceholderName(c.name) ? { ...c, name: '' } : c));
+  for (const c of list) if (c?.peerAddress) byPeer.set(String(c.peerAddress).toLowerCase(), c);
+  parsed = { key, raw, list, byPeer };
   return parsed;
 }
 
@@ -40,16 +49,27 @@ export const getLocalContacts = (walletAddress: string): LocalContact[] => {
   }
 };
 
+/**
+ * Saves a contact. With `auto` the name comes from their profile and never replaces one that you
+ * wrote; without it the name is yours. A photo already kept stays unless another one comes.
+ */
 export const saveLocalContact = (walletAddress: string, contact: Omit<LocalContact, 'id' | 'createdAt'>): LocalContact => {
   const contacts = getLocalContacts(walletAddress);
   const existingIndex = contacts.findIndex(c => c.peerAddress.toLowerCase() === contact.peerAddress.toLowerCase());
   
+  const existing = existingIndex >= 0 ? contacts[existingIndex] : undefined;
+  const given = isPlaceholderName(contact.name) ? '' : contact.name;
+  // A name of yours (or one saved before we wrote down whose it was) stays; so does any name when none comes.
+  const keep = !!existing?.name && (!given || (contact.auto === true && existing.auto !== true));
+  const auto = keep ? existing!.auto : contact.auto;
+
   const newContact: LocalContact = {
-    id: existingIndex >= 0 ? contacts[existingIndex].id : crypto.randomUUID(),
+    id: existing?.id ?? crypto.randomUUID(),
     peerAddress: contact.peerAddress.toLowerCase(),
-    name: contact.name,
-    avatar: contact.avatar,
-    createdAt: existingIndex >= 0 ? contacts[existingIndex].createdAt : Date.now(),
+    name: keep ? existing!.name : given,
+    avatar: contact.avatar || existing?.avatar,
+    createdAt: existing?.createdAt ?? Date.now(),
+    ...(auto !== undefined && { auto }),
   };
 
   if (existingIndex >= 0) {
@@ -73,10 +93,30 @@ export const resolveContactName = (walletAddress: string, peerAddress: string): 
   if (!peerAddress || typeof window === 'undefined') return null;
   try {
     const found = readContacts(walletAddress).byPeer.get(peerAddress.toLowerCase());
-    return found ? found.name : null;
+    return found?.name || null;
   } catch {
     return null;
   }
+};
+
+/**
+ * They changed their name: the contact follows, if its name came from their profile. One you wrote
+ * stays. For contacts saved before we wrote down whose name it was, `knownBefore` (the names this
+ * device had seen in their profile) says it: the same text came from there.
+ */
+export const followProfileName = (walletAddress: string, peerAddress: string, profileName: string, knownBefore: ReadonlyArray<string | null | undefined> = []): boolean => {
+  const name = profileNameOrNull(profileName);
+  if (!name || typeof window === 'undefined') return false;
+  const c = readContacts(walletAddress).byPeer.get(peerAddress.toLowerCase());
+  if (!c || c.name === name) return false;
+  const fromProfile = !c.name || c.auto === true || (c.auto === undefined && knownBefore.some((k) => !!k && k === c.name));
+  if (!fromProfile) return false;
+  const contacts = getLocalContacts(walletAddress).map((x) => (x.peerAddress.toLowerCase() === c.peerAddress.toLowerCase() ? { ...x, name, auto: true } : x));
+  const next = contacts.find((x) => x.peerAddress.toLowerCase() === c.peerAddress.toLowerCase())!;
+  localStorage.setItem(getStorageKey(walletAddress), JSON.stringify(contacts));
+  syncLocal(walletAddress, { [`contact:${next.peerAddress.toLowerCase()}`]: JSON.stringify(next) });
+  window.dispatchEvent(new CustomEvent('ledger_contacts_updated', { detail: { walletAddress, contacts } }));
+  return true;
 };
 
 export const deleteLocalContact = (walletAddress: string, peerAddress: string): void => {

@@ -96,7 +96,8 @@ describe('Settings: what you pick is what you get', () => {
       expect(s).not.toMatch(/\(prisma as any\)|x-web3-address|validateSecureRequest/);
     }
     expect(read('app/api/settings/route.ts')).toMatch(/writeSettings\(auth\.walletAddress, body, 'merge'\)/);
-    expect(read('app/api/chat/settings/route.ts')).toMatch(/'replace'/);
+    // The settings engine: its whole object, and what that device changed (29 Dec 2026, lib/settings/merge.ts).
+    expect(read('app/api/chat/settings/route.ts')).toMatch(/saveChanged\(auth\.walletAddress, settings, changed\)/);
   });
 
   it('storage numbers are measured asynchronously, not in render', () => {

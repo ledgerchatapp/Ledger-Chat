@@ -47,10 +47,10 @@ describe('where it is applied', () => {
   it('batch and single profile routes filter for the viewer, with the choices kept in the cache', () => {
     const batch = read('app/api/user/profiles/route.ts');
     expect(batch).toMatch(/const visible = await applyProfilePrivacy\(profiles, sessionAddress, known\);/);
-    expect(batch).toMatch(/avatarUrl: u\.avatarUrl, aud \}\)/);
+    expect(batch).toMatch(/avatarUrl: u\.avatarUrl, bio: u\.bio, aud, name: /);
     const single = read('app/api/user/profile/route.ts');
-    expect(single).toMatch(/JSON\.stringify\(\{ \.\.\.user, aud \}\)/);
-    expect(single).toMatch(/data: await forViewer\(addrLower, viewer, parsed, cachedAudiences\(parsed\.aud\)\)/);
+    expect(single).toMatch(/JSON\.stringify\(\{ \.\.\.user, aud, name \}\)/);
+    expect(single).toMatch(/data: await forViewer\(addrLower, viewer, withRealNames\(parsed\), cachedAudiences\(parsed\.aud\)\)/);
     expect(single).toMatch(/delete user\.extendedSettings;/);
   });
 

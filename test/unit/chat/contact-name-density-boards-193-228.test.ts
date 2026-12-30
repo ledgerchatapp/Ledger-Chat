@@ -91,7 +91,7 @@ describe('the name you give a contact (193)', () => {
   });
 
   it('a verified person keeps the name of their document, and the sheet says so', () => {
-    expect(chat).toMatch(/const verified = verifiedNameOf\(lower\);\s*if \(verified\) return verified;\s*const c = localContacts\.find/);
+    expect(chat).toMatch(/const verified = verifiedNameOf\(lower\);\s*if \(verified\) return verified;[\s\S]{0,120}return contactNames\.get\(lower\) \|\| profileNames\[lower\]/);
     expect(sheet).toContain('{verifiedName && (');
     expect(sheet).toContain('t(CONTACT_NAME_VERIFIED_NOTE, { name: verifiedName })');
     expect(chat).toContain('verifiedName={verifiedNameOf(activePeer.toLowerCase()) || null}');

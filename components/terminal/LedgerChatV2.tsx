@@ -101,7 +101,7 @@ import { bellCount } from '@/lib/notifications/inbox';
 import { backoffDelay } from '@/lib/net/retry';
 import { HISTORY_RELAYED_EVENT, type HistoryRelayedDetail } from '@/lib/sync/history-relay-runtime';
 import { vault } from '@/lib/core/SecureVault';
-import { getLocalContacts, saveLocalContact, resolveContactName, LocalContact } from '@/lib/wallet/localAddressBook';
+import { followProfileName, getLocalContacts, saveLocalContact, resolveContactName, LocalContact } from '@/lib/wallet/localAddressBook';
 import { collapseCallRecords, getCallHistory, saveCallRecord, CallRecord } from '@/lib/wallet/callHistory';
 // Rarely shown: fetched on first use, not parsed with /chat.
 const LedgerChatOnboarding = dynamic(() => import('@/components/chat/LedgerChatOnboarding').then(m => ({ default: m.LedgerChatOnboarding })), { ssr: false });
@@ -263,7 +263,10 @@ const SavedMessagesModal = dynamic(() => import('@/components/chat/SavedMessages
 // Rarely shown: fetched on first use, not parsed with /chat.
 const KeyboardShortcutsModal = dynamic(() => import('@/components/chat/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })), { ssr: false });
 import { hiddenIds, isHidden, markDeletedForMe, markRevoked, shouldHonourRevoke } from '@/lib/chat/deleted-messages';
-import { getPeerProfile, requestPeerProfile, setPeerProfile, subscribePeerProfile } from '@/lib/chat/peerProfiles';
+import { getPeerProfile, NAME_FRESH_MS, onPeerName, requestPeerProfile, storedPeerName, subscribePeerProfile } from '@/lib/chat/peerProfiles';
+import { isPlaceholderName, ownNameToAdopt, ownNameToPublish } from '@/lib/chat/public-name';
+import { pushPublicProfile } from '@/lib/chat/profileSync';
+import { useUnsentProfile } from '@/hooks/useUnsentProfile';
 import { canMove as canMoveCall } from '@/lib/calls/machine';
 import { coldContactDecision, quarantinePeer, setAdmittedPeers } from '@/lib/g8/quarantine';
 import { compareChats, newerLastAt, orderChats, uniqueChats } from '@/lib/chat/chat-order';
@@ -1069,10 +1072,22 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const [profileNames, setProfileNames] = useState<Record<string, string>>(() => {
     if (typeof window === 'undefined') return {};
     try {
-      return JSON.parse(localStorage.getItem('ledger_profile_names') || '{}');
+      const kept = JSON.parse(localStorage.getItem('ledger_profile_names') || '{}') as Record<string, unknown>;
+      // Older versions kept "Ledger User" or a wallet here as if it were a name.
+      return Object.fromEntries(Object.entries(kept ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string' && !isPlaceholderName(e[1])));
     } catch { return {}; }
   });
+  const profileNamesRef = useRef(profileNames);
+  profileNamesRef.current = profileNames;
+  const contactNames = useMemo(() => new Map(localContacts.map((c) => [c.peerAddress.toLowerCase(), c.name])), [localContacts]);
+  // Your own name, as others see it: the verified one, else the one in Settings. '' when you have none.
+  const ownName = verifiedNameOf(effectiveAddress) || profileNameOrNull(chatName) || '';
 
+  /**
+   * The name of a person or a group on every screen of the chat (29 Dec 2026: the list, the search, the
+   * notices and the groups had each their own rule, so one person had two names). In order: the name of
+   * their document, the one you saved for them, the one in their profile, the shortened wallet.
+   */
   const getDisplayName = useCallback((peerAddr: string) => {
     if (!peerAddr) return 'Unknown Peer';
     const lower = peerAddr.toLowerCase();
@@ -1080,60 +1095,51 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // surname initial), whatever nickname is saved for them.
     const verified = verifiedNameOf(lower);
     if (verified) return verified;
-    const c = localContacts.find(c => c.peerAddress.toLowerCase() === lower);
-    if (c?.name && !c.name.startsWith('0x') && !c.name.includes('…')) return c.name;
-    if (profileNames[lower]) return profileNames[lower];
-
-    try {
-      const localCustom = localStorage.getItem(`ledger_username_${lower}`) || localStorage.getItem(`ledger_display_name_${lower}`);
-      if (localCustom && !localCustom.startsWith('0x')) return localCustom;
-
-      const cached = localStorage.getItem(`peer_profile_${lower}`);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        const name = parsed.displayName || parsed.nickname || parsed.name || parsed.username;
-        if (name && !name.startsWith('0x') && !name.includes('…')) return name;
-      }
-    } catch {}
-
-    if (c?.name && !c.name.startsWith('0x')) return c.name;
-    return shortAddr(peerAddr);
+    if (lower === effectiveAddress.toLowerCase() && ownName) return ownName;
+    return contactNames.get(lower) || profileNames[lower] || storedPeerName(lower) || shortAddr(peerAddr);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [localContacts, profileNames, verifiedNamesVersion]);
+  }, [contactNames, profileNames, verifiedNamesVersion, ownName, effectiveAddress]);
+  // For what lives longer than one render (the message stream): always the names of now.
+  const getDisplayNameRef = useRef(getDisplayName);
+  getDisplayNameRef.current = getDisplayName;
 
   useEffect(() => { prefetchVerifiedNames([activePeer, address, callPeer]); }, [activePeer, address, callPeer]);
+  // A name, bio or photo that could not be sent to the server goes when there is a connection.
+  useUnsentProfile(effectiveAddress, pxeLoaded, updateBatch);
 
-  // Auto-resolve remote user profile display name
+  // The names other people have in their profile, whoever asked for them (every avatar does,
+  // lib/chat/peerProfiles.ts). A name that changed reaches the list, the header, the notices and the
+  // contact at once; a name you gave to a contact never moves.
   useEffect(() => {
-    if (!activePeer || activePeer === '0x0' || /^[0-9a-f]{32}$/i.test(activePeer)) return;
-    const lower = activePeer.toLowerCase();
-    if (profileNames[lower]) return;
+    if (!address) return;
+    const me = address.toLowerCase();
+    return onPeerName((peer, name) => {
+      if (peer === me) return;
+      const seen = profileNamesRef.current[peer];
+      followProfileName(me, peer, name, [seen, storedPeerName(peer)]);
+      if (seen === name) return;
+      setProfileNames(prev => {
+        if (prev[peer] === name) return prev;
+        const next = { ...prev, [peer]: name };
+        idleStorage.set('ledger_profile_names', () => JSON.stringify(next));
+        return next;
+      });
+    });
+  }, [address]);
 
-    fetch(`/api/user/profile?walletAddress=${encodeURIComponent(lower)}`)
-      .then(r => r.ok ? r.json() : null)
-      .then(raw => {
-        const data = raw?.data && typeof raw.data === 'object' ? raw.data : raw;
-        // The same answer feeds every avatar of this person (lib/chat/peerProfiles.ts).
-        if (data && typeof data === 'object' && !data.error) setPeerProfile(lower, { avatarUrl: data.avatarUrl, displayName: data.displayName || data.chatName });
-        // A18: the default "Ledger User" names nobody: never shown or saved as this person's name.
-        const name = profileNameOrNull(data?.displayName) ?? profileNameOrNull(data?.chatName) ?? profileNameOrNull(data?.nickname) ?? profileNameOrNull(data?.name) ?? profileNameOrNull(data?.username);
-        if (name) {
-          setProfileNames(prev => {
-            const next = { ...prev, [lower]: name };
-            idleStorage.set('ledger_profile_names', () => JSON.stringify(next));
-            return next;
-          });
-          const myAddr = (effectiveAddress || address || '').toLowerCase();
-          // A17: the profile fills in a contact only when there is none or it has no name yet. It used
-          // to replace the name (and photo) the person gave the contact, on every new device.
-          const mine = myAddr ? getLocalContacts(myAddr).find((c) => c.peerAddress.toLowerCase() === lower) : undefined;
-          if (myAddr && !(mine && profileNameOrNull(mine.name))) {
-            saveLocalContact(myAddr, { peerAddress: lower, name, avatar: mine?.avatar || data?.avatarUrl || '' });
-          }
-        }
-      })
-      .catch(() => {});
-  }, [activePeer, effectiveAddress, address, profileNames]);
+  // Opening a chat asks for their name again when the last answer is older than a minute.
+  useEffect(() => {
+    if (activePeer && /^0x[0-9a-f]{40}$/i.test(activePeer)) requestPeerProfile(activePeer, false, NAME_FRESH_MS);
+  }, [activePeer]);
+
+  // A17: a person you open a chat with is a contact, with the name of their profile when you gave them none.
+  useEffect(() => {
+    if (!activePeer || !address || !/^0x[0-9a-f]{40}$/i.test(activePeer)) return;
+    const lower = activePeer.toLowerCase();
+    const name = profileNames[lower];
+    if (!name || lower === address.toLowerCase() || resolveContactName(address, lower)) return;
+    saveLocalContact(address, { peerAddress: lower, name, auto: true });
+  }, [activePeer, address, profileNames]);
 
   const [reactionMenu, setReactionMenu] = useState<string | null>(null); // Phase 2: Emoji Reactions
   const [pinnedMessageId, setPinnedMessageId] = useState<string | null>(null); // Phase 3: Pinned
@@ -2259,9 +2265,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   }
                   const cur = pxeEngine.get(effectiveAddress);
                   const patch: Record<string, any> = {};
-                  const remoteName = profile.displayName || profile.chatName || "";
-                  if (!cur.displayName && remoteName) patch.displayName = remoteName;
-                  if (profile.chatName && !cur.username) patch.username = profile.chatName;
+                  // Your name when this device has none. "Ledger User" is nobody's, and one you removed does not come back.
+                  const adopted = ownNameToAdopt(cur.displayName, profile);
+                  if (adopted !== undefined) patch.displayName = adopted;
+                  if (!cur.username || isPlaceholderName(cur.username)) {
+                    const handle = profile.chatName && !isPlaceholderName(profile.chatName) ? profile.chatName : '';
+                    if (handle !== (cur.username || '')) patch.username = handle;
+                  }
+                  // A name that this device has and the server never got: others were still seeing none.
+                  const unpublished = ownNameToPublish(cur.displayName, profile);
+                  if (unpublished) void pushPublicProfile(effectiveAddress, { displayName: unpublished });
                   if (profile.bio && !cur.bio) patch.bio = profile.bio;
                   if (profile.avatarUrl && !cur.avatar_url) patch.avatar_url = profile.avatarUrl;
                   if (Object.keys(patch).length > 0) updateBatch(patch);
@@ -3193,8 +3206,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const parsed = JSON.parse(raw);
                 resolved = parsed?.displayName || parsed?.nickname || parsed?.name || parsed?.username || '';
               } catch { /* raw plain display string */ }
-              if (resolved && next[p] !== resolved) {
-                next[p] = resolved;
+              // Only to fill a gap: what another device kept can be older than what the server says here.
+              const known = profileNameOrNull(resolved);
+              if (known && !next[p]) {
+                next[p] = known;
                 changed = true;
               }
             } catch {}
@@ -6772,6 +6787,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (!client || !address) return;
     
     let cancelled = false;
+    // This effect lives as long as the session: with the function of the first render, a notice named
+    // people as they were called when the chat opened (their wallet, before the contacts were read).
+    const getDisplayName = (peer: string) => getDisplayNameRef.current(peer);
     const selfInboxId = (client as any).inboxId ?? '';
 
     // An offer that should ring here: from the live stream, or found by the poll when this tab opened
@@ -8163,7 +8181,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const p = JSON.parse(content.replace(/^__PAYMENT__(::)?/, '')) as { amount?: unknown; token?: unknown; txHash?: unknown };
                 const from = String(msgConvPeer);
                 notifyPaymentReceived(
-                  resolveContactName(address || '', from) || formatAddress(from) || 'Someone',
+                  getDisplayName(from) || formatAddress(from) || 'Someone',
                   String(p.amount ?? ''),
                   String(p.token ?? ''),
                   typeof p.txHash === 'string' ? p.txHash : undefined,
@@ -8712,7 +8730,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   const peerForIsland = String(msgConvPeer || '');
                   // The island names the sender only, never the message (lib/activities/types.ts).
                   notifyMessage(
-                    resolveContactName(address || '', peerForIsland) || formatAddress(peerForIsland) || 'Someone',
+                    (peerForIsland && getDisplayName(peerForIsland)) || formatAddress(peerForIsland) || 'Someone',
                     peerForIsland ? () => { setActiveCommunity(null); setSidebarTab('chats'); setActivePeer(peerForIsland); setShowList(false); } : undefined,
                   );
                 }
@@ -9354,7 +9372,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         const res = await fetch('/api/chat/contacts/request?direction=incoming', { credentials: 'include' });
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data.requests)) setPendingIncomingCount(data.requests.length);
+          if (Array.isArray(data.requests)) setPendingIncomingCount(typeof data.total === 'number' ? data.total : data.requests.length);
         }
       } catch (e) {}
     };
@@ -9363,7 +9381,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     friendRequests.now();
     const offReqEvent = userEvents.on('contacts', friendRequests.now);
     const stopReqPoll = every(60_000, friendRequests.poll); // 2 Dec 2026: 60 s (was 30 s); phase 3: 10 min while live
-    return () => { refreshBellRef.current = () => {}; stopReqPoll(); offReqEvent(); };
+    // Back in the app: what arrived meanwhile shows at once, not at the next minute (the inbox already did this).
+    const onBack = () => { if (document.visibilityState === 'visible') friendRequests.now(); };
+    document.addEventListener('visibilitychange', onBack);
+    return () => { refreshBellRef.current = () => {}; stopReqPoll(); offReqEvent(); document.removeEventListener('visibilitychange', onBack); };
   }, [address]);
 
   const attemptedGroupInboxesRef = useRef<Set<string>>(new Set());
@@ -10423,7 +10444,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       const peer = conv.peerAddress.toLowerCase();
       chats.push({
         id: peer,
-        name: verifiedNameOf(conv.peerAddress) || resolveContactName(effectiveAddress, conv.peerAddress) || shortAddr(conv.peerAddress),
+        name: getDisplayName(conv.peerAddress),
         archived: archivedPeers.has(peer),
         group: !/^0x[0-9a-f]{40}$/i.test(conv.peerAddress),
         locked: chatIsLocked(peer),
@@ -10582,7 +10603,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           <SafeErrorBoundary key="ledger-settings-full" zone="settings" floating onClose={() => setShowFullSettings(false)}>
           <LedgerSettingsFull
             myAddress={effectiveAddress || ''}
-            myName={getDisplayName(effectiveAddress || '')}
+            myName={ownName}
             onClose={() => setShowFullSettings(false)}
           />
           </SafeErrorBoundary>
@@ -10671,9 +10692,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               else lives in the "More" menu so the name never gets squeezed. */}
           <ChatListMobileBar
             avatar={<Avatar address={effectiveAddress} isMe={true} size={36} />}
-            name={verifiedNameOf(effectiveAddress) || chatName.trim() || formatAddress(effectiveAddress)}
+            name={ownName || formatAddress(effectiveAddress)}
             verified={typeof verifiedNameOf(effectiveAddress) === 'string'}
-            subtitle={chatName.trim() || verifiedNameOf(effectiveAddress) ? formatAddress(effectiveAddress) : tr("Add your name")}
+            subtitle={ownName ? formatAddress(effectiveAddress) : tr("Add your name")}
             addressTitle={effectiveAddress || undefined}
             pendingRequestCount={pendingRequestCount}
             moreOpen={showSidebarMore}
@@ -10777,8 +10798,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             <LedgerUpdatesTab
               sendViewReceipts={ledgerSettings?.show_read_receipts !== false}
               myAddress={address || ''}
-              myName={verifiedNameOf(address) || resolveContactName(address || '', address || '') || ''}
-              contacts={localContacts.map(c => ({ peerAddress: c.peerAddress, name: c.name }))}
+              myName={ownName}
+              contacts={localContacts.map(c => ({ peerAddress: c.peerAddress, name: c.name || profileNames[c.peerAddress.toLowerCase()] || '' }))}
               onOpenChat={(addr) => { setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false); }}
               onReplyToStory={(addr: string, story: { id: string; mediaType: string; contentUrl: string }) => {
                 // Design 151: the chat opens with the story quoted over the composer (lib/chat/story-reply.ts).
@@ -10837,8 +10858,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {!showArchived && chatFilter === 'all' && address && (
                 <StoriesRow
                   me={address}
-                  myName={verifiedNameOf(address) || resolveContactName(address, address) || ''}
-                  nameOf={(addr) => verifiedNameOf(addr) || resolveContactName(effectiveAddress, addr) || shortAddr(addr)}
+                  myName={ownName}
+                  nameOf={getDisplayName}
                   sendViewReceipts={ledgerSettings?.show_read_receipts !== false}
                   onReply={(addr) => { setActiveCommunity(null); setActivePeer(addr); setShowList(false); }}
                   onOpenStories={() => { setSidebarTab('updates'); setActiveCommunity(null); }}
@@ -10888,9 +10909,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               // Pinned chats come first (compareChats): two cards, "Pinned · n" and "Chats" (designs 040, 057).
               const renderRow = (conv: ConversationMeta) => {
               const isActive = activePeer?.toLowerCase() === conv.peerAddress.toLowerCase();
-              const contactName = resolveContactName(effectiveAddress, conv.peerAddress);
               const verifiedName = verifiedNameOf(conv.peerAddress);
-              const displayLabel = verifiedName || contactName || shortAddr(conv.peerAddress);
+              const displayLabel = getDisplayName(conv.peerAddress);
               const isPinned = pinnedPeers.has(conv.peerAddress.toLowerCase());
               const isMuted = mutedPeers.has(conv.peerAddress.toLowerCase());
               return (
@@ -11021,7 +11041,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               contacts={(() => {
                 const seen = new Set<string>();
                 const out: { peerAddress: string; name?: string }[] = [];
-                for (const c of localContacts) { const k = c.peerAddress.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push({ peerAddress: c.peerAddress, name: c.name }); } }
+                for (const c of localContacts) { const k = c.peerAddress.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push({ peerAddress: c.peerAddress, name: c.name || profileNames[k] || undefined }); } }
                 for (const c of conversations) { const k = c.peerAddress.toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(k) && !seen.has(k)) { seen.add(k); const n = getDisplayName(c.peerAddress); out.push({ peerAddress: c.peerAddress, name: /^0x[0-9a-f]{4}/i.test(n) ? undefined : n }); } }
                 return out;
               })()}
@@ -11433,7 +11453,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   if (!isXmtpConversationId(activePeer)) return { name: getDisplayName(activePeer!), isMe: false };
                   const inbox = String(m.senderInboxId || '').toLowerCase();
                   const w = inbox ? groupSenderAddrs[inbox] : undefined;
-                  return { name: w ? (verifiedNameOf(w) || resolveContactName(address || '', w) || shortAddr(w)) : '', isMe: false };
+                  return { name: w ? getDisplayName(w) : '', isMe: false };
                 };
                 const threadEntry = (m: any) => {
                   const ms = messageTimeMs(m);
@@ -11475,7 +11495,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                       const senderWallet = senderInboxLower ? groupSenderAddrs[senderInboxLower] : undefined;
                       const senderLabel = isXmtpConversationId(activePeer) && !isMe
                         ? (senderWallet
-                            ? (verifiedNameOf(senderWallet) || resolveContactName(address || '', senderWallet) || shortAddr(senderWallet))
+                            ? getDisplayName(senderWallet)
                             : (senderInboxLower ? `${senderInboxLower.slice(0, 6)}…${senderInboxLower.slice(-4)}` : undefined))
                         : undefined;
                       
@@ -11520,7 +11540,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             if (qInbox && qInbox === String(client?.inboxId || '').toLowerCase()) return { name: '', isMe: true };
                             if (!isXmtpConversationId(activePeer)) return { name: getDisplayName(activePeer!), isMe: false };
                             const w = qInbox ? groupSenderAddrs[qInbox] : undefined;
-                            return w ? { name: verifiedNameOf(w) || resolveContactName(address || '', w) || shortAddr(w), isMe: false } : null;
+                            return w ? { name: getDisplayName(w), isMe: false } : null;
                           }}
                           onOpenLightbox={(url) => {
                             setLightboxImg(url);
@@ -13108,7 +13128,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             onClose={() => setShowProfile(false)}
             onClearChat={clearChat}
             onBlockUser={() => toggleBlock(activePeer)}
-            getDisplayName={(addr: string) => resolveContactName(address || '', addr) || addr}
+            getDisplayName={getDisplayName}
           />
         )}
        </AnimatePresence>
@@ -13229,7 +13249,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
        <ConfirmDialog
          open={!!listConfirm}
          title={listConfirm?.kind === 'leave'
-           ? tr("Leave {name}?", { name: listConfirm ? (resolveContactName(effectiveAddress, listConfirm.peer) || shortAddr(listConfirm.peer)) : '' })
+           ? tr("Leave {name}?", { name: listConfirm ? getDisplayName(listConfirm.peer) : '' })
            : tr("Delete this chat?")}
          text={listConfirm?.kind === 'leave'
            ? tr(leaveWords(getOpenXmtpClient(address || '')).text)
@@ -13353,7 +13373,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
              </button>
              {/* Group-specific actions: shown when peerAddress is not a plain ETH address (i.e. it is a group/community topic id) */}
              {!/^0x[0-9a-f]{40}$/i.test(sidebarMenu.peer) && (<>
-               <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); try { navigator.clipboard.writeText(resolveContactName(effectiveAddress, p) || shortAddr(p)); } catch {} }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#141900] text-left">
+               <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); try { navigator.clipboard.writeText(getDisplayName(p)); } catch {} }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#141900] text-left">
                  <Copy size={16} strokeWidth={1.8} className="text-[#4b4f3b]" />{" "}{tr("Copy name")}
                </button>
                <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); setListConfirm({ kind: 'leave', peer: p }); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#c0362c] text-left">
@@ -13704,7 +13724,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           onClose={() => setShowSaveContactModal(false)}
           onSave={(name) => {
             if (!address) return;
-            saveLocalContact(address, { peerAddress: activePeer, name });
+            saveLocalContact(address, { peerAddress: activePeer, name, auto: false });
             toast.success(tr("Saved as {trim}", { trim: name }));
             setShowSaveContactModal(false);
           }}
@@ -13820,11 +13840,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             // [FIX 1] Close the modal immediately — no zombie overlay
             setShowContactRequests(false);
             refreshBellRef.current();
-            // [FIX 2] Persist to local contacts with the nickname the requester has
-            saveLocalContact(address, {
-              peerAddress: peer,
-              name: nickname || `Chat ${peer.slice(0, 6)}`,
-            });
+            // [FIX 2] A contact with the name of their profile. With none yet the wallet is shown, and the
+            // name is filled in when it is known: "Ledger User" and "Chat 0x1234" were kept for ever.
+            saveLocalContact(address, { peerAddress: peer, name: nickname, auto: true });
+            requestPeerProfile(peer, true);
             // Refresh the contacts tab so the new entry appears instantly
             loadContacts();
             // [FIX 3] Open the conversation

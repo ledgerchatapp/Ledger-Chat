@@ -24,7 +24,7 @@ describe('Add a contact (184)', () => {
   it('says only what the search route does: prefix matches on @username, name or address', () => {
     expect(search).toContain('t("Only people whose @username, name or address starts with what you type appear.")');
     expect(route).toMatch(/username: \{ startsWith: q\.toLowerCase\(\) \}/);
-    expect(route).toMatch(/chatName: \{ startsWith: v \}/);
+    expect(route).toMatch(/chatName: \{ startsWith: v, not: DEFAULT_PROFILE_NAME \}/);
     expect(route).toMatch(/walletAddress: \{ startsWith: hexPrefix \}/);
   });
   it('"Other ways" opens the existing scanner and your own code, and only when the chat passes them', () => {

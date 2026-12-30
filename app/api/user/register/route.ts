@@ -4,10 +4,12 @@ import { prisma } from '@/lib/prisma';
 import { requireWallet } from '@/lib/security/requireWallet';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter } from '@/lib/security/retryAfter';
-import { safeRedisSet } from '@/lib/redis';
+import { forgetProfile } from '@/lib/chat/profile-cache';
 import { bindingForWallet } from '@/lib/personhood/store';
 import { isR2Enabled, parseAvatarDataUrl, putAvatarObject } from '@/lib/storage/chat-attachment-store';
 import { readJson } from '@/lib/security/readJson';
+import { cleanProfileName } from '@/lib/chat/public-name';
+import { cleanHandle, handleTaken } from '@/lib/chat/profile-handle';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,8 +46,8 @@ export async function POST(req: NextRequest) {
 
     // The same rule as PUT /api/user/profile: an account verified with ZKPassport keeps its document's name.
     const verifiedName = (await bindingForWallet(caller).catch(() => null))?.displayName ?? null;
-    const safeDisplayName = verifiedName ?? (typeof displayName === 'string' ? displayName.trim().slice(0, 50) : undefined);
-    const safeChatName = typeof chatName === 'string' ? chatName.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 32) : undefined;
+    const safeDisplayName = verifiedName ?? (typeof displayName === 'string' ? cleanProfileName(displayName) : undefined);
+    const safeChatName = typeof chatName === 'string' ? cleanHandle(chatName) : undefined;
     const safeBio = typeof bio === 'string' ? bio.trim().slice(0, 250) : undefined;
     let safeAvatarUrl: string | undefined;
     if (typeof avatarUrl === 'string' && avatarUrl) {
@@ -74,11 +76,7 @@ export async function POST(req: NextRequest) {
       if (safeChatName.length < 3) {
         return NextResponse.json({ error: 'A username needs at least 3 characters.' }, { status: 400 });
       }
-      const taken = await prisma.user.findFirst({
-        where: { chatName: { equals: safeChatName, mode: 'insensitive' }, NOT: { walletAddress: caller } },
-        select: { id: true },
-      });
-      if (taken) return NextResponse.json({ error: 'That username is taken.' }, { status: 409 });
+      if (await handleTaken(safeChatName, caller)) return NextResponse.json({ error: 'That username is taken.' }, { status: 409 });
     }
 
     const user = await prisma.user.upsert({
@@ -100,7 +98,7 @@ export async function POST(req: NextRequest) {
       select: { walletAddress: true, displayName: true, chatName: true, bio: true, avatarUrl: true },
     });
 
-    await safeRedisSet(`profile:pub:${caller.toLowerCase()}`, '', 'EX', 1);
+    await forgetProfile(caller);
     return NextResponse.json({ success: true, data: user });
   } catch (error: any) {
     console.error('[user/register] Error:', error?.message);

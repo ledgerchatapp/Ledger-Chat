@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### One name for each person, and requests that do what they say (29 December 2026)
+
+- Whoever accepted a request could read «You're now connected with Ledger User!», also when that person had written their name in
+  Settings. «Ledger User» is nobody's name, and it is no longer shown or saved anywhere. With no name, the @username; with none, the wallet.
+- One rule for names in requests, notices, the list of chats, communities, stories and the search. A name changed in Settings reaches all of them.
+- The name you give a contact is yours: nothing replaces it, not searching for them, not accepting them, not their new name.
+- Your name no longer goes back to the old one by itself. It did after several failed saves, when another device had an old copy, and when
+  a new device could not read your settings. With no connection it is kept and sent later, as the app already said.
+- Requests: two quick taps are one answer; if you both add each other you are connected; one already declined on another device does not say
+  «connected»; and a list that could not be read says so instead of «No pending requests».
+- When a username is taken, the sign-up says it in that step. It used to lose the name and the photo without a word.
+- `docs/audit/VERIFICATION_2026-12-29_NOMBRES_Y_SOLICITUDES.md`. Not tried on real phones yet.
+
 ### The repository, ready for somebody from outside to read (29 December 2026)
 
 - No GPL package is left, and CI stops at any licence that nobody has read. The MetaMask SDK, for non-commercial use, no longer reaches the app.

@@ -1465,6 +1465,14 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `docs/wire/DIA_DEL_PASO.md`: two questions more for the decision of 15 Jan, the dates counted backwards, and what is lost by whoever does not open the app before the switch.
 - Not verified: anything on a phone, Safari and Firefox for the new parts, the version of the server on fly.io, the variables of production. The predictions were not written before measuring.
 
+## 29 Dec 2026 — One name for each person, and requests that do what they say (claude/nombres-y-solicitudes)
+- Reported by the operator with a photograph: accepting a request said «You're now connected with Ledger User!». The routes of the requests read the default of `User.chatName` before the name of Settings. Reproduced against Postgres: 30 of the 34 checks failed on 08c5f54.
+- `lib/chat/public-name.ts` is the only rule for a name; `lib/chat/contact-request-store.ts`, each request in one transaction, one writer at a time for the two people.
+- Names that changed by themselves: the settings engine now says what changed on each device (`lib/settings/merge.ts`), and a profile that could not be sent is sent later (`hooks/useUnsentProfile.ts`).
+- No migration and no new variable.
+- For the operator: with `NEXT_PUBLIC_EVENTS_SSE` off, a request takes up to 60 s to light the bell of whoever has the app open.
+- Evidence: docs/audit/VERIFICATION_2026-12-29_NOMBRES_Y_SOLICITUDES.md. Not verified: a real phone, Safari, Firefox, the message network, native readers of two texts.
+
 ## 29 Dec 2026 — The repository, ready for somebody from outside to read (claude/relaxed-gauss-bm1b3n)
 - Report: `docs/audit/VERIFICATION_2026-12-29.md`. Origin of every image, video and font: `docs/audit/ORIGEN_DE_MEDIOS_2026-12-29.md`.
 - Licences: 306 packages fewer, no GPL, no version moved; `scripts/license-gate.mjs` in CI, 41 written decisions. The MetaMask SDK is aliased to nothing.

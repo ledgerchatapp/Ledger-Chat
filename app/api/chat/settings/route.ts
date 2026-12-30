@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireWallet } from '@/lib/security/requireWallet';
-import { readSettings, writeSettings } from '@/lib/settings/store';
+import { readSettings, saveChanged } from '@/lib/settings/store';
 import { publishUserEvent } from '@/lib/events/publish';
 import { readJson } from '@/lib/security/readJson';
 
@@ -21,15 +21,15 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requireWallet(req);
   if (auth.errorResponse) return auth.errorResponse;
-  const { body, refused } = await readJson<{ settings?: unknown }>(req, { maxBytes: MAX_SETTINGS_SIZE });
+  const { body, refused } = await readJson<{ settings?: unknown; changed?: unknown }>(req, { maxBytes: MAX_SETTINGS_SIZE });
   if (refused) return refused;
-  const { settings } = body;
+  const { settings, changed } = body;
   if (typeof settings !== 'object' || Array.isArray(settings) || settings === null) {
     return NextResponse.json({ error: 'Invalid settings format' }, { status: 400 });
   }
   try {
-    // The settings engine sends the full object: replace (lib/settings/store.ts).
-    const saved = await writeSettings(auth.walletAddress, settings, 'replace');
+    // The settings engine sends the full object and which settings that device changed (lib/settings/store.ts).
+    const saved = await saveChanged(auth.walletAddress, settings, changed);
     // Phase 3: the account's other devices read the new settings now (lib/events/kinds.ts).
     await publishUserEvent(auth.walletAddress, 'settings');
     return NextResponse.json({ settings: saved });

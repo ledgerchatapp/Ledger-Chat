@@ -16,6 +16,7 @@ import { retryAfter } from '@/lib/security/retryAfter';
 import { canonicalUsername, usernameProblem } from '@/lib/chat/usernames';
 import { guardUsernameStore } from '@/lib/chat/usernameRouteGuard';
 import { nameProof } from '@/lib/transparency/names';
+import { publicName } from '@/lib/chat/public-name';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,7 @@ async function handleGET(req: NextRequest) {
   const address = logged ? logged.address : (await prisma.chatUsername.findUnique({ where: { username } }))?.walletAddress ?? null;
   if (!address) return NextResponse.json({ found: false }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   const user = await prisma.user.findUnique({ where: { walletAddress: address }, select: { chatName: true, displayName: true } });
-  const name = user?.chatName && user.chatName !== 'Ledger User' ? user.chatName : user?.displayName ?? null;
+  const name = publicName({ displayName: user?.displayName, chatName: user?.chatName });
   return NextResponse.json({ found: true, address, username, name, ...(logged && { proof: logged.proof }) }, { headers: { 'Cache-Control': 'no-store' } });
 }
 

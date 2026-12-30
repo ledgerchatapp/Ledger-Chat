@@ -8,7 +8,10 @@ import { pinLockEnabled } from '@/lib/auth/pin-lock';
 import { useT } from '@/lib/i18n/client';
 import { LdSwitch } from '@/components/ledger-ds';
 import { AVATAR_RADIUS } from '@/components/chat/UserAvatar';
-import { downscaleAvatar } from '@/lib/chat/profileSync';
+import { downscaleAvatar, pushPublicProfile } from '@/lib/chat/profileSync';
+import { cleanProfileName, PROFILE_NAME_MAX } from '@/lib/chat/public-name';
+import { usernameProblem, USERNAME_PROBLEM_TEXT } from '@/lib/chat/usernames';
+import { UsernameError, useUsername } from '@/lib/chat/useUsername';
 import { LanguagePicker } from '@/components/i18n/LanguagePicker';
 import { shownOnboardingStep } from '@/lib/onboarding/steps';
 
@@ -34,6 +37,9 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
   const [step, setStep] = useState(1);
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
+  const [usernameError, setUsernameError] = useState('');
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const { save: reserveUsername } = useUsername(false);
   const [avatar, setAvatar] = useState('');
   const [country, setCountry] = useState('Global (Earth)');
   const [bio, setBio] = useState('');
@@ -55,10 +61,29 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
     } catch {}
   };
 
-  const handleNext = () => {
+  // The username is reserved here, where it can still be changed. It used to be sent at the end with the
+  // name and the photo, and nobody read the answer: with a username already taken nothing was saved, and
+  // that person was "Ledger User" for everybody (29 Dec 2026).
+  const reserve = async (): Promise<boolean> => {
+    const problem = usernameProblem(username);
+    if (problem) { setUsernameError(t(USERNAME_PROBLEM_TEXT[problem])); return false; }
+    setCheckingUsername(true);
+    try {
+      await reserveUsername(username);
+    } catch (e) {
+      if (e instanceof UsernameError && e.problem) { setUsernameError(t(e.message)); return false; }
+      // No connection, or usernames are for verified people: it can be chosen later in Settings.
+    } finally {
+      setCheckingUsername(false);
+    }
+    return true;
+  };
+
+  const handleNext = async () => {
     if (step === 1) {
       setStep(2);
     } else if (step === 2 && username.trim().length >= 3) {
+      if (checkingUsername || !(await reserve())) return;
       let finalUsername = username.trim();
       if (!finalUsername.startsWith('@')) finalUsername = '@' + finalUsername;
       setUsername(finalUsername);
@@ -81,7 +106,8 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
     if (!finalUsername.startsWith('@')) finalUsername = '@' + finalUsername;
 
     await updateBatch({
-      displayName: displayName.trim() || finalUsername,
+      // With no name written, others see the @username, also the next one if it changes.
+      displayName: cleanProfileName(displayName),
       username: finalUsername,
       avatar_url: avatar,
       bio: bio.trim() || `From ${country}`,
@@ -115,20 +141,12 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
       } catch {}
     }
 
-    try {
-      await fetch('/api/user/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          walletAddress: address,
-          displayName: displayName.trim(),
-          chatName: finalUsername.replace('@', ''),
-          bio: bio.trim() || `From ${country}`,
-          avatarUrl: avatar || undefined,
-        }),
-      });
-    } catch {}
+    // Never throws; what does not arrive now is sent again (hooks/useUnsentProfile.ts).
+    await pushPublicProfile(address, {
+      displayName: cleanProfileName(displayName),
+      bio: bio.trim() || `From ${country}`,
+      ...(avatar && { avatarUrl: avatar }),
+    });
 
     // Persist avatar and permanent onboarding clearance so it never asks again
     if (typeof window !== 'undefined') {
@@ -292,6 +310,7 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
                       type="text"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
+                      maxLength={PROFILE_NAME_MAX}
                       placeholder={t("Satoshi Nakamoto")}
                       className="w-full bg-white border border-black/10 focus:border-[#141900] focus:ring-4 focus:ring-[#141900]/15 rounded-xl py-3.5 px-4 text-[16px] font-medium text-black outline-none transition placeholder:text-[#626554] shadow-sm"
                     />
@@ -303,17 +322,24 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
                       <input
                         type="text"
                         value={username}
-                        onChange={(e) => setUsername(e.target.value)}
+                        onChange={(e) => { setUsername(e.target.value); setUsernameError(''); }}
+                        maxLength={33}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        aria-invalid={!!usernameError}
+                        aria-describedby={usernameError ? 'onboarding-username-error' : undefined}
                         placeholder={t("satoshi")}
                         className="w-full bg-white border border-black/10 focus:border-[#141900] focus:ring-4 focus:ring-[#141900]/15 rounded-xl py-3.5 pl-11 pr-4 text-[16px] font-medium text-black outline-none transition placeholder:text-[#626554] shadow-sm"
                       />
                     </div>
+                    {usernameError && <p id="onboarding-username-error" role="alert" className="ld-status ld-status--danger mt-1.5 pl-1"><AlertCircle size={16} aria-hidden="true" />{usernameError}</p>}
                   </div>
                 </div>
 
                 <button
                   onClick={handleNext}
-                  disabled={username.trim().length < 3}
+                  disabled={username.trim().length < 3 || checkingUsername}
                   className="w-full py-4 bg-[#141900] lg-ink disabled:bg-black/10 disabled:text-[#626554] active:scale-95 rounded-2xl text-white font-semibold text-[16px] flex items-center justify-center gap-2 transition shadow-lg shadow-black/5 disabled:shadow-none"
                 >
                   {t("Continue")}{" "}<ChevronRight size={20} />

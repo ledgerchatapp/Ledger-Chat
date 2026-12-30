@@ -147,7 +147,7 @@ export function MemberSheet({ people, address, me, nameFor, communityName, onClo
             <button type="button" className="ld-btn ld-btn--primary w-full gap-2" onClick={() => { onMessage?.(a); onClose(); }} disabled={!onMessage} data-testid="member-message"><MessageCircle size={19} aria-hidden="true" />{t('Send a private message')}</button>
             <div className={`grid ${money ? 'grid-cols-3' : 'grid-cols-2'} gap-2 mt-1`}>
               {money && <button type="button" className={btn} onClick={() => { (onPay ?? onMessage)?.(a); onClose(); }} disabled={!onPay && !onMessage}><Wallet size={19} aria-hidden="true" />{t('Pay')}</button>}
-              <button type="button" className={btn} onClick={() => { saveLocalContact(me.toLowerCase(), { peerAddress: a, name }); toast.success(t('Saved to your contacts')); }}><UserPlus size={19} aria-hidden="true" />{t('Add')}</button>
+              <button type="button" className={btn} onClick={() => { saveLocalContact(me.toLowerCase(), { peerAddress: a, name, auto: true }); toast.success(t('Saved to your contacts')); }}><UserPlus size={19} aria-hidden="true" />{t('Add')}</button>
               <button type="button" className={btn} onClick={() => { navigator.clipboard?.writeText(a).then(() => toast.success(t('Wallet copied')), () => {}); }}><Copy size={19} aria-hidden="true" />{t('Copy')}</button>
             </div>
           </div>
