@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Adding money, when two things go wrong at once (30 December 2026)
+
+- Signing out no longer forgets the deposits that are on their way, and a device with no space left can still do the last step.
+- What the screen says after a press is brought into view. On a phone it was below the edge, and it looked as if nothing happened.
+- A deposit that was cancelled in the wallet, refused, or not made in the end says so, and another one can be made.
+- Opening the screen shows the deposits of this device at once. Looking on Ethereum for the rest goes on from where it was: it began again
+  every time, and with a slow connection it never ended.
+- An Ethereum wallet, an Ethereum server or an Aztec node that does not answer no longer keeps the screen waiting without end.
+- «Not available in your country», «verify your document» and an amount that cannot be read are said as what they are.
+- Next to nothing sent by somebody else to this account no longer closes the form.
+- No real deposit has been made yet. `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_SEGUNDA_PASADA.md`.
+
 ### What disappears counts from when it is read, and a secret chat is for both (30 December 2026)
 
 - The time of a disappearing message starts when the other person has it on the screen, not when it is sent. Whoever opened a secret chat

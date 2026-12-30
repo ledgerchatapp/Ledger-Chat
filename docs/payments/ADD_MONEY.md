@@ -1,6 +1,7 @@
 # Adding money: from Revolut to cUSDC in the private wallet
 
-State on 30 December 2026: **on in production, by order of the operator; no real deposit has been made yet.** The switch is
+State on 30 December 2026: **on in production, by order of the operator; no real deposit has been made yet.** At 14:11 UTC the
+app that is served said `finish`: no new deposits. The switch is
 `NEXT_PUBLIC_ADD_MONEY=on` at build time, while `shield.pins.verifiedOnChain` is true in `deployments/aztec-mainnet.json`. In the code it
 is still off by default: without the variable, the wallet looks as before.
 
@@ -53,6 +54,8 @@ Ledger Chat uses its service this way, and ask them to allow ledgerchat.org, so 
   answer of a phone gets lost. An error that does not say whether it was sent counts as sent for a quarter of an hour.
 - **Every question of a deposit has been made to fail**, in five ways (`every-call.test.ts`), and also two at once (`every-pair.test.ts`): what the screen says about the money is
   true, what left is found on any device, and trying again never sends it twice.
+- **Looking for earlier deposits goes on from where it was** (`search.ts`). It is asked before every deposit, and the Ethereum server of the
+  app takes about 12 seconds for the whole range, and 0.2 for the last blocks. What this device knows is shown at once.
 - **Nothing from a server is trusted or shown.** Shield's answers have fixed shapes, its nonce cannot write into the text the person signs,
   and its refusals are shown in our words.
 - The closed beta and exits-only mode apply to every new deposit. Money already on its way can always be finished.

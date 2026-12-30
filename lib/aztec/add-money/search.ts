@@ -2,7 +2,7 @@
  * lib/aztec/add-money/search.ts: the deposits to one account in Ethereum's logs, asked for again and again without starting over.
  *
  * It is a long question: every block since DEPOSITS_FROM_BLOCK, more of them each day. On 30 December 2026 the Ethereum server of the
- * app needed 11 seconds, and it is asked when the screen opens, before every deposit, and while one is on its way. So:
+ * app needed 20 questions and 12 seconds, and it is asked when the screen opens, before every deposit, and while one is on its way. So:
  *
  *   - All at once first; when the server refuses, or takes its time, in windows of WINDOW blocks, the oldest first.
  *   - What was read stays read: a connection lost halfway goes on from there, and the next search asks for the last blocks only.

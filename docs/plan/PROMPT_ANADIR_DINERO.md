@@ -66,7 +66,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 
 - **Ninguna transacción con valor** sin que el operador diga cantidad y destino.
 - **No se tocan** `keys.ts`, `passkey.ts`, la derivación de cuentas, `CUSDC_GATES`, los topes de la beta, el modo de solo salidas ni `lib/docs/pages/legal.ts`.
-- `NEXT_PUBLIC_ADD_MONEY` sigue apagado. Encenderlo es del operador, después de la Parte 8.
+- `NEXT_PUBLIC_ADD_MONEY` está en `on` desde el 30-dic-2026, por decisión del operador (#1023). Cambiarlo es suyo. **Lo que se rompa aquí lo usa gente:** cada cambio llega con su prueba.
 - **Evidencia o nada.** «Funciona» es una prueba, una orden con su salida o una captura.
 - Los textos nuevos van en los cuatro idiomas, en su fragmento, y dicen dónde está el dinero.
 - El diseño de la wallet privada no cambia. Lo que haga falta se ajusta solo en esta pantalla.
@@ -77,7 +77,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 ## 4. Las situaciones
 
 **Daño:** 5, se pierde dinero o parece perdido · 4, la persona queda atrapada o se le dice algo falso · 3, tiene que adivinar qué hacer · 2, molesta · 1, feo.
-**Pruebas** en `test/unit/aztec/add-money/`: `F` = `failures.test.ts`, `P` = `screen-failures.dom.test.ts`, `T` = `every-call.test.ts`, `D` = `deposit.test.ts`, `W` = `wallet.test.ts`, `S` = `shield-api.test.ts`, `C` = `client.test.ts`, `Q` = `claim.test.ts`, `R` = `route.test.ts`, `G` = `gates.test.ts`, `2` = `combined.test.ts`, `2P` = `screen-combined.dom.test.ts`, `TT` = `every-pair.test.ts`.
+**Pruebas** en `test/unit/aztec/add-money/`: `F` = `failures.test.ts`, `P` = `screen-failures.dom.test.ts`, `T` = `every-call.test.ts`, `D` = `deposit.test.ts`, `W` = `wallet.test.ts`, `S` = `shield-api.test.ts`, `C` = `client.test.ts`, `Q` = `claim.test.ts`, `R` = `route.test.ts`, `G` = `gates.test.ts`, `2` = `combined.test.ts`, `2P` = `screen-combined.dom.test.ts`, `TT` = `every-pair.test.ts`, `U` = `every-finish.test.ts`, `B` = `search.test.ts`.
 
 ### 4.1 Antes de que salga nada
 
@@ -97,6 +97,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | A12 | El segundo intento es por menos dinero | Sirve la autorización que Shield ya dio | 3 | 2 |
 | A13 | Hay un depósito sin confirmar, y el segundo intento se queda sin conexión | No dice que el dinero sigue en la billetera | 4 | 2, TT |
 | A14 | Se escribe «1.000», dos separadores o siete decimales | Dice qué está mal | 3 | 2P |
+| A15 | El servidor de Ethereum tarda en decir qué depósitos hay, o se corta a la mitad | Se va por tramos y se sigue donde se quedó. Lo que el dispositivo sabe se ve ya, y se dice qué se espera | 4 | B, 2P |
 
 ### 4.2 Mientras se pregunta a la wallet
 
@@ -190,7 +191,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | Leer saldos · precio · buscar depósitos · puente · Fee Juice · sesión en Shield · permiso · aprobar · esperar la aprobación · simular · depositar · confirmar · cruzar · último paso | No contesta nunca · tarda dos minutos · dice que no · responde basura · responde algo de hace una hora · responde a otra pregunta · **lo hace y se pierde la respuesta** | Una vez · desde ahí en adelante · al cambiar de cuenta · al cerrar la página · al volver a los tres días · con otra pestaña abierta · con el reloj mal · sin espacio en el disco |
 
 1. **`every-call.test.ts` ya hace el grueso:** cuenta las preguntas de un depósito y rompe cada una, de cinco maneras, comprobando las leyes 1, 2 y 3. **Si añades una pregunta nueva al código, entra sola.** Amplíalo antes de escribir pruebas sueltas.
-2. **`every-pair.test.ts` rompe dos.** En la CI, una muestra pequeña. Antes de cada PR, una larga y con otra semilla: `PAIRS=700 SEED=<la que quieras> npx vitest run test/unit/aztec/add-money/every-pair.test.ts` (unos ocho minutos). La segunda pasada encontró así un fallo que nadie había imaginado. Queda por hacer: tres a la vez, y lo mismo con el último paso.
+2. **`every-pair.test.ts` rompe dos.** En la CI, una muestra pequeña. Antes de cada PR, una larga y con otra semilla: `PAIRS=700 SEED=<la que quieras> npx vitest run test/unit/aztec/add-money/every-pair.test.ts` (unos ocho minutos). La segunda pasada encontró así un fallo que nadie había imaginado. `every-finish.test.ts` hace lo mismo con el último paso (`PAIRS=1000` son todas). Queda por hacer: tres a la vez.
 3. **Lee el código al revés.** Busca cada `catch`, cada valor por defecto y cada `?? 0`: ¿qué cree la persona cuando pasa por ahí? El peor fallo de la primera pasada era un `catch(() => false)`.
 4. **Busca cada frase que promete algo** («siguen en tu billetera», «no se pierde nada») y demuestra que es falsa. Si no puedes, está bien.
 
@@ -220,8 +221,8 @@ En este orden. Cada paso depende del anterior.
 
 | # | Qué | Quién | Cómo se sabe |
 |---|---|---|---|
-| 1 | **El servidor de Ethereum de la app da registros desde el bloque 26578000.** El público de publicnode solo da los del último día, y con uno así nadie puede depositar. «Add money preflight» pregunta a otros servidores: su verde no lo demuestra | Operador, en la copia de prueba con la función encendida | La lista de depósitos se lee sin error en una cuenta que no tiene ninguno |
-| 2 | La decisión sobre BN254 (`docs/beta/BN254_DECISION_2026-12.md`) | Operador | Escrita |
+| 1 | **El servidor de Ethereum de la app da registros desde el bloque 26578000,** en un tiempo razonable. Sin ellos nadie puede depositar | Hecho: «Add money preflight» lo pregunta con el código y la espera de la app | Su línea dice los milisegundos y cuántas preguntas hicieron falta |
+| 2 | La decisión sobre BN254 (`docs/beta/BN254_DECISION_2026-12.md`) | Hecha | Escrita |
 | 3 | Que Shield acepte el inicio de sesión de una página de ledgerchat.org | Operador, en la copia de prueba | Una firma, sin dinero |
 | 4 | El primer depósito real: **5 USDC** | Operador | Los dos números de transacción, en `ADD_MONEY.md` |
 | 5 | Otro, cortando el wifi al confirmar en la wallet | Operador | Aparece en la lista al volver |
