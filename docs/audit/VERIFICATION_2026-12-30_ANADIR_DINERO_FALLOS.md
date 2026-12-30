@@ -50,7 +50,7 @@ Ninguno permitía a un tercero llevarse dinero. Los de daño 5 lo dejaban escond
 
 ## Cambios en pruebas que ya existían
 
-Se corrigen cuatro que daban por bueno lo que aquí se arregla: el depósito que se daba por perdido con el recibo todavía en Ethereum (`wallet.test.ts`), la falta de conexión que se achacaba a Shield (`shield-api.test.ts`), y dos nombres de aviso (`deposit.test.ts`). Ninguna se quita.
+Se corrigen cinco que daban por bueno lo que aquí se arregla: el depósito que se daba por perdido con el recibo todavía en Ethereum (`wallet.test.ts`), la falta de conexión que se achacaba a Shield (`shield-api.test.ts`), y dos nombres de aviso en tres pruebas de `deposit.test.ts`. Ninguna se quita.
 
 ## No verificado
 
