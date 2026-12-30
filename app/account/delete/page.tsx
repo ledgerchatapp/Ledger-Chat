@@ -1,5 +1,4 @@
-import type { Metadata } from 'next';
-import { shareable } from '@/lib/seo/metadata';
+import { publicMetadata } from '@/lib/seo/metadata';
 import { DeleteAccountPage } from '@/components/settings/DeleteAccountPage';
 
 /**
@@ -9,7 +8,7 @@ import { DeleteAccountPage } from '@/components/settings/DeleteAccountPage';
  */
 const TITLE = 'Delete your account';
 const DESCRIPTION = 'Delete your Ledger Chat account and the data our servers hold for it.';
-export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/account/delete', title: TITLE, description: DESCRIPTION }) };
+export const generateMetadata = () => publicMetadata({ path: '/account/delete', title: TITLE, description: DESCRIPTION });
 
 export default function Page() {
   return <DeleteAccountPage />;

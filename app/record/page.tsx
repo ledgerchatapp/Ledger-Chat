@@ -1,5 +1,4 @@
-import type { Metadata } from 'next';
-import { shareable } from '@/lib/seo/metadata';
+import { publicMetadata } from '@/lib/seo/metadata';
 import React from 'react';
 import mainnet from '@/deployments/aztec-mainnet.json';
 import { WAVE1_CLASSES } from '@/lib/landing/content';
@@ -20,7 +19,7 @@ export const dynamic = 'force-dynamic';
 
 const TITLE = 'Ledger Record: what Ledger Chat deployed, on a public record';
 const DESCRIPTION = 'Deployments and the first private payments sent from Ledger Chat on Aztec Alpha, each with its transaction and a link to the public explorer.';
-export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/record', title: TITLE, description: DESCRIPTION }) };
+export const generateMetadata = () => publicMetadata({ path: '/record', title: TITLE, description: DESCRIPTION });
 
 type Tx = { step?: string; what?: string; txHash: string; block: number; feeAztec?: string };
 type Rec = {

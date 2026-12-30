@@ -1,5 +1,4 @@
-import type { Metadata } from 'next';
-import { shareable } from '@/lib/seo/metadata';
+import { publicMetadata } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import { LEGAL_ENTITY } from '@/lib/constants/legalEntity';
 
@@ -12,7 +11,7 @@ import { LEGAL_ENTITY } from '@/lib/constants/legalEntity';
  */
 const TITLE = 'Child safety standards';
 const DESCRIPTION = 'Ledger Chat does not allow child sexual abuse and exploitation. How to report it and what we do.';
-export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/child-safety', title: TITLE, description: DESCRIPTION }) };
+export const generateMetadata = () => publicMetadata({ path: '/child-safety', title: TITLE, description: DESCRIPTION });
 
 const h2 = 'text-[20px] font-semibold mt-8 mb-2';
 const p = 'text-[16px] leading-relaxed text-[#292E17] mb-3';

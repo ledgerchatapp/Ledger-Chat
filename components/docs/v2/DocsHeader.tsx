@@ -9,12 +9,12 @@ import { EXTERNAL_LINKS } from "@/lib/constants/links";
 import { WebOnly } from "@/components/edition/WebOnly";
 import { DocsNav } from "./DocsNav";
 import { SearchDialog } from "./SearchDialog";
-import { useT } from "@/lib/i18n/client";
+import { useHref, useT } from "@/lib/i18n/client";
 import s from "./Docs.module.css";
 
 export function DocsHeader({ current }: { current: string }) {
   const t = useT();
-  const pathname = usePathname();
+  const pathname = usePathname(), to = useHref();
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shortcut, setShortcut] = useState("Ctrl K");
@@ -61,13 +61,13 @@ export function DocsHeader({ current }: { current: string }) {
             >
               <Menu size={19} strokeWidth={1.9} aria-hidden="true" />
             </button>
-            <Link href="/" className={s.brand} aria-label={t("Ledger Chat home")}>
+            <Link href={to("/")} className={s.brand} aria-label={t("Ledger Chat home")}>
               <HLMark size={26} label="Ledger Chat" />
               <span className={s.brandName}>Ledger Chat</span>
             </Link>
             <span className={s.brandDivider} aria-hidden="true" />
             <WebOnly>
-              <Link href="/docs/overview" className={s.brandSection}>
+              <Link href={to("/docs/overview")} className={s.brandSection}>
                 {t("Docs")}
               </Link>
             </WebOnly>
@@ -93,7 +93,7 @@ export function DocsHeader({ current }: { current: string }) {
               <Search size={18} strokeWidth={1.9} aria-hidden="true" />
             </button>
             <WebOnly>
-              <Link href="/docs/developers" className={`${s.headerLink} ${s.hideMedium}`}>
+              <Link href={to("/docs/developers")} className={`${s.headerLink} ${s.hideMedium}`}>
                 {t("Developers")}
               </Link>
             </WebOnly>
@@ -119,7 +119,7 @@ export function DocsHeader({ current }: { current: string }) {
           <div className={s.overlay} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
           <div className={s.drawer} role="dialog" aria-modal="true" aria-label={t("Documentation navigation")}>
             <div className={s.drawerHead}>
-              <Link href="/" className={s.brand} aria-label={t("Ledger Chat home")}>
+              <Link href={to("/")} className={s.brand} aria-label={t("Ledger Chat home")}>
                 <HLMark size={24} label="Ledger Chat" />
                 <span className={s.brandName}>Ledger Chat</span>
               </Link>
@@ -131,7 +131,7 @@ export function DocsHeader({ current }: { current: string }) {
               <DocsNav current={current} onNavigate={() => setDrawerOpen(false)} />
             </div>
             <div className={s.drawerFoot}>
-              <WebOnly><Link href="/docs/developers">{t("Developers")}</Link></WebOnly>
+              <WebOnly><Link href={to("/docs/developers")}>{t("Developers")}</Link></WebOnly>
               <a href={EXTERNAL_LINKS.github.repo} target="_blank" rel="noopener noreferrer">
                 <Github size={16} strokeWidth={1.75} aria-hidden="true" />
                 GitHub

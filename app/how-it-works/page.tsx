@@ -1,5 +1,4 @@
-import type { Metadata } from 'next';
-import { shareable } from '@/lib/seo/metadata';
+import { publicMetadata } from '@/lib/seo/metadata';
 import { SiteLanding } from '@/components/landing/site/SiteLanding';
 
 /**
@@ -13,7 +12,7 @@ const DESCRIPTION =
   'What is encrypted and who can see what: messages encrypted on your device with MLS, private payments proved on your device with Aztec Network, what our server can see, and how to check it.';
 
 const TITLE = 'How Ledger Chat protects a conversation';
-export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/how-it-works', title: TITLE, description: DESCRIPTION, type: 'article' }) };
+export const generateMetadata = () => publicMetadata({ path: '/how-it-works', title: TITLE, description: DESCRIPTION, type: 'article' });
 
 export default function HowItWorks() {
   return <SiteLanding />;

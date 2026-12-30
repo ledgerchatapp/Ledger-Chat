@@ -207,9 +207,11 @@
   "The link may be mistyped, or the invitation may have expired.",
   "This page does not exist.",
   "This page hit an unexpected error. Your wallet, keys and messages are not affected.",
-  "Try again"
+  "Try again",
+  "https://ledgerchat.org"
  ],
  "bare": [
+  "@ledgerchatapp",
   "A 2 a.m. mistake",
   "A Friday plan",
   "A breakfast",
@@ -350,6 +352,7 @@
   "Grid",
   "Group",
   "Guess me",
+  "Guess me: can you guess my five of today?",
   "Guesses you",
   "Hand the phone to somebody else",
   "Home",
@@ -416,6 +419,7 @@
   "Pearl",
   "Perfect weather",
   "Photo",
+  "Pick five things, send a link, and see who really knows you. One minute a day, five new questions every day, with no account and nothing to install.",
   "Pick without thinking. Then somebody tries to guess it.",
   "Pinstripe",
   "Pistachio",
@@ -511,6 +515,7 @@
   "Your picks travel inside the link, covered but not encrypted: somebody who writes code could look. Who guesses whom stays on this device.",
   "Yours",
   "a friend",
+  "https://ledgerchat.org",
   "somebody",
   "the owner of this phone",
   "{name} could not guess you",

@@ -1,4 +1,5 @@
-import type { Metadata, Viewport } from 'next';
+import type { Viewport } from 'next';
+import { publicMetadata } from '@/lib/seo/metadata';
 import localFont from 'next/font/local';
 import { Overlap } from '@/components/play/Overlap';
 
@@ -12,13 +13,7 @@ const archivo = localFont({ src: '../../components/play/archivo-var.woff2', vari
 const TITLE = 'Overlap: how far can you take the conversation?';
 const DESCRIPTION = 'Two equal chat bubbles that touch become the next one. Climb eight stages and use each sky as a wallpaper in Ledger Chat. Free, no ads, nothing to install.';
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: '/play' },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: '/play', type: 'website' },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
-};
+export const generateMetadata = () => publicMetadata({ path: '/play', title: TITLE, description: DESCRIPTION, ownPicture: true });
 export const viewport: Viewport = { themeColor: '#fdf6ec' };
 
 export default function Page() {

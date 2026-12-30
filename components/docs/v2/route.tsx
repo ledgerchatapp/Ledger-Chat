@@ -6,18 +6,21 @@ import { LEGACY_SLUGS, findDocBySlug } from "@/lib/docs/registry";
 import { DocsLayout } from "./DocsLayout";
 import { translatePage } from "@/lib/docs/i18n";
 import { docsTranslator } from "@/lib/docs/i18n-server";
+import type { Locale } from "@/lib/i18n/locales";
 import { SHARE_IMAGE, alternatesFor } from "@/lib/seo/metadata";
+import { inLanguage } from "@/lib/seo/languages";
+import { urlLanguage } from "@/lib/seo/url-language";
 
 /** Shared helpers for the routes that render documentation pages. */
 
-export function metadataFor(page: DocPage): Metadata {
+export function metadataFor(page: DocPage, locale: Locale | null = null): Metadata {
   // The root layout adds the site name through its title template.
   const title = page.title ?? page.label;
   return {
     title,
     description: page.summary,
-    alternates: alternatesFor(page.href),
-    openGraph: { title, description: page.summary, url: page.href, siteName: "Ledger Chat", type: "article", images: [SHARE_IMAGE] },
+    alternates: alternatesFor(page.href, locale),
+    openGraph: { title, description: page.summary, url: inLanguage(locale, page.href), siteName: "Ledger Chat", type: "article", images: [SHARE_IMAGE] },
     twitter: {
       card: "summary_large_image",
       title,
@@ -33,7 +36,7 @@ export function metadataFor(page: DocPage): Metadata {
 export async function docMetadata(slug: string): Promise<Metadata> {
   const entry = findDocBySlug(slug);
   if (!entry) return { title: "Not found" };
-  return metadataFor(translatePage(entry.page, await docsTranslator()));
+  return metadataFor(translatePage(entry.page, await docsTranslator()), await urlLanguage());
 }
 
 export function renderDoc(slug: string) {

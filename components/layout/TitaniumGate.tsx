@@ -5,7 +5,8 @@ import { isMissingPage } from '@/lib/seo/routes';
 import React, { useState, useEffect } from 'react';
 import { SafeErrorBoundary } from '@/components/ui/SafeErrorBoundary';
 import { createContext, useContext } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { usePagePath } from '@/lib/routing/usePagePath';
 import { useAccount } from 'wagmi';
 
 type GateState = 'INTRO' | 'AUTH' | 'APP';
@@ -54,7 +55,7 @@ interface TitaniumGateProps {
 
 export function TitaniumGate({ children, requiredTier = 'PRO' }: TitaniumGateProps) {
     const { isConnected, isConnecting, isReconnecting } = useAccount();
-    const pathname = usePathname() ?? '/';
+    const pathname = usePagePath();
     const router = useRouter();
 
     // Pre-compute isPublicPage synchronously so we can use it as the initial state.

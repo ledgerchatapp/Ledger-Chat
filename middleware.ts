@@ -42,11 +42,12 @@ import { ETHEREUM_WALLET_PAGE, isEthereumAccessPath } from './lib/access/ethereu
 import { documentNeededFor } from './lib/access/chat-without-document';
 import { SITE_SHARE, clientAddress, networkOf, siteOf } from './lib/security/clientAddress';
 import { BoundedEdgeRateLimiter, GROUP_SHARE, buildCgnatClientKey, checkUpstashEdgeLimit } from './lib/security/edgeRateLimit';
-import { edgeCountry, geoClosed } from './lib/security/geoPolicy';
+import { edgeCountry, geoClosed, isGeoExemptPath } from './lib/security/geoPolicy';
 import { backupDomain, backupSiteOpen, isBackupHost, onPrimary, relatedOrigins, WEBAUTHN_WELL_KNOWN } from './lib/auth/site-domains';
 
-import { FIXED_LOCALE_HEADER, fixedLocale } from './lib/i18n/locales';
+import { FIXED_LOCALE_HEADER, fixedLocale, type Locale } from './lib/i18n/locales';
 import { isMissingPage, keepOutOfSearch, NOINDEX } from './lib/seo/routes';
+import { PAGE_HEADER, pageInLanguage, pageWithoutLanguage, URL_LANGUAGE_HEADER } from './lib/seo/languages';
 import { isPhoneRequest, LANDING_ACCEPT_CH, LANDING_TREE_HEADER, LANDING_VARY } from './lib/landing/device';
 import { AGENT_CHAT_PATH, agentChatCsp } from '@/lib/assistant/config';
 
@@ -477,7 +478,7 @@ function limitPing(req: NextRequest): NextResponse | null {
 }
 
 /** What anybody gets, with or without a session: the page, with nothing of the visitor's own headers that could pass for an identity. */
-function openToAll(req: NextRequest, pathname: string): NextResponse {
+function openToAll(req: NextRequest, pathname: string, spoken: Locale | null = null): NextResponse {
   const sanitizedHeaders = new Headers(req.headers);
   sanitizedHeaders.delete('x-verified-session-address');
   sanitizedHeaders.delete('x-session-ts');
@@ -497,9 +498,15 @@ function openToAll(req: NextRequest, pathname: string): NextResponse {
   if (tree) sanitizedHeaders.set(LANDING_TREE_HEADER, tree);
   // /lab has one language for everybody. Never the visitor's own header.
   sanitizedHeaders.delete(FIXED_LOCALE_HEADER);
-  const language = fixedLocale(pathname);
+  const language = spoken ?? fixedLocale(pathname);
   if (language) sanitizedHeaders.set(FIXED_LOCALE_HEADER, language);
-  const publicRes = NextResponse.next({ request: { headers: sanitizedHeaders } });
+  // /es/trust is the page /trust, drawn in Spanish for everybody (lib/seo/languages.ts).
+  sanitizedHeaders.delete(URL_LANGUAGE_HEADER);
+  if (spoken) sanitizedHeaders.set(URL_LANGUAGE_HEADER, spoken);
+  sanitizedHeaders.set(PAGE_HEADER, encodeURI(pathname));
+  const publicRes = spoken
+    ? NextResponse.rewrite(new URL(pathname + req.nextUrl.search, req.url), { request: { headers: sanitizedHeaders } })
+    : NextResponse.next({ request: { headers: sanitizedHeaders } });
   publicRes.headers.set('x-nonce', publicNonce);
   // The chat, the sign-in page and the rest of the app stay out of search engines (lib/seo/routes.ts).
   if (keepOutOfSearch(pathname)) publicRes.headers.set('X-Robots-Tag', NOINDEX);
@@ -554,6 +561,13 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
     const retired = retiredPageTarget(pathname);
     if (retired) return NextResponse.redirect(new URL(retired, req.url), 308);
   }
+
+  // A public page at the address of a language: /es/docs/overview. Only pages that are open from every country, so the check of the
+  // country below has nothing to say about them; any other address that begins with a language goes to the page itself.
+  const inOneLanguage = pageInLanguage(pathname);
+  if (inOneLanguage && isGeoExemptPath(inOneLanguage.path)) return openToAll(req, inOneLanguage.path, inOneLanguage.locale);
+  const elsewhere = pageWithoutLanguage(pathname);
+  if (elsewhere) return NextResponse.redirect(new URL(elsewhere + req.nextUrl.search, req.url), 308);
 
   // 1. Edge Rate Limiting for ALL API Routes
   if (pathname.startsWith('/api/')) {

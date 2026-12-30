@@ -4,7 +4,7 @@ import { serviceWorkerUrl } from '@/lib/pwa/sw-url';
 import React, { useEffect } from 'react';
 // Axioma 452  SW registered here (non-blocking)
 // Axioma 350  Funnel tracking per navigation
-import { usePathname } from 'next/navigation';
+import { usePagePath } from '@/lib/routing/usePagePath';
 import { useAccount } from 'wagmi';
 import { useSettingsStore } from '@/lib/store/useSettingsStore';
 import { useSystemSessionLock } from '@/hooks/useSystemSessionLock';
@@ -65,8 +65,7 @@ const NO_DOWNHEAD_PREFIXES = ['/privacy', '/terms', '/connect', '/settings', '/l
 const BOUNDED_PREFIXES = ['/settings', '/privacy', '/terms', '/legal', '/connect', '/admin', '/chat', '/nearby', '/direct', '/docs', '/'];
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
-  const _pathname = usePathname();
-  const pathname = _pathname ?? '/'; // usePathname() can return null during static rendering
+  const pathname = usePagePath();
   const { isConnected } = useAccount();
   // The server refused this account because it has not verified (components/personhood/AccessEnded.tsx).
   const [accessEnded, setAccessEnded] = React.useState(false);

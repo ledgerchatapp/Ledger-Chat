@@ -1,0 +1,11 @@
+{
+  "Ledger Chat: private messenger with no phone number": "Ledger Chat：无需手机号码的私密通讯应用",
+  "Private messenger with no phone number: encrypted direct messages, calls and files. Payments are in a closed beta on Aztec Alpha, with no external audit yet.": "无需手机号码的私密通讯应用：加密的私信、通话和文件。付款功能正在 Aztec Alpha 上进行封闭测试，尚未经过外部审计。",
+  "Everything you can do with Ledger Chat": "你可以用 Ledger Chat 做的一切",
+  "Everything you can do with Ledger Chat: messages, group calls, large files, private payments, communities and more. Each one with its state today, where it works and the file that shows it.": "你可以用 Ledger Chat 做的一切：消息、群组通话、大文件、私密付款、社区等。每一项都注明目前的状态、可用平台以及可供查证的文件。",
+  "How Ledger Chat protects a conversation": "Ledger Chat 如何保护一段对话",
+  "What is encrypted and who can see what: messages encrypted on your device with MLS, private payments proved on your device with Aztec Network, what our server can see, and how to check it.": "哪些内容已加密，谁能看到什么：消息在你的设备上用 MLS 加密，私密付款在你的设备上通过 Aztec Network 证明，我们的服务器能看到什么，以及如何核实。",
+  "Live status of Ledger Chat and of the Aztec network it uses, measured every few seconds.": "Ledger Chat 及其所用 Aztec 网络的实时状态，每隔几秒测量一次。",
+  "Guess me: can you guess my five of today?": "猜猜我：你能猜中我今天的五个选择吗？",
+  "Pick five things, send a link, and see who really knows you. One minute a day, five new questions every day, with no account and nothing to install.": "选五样东西，发一个链接，看看谁真正了解你。每天一分钟，每天五个新问题，无需账户，也无需安装。"
+}

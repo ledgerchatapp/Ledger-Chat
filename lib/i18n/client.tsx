@@ -11,14 +11,15 @@
 import React, { createContext, use, useContext, useEffect, useMemo, useState } from 'react';
 import { useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { messagingText } from '@/lib/edition/copy';
+import { inLanguage, pageInLanguage } from '@/lib/seo/languages';
 import { DEFAULT_LOCALE, LOCALE_COOKIE, type Locale } from './locales';
 import { setActiveLanguage, t as globalT, translateWith, type Messages, type Translate } from './runtime';
 
 export { t } from './runtime';
 export { LOCALES, LOCALE_NAMES, type Locale } from './locales';
 
-type Ctx = { locale: Locale; t: Translate };
-const I18nContext = createContext<Ctx>({ locale: DEFAULT_LOCALE, t: globalT });
+type Ctx = { locale: Locale; t: Translate; /** The language that the address names (/es/…), or null. */ urlLocale: Locale | null };
+const I18nContext = createContext<Ctx>({ locale: DEFAULT_LOCALE, t: globalT, urlLocale: null });
 
 type Loaded = { l: string; m: Messages };
 const NONE: Messages = {};
@@ -48,7 +49,7 @@ function arrival(file: string): Promise<void> {
   return p;
 }
 
-export function I18nProvider({ locale, messages: given, file, children }: { locale: Locale; messages?: Messages; file?: string; children: React.ReactNode }) {
+export function I18nProvider({ locale, urlLocale = null, messages: given, file, children }: { locale: Locale; urlLocale?: Locale | null; messages?: Messages; file?: string; children: React.ReactNode }) {
   const [late, setLate] = useState<Messages | null>(null);
   if (!given && !late && file && typeof window !== 'undefined' && !loadedFor(locale)) use(arrival(file));
   const messages = given ?? late ?? loadedFor(locale) ?? NONE;
@@ -72,8 +73,8 @@ export function I18nProvider({ locale, messages: given, file, children }: { loca
   // The Android app 1.0 has no payments: a text that speaks of them has another (lib/edition/copy.ts).
   const money = useMoneyInApp();
   const value = useMemo<Ctx>(
-    () => ({ locale, t: ((v: unknown, vars?: Record<string, unknown>) => translateWith(messages, money ? v : messagingText(v), vars)) as Translate }),
-    [locale, messages, money],
+    () => ({ locale, urlLocale, t: ((v: unknown, vars?: Record<string, unknown>) => translateWith(messages, money ? v : messagingText(v), vars)) as Translate }),
+    [locale, urlLocale, messages, money],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -85,6 +86,12 @@ export function useT(): Translate {
 
 export function useLocale(): Locale {
   return useContext(I18nContext).locale;
+}
+
+/** Links that stay in the language of the address: at /es/docs/overview, '/docs/pin' is '/es/docs/pin'. On the server: getHref (lib/seo/url-language.ts). */
+export function useHref(): (href: string) => string {
+  const { urlLocale } = useContext(I18nContext);
+  return (href) => inLanguage(urlLocale, href);
 }
 
 /**
@@ -99,5 +106,8 @@ export function setLocale(next: Locale): void {
   } catch {
     /* storage unavailable: the cookie alone is enough */
   }
-  window.location.reload();
+  // An address that names its language says it for everybody, whatever the cookie: the same page at the address of the new one.
+  const at = pageInLanguage(window.location.pathname);
+  if (at) window.location.assign(inLanguage(next, at.path) + window.location.search + window.location.hash);
+  else window.location.reload();
 }

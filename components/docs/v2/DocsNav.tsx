@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { NAV } from "@/lib/docs/registry";
-import { useT } from "@/lib/i18n/client";
+import { useHref, useT } from "@/lib/i18n/client";
 import { useInsideApp } from "@/components/edition/useMoneyInApp";
 import { pageInMessaging } from "@/lib/edition/pages";
 import s from "./Docs.module.css";
@@ -13,7 +13,7 @@ import s from "./Docs.module.css";
  * narrow screens, so it has no state of its own: the current page is passed in.
  */
 export function DocsNav({ current, onNavigate }: { current: string; onNavigate?: () => void }) {
-  const t = useT();
+  const t = useT(), to = useHref();
   const money = !useInsideApp();
   // The Android app 1.0 opens the legal pages and the contact, not the rest of the documentation.
   const nav = money ? NAV : NAV.map((g) => ({ ...g, pages: g.pages.filter((p) => pageInMessaging(p.href)) })).filter((g) => g.pages.length > 0);
@@ -28,7 +28,7 @@ export function DocsNav({ current, onNavigate }: { current: string; onNavigate?:
               return (
                 <li key={page.href}>
                   <Link
-                    href={page.href}
+                    href={to(page.href)}
                     className={`${s.navLink} ${active ? s.navLinkActive : ""}`}
                     aria-current={active ? "page" : undefined}
                     onClick={onNavigate}
