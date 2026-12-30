@@ -45,7 +45,13 @@ Ledger Chat uses its service this way, and ask them to allow ledgerchat.org, so 
 - **The message is computed here too.** The deposit is simulated first, and the message it would send must be, bit for bit, the one
   Aztec will look for. Otherwise it stops with the USDC still in the wallet.
 - **Exact approval, never unlimited.** At most 100 cUSDC in the wallet through this route, and a fee of at most 1%.
-- **One at a time, and never twice.** The hash is written down as soon as there is one. "Not known yet" is never treated as failed.
+- **One at a time, and never twice.** One deposit in this browser, whatever the tab. The hash is written down as soon as there is one.
+  "Not known yet" is never treated as failed: a deposit is given up only when its event is gone, Aztec does not have the message and
+  Ethereum does not know the transaction, and it is back if it appears.
+- **No answer is not a no** (`patience.ts`). A wallet has 5 minutes to sign and 10 to send; meanwhile Ethereum is asked too, because the
+  answer of a phone gets lost. An error that does not say whether it was sent counts as sent for a quarter of an hour.
+- **Every question of a deposit has been made to fail**, in three ways (`every-call.test.ts`): what the screen says about the money is
+  true, what left is found on any device, and trying again never sends it twice.
 - **Nothing from a server is trusted or shown.** Shield's answers have fixed shapes, its nonce cannot write into the text the person signs,
   and its refusals are shown in our words.
 - The closed beta and exits-only mode apply to every new deposit. Money already on its way can always be finished.
@@ -76,13 +82,20 @@ It is worth asking human.tech for it.
 
 ## Before turning it on
 
-1. Run the preflight. All four lines must pass.
-2. The operator decides about BN254 (`docs/beta/BN254_DECISION_2026-12.md`): cUSDC on Aztec depends on it.
-3. `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and build again.
-4. The operator makes the first real deposit, of a few USDC, and records both transactions here.
+1. Run the preflight. All four lines must pass; they do since #1014 (30 December 2026).
+2. Check that **the Ethereum server of the app** gives logs since block 26578000. The preflight asks other servers, and the public one of
+   publicnode only gives the last day. The app asks for them before every deposit, so if its server refuses, nobody can deposit.
+3. The operator decides about BN254 (`docs/beta/BN254_DECISION_2026-12.md`): cUSDC on Aztec depends on it.
+4. `NEXT_PUBLIC_ADD_MONEY=on` in Railway, and build again.
+5. The operator makes the first real deposit, of a few USDC, and records both transactions here.
 
 To stop it: build with `NEXT_PUBLIC_ADD_MONEY=finish`. No deposit starts, and the ones on their way can still be finished. Remove the
 variable only when none is left. Exits-only mode (`AZTEC_VALUE_MODE`) also stops new deposits, at once and without a build.
+
+## When something goes wrong
+
+Every situation, what must happen and its test: `docs/plan/PROMPT_ANADIR_DINERO.md`. What was found on 30 December 2026:
+`docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md`.
 
 ## Not done
 

@@ -16,7 +16,9 @@
  *   - the approval is for the exact amount, never unlimited;
  *   - the Ethereum hash is written down as soon as there is one, and no other deposit starts while one is open.
  */
+import { singleFlight } from '../single-flight';
 import { AddMoneyError, declined } from './errors';
+import { LOOK_MS, WALLET_MS, ago, alone, answered, inWords, lost, refusedBefore } from './patience';
 import type { ShieldPins } from './pins';
 import { USDC_DECIMALS } from './pins';
 import { deadlineOf, hasTime, type DepositPermission } from './shield-api';
@@ -133,6 +135,13 @@ export interface DepositEntry {
 export interface DepositStore {
   list(): DepositEntry[];
   put(e: DepositEntry): void;
+  /**
+   * Changes the entry `id` only while it is still in one of these states, starting from what is written now. An answer that
+   * took minutes to come says nothing about a deposit that went on meanwhile. Returns what is written after it, if anything is.
+   */
+  move(id: string, from: readonly DepositState[], change: Partial<Omit<DepositEntry, 'id'>>): DepositEntry | undefined;
+  /** Starts again when the list cannot be read: what can be saved of it stays, and the text is kept aside. */
+  rebuild(): void;
 }
 
 const STATES: DepositState[] = ['started', 'sent', 'mined', 'claimed', 'failed'];
@@ -145,27 +154,47 @@ function wellFormed(e: any): e is DepositEntry {
   );
 }
 
-/** Deposits of one account. One that cannot be read stops new deposits (it does not read as empty). */
+/** Deposits of one account. A list that cannot be read stops new deposits (it does not read as empty), and nothing that could not be read again is written. */
 export function depositStore(storage: Pick<Storage, 'getItem' | 'setItem'>, account: string): DepositStore {
   const key = `hl.addmoney.deposits.${account.toLowerCase()}`;
   const list = (): DepositEntry[] => {
     let v: unknown;
-    try { v = JSON.parse(storage.getItem(key) ?? '[]'); } catch (e) { throw new AddMoneyError('record', e); }
-    if (!Array.isArray(v) || !v.every(wellFormed)) throw new AddMoneyError('record');
+    try { v = JSON.parse(storage.getItem(key) ?? '[]'); } catch (e) { throw new AddMoneyError('unreadable', e); }
+    if (!Array.isArray(v) || !v.every(wellFormed)) throw new AddMoneyError('unreadable');
     return [...v].sort((a, b) => b.updatedAt - a.updatedAt);
+  };
+  const write = (v: DepositEntry[]) => { try { storage.setItem(key, JSON.stringify(v)); } catch (x) { throw new AddMoneyError('record', x); } };
+  const put = (e: DepositEntry) => {
+    if (!wellFormed(e)) throw new AddMoneyError('record'); // one bad entry would make the whole list unreadable
+    write([e, ...list().filter((x) => x.id !== e.id)]);
   };
   return {
     list,
-    put: (e) => {
-      const rest = list().filter((x) => x.id !== e.id);
-      try { storage.setItem(key, JSON.stringify([e, ...rest])); } catch (x) { throw new AddMoneyError('record', x); }
+    put,
+    move: (id, from, change) => {
+      const e = list().find((x) => x.id === id);
+      if (!e || !from.includes(e.state)) return e;
+      const next = { ...e, ...change };
+      put(next);
+      return next;
+    },
+    rebuild: () => {
+      let text: string | null = null;
+      let saved: DepositEntry[] = [];
+      try {
+        text = storage.getItem(key);
+        const v = JSON.parse(text ?? '[]');
+        if (Array.isArray(v)) saved = v.filter(wellFormed);
+      } catch { /* nothing of it can be read */ }
+      try { if (text) storage.setItem(`${key}.unreadable`, text); } catch { /* no room for the copy: the list matters more */ }
+      write(saved);
     },
   };
 }
 
 /** A page closed while the wallet was asking leaves "started": the person may have said yes, so it counts for a while. */
 export const STARTED_MS = 15 * 60_000;
-export const isOpen = (e: DepositEntry, now = Date.now()): boolean => e.state === 'sent' || e.state === 'mined' || (e.state === 'started' && now - e.updatedAt < STARTED_MS);
+export const isOpen = (e: DepositEntry, now = Date.now()): boolean => e.state === 'sent' || e.state === 'mined' || (e.state === 'started' && ago(e.updatedAt, now) < STARTED_MS);
 
 /* ── Ethereum ────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -231,7 +260,9 @@ export interface DepositContext {
   canPayClaim: () => Promise<boolean>;
   /** Shield's signed permission for this amount. */
   permission: (amount: bigint, chainSeconds: () => Promise<bigint>) => Promise<DepositPermission>;
-  onStep?: (s: AddMoneyStep, l1TxHash?: string) => void;
+  /** That permission was used, may have been used, or was refused by the portal: it is not offered again. */
+  permissionSpent?: () => void;
+  onStep?: (s: AddMoneyStep, l1TxHash?: string, id?: string) => void;
   now?: () => number;
   wait?: (ms: number) => Promise<void>;
 }
@@ -241,10 +272,14 @@ const running = new Set<string>();
 /** One deposit, until Ethereum has confirmed it. `shown` is what the person saw arrive: never less than that. */
 export async function runDeposit(ctx: DepositContext, amount: bigint, shown: bigint): Promise<DepositEntry> {
   const lock = ctx.me.toLowerCase();
-  if (running.has(lock)) throw new AddMoneyError('open');
+  if (running.has(lock)) throw new AddMoneyError('tab');
   running.add(lock);
   try {
-    return await run(ctx, amount, shown);
+    // Counted as a payment in progress (single-flight.ts): the person may be in another app signing, and meanwhile this page must
+    // not load again for a new version, nor the private wallet close itself or be handed to another tab.
+    return (await singleFlight()(() => alone(lock, 'tab', () => run(ctx, amount, shown))))!;
+  } catch (e) {
+    throw inWords(e); // once it was sent, every error is already in our words: a lost connection here means before
   } finally {
     running.delete(lock);
   }
@@ -287,7 +322,7 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
   const hash = await secretHash(await ctx.secret(index));
 
   // Permission first: a refusal must cost nothing, and an approval costs gas.
-  const chainSeconds = async () => BigInt((await l1.getBlock()).timestamp);
+  const chainSeconds = async () => BigInt((await l1.getBlock().catch((e: unknown) => { throw inWords(e); })).timestamp);
   step('sign');
   let permission = await ctx.permission(amount, chainSeconds);
 
@@ -297,12 +332,13 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
     step('approve');
     let sent: `0x${string}`;
     try {
-      sent = await wallet.writeContract({ ...usdc, functionName: 'approve', args: [pins.l1Portal, amount], account: wallet.account });
+      sent = await answered(wallet.writeContract({ ...usdc, functionName: 'approve', args: [pins.l1Portal, amount], account: wallet.account }), WALLET_MS, 'silent');
     } catch (e) {
-      throw new AddMoneyError(declined(e) ? 'rejected' : 'approval', e);
+      throw e instanceof AddMoneyError ? e : new AddMoneyError(declined(e) ? 'rejected' : refusedBefore(e) ?? 'approval', e);
     }
+    if (!hex32(sent)) throw new AddMoneyError('approval');
     step('approving', sent);
-    const r = await l1.waitForTransactionReceipt({ hash: sent }).catch((e: unknown) => { throw new AddMoneyError('approval', e); });
+    const r = await l1.waitForTransactionReceipt({ hash: sent }).catch((e: unknown) => { throw new AddMoneyError(lost(e) ? 'network' : 'approval', e); });
     if (r.status !== 'success') throw new AddMoneyError('approval');
     // Another server of the same RPC may be a block behind. The person may also have lowered the amount in the wallet.
     for (let i = 0; (await allowance()) < amount; i++) {
@@ -325,6 +361,8 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
     result = (await l1.simulateContract(call)).result;
     gas = (await l1.estimateContractGas(call)) * 2n; // a limit, not a cost: the Inbox insert varies with its index
   } catch (e) {
+    if (lost(e)) throw new AddMoneyError('network', e); // nobody said that Ethereum would refuse it
+    ctx.permissionSpent?.();
     throw new AddMoneyError('simulate', e);
   }
   const [key, leafIndex, net] = result;
@@ -336,21 +374,57 @@ async function run(ctx: DepositContext, amount: bigint, shown: bigint): Promise<
   const entry: DepositEntry = { id: `add-${now()}-${index}`, index, amount: amount.toString(), net: quote.net.toString(), state: 'started', updatedAt: now() };
   store.put(entry); // a device that cannot write it down does not deposit
   step('deposit');
+  const asked = wallet.writeContract({ ...call, gas });
+  /** Only a clear no closes it. Any other error may come after the wallet sent it: it stays, and Ethereum is asked. */
+  const close = (e: unknown): 'rejected' | 'chain' | 'wallet' | null => {
+    const no = declined(e) ? 'rejected' : refusedBefore(e);
+    if (no) store.move(entry.id, ['started'], { state: 'failed', updatedAt: now() });
+    return no;
+  };
+  // The person may have said yes, and the answer got lost on its way back from the phone. Then Ethereum shows it first.
+  let waiting = true;
+  const onEthereum = (async (): Promise<DepositEntry> => {
+    for (;;) {
+      await new Promise((r) => { setTimeout(r, LOOK_MS); });
+      if (!waiting) return new Promise<never>(() => {});
+      await findDeposits(ctx).catch(() => {});
+      const e = store.list().find((x) => x.id === entry.id);
+      if (e?.state === 'mined' || e?.state === 'claimed') return e;
+    }
+  })();
+  onEthereum.catch(() => {});
   let tx: `0x${string}`;
   try {
-    tx = await wallet.writeContract({ ...call, gas });
-  } catch (e) {
-    // Only a clear no closes it. Any other error may come after the wallet sent it: it stays, and Ethereum is asked.
-    if (declined(e)) {
-      store.put({ ...entry, state: 'failed', updatedAt: now() });
-      throw new AddMoneyError('rejected', e);
+    const first = await Promise.race([answered(asked, WALLET_MS, 'unclear').then((said) => ({ said, found: null })), onEthereum.then((found) => ({ said: null, found }))]);
+    if (first.found) {
+      ctx.permissionSpent?.();
+      step('depositing', first.found.l1TxHash, entry.id);
+      return first.found;
     }
+    tx = first.said as `0x${string}`;
+  } catch (e) {
+    if (e instanceof AddMoneyError) {
+      // No answer in all that time. If one comes later it is written down, whoever is still looking.
+      ctx.permissionSpent?.();
+      asked.then((late) => { if (hex32(late)) store.move(entry.id, ['started'], { state: 'sent', l1TxHash: late, updatedAt: now() }); }, close).catch(() => {});
+      throw e;
+    }
+    const no = close(e);
+    if (no) throw new AddMoneyError(no, e);
+    ctx.permissionSpent?.();
     throw new AddMoneyError('unclear', e);
+  } finally {
+    waiting = false;
   }
+  // From here on the money may have left. Nothing below may say that it did not, not even a device that cannot write any more:
+  // "started" is written down already, and Ethereum has the rest.
+  ctx.permissionSpent?.();
+  // Some wallets of several owners answer with something else than a transaction: Ethereum is asked for the deposit itself.
+  if (!hex32(tx)) throw new AddMoneyError('unclear');
   const sent: DepositEntry = { ...entry, state: 'sent', l1TxHash: tx, updatedAt: now() };
-  store.put(sent);
-  step('depositing', tx);
-  return confirmDeposit(ctx, sent);
+  try { store.move(entry.id, ['started'], { state: 'sent', l1TxHash: tx, updatedAt: sent.updatedAt }); } catch { /* found again on Ethereum */ }
+  step('depositing', tx, entry.id);
+  return confirmDeposit(ctx, sent).catch((e: unknown) => { throw e instanceof AddMoneyError ? e : new AddMoneyError('unconfirmed', e); });
 }
 
 type FindContext = Pick<DepositContext, 'l1' | 'pins' | 'me' | 'secret' | 'store' | 'now'>;
@@ -397,11 +471,12 @@ export async function confirmDeposit(ctx: FindContext, e: DepositEntry): Promise
 /** Writes down what a receipt says of a deposit: mined with our message, or refused (and then throws 'reverted'). */
 export async function settleDeposit(ctx: FindContext, e: DepositEntry, receipt: any): Promise<DepositEntry> {
   const mined = await depositIn(ctx, e, receipt);
-  if (mined) {
-    ctx.store.put(mined);
-    return mined;
-  }
-  ctx.store.put({ ...e, state: 'failed', updatedAt: (ctx.now ?? Date.now)() });
+  const { id: _id, ...change } = mined ?? { ...e, state: 'failed' as const, updatedAt: (ctx.now ?? Date.now)() };
+  let written: DepositEntry | undefined;
+  try { written = ctx.store.move(e.id, ['started', 'sent', 'failed'], change); } catch { /* Ethereum says it, written down or not */ }
+  // It went on while Ethereum was answering (found by its event, or finished already): that is what counts.
+  if (written && (written.state === 'mined' || written.state === 'claimed')) return written;
+  if (mined) return mined;
   throw new AddMoneyError('reverted');
 }
 
@@ -426,8 +501,10 @@ export async function findDeposits(ctx: FindContext): Promise<{ changed: number;
     const d = await fromEvent(ctx, log.args, index, hashes[index], log.transactionHash);
     if (!d) continue;
     messages.add(d.messageHash!.toLowerCase());
-    if (known.some((e) => e.messageHash && sameNumber(e.messageHash, d.messageHash))) continue;
-    const open = known.find((e) => (e.state === 'mined' && same(e.l1TxHash, d.l1TxHash))
+    // One that was given up and is on Ethereum after all comes back: given up is not gone.
+    const twin = known.find((e) => e.messageHash && sameNumber(e.messageHash, d.messageHash));
+    if (twin && twin.state !== 'failed') continue;
+    const open = twin ?? known.find((e) => (e.state === 'mined' && same(e.l1TxHash, d.l1TxHash))
       || (['sent', 'started', 'failed'].includes(e.state) && !e.messageHash && (same(e.l1TxHash, d.l1TxHash) || (e.index === index && e.net === d.net))));
     ctx.store.put({ ...d, id: open?.id ?? `add-${d.leafIndex}` });
     if (open) known.splice(known.indexOf(open), 1);

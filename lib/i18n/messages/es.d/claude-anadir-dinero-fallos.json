@@ -1,0 +1,14 @@
+{
+  "Another deposit is being made right now, in this tab or in another one. Answer it in your Ethereum wallet, or wait a few minutes. Nothing was moved.": "Ahora mismo se está haciendo otro depósito, en esta pestaña o en otra. Contéstalo en tu billetera de Ethereum o espera unos minutos. No se ha movido nada.",
+  "If your Ethereum wallet does not open by itself, open it: the request waits there.": "Si tu billetera de Ethereum no se abre sola, ábrela: la solicitud espera ahí.",
+  "It is taking longer than usual. Nothing is lost: the money waits for this wallet, and the last step can be done on any device.": "Está tardando más de lo normal. No se pierde nada: el dinero espera a esta billetera, y el último paso se puede hacer en cualquier dispositivo.",
+  "Look for my deposits on Ethereum": "Buscar mis depósitos en Ethereum",
+  "No connection. Nothing is lost: a deposit on its way goes on by itself, and this screen updates when the connection comes back.": "Sin conexión. No se pierde nada: un depósito en camino sigue solo, y esta pantalla se actualiza cuando vuelva la conexión.",
+  "Reading your balances and the fee of Shield…": "Leyendo tus saldos y la comisión de Shield…",
+  "Something this needs could not be read, so the button stays closed. Trying again by itself.": "No se ha podido leer algo que hace falta, así que el botón sigue cerrado. Se vuelve a intentar solo.",
+  "The connection failed before the deposit was sent. Your USDC is still in your Ethereum wallet. Check your connection and try again.": "La conexión falló antes de enviar el depósito. Tus USDC siguen en tu billetera de Ethereum. Comprueba tu conexión e inténtalo de nuevo.",
+  "The list of deposits on this device cannot be read, so no new one can be made. Nothing is lost: the list can be made again from Ethereum.": "La lista de depósitos de este dispositivo no se puede leer, así que no se puede hacer ninguno nuevo. No se pierde nada: la lista se puede rehacer desde Ethereum.",
+  "This page cannot reach your Ethereum wallet. Open it and check that it is on this account, or connect it again.": "Esta página no consigue hablar con tu billetera de Ethereum. Ábrela y comprueba que está en esta cuenta, o conéctala otra vez.",
+  "Your Ethereum wallet did not answer. Open it and look for a request that is waiting there, then try again. Your USDC is still in your Ethereum wallet.": "Tu billetera de Ethereum no ha contestado. Ábrela, mira si hay una solicitud esperando e inténtalo de nuevo. Tus USDC siguen en tu billetera de Ethereum.",
+  "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your USDC is still in your Ethereum wallet.": "Tu billetera de Ethereum no ha aceptado la solicitud. Desbloquéala, comprueba que está en esta misma cuenta y que no hay otra solicitud esperando, e inténtalo de nuevo. Tus USDC siguen en tu billetera de Ethereum."
+}
