@@ -137,7 +137,7 @@ describe('nothing leaves the wallet when', () => {
     expect(await reason(runDeposit({ ...s.ctx, store: full }, TEN, net(TEN)))).toBe('record');
     expect(s.writes.map((x) => x.functionName)).toEqual(['approve']);
     const broken = depositStore({ getItem: () => '{"a":1}', setItem: () => {} }, ME);
-    expect(await reason(runDeposit({ ...setup(f).ctx, store: broken }, TEN, net(TEN)))).toBe('record');
+    expect(await reason(runDeposit({ ...setup(f).ctx, store: broken }, TEN, net(TEN)))).toBe('unreadable');
   });
 
   it('the permission is for someone else, for less, already used or false: the real portal refuses it', async () => {
@@ -164,7 +164,7 @@ describe('nothing leaves the wallet when', () => {
     const [a, b] = [setup(f), setup(f)];
     const slow = { ...a.ctx, assertAllowed: () => new Promise<void>((_, no) => setTimeout(() => no(new Error('stop')), 30)) };
     const results = await Promise.all([reason(runDeposit(slow, TEN, net(TEN))), reason(runDeposit(b.ctx, TEN, net(TEN)))]);
-    expect(results).toEqual(['other: stop', 'open']);
+    expect(results).toEqual(['other: stop', 'tab']);
   });
 });
 
@@ -262,7 +262,26 @@ describe('the record and the secrets', () => {
     ['not a list', { ...entry }], ['an unknown state', [{ ...entry, state: 'x' }]], ['no message', [{ ...entry, messageHash: undefined }]], ['a secret out of range', [{ ...entry, index: DEPOSIT_SECRETS }]],
     ['a negative amount', [{ ...entry, net: '-1' }]], ['a sent one with no hash', [{ ...entry, state: 'sent' }]],
   ])('refuses %s', (_n, v) => {
-    expect(() => depositStore({ getItem: () => JSON.stringify(v), setItem: () => {} }, ME).list()).toThrow(ADD_MONEY_MESSAGES.record);
+    expect(() => depositStore({ getItem: () => JSON.stringify(v), setItem: () => {} }, ME).list()).toThrow(ADD_MONEY_MESSAGES.unreadable);
+  });
+  it('never writes one that could not be read again, and saves the good ones of a broken list', () => {
+    const s = memory();
+    const store = depositStore(s, ME);
+    store.put(entry);
+    expect(() => store.put({ ...entry, id: 'b', state: 'sent', l1TxHash: undefined })).toThrow(ADD_MONEY_MESSAGES.record);
+    expect(store.list()).toEqual([entry]);
+    const [key] = s.data.keys();
+    s.data.set(key, JSON.stringify([entry, { id: 'x' }]));
+    store.rebuild();
+    expect(store.list()).toEqual([entry]);
+    expect(s.data.get(`${key}.unreadable`)).toContain('"x"');
+  });
+  it('a change made from an old state is not written over a newer one', () => {
+    const store = depositStore(memory(), ME);
+    store.put({ ...entry, state: 'claimed' });
+    expect(store.move('a', ['mined'], { state: 'failed' })?.state).toBe('claimed');
+    expect(store.move('nobody', ['mined'], { state: 'failed' })).toBeUndefined();
+    expect(store.list()[0].state).toBe('claimed');
   });
   it('secrets are stable, all different, and tied to the account', async () => {
     const all = await Promise.all(Array.from({ length: DEPOSIT_SECRETS }, (_, i) => depositSecret(ROOT, ME, i)));

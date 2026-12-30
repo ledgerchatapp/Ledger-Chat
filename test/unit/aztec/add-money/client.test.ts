@@ -95,6 +95,15 @@ describe('what the wallet lends', () => {
     expect(await host.canPay({ l2Gas: 1, daGas: 1 })).toBe(false); // a fee that is not known is not affordable
   });
 
+  it('a balance that could not be read is not counted from an old one: no limit is worked out on it', async () => {
+    const { w } = await open();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    w.refresh = Object.getPrototypeOf(w).refresh; // the real one: this wallet has no node to ask
+    await expect(w.addMoneyHost().held()).rejects.toThrow('could not be read');
+    expect(w.snapshot.balances[0].privateUnits).toBe(4_000_000n); // the screen keeps the last one
+    vi.mocked(console.warn).mockRestore();
+  });
+
   it('its secrets are its own: not the ones they come from, and the same every time', async () => {
     const { w } = await open();
     const [a, b, again] = [await w.addMoneyHost().secret(0), await w.addMoneyHost().secret(1), await w.addMoneyHost().secret(0)];

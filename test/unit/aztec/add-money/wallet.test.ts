@@ -96,6 +96,12 @@ describe('where the money is', () => {
     s.l1.getLogs = async () => [];
     expect((await s.wallet.deposits()).map((d) => d.phase)).toEqual(['crossing']);
     s.later(SENT_MS + 1);
+    expect((await s.wallet.deposits()).map((d) => d.phase)).toEqual(['crossing']); // a server may forget old logs: its receipt is still there
+    s.l1.getTransactionReceipt = async () => { throw new Error('fetch failed'); };
+    s.later(SENT_MS + 1);
+    expect((await s.wallet.deposits()).map((d) => d.phase)).toEqual(['crossing']); // no answer is not a no
+    s.l1.getTransactionReceipt = async () => { throw Object.assign(new Error('x'), { name: 'TransactionReceiptNotFoundError' }); };
+    s.later(SENT_MS + 1);
     expect((await s.wallet.deposits())).toEqual([]);
   });
 

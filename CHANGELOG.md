@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Adding money, when something goes wrong (30 December 2026)
+
+- Still **off by default**, and no real deposit has been made.
+- A deposit could disappear from the screen a day later, if Aztec did not answer and the Ethereum server had forgotten its logs. No answer
+  is no longer read as a no, and one that was given up comes back when it appears.
+- Three errors after sending could read as «nothing was sent». Now nothing says so once the wallet may have sent it.
+- A wallet that never answers no longer holds the screen: it stops waiting, says what to look at, and finds the deposit on Ethereum.
+- A closed button says why and opens by itself. A new fee is shown when Shield changes it. A list that cannot be read can be made again.
+- The connection, the clock of the device, two tabs, a change of account and a full disk: each one has its test. In one of them every
+  question of a deposit fails in turn, 105 cases; the code before broke a rule in 60 of 102.
+- `docs/plan/PROMPT_ANADIR_DINERO.md` and `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md`, with what is not verified.
+
 ### Adding money to the private wallet, from Revolut or an exchange (30 December 2026)
 
 - New screen, **off by default**: your Ethereum address and its QR code, the money noticed when it arrives, and one button that turns

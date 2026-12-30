@@ -43,6 +43,15 @@ export const ADD_MONEY_TEXT = {
   openShield: 'Open Shield',
   verifyHint: 'You do it once, on their page, with this same Ethereum wallet. Then come back here.',
 
+  offline: 'No connection. Nothing is lost: a deposit on its way goes on by itself, and this screen updates when the connection comes back.',
+  reading: 'Reading your balances and the fee of Shield…',
+  notRead: 'Something this needs could not be read, so the button stays closed. Trying again by itself.',
+  tryNow: 'Try again',
+  noSigner: 'This page cannot reach your Ethereum wallet. Open it and check that it is on this account, or connect it again.',
+  openWallet: 'If your Ethereum wallet does not open by itself, open it: the request waits there.',
+  late: 'It is taking longer than usual. Nothing is lost: the money waits for this wallet, and the last step can be done on any device.',
+  rebuild: 'Look for my deposits on Ethereum',
+
   onItsWay: 'A deposit is on its way. You can make another one when it arrives.',
   sent: 'Ethereum confirmed it. It reaches Aztec in 15 to 50 minutes. You can close this page: nothing is lost.',
   list: 'Your deposits',

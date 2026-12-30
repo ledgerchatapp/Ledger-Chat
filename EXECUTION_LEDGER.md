@@ -1496,6 +1496,15 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: from when the time of a disappearing message counts, whether a secret chat is for both, whether production has a relay, and how much to spend on the next part.
 - Not verified: anything on a phone, Firefox, WebKit, the way in, calls, payments, groups. What agents say is not what users say.
 
+## 30 Dec 2026 — Adding money, when something goes wrong (claude/anadir-dinero-seguridad)
+- Asked for by the operator: a prompt with every situation in which adding money can fail, and all of it done. `docs/plan/PROMPT_ANADIR_DINERO.md` is the prompt; `docs/audit/VERIFICATION_2026-12-30_ANADIR_DINERO_FALLOS.md`, what was found (22) and what is not verified.
+- New: `lib/aztec/add-money/patience.ts` (what a missing answer means), `useReading.ts` (reads for the screen that survive a bad connection), `every-call.test.ts` (each question of a deposit fails in turn: a new question enters by itself).
+- `DepositStore.move` changes an entry only from the state it was decided on. Use it instead of `put` for anything decided after a wait.
+- A deposit counts as money moving (`single-flight.ts`), so the page does not reload and the private wallet does not close meanwhile.
+- Pitfall: `humanError` turns a failed download of a part of the page into «Nothing was sent». After sending, never let a raw error reach it.
+- Pitfall: a wallet's -32002 means "busy", and an Ethereum server's -32002 means "no answer in time". Only with the word "pending" is it certain that nothing left.
+- For the operator: whether the Ethereum server of the app gives logs since block 26578000 (the preflight, green since #1014, asks others); the first real deposit. Not verified: Shield with a real person, a phone, the server that production uses.
+
 ## 30 Dec 2026 — What a search engine gets from each page (claude/seo-f01-indexacion)
 - Asked for by the operator. The order is `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`, its state `docs/seo/ESTADO.md`; this is phases 1 and 2.
 - 46 of the 51 addresses of the sitemap said that they were a copy of the landing (the canonical address was in the root layout). /chat could be indexed. An address that did not exist, and an invitation to a community, answered with the sign-in page.

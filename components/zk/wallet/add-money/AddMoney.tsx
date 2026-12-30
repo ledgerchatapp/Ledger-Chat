@@ -4,6 +4,7 @@
  * Money from Revolut (or any exchange) into the private wallet, as cUSDC (lib/aztec/add-money).
  * Two things on one screen: the person's own Ethereum address, where the USDC arrives, watched here; and one button
  * that moves it to this private wallet. Every deposit is listed with where its money is, and finished here.
+ * A button that stays closed always says why, and what a lost connection left unread is read again by itself (useReading).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount, useChainId, usePublicClient, useSwitchChain, useWalletClient } from 'wagmi';
@@ -14,19 +15,37 @@ import { BrandedQr } from '@/components/chat/profile/BrandedQr';
 import { getPrivateWallet, humanError } from '@/lib/aztec/wallet/client';
 import { useAztecWallet } from '@/lib/aztec/wallet/useAztecWallet';
 import { formatUnits, parseAmountText } from '@/lib/aztec/wallet/amounts';
-import { DEPOSIT_GAS_BUDGET, ERC20_ABI, MAX_HELD, MIN_DEPOSIT, type AddMoneyStep, type DepositL1, type Quote } from '@/lib/aztec/add-money/deposit';
+import { DEPOSIT_GAS_BUDGET, ERC20_ABI, MAX_HELD, MIN_DEPOSIT, same, type AddMoneyStep, type DepositL1, type Quote } from '@/lib/aztec/add-money/deposit';
 import { ADD_MONEY_MESSAGES, AddMoneyError } from '@/lib/aztec/add-money/errors';
+import { ago } from '@/lib/aztec/add-money/patience';
 import { USDC_DECIMALS, shieldPins } from '@/lib/aztec/add-money/pins';
 import { ADD_MONEY_STEP_TEXT, ADD_MONEY_TEXT as T } from '@/lib/aztec/add-money/texts';
+import { useReading } from '@/lib/aztec/add-money/useReading';
 import { AddMoneyWallet, type DepositView } from '@/lib/aztec/add-money/wallet';
 import { AddressBox, AmountInput, Card, KV, Notice, PrimaryButton, TextButton, shortHex } from '@/components/zk/wallet/WalletUI';
 
 const MAINNET = 1;
 const POLL_MS = 15_000;
+/** Shield may change its fee: what is on the screen is never much older than this. */
+const QUOTE_MS = 60_000;
+/** Shield says 15 to 50 minutes. After this, waiting needs an explanation. */
+const LATE_MS = 2 * 3_600_000;
 const PHASE_TEXT: Record<DepositView['phase'], string> = { waiting: T.waiting, crossing: T.crossing, ready: T.ready, sending: T.sending, done: T.done };
 const usd = (units: bigint, places = 2) => formatUnits(units, USDC_DECIMALS, places);
 const storage = (): Storage | null => { try { return window.localStorage; } catch { return null; } };
-const visible = () => document.visibilityState === 'visible';
+const reasonOf = (e: unknown) => (e instanceof AddMoneyError ? e.reason : null);
+/** Only says it: nobody is taken out of here because of the network. */
+function useOnline(): boolean {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const look = () => setOnline(navigator.onLine !== false);
+    look();
+    window.addEventListener('online', look);
+    window.addEventListener('offline', look);
+    return () => { window.removeEventListener('online', look); window.removeEventListener('offline', look); };
+  }, []);
+  return online;
+}
 
 export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
   const t = useT();
@@ -46,13 +65,8 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
     // The address changes when another account is opened: a new one, never the old account's deposits.
   }, [ready, l1, state.aztecAddress]);
 
-  const [held, setHeld] = useState<{ usdc: bigint; eth: bigint; gas: bigint } | null>(null);
-  const [unread, setUnread] = useState(false);
-  const [inside, setInside] = useState<bigint | null>(null);
-  const [canFinish, setCanFinish] = useState<boolean | null>(null);
-  const [deposits, setDeposits] = useState<DepositView[] | null>(null);
+  const online = useOnline();
   const [amount, setAmount] = useState('');
-  const [quote, setQuote] = useState<Quote | null>(null);
   const [ack, setAck] = useState(false);
   const [step, setStep] = useState<AddMoneyStep | null>(null);
   const [finishing, setFinishing] = useState<string | null>(null);
@@ -62,51 +76,36 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
   const [showQr, setShowQr] = useState(false);
   const busy = step !== null || finishing !== null;
 
-  /* ── What the person's Ethereum wallet holds, watched while this is open ── */
-  const look = useCallback(async () => {
-    if (!address || !l1 || !pins) { setHeld(null); return; }
-    try {
-      const [usdc, eth, fees] = await Promise.all([
-        l1.readContract({ address: pins.usdc, abi: ERC20_ABI, functionName: 'balanceOf', args: [address] }),
-        l1.getBalance({ address }),
-        l1.estimateFeesPerGas(),
-      ]);
-      setHeld({ usdc: usdc as bigint, eth, gas: DEPOSIT_GAS_BUDGET * (fees.maxFeePerGas ?? 0n) });
-      setUnread(false);
-    } catch {
-      setUnread(true); // the last figures stay, and it is said that they could not be refreshed
-    }
-  }, [address, l1, pins]);
-  const track = useCallback(async () => {
-    if (!money) { setDeposits(null); return; }
-    await money.deposits().then(setDeposits, (e) => { console.warn('[add money] deposits not read:', (e as Error)?.message); });
-  }, [money]);
-  useEffect(() => { setHeld(null); setShowAddress(null); void look(); }, [look]);
-  useEffect(() => { void track(); }, [track]);
-  useEffect(() => {
-    if (busy) return;
-    const id = window.setInterval(() => { if (visible()) { void look(); void track(); } }, POLL_MS);
-    return () => window.clearInterval(id);
-  }, [busy, look, track]);
-  useEffect(() => {
-    let live = true;
-    if (!money) { setInside(null); setCanFinish(null); return; }
-    money.held().then((v) => { if (live) setInside(v); }, () => { if (live) setInside(null); });
-    money.canPayClaim().then((v) => { if (live) setCanFinish(v); }, () => { if (live) setCanFinish(null); });
-    return () => { live = false; };
-  }, [money, done]);
+  /* ── What the person's Ethereum wallet holds, and where every deposit is: watched while this is open ── */
+  const purse = useReading(useMemo(() => (!address || !l1 || !pins ? null : async () => {
+    const [usdc, eth, fees] = await Promise.all([
+      l1.readContract({ address: pins.usdc, abi: ERC20_ABI, functionName: 'balanceOf', args: [address] }),
+      l1.getBalance({ address }),
+      l1.estimateFeesPerGas(),
+    ]);
+    return { usdc: usdc as bigint, eth, gas: DEPOSIT_GAS_BUDGET * (fees.maxFeePerGas ?? (fees as { gasPrice?: bigint }).gasPrice ?? 0n) };
+  }), [address, l1, pins]), () => POLL_MS, busy);
+  const held = purse.value;
+  const track = useReading(useMemo(() => (money ? () => money.deposits() : null), [money]), () => POLL_MS, busy);
+  const deposits = track.value;
+  /* What this private wallet holds, and whether it can pay the last step: read once, and again only while something is missing. */
+  const inside = useReading(useMemo(() => (money ? () => money.held() : null), [money]), () => null, busy);
+  const juice = useReading(useMemo(() => (money ? () => money.canPayClaim() : null), [money]), (yes) => (yes === false ? POLL_MS : null), busy);
+  const canFinish = juice.value;
+  useEffect(() => { setShowAddress(null); }, [address]);
 
   /* ── What this amount gives, from Shield's own contract ── */
   const units = useMemo(() => { try { return amount ? parseAmountText(amount, USDC_DECIMALS) : null; } catch { return null; } }, [amount]);
-  useEffect(() => {
-    let live = true;
-    setQuote(null);
-    if (!money || units === null || units < MIN_DEPOSIT) return;
-    const id = window.setTimeout(() => { money.quote(units).then((q) => { if (live) setQuote(q); }, (e) => { if (live) setError(e); }); }, 300);
-    return () => { live = false; window.clearTimeout(id); };
-  }, [money, units]);
+  const typed = useRef(units);
+  typed.current = units;
+  const price = useReading(useMemo(() => (!money || units === null || units < MIN_DEPOSIT ? null : async (): Promise<Quote> => {
+    await new Promise((r) => { window.setTimeout(r, 300); });
+    if (typed.current !== units) throw new Error('still typing'); // nobody reads this answer any more
+    return money.quote(units);
+  }), [money, units]), () => QUOTE_MS, busy);
+  const quote = price.value;
 
-  const room = inside === null ? null : MAX_HELD > inside ? MAX_HELD - inside : 0n;
+  const room = inside.value === null ? null : MAX_HELD > inside.value ? MAX_HELD - inside.value : 0n;
   const problem = units === null ? null
     : units < MIN_DEPOSIT ? T.tooLittle
     : room !== null && units > room ? T.tooMuch
@@ -114,10 +113,19 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
     : held && held.eth < held.gas ? T.noEth
     : null;
   const onTheWay = (deposits ?? []).some((d) => d.phase !== 'done');
-  const go = isConnected && chainId === MAINNET && !!wallet?.account && !!money && !!held && held.gas > 0n && units !== null && !problem && quote?.amount === units && ack && canFinish === true && room !== null && deposits !== null && !onTheWay && !busy;
+  // The wallet that will sign is the one whose balance is on the screen, also just after the person changes accounts.
+  const signerReady = !!wallet?.account && !!address && same(wallet.account.address, address);
+  const known = signerReady && !!money && !!held && held.gas > 0n && room !== null && deposits !== null && canFinish !== null && quote?.amount === units && !price.failed;
+  const go = isConnected && chainId === MAINNET && known && units !== null && !problem && ack && canFinish === true && !onTheWay && !busy;
+  /* Why the button is closed when it is nobody's fault: something is still being read, or could not be. */
+  const priceSays = reasonOf(price.failed) !== null && reasonOf(price.failed) !== 'network' ? price.failed : null;
+  const listSays = reasonOf(track.failed) !== null && reasonOf(track.failed) !== 'network' ? track.failed : null;
+  const unread = !priceSays && !listSays && !!(inside.failed || juice.failed || price.failed || (track.failed && deposits === null));
+  const readAgain = () => { for (const x of [purse, track, inside, juice, price]) if (x.failed) void x.again(); };
 
   /* ── The last step: on its own for a deposit made on this screen, or with its button ── */
   const mine = useRef(new Set<string>());
+  const [{ again: readList }, { again: readInside }, { again: readJuice }] = [track, inside, juice]; // the same functions for as long as this is open
   const finish = useCallback(async (id: string) => {
     if (!money) return;
     setError(null);
@@ -130,9 +138,11 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
       setError(e);
     } finally {
       setFinishing(null);
-      await track();
+      void readInside({ fresh: true });
+      void readJuice({ fresh: true });
+      await readList({ fresh: true });
     }
-  }, [money, track]);
+  }, [money, readList, readInside, readJuice]);
   useEffect(() => {
     if (busy) return;
     const next = (deposits ?? []).find((d) => d.phase === 'ready' && mine.current.has(d.id));
@@ -140,6 +150,14 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
     mine.current.delete(next.id); // once by itself; after that, only with the button
     void finish(next.id);
   }, [deposits, busy, finish]);
+  /* "Not confirmed yet" is not true for ever: once the list says more, the list is right. */
+  const failure = reasonOf(error);
+  useEffect(() => {
+    if (busy || !deposits) return;
+    const waits = deposits.some((d) => d.phase === 'waiting');
+    const moved = deposits.some((d) => d.phase !== 'waiting' && d.phase !== 'done');
+    if ((failure === 'unconfirmed' && !waits) || (failure === 'unclear' && moved) || ((failure === 'open' || failure === 'tab') && !waits && !moved)) setError(null);
+  }, [deposits, busy, failure]);
 
   const run = async () => {
     const signer = wallet as WalletClient | undefined;
@@ -154,7 +172,7 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
         shown: quote.net,
         origin: window.location.origin,
         wallet: { account: account.address, chainId: chain.id, writeContract: (a) => signer.writeContract({ ...a, chain }), signMessage: (message) => signer.signMessage({ account, message }) },
-        onStep: setStep,
+        onStep: (s, _tx, id) => { setStep(s); if (id) mine.current.add(id); }, // sent from here: also when its confirmation gets lost
       });
       mine.current.add(e.id);
       setDone(T.sent);
@@ -165,14 +183,16 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
       setError(e);
     } finally {
       setStep(null);
-      void look();
-      await track();
+      // Whatever stopped it may have changed what is on the screen: a new fee, another balance.
+      for (const x of [purse, inside, juice, price]) void x.again({ fresh: true });
+      await track.again({ fresh: true });
     }
   };
 
   if (!pins || (ready && !money && l1)) return <Notice>{t(T.notHere)}</Notice>;
 
-  const reason = error instanceof AddMoneyError ? error.reason : null;
+  const shownError = error ?? priceSays ?? listSays;
+  const reason = reasonOf(shownError);
   const arrived = !!held && held.usdc >= MIN_DEPOSIT;
   const addressOpen = showAddress ?? !arrived;
   const most = held && room !== null ? (held.usdc < room ? held.usdc : room) : 0n;
@@ -181,7 +201,7 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
     <Card className="p-5" label={t(T.list)}>
       <h3 className="pb-2 text-[17px] font-semibold text-[#141900]">{t(T.list)}</h3>
       <ul data-testid="add-money-deposits">
-        {deposits.slice(0, 10).map((d) => (
+        {deposits.filter((d, i) => d.phase !== 'done' || i < 10).map((d) => (
           <li key={d.id} className="space-y-2 pb-2">
             <KV k={t(finishing === d.id ? T.sending : PHASE_TEXT[d.phase])} v={`${usd(BigInt(d.net), USDC_DECIMALS)} cUSDC`} />
             {d.l1TxHash && (
@@ -189,6 +209,7 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
                 {t('View transaction')} <span className="font-mono">{shortHex(d.l1TxHash)}</span>
               </a>
             )}
+            {d.phase === 'crossing' && ago(d.updatedAt, Date.now()) > LATE_MS && <p className="text-[13px] leading-snug text-[#4b4f3b]">{t(T.late)}</p>}
             {finishing === d.id ? <p role="status" className="text-[14px]">{t(T.finishing)}</p>
               : d.phase === 'ready' ? <PrimaryButton onClick={() => void finish(d.id)} disabled={busy}>{t(T.finish)}</PrimaryButton> : null}
           </li>
@@ -199,6 +220,7 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
 
   return (
     <div className="space-y-4" data-testid="add-money">
+      {!online && <Notice tone="warn">{t(T.offline)}</Notice>}
       {onTheWay && history /* money on its way comes first: it may need one last press */}
       {!isConnected || !address ? (
         <Card className="p-5 space-y-3">
@@ -225,7 +247,7 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
               </>
             )}
             <div aria-live="polite">
-              <KV k={t(T.inWallet)} hint={unread ? t(T.unread) : arrived ? undefined : t(T.watching)} v={held ? `${usd(held.usdc)} USDC · ${formatUnits(held.eth, 18, 5)} ETH` : '…'} />
+              <KV k={t(T.inWallet)} hint={purse.failed ? t(T.unread) : arrived ? undefined : t(T.watching)} v={held ? <><span className="block">{`${usd(held.usdc)} USDC`}</span><span className="block">{`${formatUnits(held.eth, 18, 5)} ETH`}</span></> : '…'} />
               {held && held.gas > 0n && held.eth < held.gas && <KV k={t(T.gas)} hint={t(T.gasHint)} v={`${formatUnits(held.gas, 18, 6)} ETH`} />}
             </div>
           </Card>
@@ -240,7 +262,10 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
               <Notice>{t(T.onItsWay)}</Notice>
             ) : (
               <>
-                <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(null); }} symbol="USDC" decimals={USDC_DECIMALS} availableLabel={t('Available')} available={held ? usd(held.usdc) : '…'} onMax={() => { if (most > 0n) setAmount(usd(most, USDC_DECIMALS).replace(/,/g, '')); }} invalid={problem ? t(problem) : null} />
+                {/* Why an amount is not accepted is read whole: the field cuts a long line, and in German or Russian all of them are long. */}
+                <div className="[&_.truncate]:whitespace-normal [&_.truncate]:leading-snug">
+                  <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(null); }} symbol="USDC" decimals={USDC_DECIMALS} availableLabel={t('Available')} available={held ? usd(held.usdc) : '…'} onMax={() => { if (most > 0n) setAmount(usd(most, USDC_DECIMALS).replace(/,/g, '')); }} invalid={problem ? t(problem) : null} />
+                </div>
                 {quote && units === quote.amount && (
                   <>
                     <KV k={t(T.fee)} v={`${usd(quote.fee, USDC_DECIMALS)} USDC`} />
@@ -254,22 +279,32 @@ export function AddMoney({ onAddFeeJuice }: { onAddFeeJuice: () => void }) {
                   <span>{t(T.ack)}</span>
                 </label>
                 <PrimaryButton onClick={() => void run()} disabled={!go} busy={step !== null}>{t(T.button)}</PrimaryButton>
+                {!busy && online && (!signerReady && !!held ? <Notice tone="warn" action={<TextButton onClick={() => void open({ view: 'Connect' })}>{t(T.connect)}</TextButton>}>{t(T.noSigner)}</Notice>
+                  : unread ? <Notice tone="warn" action={<TextButton onClick={readAgain}>{t(T.tryNow)}</TextButton>}>{t(T.notRead)}</Notice>
+                  : ack && units !== null && !problem && !known && !shownError && !purse.failed ? <p role="status" className="text-[13px] text-[#4b4f3b]">{t(T.reading)}</p> : null)}
               </>
             )}
           </Card>
         </>
       )}
 
-      {step && <p role="status" className="text-[15px]" data-testid="add-money-step">{t(ADD_MONEY_STEP_TEXT[step])}</p>}
-      {done && !error && <Notice>{t(done)}</Notice>}
-      {error ? (
+      {step && (
+        <div role="status" className="space-y-1">
+          <p className="text-[15px]" data-testid="add-money-step">{t(ADD_MONEY_STEP_TEXT[step])}</p>
+          {(step === 'sign' || step === 'approve' || step === 'deposit') && <p className="text-[13px] leading-snug text-[#4b4f3b]">{t(T.openWallet)}</p>}
+        </div>
+      )}
+      {done && !shownError && <Notice>{t(done)}</Notice>}
+      {shownError && !busy ? (
         <Notice
           tone="bad"
           action={reason === 'juice' ? <TextButton onClick={onAddFeeJuice}>{t(T.addJuice)}</TextButton>
             : reason === 'passport' || reason === 'identity' ? <a href={pins.apiUrl} target="_blank" rel="noopener noreferrer" className="text-[14px] font-semibold underline underline-offset-4">{t(T.openShield)}</a>
+            : reason === 'unreadable' && money ? <TextButton onClick={() => void money.rebuild().then(() => { setError(null); return track.again({ fresh: true }); }, setError)}>{t(T.rebuild)}</TextButton>
+            : !error ? <TextButton onClick={readAgain}>{t(T.tryNow)}</TextButton>
             : undefined}
         >
-          {t(error instanceof AddMoneyError ? error.message : humanError(error))}
+          {t(shownError instanceof AddMoneyError ? shownError.message : humanError(shownError))}
           {(reason === 'passport' || reason === 'identity') && <> {t(T.verifyHint)}</>}
         </Notice>
       ) : null}
