@@ -1,0 +1,14 @@
+{
+  "Another deposit is being made right now, in this tab or in another one. Answer it in your Ethereum wallet, or wait a few minutes. Nothing was moved.": "Прямо сейчас делается другое внесение, в этой или в другой вкладке. Ответьте на него в кошельке Ethereum или подождите несколько минут. Ничего не перемещено.",
+  "If your Ethereum wallet does not open by itself, open it: the request waits there.": "Если ваш кошелёк Ethereum не открылся сам, откройте его: запрос ждёт там.",
+  "It is taking longer than usual. Nothing is lost: the money waits for this wallet, and the last step can be done on any device.": "Это занимает больше времени, чем обычно. Ничего не потеряно: деньги ждут этот кошелёк, а последний шаг можно сделать на любом устройстве.",
+  "Look for my deposits on Ethereum": "Найти мои внесения в Ethereum",
+  "No connection. Nothing is lost: a deposit on its way goes on by itself, and this screen updates when the connection comes back.": "Нет соединения. Ничего не потеряно: внесение в пути продолжается само, а этот экран обновится, когда соединение вернётся.",
+  "Reading your balances and the fee of Shield…": "Читаем ваши балансы и комиссию Shield…",
+  "Something this needs could not be read, so the button stays closed. Trying again by itself.": "Не удалось прочитать нужные данные, поэтому кнопка пока закрыта. Попытка повторится сама.",
+  "The connection failed before the deposit was sent. Your USDC is still in your Ethereum wallet. Check your connection and try again.": "Соединение прервалось до отправки внесения. Ваши USDC остались в кошельке Ethereum. Проверьте соединение и попробуйте ещё раз.",
+  "The list of deposits on this device cannot be read, so no new one can be made. Nothing is lost: the list can be made again from Ethereum.": "Список внесений на этом устройстве не читается, поэтому новое сделать нельзя. Ничего не потеряно: список можно восстановить из Ethereum.",
+  "This page cannot reach your Ethereum wallet. Open it and check that it is on this account, or connect it again.": "Эта страница не может связаться с вашим кошельком Ethereum. Откройте его и проверьте, что выбран этот аккаунт, или подключите его снова.",
+  "Your Ethereum wallet did not answer. Open it and look for a request that is waiting there, then try again. Your USDC is still in your Ethereum wallet.": "Ваш кошелёк Ethereum не ответил. Откройте его, проверьте, не ждёт ли там запрос, и попробуйте ещё раз. Ваши USDC остались в кошельке Ethereum.",
+  "Your Ethereum wallet did not take the request. Unlock it, check that it is on this same account and that no other request is waiting there, then try again. Your USDC is still in your Ethereum wallet.": "Ваш кошелёк Ethereum не принял запрос. Разблокируйте его, проверьте, что выбран этот же аккаунт и что там не ждёт другой запрос, и попробуйте ещё раз. Ваши USDC остались в кошельке Ethereum."
+}
