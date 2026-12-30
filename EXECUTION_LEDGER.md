@@ -14,7 +14,7 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 ## Estado por sesión
 - [~] SESSION 30-Dic-DISPOSITIVO-NUEVO (Claude, asked by the operator: accepting a new device fails, and look for more) | claude/dispositivo-nuevo-sin-esperas
   - Fixed: the answer waited for every chat, «It is not mine» removed nothing until then, the second question came with its buttons off, one look at the devices per chat, the question behind Settings, and a «Decline» lost while the passkey was asked for. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_DISPOSITIVO_NUEVO.md.
-  - For the operator: Cloudflare's email obfuscation (the report says where).
+  - Decided by the operator the same day and done in claude/solo-quien-tiene-la-cuenta: a linked computer no longer answers for a device, and Cloudflare is asked to leave the address to write to (docs/audit/VERIFICATION_2026-12-30_SOLO_QUIEN_TIENE_LA_CUENTA.md).
   - Not verified: production, real XMTP and real phones.
 - [~] SESSION 30-Dic-ANADIR-DINERO (Claude, asked by the operator: add money from Revolut to the private wallet, as cUSDC) | claude/anadir-dinero
   - Built and off: `NEXT_PUBLIC_ADD_MONEY`. The pinned contracts were read on the real networks. `npx vitest run test/unit/aztec/add-money`: green (Shield's own portal bytecode, Aztec's own virtual machine).

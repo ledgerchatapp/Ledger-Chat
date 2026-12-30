@@ -43,4 +43,5 @@ En las hojas de al lado:
 - Con XMTP real: la red de las pruebas es inventada.
 
 ## Para decidir
+Decidido el mismo día por el operador: `VERIFICATION_2026-12-30_SOLO_QUIEN_TIENE_LA_CUENTA.md`.
 - Cloudflare cambia las direcciones de correo de la web por un enlace que solo funciona con JavaScript (`/cdn-cgi/l/email-protection`, 404 sin él), también en `/child-safety` y `/account/delete`. Se apaga en Cloudflare, Email Address Obfuscation.

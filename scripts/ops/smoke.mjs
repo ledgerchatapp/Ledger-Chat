@@ -37,6 +37,8 @@ const home = await get('/');
 for (const [name, want] of [['strict-transport-security', /max-age=\d{7,}/], ['content-security-policy', /default-src/], ['x-content-type-options', /nosniff/]]) check(name, want.test(home.headers.get(name) ?? ''), home.headers.get(name) ? '' : 'missing');
 for (const [path, words] of [['/child-safety', 'Child safety'], ['/account/delete', 'Delete'], ['/docs/privacy', 'Privacy']]) {
   const r = await get(path, { 'accept-language': 'en' }); check(`Google Play ${path}`, r.status === 200 && r.text.includes(words), String(r.status));
+  // Cloudflare changes the address for a link that needs JavaScript, unless the page says not to (app/layout.tsx).
+  check(`address to write to in ${path}`, !r.text.includes('/cdn-cgi/l/email-protection'), r.text.includes('/cdn-cgi/l/email-protection') ? 'hidden without JavaScript' : '');
 }
 const links = await get('/.well-known/assetlinks.json'); let named = null; try { named = JSON.parse(links.text); } catch { /* said below */ }
 check('Google Play assetlinks', links.status === 200 && Array.isArray(named), named?.length ? `names ${named[0]?.target?.package_name}` : `${links.status}, names no app yet`);

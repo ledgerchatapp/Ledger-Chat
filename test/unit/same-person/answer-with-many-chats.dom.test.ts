@@ -6,6 +6,7 @@
  * network is invented, and it is slow.
  */
 import React, { act } from 'react';
+import { readFileSync } from 'node:fs';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ed25519 } from '@noble/curves/ed25519';
@@ -264,6 +265,59 @@ describe('the question on the screen', () => {
     const me = JSON.parse(localStorage.getItem(SAME_PERSON_KEY)!)[ME].mine.me;
     expect(me.pending).toEqual({});
     expect(me.known[added[0]]).toMatchObject({ how: 'me' });
+  });
+});
+
+describe('a computer linked from the phone', () => {
+  const link = () => localStorage.setItem('hl.link.self.v1', JSON.stringify({ deviceId: `dev_${'1'.repeat(24)}`, key: 'k', wallet: ME }));
+  /** Two new devices appear, and then the application opens as `mark` leaves it. */
+  const opened = async (mark: () => void) => {
+    const pc = computer();
+    await openApp(pc.client); await closeApp();
+    pc.ids.push(device().id, device().id);
+    mark();
+    await openApp(pc.client); await wait(BETWEEN_MS * 2);
+    return pc;
+  };
+  it('does not say which devices are yours: it has no passkey to ask for', async () => {
+    const { sent } = await opened(link);
+    expect(sheets()).toEqual([]);
+    await wait(SEND_MS * CHATS);
+    expect(sent).toEqual([]);
+  });
+  it('does when the passkey of the account is on it, and it is asked for', async () => {
+    const unlock = vi.fn(async () => {});
+    const pc = computer();
+    await openApp(pc.client); await closeApp();
+    pc.ids.push(device().id);
+    link(); localStorage.setItem('hl.g8.passkey-session', ME);
+    await openApp(pc.client, { unlock });
+    expect(sheets()).toEqual([MINE]);
+    await press('Yes, it is mine');
+    expect(unlock).toHaveBeenCalledOnce();
+    expect(sheets()).toEqual([]);
+  });
+  it('a link of another account changes nothing here', async () => {
+    await opened(() => localStorage.setItem('hl.link.self.v1', JSON.stringify({ deviceId: `dev_${'1'.repeat(24)}`, key: 'k', wallet: `0x${'b'.repeat(40)}` })));
+    expect(sheets()).toEqual([MINE]);
+  });
+  it('linked while the question was on the screen: the answer is not taken', async () => {
+    const { client, sent } = await withNew(1);
+    link();
+    await press('Yes, it is mine');
+    expect(s.toast.success).not.toHaveBeenCalled();
+    expect(s.toast.error).toHaveBeenCalledOnce();
+    await wait(SEND_MS * CHATS);
+    expect(sent).toEqual([]);
+    expect(client.revokeInstallations).not.toHaveBeenCalled();
+    expect(sheets()).toEqual([]);
+  });
+  // app/connect: a link that ran out without signing out stayed, and the application went on as that account and as a linked computer.
+  it('that signs in with a key of its own is no longer one', () => {
+    const src = readFileSync('components/landing/ConnectPage.tsx', 'utf8');
+    const own = [...src.matchAll(/source: "(siwe|passkey)"/g)];
+    expect(own).toHaveLength(3);
+    for (const m of own) expect(src.slice(m.index - 330, m.index)).toContain('clearSelfLink();');
   });
 });
 
