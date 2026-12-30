@@ -162,9 +162,21 @@
                     
                         <action android:name="android.intent.action.SEND" />
                     
+                        <action android:name="android.intent.action.SEND_MULTIPLE" />
+                    
                     <category android:name="android.intent.category.DEFAULT" />
                     
                         <data android:mimeType="text/plain" />
+                    
+                        <data android:mimeType="image/*" />
+                    
+                        <data android:mimeType="video/*" />
+                    
+                        <data android:mimeType="audio/*" />
+                    
+                        <data android:mimeType="text/*" />
+                    
+                        <data android:mimeType="application/*" />
                     
                 </intent-filter>
             
@@ -172,6 +184,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <intent-filter tools:ignore="AppLinkUrlError">
+                <action android:name="android.intent.action.VIEW"/>
+                <data android:scheme="https" android:host="@string/hostName" />
             </intent-filter>
 
             <intent-filter android:autoVerify="true">

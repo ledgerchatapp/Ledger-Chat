@@ -48,6 +48,7 @@ const SHELL = ['/manifest.json', '/favicon.ico', '/icon-192.png', '/icon-512.png
 const SHARE_CACHE = 'hl-share';
 const SHARE_KEY = '/__share/pending';
 const SHARE_PATH = '/share-target';
+const MAX_SHARED_FILES = 10;
 const ICON = '/icon-192.png';
 // Android draws only the shape of this one: white on nothing. The favicon has a background, and was a white square.
 const BADGE = '/badge-96.png';
@@ -184,14 +185,25 @@ self.addEventListener('message', (event) => {
 // ── Web Share Target ────────────────────────────────────────────────────────
 // Another app shared a title, text or link (manifest share_target, POST multipart). They are read here
 // and kept on this device until the person adds them to a message or discards them; the page opens
-// /chat?shared=1. The shared words are never sent to our server. Only text fields are kept, each cut to
-// 8,000 characters; files are not accepted.
+// /chat?shared=1. Nothing shared is sent to our server. Texts are cut to 8,000 characters. Photos, videos and
+// other files (30 Dec 2026) are kept beside them, up to ten, each under its own key (lib/chat/share-target.ts).
 async function receiveShare(req) {
   try {
     const form = await req.formData();
     const pick = (k) => { const v = form.get(k); return typeof v === 'string' ? v.slice(0, 8000) : ''; };
     const payload = { title: pick('title'), text: pick('text'), url: pick('url'), at: Date.now() };
     const cache = await caches.open(SHARE_CACHE);
+    const sent = form.getAll('files').filter((f) => typeof f !== 'string' && f.size > 0);
+    // The share before this one goes, with its files: there is one at a time.
+    for (const k of cache.keys ? await cache.keys() : []) await cache.delete(k);
+    payload.files = [];
+    for (const f of sent.slice(0, MAX_SHARED_FILES)) {
+      try {
+        await cache.put(`${SHARE_KEY}/${payload.files.length}`, new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream' } }));
+        payload.files.push({ name: String(f.name || '').slice(0, 200), type: f.type || '', size: f.size });
+      } catch { break; /* no room on the phone: those that fit */ }
+    }
+    payload.left = sent.length - payload.files.length;
     await cache.put(SHARE_KEY, new Response(JSON.stringify(payload), { headers: { 'content-type': 'application/json' } }));
   } catch {
     // Nothing kept: the chat opens without a shared text.

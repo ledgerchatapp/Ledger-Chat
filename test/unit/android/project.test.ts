@@ -69,7 +69,21 @@ describe('the project matches its configuration', () => {
   });
   it('only links to the app itself open in it', () => {
     expect([...manifest.matchAll(/android:pathPrefix="([^"]+)"/g)].map((m) => m[1])).toEqual(['/chat', '/join', '/u', '/communities']);
-    expect(manifest.match(/android:scheme="[^"]+"/g)).toEqual(['android:scheme="https"']);
+    expect(new Set(manifest.match(/android:scheme="[^"]+"/g))).toEqual(new Set(['android:scheme="https"']));
+  });
+  it('says that it is of the whole site, for its notifications to be the app\'s, and no link comes to it because of that', () => {
+    const views = [...manifest.matchAll(/<intent-filter[^>]*>([\s\S]*?)<\/intent-filter>/g)].map((m) => m[1]).filter((f) => f.includes('android.intent.action.VIEW'));
+    expect(views).toHaveLength(2);
+    const [site, links] = views;
+    expect(site).toContain('android:host="@string/hostName"');
+    // Without DEFAULT Android opens nothing with it, and without BROWSABLE no page reaches it.
+    expect(site).not.toMatch(/<category|android:path/);
+    expect(links).toContain('android:pathPrefix="/chat"');
+  });
+  it('takes photos, videos and files from other apps, one or several', () => {
+    const send = [...manifest.matchAll(/<intent-filter[^>]*>([\s\S]*?)<\/intent-filter>/g)].map((m) => m[1]).find((f) => f.includes('intent.action.SEND"'))!;
+    expect(send).toContain('android.intent.action.SEND_MULTIPLE');
+    expect([...send.matchAll(/mimeType="([^"]+)"/g)].map((m) => m[1])).toEqual(expect.arrayContaining(['text/plain', 'image/*', 'video/*', 'audio/*', 'application/*']));
   });
   it('opens with the colour of the page and no picture: the first thing seen is the sign-in', () => {
     const splashes = execFileSync('git', ['ls-files', 'android/app/src/main/res'], { encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('/splash.png'));
