@@ -13,11 +13,8 @@
  *
  * test/unit/seo/routes.test.ts walks app/ and fails when a page is missing here. Pure and small: middleware.ts imports it.
  */
- claude/seo-f03-idiomas
 import { pageInLanguage, splitLanguage } from './languages';
 
-
- main
 export const SITE = 'https://ledgerchat.org';
 
 export type PageKind = 'index' | 'app' | 'moved' | 'file';
@@ -108,12 +105,9 @@ export const keepOutOfSearch = (pathname: string): boolean => pageKind(pathname)
 
 /** The pages of the sitemap that are not in the registry of the documentation. */
 export const INDEXED_PAGES: readonly string[] = Object.entries(PAGES).filter(([p, k]) => k === 'index' && !p.startsWith('/docs/')).map(([p]) => p);
- claude/seo-f03-idiomas
 
 /** /es/chat, /es/docs/terms, /en/trust: the page exists, and not at an address with a language. Where it is, or null. */
 export function pageWithoutLanguage(pathname: string): string | null {
   const at = splitLanguage(pathname);
   return at && !pageInLanguage(pathname) && pageKind(at.path) !== null ? at.path : null;
 }
-
- main
