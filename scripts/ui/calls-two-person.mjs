@@ -7,6 +7,8 @@
 //   MEASURE=P5,P6 TIMES=10 ...   what they hear on those roads; WHAT=return: how long until they hear again
 //   LOG=1 ...                    everything the two pages write, in <outDir>/console.txt
 //   STORM=40 SEED=1 ...          forty stories that nobody wrote (scripts/ui/call-storm.mjs)
+//   ONLY=closed-phone ...        what a phone with Ledger Chat closed is told of a call. It needs the server started with
+//                                NEXT_PUBLIC_WAKE_RELAY=https://wake.test, which this bench plays (nothing goes out)
 //
 // Real: components/terminal/LedgerChatV2.tsx, PeerJS, WebRTC, the relay (TURN on this machine; calls stay
 // relay-only) and our own signalling hub (relay/src/signalling.mjs) behind the socket PeerJS opens. DELAY
@@ -124,6 +126,7 @@ function person({ address, friend, mail }) {
   window.__arrive = (m) => { const full = { ...m, sentAtNs: BigInt(m.sentAtMs) * 1000000n, contentType: { authorityId: 'xmtp.org', typeId: 'text', versionMajor: 1, versionMinor: 0 }, deliveryStatus: 'published', kind: 'application', conversation: dm }; kept.push(full); window.__deliver(full); };
   const api = (answer) => new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : /stream/i.test(String(k)) && !mail ? async () => stream : answer(String(k)))});
   const base = {
+    ownEngine: undefined, // the SDK, whose messages are out when it says so
     inboxId: 'inbox' + address.slice(2, 10), installationId: 'one', accountIdentifier: { identifier: address, identifierKind: 'Ethereum' },
     conversations: mail ? api((k) => (/^list(Dms)?$/.test(k) ? async () => [dm] : /^list/.test(k) ? async () => [] : /^stream(AllMessages|AllDmMessages)$/.test(k) ? async () => live : /stream/i.test(k) ? async () => stream : /dm|ConversationById/i.test(k) ? async () => dm : async () => undefined)) : api((k) => (/^list/.test(k) ? async () => [] : /dm/i.test(k) ? async () => { throw new Error('two-person bench: no messages'); } : async () => undefined)),
     preferences: api(() => async () => []),
@@ -146,6 +149,9 @@ function watch() {
   read();
 }
 
+/** What each person asks the relay that wakes closed phones (lib/push/wake/theirs.ts). The other one has a phone more, with this token. */
+const WAKE = 'https://wake.test'; const woken = { ana: [], bruno: [] }; const PHONE = 'tokenofthephone'.padEnd(22, 'x');
+
 async function open(mail = 0) {
   const hub = (server = new PeerHub({ key: 'peerjs', expireMs: 5000, aliveMs: 60000, maxClients: 100 }));
   const browser = await chromium.launch({
@@ -159,6 +165,13 @@ async function open(mail = 0) {
     if (mail) await ctx.exposeFunction('__post', (m) => { posts.push({ from: name, ...m }); for (const to of Object.keys(PEOPLE)) setTimeout(() => void pages[to]?.evaluate((x) => window.__arrive(x), m).catch(() => {}), to === name ? 5 : mail); });
     await ctx.addInitScript(person, { address, friend: PEOPLE[other(name)], mail });
     await ctx.route((u) => u.protocol.startsWith('http') && !u.href.startsWith(home[name]), (r) => r.abort());
+    await ctx.route(`${WAKE}/**`, (r) => {
+      const at = new URL(r.request().url()).pathname; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+      if (at === '/v0/push/wake') woken[name].push(JSON.parse(r.request().postData()));
+      return r.fulfill({ status: at === '/v0/push/wake' ? 202 : 200, headers: { 'access-control-allow-origin': '*' }, json: at === '/v0/push/wake' ? { gone: [] } : { capabilities: { push: false } } }).catch(() => {});
+    });
+    await ctx.addInitScript((at) => { const real = window.fetch; window.fetch = function (u, o) { if (String(u) === at) try { localStorage.setItem('__asked', JSON.stringify([...JSON.parse(localStorage.getItem('__asked') || '[]'), { body: o.body, keepalive: o.keepalive }])); } catch { /* full */ } return real.call(this, u, o); }; }, `${WAKE}/v0/push/wake`);
+    await ctx.addInitScript(({ me, them, token }) => { try { localStorage.setItem(`hl.wake.theirs.v1.${me}`, JSON.stringify({ [`i:${them}`]: { [`${them}.phone`]: { t: token, at: 1 } } })); } catch { /* not a page of ours */ } }, { me: `inbox${address.slice(2, 10)}`, them: `inbox${PEOPLE[other(name)].slice(2, 10)}`, token: PHONE });
     await ctx.route('**/api/**', async (r) => {
       const u = new URL(r.request().url()).pathname;
       const json = u.startsWith('/api/auth/session') ? { user: { address, walletAddress: address, isZkVerified: true }, authenticated: true, address, walletAddress: address }
@@ -290,7 +303,45 @@ async function choose(p, name, close = true) {
   for (let i = 0; i < 3 && !(await menu.isVisible()); i++) { await press(p, 'More', true); await menu.waitFor({ timeout: 2000 }).catch(() => {}); }
   await p.locator('[role="menu"] [role^="menuitem"]').filter({ hasText: name }).first().click({ timeout: 5000 }); await p.waitForTimeout(400); if (close) { await p.keyboard.press('Escape'); await p.waitForTimeout(1200); } }
 
+/** What a closed phone was told of the last call of Ana's, and that all of it was of one call and of that phone. */
+const told = async (n) => {
+  for (let i = 0; i < 60 && woken.ana.length < n; i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 1200));
+  const all = woken.ana.splice(0); woken.bruno.length = 0;
+  return { kinds: all.map((x) => x.kind).join(', '), one: new Set(all.map((x) => x.call)).size <= 1 && all.every((x) => /^[A-Za-z0-9_-]{11}$/.test(x.call) && x.tokens.join() === PHONE) };
+};
+const CLOSED = process.env.NEXT_PUBLIC_WAKE_RELAY === WAKE ? {
+  'a closed phone is told that nobody picked up': async ({ ana, bruno }, kind) => {
+    woken.ana.length = 0; await ringing(ana, bruno, kind); await ana.waitForTimeout(800); await ana.locator('[data-kind="outgoing"]').getByRole('button', { name: /Cancel/ }).click();
+    const x = await told(2); return { ok: x.kinds === 'call, over' && x.one, why: x.kinds, fresh: true };
+  },
+  'a closed phone is told that another one picked up': async ({ ana, bruno }, kind) => {
+    woken.ana.length = 0; await connected(ana, bruno, kind); const x = await told(2); await press(ana, 'End call'); const after = await told(1);
+    return { ok: x.kinds === 'call, taken' && x.one && after.kinds === '', why: `${x.kinds}; after hanging up: ${after.kinds || 'nothing'}`, fresh: true };
+  },
+  'a closed phone is told that it was declined on another': async ({ ana, bruno }, kind) => {
+    woken.ana.length = 0; await ringing(ana, bruno, kind); await bruno.waitForTimeout(800); await bruno.locator('[data-kind="incoming"]').getByRole('button', { name: 'Decline', exact: true }).first().click();
+    const x = await told(2); return { ok: x.kinds === 'call, taken' && x.one, why: x.kinds, fresh: true };
+  },
+  'a closed phone hears of it when they leave the page': async ({ ana, bruno }, kind) => {
+    woken.ana.length = 0; await ringing(ana, bruno, kind); await ana.waitForTimeout(800); await ana.goto('about:blank');
+    // What a page asks as it leaves goes out after it, where the bench does not see it: the page wrote down that it asked.
+    const x = await told(1); await ana.route('**/robots.txt', (r) => r.fulfill({ body: 'x' })); await ana.goto(`${home.ana}/robots.txt`);
+    const asked = await ana.evaluate(() => JSON.parse(localStorage.getItem('__asked') || '[]')); const end = JSON.parse(asked.at(-1)?.body ?? '{}');
+    return { ok: x.kinds === 'call' && end.kind === 'over' && end.call === asked.map((a) => JSON.parse(a.body)).find((a) => a.kind === 'call')?.call && asked.at(-1).keepalive === true, why: asked.map((a) => JSON.parse(a.body).kind).join(', '), fresh: true };
+  },
+  // The tap on «Answer» was on the alert, with the app closed: the worker leaves word of it, and the app answers that call and no other.
+  'Answer on the alert of a closed phone': async ({ ana, bruno }, kind) => {
+    const leave = (n) => bruno.evaluate(async (x) => (await caches.open('hl-wake')).put('/__wake/answer', new Response(JSON.stringify({ n: x, at: Date.now() }))), n);
+    const say = () => bruno.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'CALL_ACTION', action: 'answer', peer: '' } })));
+    woken.ana.length = 0; await ringing(ana, bruno, kind); await leave('anothercall'); await say(); await bruno.waitForTimeout(1500);
+    const waits = /<incoming>/.test(await last(bruno)); for (let i = 0; i < 40 && !woken.ana.length; i++) await ana.waitForTimeout(100);
+    await leave(woken.ana[0]?.call); await say(); await until(bruno, /<call-screen>.*TIME/); await until(ana, /<call-screen>.*TIME/); const x = await arrives(bruno);
+    return { ok: waits && x.packets > 20, why: `for another call it ${waits ? 'went on ringing' : 'was answered'}; for this one it was answered with no other tap, and is heard`, fresh: true };
+  },
+} : {};
 const CASES = {
+  ...CLOSED,
   'caller hangs up': async ({ ana, bruno }, kind) => { await connected(ana, bruno, kind); return bothEnd(await press(ana, 'End call'), ana, bruno, 1500); },
   'callee hangs up': async ({ ana, bruno }, kind) => { await connected(ana, bruno, kind); return bothEnd(await press(bruno, 'End call'), bruno, ana, 1500); },
   'callee declines': async ({ ana, bruno }, kind) => {
@@ -434,7 +485,7 @@ const CASES = {
 };
 
 /** These are played with messages that arrive, this many ms after they are sent. */
-const MAIL = { 'nobody is heard as the call is placed': 400, 'two missed calls and you call back at once': 400, 'the server went silent before the call': 400, 'the server went silent before the answer': 400, 'the answer never left': 400, 'the server does not let in': 400, 'the voice stops and the path does not': 400, 'the camera goes on as the path is lost': 400, 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
+const MAIL = { ...Object.fromEntries(Object.keys(CLOSED).map((n) => [n, 400])), 'nobody is heard as the call is placed': 400, 'two missed calls and you call back at once': 400, 'the server went silent before the call': 400, 'the server went silent before the answer': 400, 'the answer never left': 400, 'the server does not let in': 400, 'the voice stops and the path does not': 400, 'the camera goes on as the path is lost': 400, 'the server was lost before the call': 400, 'the server was lost before the answer': 400, 'the message comes after the tap on Answer': 2500,
   'declined before the message arrives': 2500, 'they hang up and you call back': 1500, 'you hang up and call again': 1500, 'both call at the same time': 1200,
   'the call is sealed': 400, 'sealed, and the path is lost': 400, 'sealed, and voice becomes video': 400, 'sealed, and a shared screen': 400, 'sealed when the message comes late': 2500,
   'they load the page again and call once more': 400, 'another device of theirs has the id': 400 };
