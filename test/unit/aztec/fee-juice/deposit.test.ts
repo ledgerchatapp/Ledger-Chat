@@ -371,3 +371,16 @@ describe('paying a contact\'s fees', () => {
     expect(await why(runFeeDeposit(ctx(SHARED), s.wallet, s.w.person.address, order(SHARED)))).toBe('no error');
   });
 });
+
+describe('what is asked of the real networks (test/live/add-money-checks.ts)', () => {
+  it('passes with the real portal, and not with another formula, no deposits, or an Aztec that says yes to everything', async () => {
+    const { feeDepositsMatch, feeUseIsAnswered } = await import('../../../live/add-money-checks');
+    const s = await openFees();
+    await expect(feeDepositsMatch(s.l1, s.pins)).rejects.toThrow('there are always some');
+    await s.make().deposit(s.l1, s.wallet, AZTEC);
+    expect(await feeDepositsMatch(s.l1, s.pins)).toContain('1 in the last');
+    await expect(feeDepositsMatch(s.l1, { ...s.pins, rollupVersion: 1 })).rejects.toThrow('is not the one computed here');
+    expect(await feeUseIsAnswered(s.node)).toContain('proven');
+    await expect(feeUseIsAnswered({ findLeavesIndexes: async () => [{ data: 1n }] })).rejects.toThrow('nobody made');
+  });
+});

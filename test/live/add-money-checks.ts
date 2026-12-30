@@ -10,7 +10,8 @@ import { DEPOSITS_FROM_BLOCK, PORTAL_ABI, depositMessageHash, depositSearch, rea
 import type { ShieldPins } from '@/lib/aztec/add-money/pins';
 import { askShield } from '@/lib/aztec/add-money/relay';
 import { isSafeNonce } from '@/lib/aztec/add-money/shield-api';
-import { portalLogs } from '@/lib/aztec/fee-juice';
+import { FEE_JUICE_PORTAL_ABI, portalLogs } from '@/lib/aztec/fee-juice';
+import { feeMessageHash, feeMessageUsed, type FeePins } from '@/lib/aztec/fee-juice-deposits';
 import { SPARE_BLOCKS, askSpare, type SpareServer } from '@/lib/aztec/l1-logs';
 
 /** Shield put its portal on Ethereum on 2 November 2026. */
@@ -99,6 +100,26 @@ export async function spareAnswers(spare: SpareServer, pins: ShieldPins, known: 
   const line = `${spare.url}: a page may read it; ${good} of ${windows.length} windows in ${Date.now() - began} ms${good < windows.length ? `; the others: ${[...new Set(got.map((g) => g.said).filter(Boolean))].join(', ')}` : ''}`;
   if (good * 2 < windows.length) throw new Error(`${line}. Replace it`);
   return line;
+}
+
+/**
+ * Every deposit of AZTEC into Fee Juice in the last day, by anyone, has the message that the wallet computes: one that does not is
+ * neither made nor shown there (fee-juice-deposits.ts), so with another formula everybody's would disappear from the screen.
+ */
+export async function feeDepositsMatch(l1: any, pins: FeePins): Promise<string> {
+  const now: bigint = await l1.getBlockNumber();
+  const logs = await l1.getLogs({ address: pins.portal, event: FEE_JUICE_PORTAL_ABI[1], fromBlock: now > RECENT ? now - RECENT : 0n, toBlock: now });
+  if (!logs.length) throw new Error(`no deposit of Fee Juice in the last ${RECENT} blocks, and there are always some`);
+  for (const { args: a, transactionHash } of logs) {
+    if ((await feeMessageHash(pins, { to: a.to, amount: BigInt(a.amount), secretHash: a.secretHash, leafIndex: BigInt(a.index) })) !== BigInt(a.key)) throw new Error(`the message of ${transactionHash} is not the one computed here`);
+  }
+  return `deposits of Fee Juice on Ethereum: ${logs.length} in the last ${RECENT} blocks, all with the message this wallet computes`;
+}
+
+/** Aztec says whether a deposit of Fee Juice was used, at both tips of its chain: of one that nobody made, that it was not. */
+export async function feeUseIsAnswered(node: any): Promise<string> {
+  for (const tip of ['latest', 'proven'] as const) if (await feeMessageUsed(node, Fr.random().toString(), Fr.random().toBigInt(), tip)) throw new Error(`Aztec says that a deposit that nobody made was used (${tip})`);
+  return 'Aztec answers whether a deposit of Fee Juice was used, at the latest block and at the proven one';
 }
 
 /** Shield's bridge on Aztec runs the pinned class and answers a claim of nothing as Aztec's own message check does. */
