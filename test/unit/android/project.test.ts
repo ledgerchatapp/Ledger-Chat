@@ -44,6 +44,20 @@ describe('the project matches its configuration', () => {
     expect(manifest).toContain('android:allowBackup="false"');
     expect(manifest).not.toMatch(/usesCleartextTraffic="true"|debuggable="true"/);
   });
+  it('nothing of it goes to a cloud copy, nor to another phone: from Android 12 those are two rules', () => {
+    expect(manifest).toContain('android:fullBackupContent="false"');
+    expect(manifest).toContain('android:dataExtractionRules="@xml/data_extraction_rules"');
+    const rules = read('android/app/src/main/res/xml/data_extraction_rules.xml');
+    for (const way of ['cloud-backup', 'device-transfer']) {
+      const inside = rules.slice(rules.indexOf(`<${way}>`), rules.indexOf(`</${way}>`));
+      expect([...inside.matchAll(/<exclude domain="(\w+)" path="\." \/>/g)].map((m) => m[1]), way).toEqual(['root', 'file', 'database', 'sharedpref', 'external']);
+      expect(inside).not.toContain('<include');
+    }
+  });
+  it('has an icon for the phones that paint them in their own colours', () => {
+    expect(read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml')).toMatch(/<monochrome>\s*<inset android:drawable="@drawable\/ic_monochrome" android:inset="23dp" \/>/);
+    expect(readFileSync('android/app/src/main/res/drawable-nodpi/ic_monochrome.png').equals(readFileSync('android/branding/monochrome-512.png'))).toBe(true);
+  });
   it('nearby messages: the source is the one that was tested, and nobody outside can reach the service', () => {
     const near = readdirSync('scripts/android/java/near');
     expect(near.length).toBeGreaterThan(6);

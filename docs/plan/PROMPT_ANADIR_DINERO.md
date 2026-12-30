@@ -77,7 +77,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 ## 4. Las situaciones
 
 **Daño:** 5, se pierde dinero o parece perdido · 4, la persona queda atrapada o se le dice algo falso · 3, tiene que adivinar qué hacer · 2, molesta · 1, feo.
-**Pruebas** en `test/unit/aztec/add-money/`: `F` = `failures.test.ts`, `P` = `screen-failures.dom.test.ts`, `T` = `every-call.test.ts`, `D` = `deposit.test.ts`, `W` = `wallet.test.ts`, `S` = `shield-api.test.ts`, `C` = `client.test.ts`, `Q` = `claim.test.ts`, `R` = `route.test.ts`, `G` = `gates.test.ts`, `2` = `combined.test.ts`, `2P` = `screen-combined.dom.test.ts`, `TT` = `every-pair.test.ts`, `U` = `every-finish.test.ts`, `B` = `search.test.ts`.
+**Pruebas** en `test/unit/aztec/add-money/`: `F` = `failures.test.ts`, `P` = `screen-failures.dom.test.ts`, `T` = `every-call.test.ts`, `D` = `deposit.test.ts`, `W` = `wallet.test.ts`, `S` = `shield-api.test.ts`, `C` = `client.test.ts`, `Q` = `claim.test.ts`, `R` = `route.test.ts`, `G` = `gates.test.ts`, `2` = `combined.test.ts`, `2P` = `screen-combined.dom.test.ts`, `TT` = `every-pair.test.ts`, `U` = `every-finish.test.ts`, `B` = `search.test.ts`, `L` = `test/unit/aztec/l1-logs.test.ts`.
 
 ### 4.1 Antes de que salga nada
 
@@ -89,7 +89,7 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | A4 | Shield cierra los depósitos o cambia de contrato | No se firma nada | 5 | D |
 | A5 | El reloj del dispositivo va mal | El inicio de sesión lleva la hora de Ethereum | 4 | S |
 | A6 | No se puede leer el saldo de cUSDC | El tope de 100 no se calcula con un saldo viejo | 4 | C |
-| A7 | El servidor de Ethereum no guarda registros antiguos | No se deposita, y se dice. **Con un servidor así no puede depositar nadie: Parte 8** | 4 | D, P |
+| A7 | Ningún servidor de Ethereum da los registros, ni el de la app ni los tres de respaldo | No se deposita, y se dice | 4 | D, P, L |
 | A8 | Shield retiene la autorización de un intento que no terminó | El siguiente intento usa la que ya dio | 3 | F |
 | A9 | El nodo de Aztec acepta la pregunta y no contesta nunca | A los dos minutos se para. No se ha movido nada | 4 | 2 |
 | A10 | El servidor de Ethereum va una hora atrasado | No se firma nada con lo que él diga | 3 | 2 |
@@ -98,6 +98,8 @@ Valen en cualquier momento y con cualquier fallo. Una prueba que rompa una es un
 | A13 | Hay un depósito sin confirmar, y el segundo intento se queda sin conexión | No dice que el dinero sigue en la billetera | 4 | 2, TT |
 | A14 | Se escribe «1.000», dos separadores o siete decimales | Dice qué está mal | 3 | 2P |
 | A15 | El servidor de Ethereum tarda en decir qué depósitos hay, o se corta a la mitad | Se va por tramos y se sigue donde se quedó. Lo que el dispositivo sabe se ve ya, y se dice qué se espera | 4 | B, 2P |
+| A16 | El servidor de Ethereum de la app se niega a buscar, una vez o siempre | Se pregunta a otro, y el depósito sigue. El otro no sabe de quién es | 4 | L, B, T |
+| A17 | Un servidor de respaldo dice «no hay ninguno» porque olvidó esos bloques, va por detrás o contesta sin datos | No cuenta como respuesta: se pregunta al siguiente | 5 | L |
 
 ### 4.2 Mientras se pregunta a la wallet
 
@@ -221,7 +223,7 @@ En este orden. Cada paso depende del anterior.
 
 | # | Qué | Quién | Cómo se sabe |
 |---|---|---|---|
-| 1 | **El servidor de Ethereum de la app da registros desde el bloque 26578000,** en un tiempo razonable. Sin ellos nadie puede depositar | Hecho: «Add money preflight» lo pregunta con el código y la espera de la app | Su línea dice los milisegundos y cuántas preguntas hicieron falta |
+| 1 | **El servidor de Ethereum de la app da registros desde el bloque 26740000,** en un tiempo razonable. Sin ellos nadie puede depositar | Hecho: «Add money preflight» lo pregunta con el código y la espera de la app | Su línea dice los milisegundos y cuántas preguntas hicieron falta |
 | 2 | La decisión sobre BN254 (`docs/beta/BN254_DECISION_2026-12.md`) | Hecha | Escrita |
 | 3 | Que Shield acepte el inicio de sesión de una página de ledgerchat.org | Operador, en la copia de prueba | Una firma, sin dinero |
 | 4 | El primer depósito real: **5 USDC** | Operador | Los dos números de transacción, en `ADD_MONEY.md` |

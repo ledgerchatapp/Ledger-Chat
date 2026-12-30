@@ -15,7 +15,7 @@ Source: the public page https://aztec.network/media, read on 23 December 2026. L
 | Text as texture | The idea is theirs (their ASCII art); the tiles are ours (`scripts/brand/cipher.mjs`) | "Cipher": a conversation as the network sees it, in hexadecimal |
 | Their logo | Theirs, as published. See section 7 | The wordmark, linked, to name the network |
 | Our logo, Dialogue, and its gold | Ours, and it is **not touched**: no other colour, no redraw, no lime in it (the operator's decision, 23 December 2026). `NOT_OURS` in `scripts/brand/files.mjs` keeps the codemod away from it | App icon, tab, sign in |
-| The gold tick, the ID card, the QR | Ours, unchanged: they mean one thing, or they must scan | Verified identity |
+| The gold tick, the ID card, the QR | Ours, unchanged by the palette: they mean one thing, or they must scan. The QR carries our logo in the middle and round corners of its own (30 December 2026) | Verified identity |
 | The two tones of a person with no photo | Ours: nine pairs of the brand, chosen by the address (`lib/brand/person.ts`). The mosaic is the same as before | Avatars, groups, calls |
 | Photos, gifts, stickers, the game, token logos | Theirs who made them, unchanged | Content, not interface |
 | The iPhone in the mockups: its status bar, the black of the Dynamic Island, the violet of its front camera, the green of a battery that charges | Apple's, as iOS draws them (the operator's decision, 27 December 2026). One place draws them, `components/device/IosStatus.tsx`, kept out of the codemod by `NOT_OURS` | Landing, /connect, the showcase |
@@ -91,5 +91,6 @@ The operator chose glass on every control on 26 December 2026. The rule holds fo
 | `npm run check:brand` | The sources: values, contrast, typefaces, colours from outside |
 | `node scripts/ui/brand-audit.mjs <url> [folder]` | What the browser paints: about 120 pages and screens on a phone and on a computer, colour by colour and face by face, and the contrast of each line of text with its ground. `SESSION=<JWT_SECRET>` opens them signed in |
 | `/chat?e2e=brand&scene=<name>` | In a build with `NEXT_PUBLIC_E2E_HARNESS=1`: the calls, the island, the wallet, the lock and the rest of what nobody reaches without an account |
+| `node scripts/ui/visual-audit.mjs <url> [folder]` | What looks unfinished: corners that come out of their frame, pictures that do not load, a text cut or over another, a drop-down without its arrow, and any file of the former brand. `--self` proves that it sees each |
 | `node scripts/ui/press-shots.mjs <url>` | Takes again the screens that `/docs/brand` and `/docs/guide` publish |
 | `python3 scripts/landing/duo_redress.py` | Puts the current screens on the 181 frames of the folding phone of the landing |

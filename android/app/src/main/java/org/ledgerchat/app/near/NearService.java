@@ -103,8 +103,8 @@ public final class NearService extends Service implements Mesh.Out, Radio.Ears {
 
     @Override public void onDestroy() {
         if (running == this) running = null;
-        handler.post(() -> { over = true; radio.stop(); keep(true); thread.quitSafely(); });
-        stamper.shutdownNow();
+        // On its own thread, after `over`: something the page had just asked for found the stamper gone, and that ended the app.
+        handler.post(() -> { over = true; stamper.shutdownNow(); radio.stop(); keep(true); thread.quitSafely(); });
         super.onDestroy();
     }
     private void finish() {

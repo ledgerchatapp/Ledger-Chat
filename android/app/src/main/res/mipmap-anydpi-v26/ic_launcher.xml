@@ -30,4 +30,7 @@
         </layer-list>
     </background>
     <foreground android:drawable="@android:color/transparent" />
+    <monochrome>
+        <inset android:drawable="@drawable/ic_monochrome" android:inset="23dp" />
+    </monochrome>
 </adaptive-icon>

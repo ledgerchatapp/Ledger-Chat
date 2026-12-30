@@ -168,7 +168,7 @@ export default async function RecordPage() {
                 { k: 'Preflight runs', v: 'Read-only checks of the record against the network', href: `${REPO}/actions` },
               ].map((it) => (
                 <li key={it.k}>
-                  <a className={g.linkRow} href={it.href} target="_blank" rel="noopener noreferrer"><b>{it.k}</b><span>{it.v}</span><span aria-hidden="true">→</span></a>
+                  <a className={g.linkRow} href={it.href} target="_blank" rel="noopener noreferrer"><b>{__t(it.k)}</b><span>{__t(it.v)}</span><span aria-hidden="true">→</span></a>
                 </li>
               ))}
             </ul>

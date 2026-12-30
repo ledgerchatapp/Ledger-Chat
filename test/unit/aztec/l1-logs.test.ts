@@ -20,7 +20,7 @@ const REFUSED = Object.assign(new Error('ranges over 100 blocks are not supporte
 const refuse = async () => { throw REFUSED; };
 
 const deposit = (blockNumber: bigint, to = ME, address: string = PORTAL) => ({ address: address.toLowerCase(), blockNumber, args: { to, amount: 1n } });
-/** A server of Ethereum with these deposits, and Fee Juice in every thousandth block. */
+/** A server of Ethereum with these deposits, and the witness in every thousandth block. */
 function server(deposits: any[], o: { latest?: bigint; witness?: boolean } = {}) {
   const s = {
     asked: [] as any[], latest: o.latest ?? LATEST,
@@ -168,7 +168,14 @@ describe('a server that is silent', () => {
     vi.useFakeTimers();
     const other = vi.fn(async () => 'other');
     expect(await firstAnswer([async () => 'yes', other], SILENT_MS)).toBe('yes');
+    expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(SILENT_MS * 2);
+    expect(other).not.toHaveBeenCalled();
+    // Nor when one that was silent fails after another has answered.
+    const late = () => new Promise<string>((_, no) => { setTimeout(() => no(new Error('late')), SILENT_MS + 100); });
+    const got = firstAnswer([late, async () => 'yes', other], SILENT_MS);
+    await vi.advanceTimersByTimeAsync(SILENT_MS * 3);
+    expect(await got).toBe('yes');
     expect(other).not.toHaveBeenCalled();
   });
 });
@@ -178,11 +185,11 @@ describe('with the library that the app uses', () => {
     address, blockNumber: `0x${blockNumber.toString(16)}`, blockHash: OTHER, transactionHash: OTHER, transactionIndex: '0x0', logIndex: '0x0', removed: false,
     topics: encodeEventTopics({ abi: [event], eventName: event.name, args } as any), data: encodeAbiParameters(event.inputs.filter((i) => !i.indexed), event.inputs.filter((i) => !i.indexed).map((i) => args[i.name!]) as any),
   });
-  it('two events with the same name and other fields are told apart, and the question has both', async () => {
+  it('the question has both events, and only the deposits come back, with their fields', async () => {
     const asked: any[] = [];
     const raw = [
       log(EVENT as AbiEvent, PORTAL.toLowerCase(), FROM, { to: ME, amount: 9_950_000n, fee: 50_000n, secretHash: OTHER, key: OTHER, index: 7n }),
-      log(WITNESS.event as AbiEvent, WITNESS.address.toLowerCase(), FROM + 1n, { to: ME, amount: 1n, secretHash: OTHER, key: OTHER, index: 8n }),
+      log(WITNESS.event as AbiEvent, WITNESS.address.toLowerCase(), FROM + 1n, { to: `0x${'0c'.repeat(20)}`, value: 1n }),
     ];
     const client = createPublicClient({ chain: mainnet, transport: custom({ request: async ({ method, params }: any) => { asked.push(params); return method === 'eth_blockNumber' ? `0x${LATEST.toString(16)}` : raw; } }) });
     const logs = await askSpare({ getLogs: (q) => client.getLogs(q), getBlockNumber: () => client.getBlockNumber({ cacheTime: 0 }) }, query(FROM, TO), TO);
@@ -210,16 +217,26 @@ describe('who uses it', () => {
     expect(blocks(await portalLogs(withSpares(app, [server([deposit(LATEST - 20_000n)])], quick), ask)).sort()).toEqual([LATEST - 20_000n, LATEST - 100n]);
   });
 
+  it('for Fee Juice the witness comes from the same contract, and is not taken for a deposit', async () => {
+    const portal = WITNESS.address;
+    const mine = { ...deposit(LATEST - 100n), address: portal, eventName: 'DepositToAztecPublic' };
+    const paidOut = { address: portal, eventName: WITNESS.event.name, blockNumber: LATEST - 50n, args: { to: ME, value: 1n } };
+    const spare = { getBlockNumber: async () => LATEST, getLogs: async () => [mine, paidOut] };
+    const q = { address: portal, event: { type: 'event', name: 'DepositToAztecPublic' }, fromBlock: LATEST - 1_000n };
+    expect(await askSpare(spare, { ...q, args: { to: ME } }, LATEST)).toEqual([mine]);
+    expect(await askSpare(spare, q, LATEST)).toEqual([mine]);
+  });
+
   it('the open wallet lends them to its three deposits, and the page that pays a contact has them too', () => {
     const wallet = readFileSync('lib/aztec/wallet/client.ts', 'utf8');
     expect(wallet.match(/spares: SPARE_SERVERS,/g)?.length).toBe(3);
     expect(readFileSync('components/zk/FeeSponsor.tsx', 'utf8')).toContain('feeSearch(withSpares(l1, SPARE_SERVERS),');
   });
 
-  it('they are of two companies, and neither is one that the server of the app may go to', () => {
+  it('they are of three companies, and none is one that the server of the app may go to', () => {
     const hosts = SPARE_SERVERS.map((s) => new URL(s.url).hostname.split('.').slice(-2).join('.'));
     expect(new Set([...hosts, 'walletconnect.org', 'cloudflare-eth.com', 'drpc.org']).size).toBe(hosts.length + 3);
-    expect(hosts.length).toBeGreaterThanOrEqual(2);
+    expect(hosts.length).toBeGreaterThanOrEqual(3);
     expect(SPARE_SERVERS.every((s) => s.url.startsWith('https://') && !/key|token/i.test(s.url))).toBe(true);
   });
 });

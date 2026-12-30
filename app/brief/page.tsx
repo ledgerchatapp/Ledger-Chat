@@ -90,7 +90,7 @@ export default async function BriefPage() {
             <h2 className={s.h}>{t("Where Ledger Chat stands")}</h2>
             <ul className={s.status}>
               {status.map((c) => (
-                <li key={c.label}><b>{t(c.label)}</b><span>{c.items.join('. ')}.</span></li>
+                <li key={c.label}><b>{t(c.label)}</b><span>{c.items.map((i) => t(i)).join('. ')}.</span></li>
               ))}
             </ul>
           </div>

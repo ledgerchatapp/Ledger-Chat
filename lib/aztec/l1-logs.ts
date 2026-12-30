@@ -3,19 +3,18 @@
  *
  * A deposit is found again by its event, and nobody may deposit before the earlier ones were looked for. The app asks Reown
  * (rpc.walletconnect.org), which hands each question to a provider of its own. When its usual one fails it goes to another, whose
- * free plan takes 100 blocks at a time, and the answer is a refusal; the app's second server (cloudflare-eth.com) takes 800. It
- * happened on 30 December 2026, in the middle of a search of "Add money preflight": whoever was adding money then, could not.
+ * free plan takes 100 blocks at a time, and the answer is a refusal; the app's second server (cloudflare-eth.com) takes 800. On 30
+ * December 2026 it refused 13 of 188 questions, most of them in a row, and one refusal was enough to stop a deposit.
  *
  * So a question that the app's server refuses, or leaves unanswered for SILENT_MS, goes to a spare one, then to the next, and then round
- * again. The spares are public, of two other companies, and were chosen by measuring twenty (docs/audit/
+ * again. The spares are public, of three other companies, and were chosen by measuring forty (docs/audit/
  * VERIFICATION_2026-12-30_BUSCAR_DEPOSITOS.md). What they may not do:
  *
  *   - Know whose deposits are looked for. They are asked for everybody's, and the person's are picked out here.
- *   - Say "there are none" because they forgot, or because they are behind. Some of the twenty did. Every question to them also asks for
- *     something that is always there (WITNESS), and an answer without it is no answer; and they must be at the last block asked for.
+ *   - Say "there are none" because they forgot the old blocks, lost them, or are behind. Every question to them also asks for something
+ *     that is always there (WITNESS), and an answer without it is no answer; and they must be at the last block asked for.
  *   - Be believed. As with the app's own server, a deposit counts when it hashes to its message (add-money/deposit.ts).
  */
-import { FEE_JUICE_PORTAL_ABI } from './fee-juice';
 import { AZTEC_NETWORKS } from './sequencer/networks';
 
 export interface LogQuery { address: string; event: unknown; args?: Record<string, unknown>; fromBlock: bigint; toBlock?: bigint }
@@ -32,10 +31,13 @@ export const PAUSES_MS = [500, 2_000];
 export const GIVE_UP_MS = 20_000;
 
 /**
- * The Fee Juice that anybody sends to Aztec: between 2 November and 30 December 2026, from 18 to 71 deposits in every SPARE_BLOCKS.
- * Its address changes with Aztec's version. Until the new one has a history, the spares are not believed, and only the app's server is left.
+ * What Aztec pays out on Ethereum for its epochs: between 2 November and 30 December 2026, from 18 to 71 times in every SPARE_BLOCKS.
+ * The address changes with Aztec's version. Until the new one has a history, the spares are not believed, and only the app's server is left.
  */
-export const WITNESS = { address: AZTEC_NETWORKS.mainnet.l1.feeJuicePortal, event: FEE_JUICE_PORTAL_ABI[1] } as const;
+export const WITNESS = {
+  address: AZTEC_NETWORKS.mainnet.l1.feeJuicePortal,
+  event: { type: 'event', name: 'FeesDistributed', inputs: [{ name: 'to', type: 'address', indexed: true }, { name: 'value', type: 'uint256', indexed: false }] },
+} as const;
 
 const list = (logs: unknown): any[] => { if (!Array.isArray(logs)) throw new TypeError('not a list of logs'); return logs; };
 const flat = (v: unknown): string => String(v).toLowerCase();
@@ -62,9 +64,9 @@ export function firstAnswer<T>(asks: ReadonlyArray<() => Promise<T>>, silentMs: 
   });
 }
 
-/** What the filter of `q` lets through: for each indexed argument that it names, one value or any of several. */
+/** What the filter of `q` lets through: its event (the witness may be another one of the same contract), and for each indexed argument that it names, one value or any of several. */
 const wanted = (q: LogQuery) => (log: any): boolean =>
-  flat(log.address) === flat(q.address) && log.blockNumber >= q.fromBlock &&
+  flat(log.address) === flat(q.address) && (log.eventName ?? (q.event as any)?.name) === (q.event as any)?.name && log.blockNumber >= q.fromBlock &&
   Object.entries(q.args ?? {}).every(([name, v]) => v === undefined || v === null || (Array.isArray(v) ? v : [v]).some((x) => flat(x) === flat(log.args?.[name])));
 
 /** A spare server's answer to `q`, which ends at block `to`. */
@@ -115,5 +117,5 @@ function publicServer(url: string): SpareServer {
   return { url, getLogs: async (q) => (await server()).getLogs(q), getBlockNumber: async () => (await server()).getBlockNumber() };
 }
 
-/** In the order in which they are asked: the first one gave all of 60 windows in 0.15 seconds each, the second 49. */
-export const SPARE_SERVERS: readonly SpareServer[] = ['https://public-eth.nownodes.io', 'https://rpc.mevblocker.io'].map(publicServer);
+/** In the order in which they are asked: of 40 windows with their witness, they gave 40, 39 and 36, in about half a second each. */
+export const SPARE_SERVERS: readonly SpareServer[] = ['https://public-eth.nownodes.io', 'https://eth.api.pocket.network', 'https://rpc.mevblocker.io'].map(publicServer);

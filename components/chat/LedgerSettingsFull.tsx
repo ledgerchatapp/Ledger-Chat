@@ -992,6 +992,9 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
     // iPad that animation sometimes never finished, leaving the panel one screen to the right
     // (buttons at x = 912 on an 834 px screen) and "nothing opened" (scripts/ui/settings-webkit.mjs,
     // 18 November 2026). Settings must never depend on an animation finishing to be visible.
+    // Edge to edge, as the chat since 21 November 2026 (ChatSurface). It kept the round corners, the line and the
+    // shadow of the floating card until 30 December: a round frame against the four edges of the window, and the
+    // chat looking out of its corners.
     <motion.div
       initial={false}
       animate={{ x: 0, opacity: 1 }}
@@ -999,7 +1002,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
       data-testid="settings-root"
       data-takes-focus=""
       data-layout={phone ? 'phone' : wide ? 'two-panes' : 'one-pane'}
-      className={`${phone ? 'fixed inset-0 z-[1000] w-screen h-[100dvh]' : 'absolute inset-0 z-[200] md:rounded-[28px] lg:rounded-[32px] md:border md:border-black/[0.08] md:shadow-[0_24px_70px_-16px_rgba(20,25,0,0.22),0_0_0_1px_rgba(20,25,0,0.06)]'} lg-canvas flex flex-col overflow-hidden`}
+      className={`${phone ? 'fixed inset-0 z-[1000] w-screen h-[100dvh]' : 'absolute inset-0 z-[200]'} lg-canvas flex flex-col overflow-hidden`}
     >
       {/* ── Header (ld-header, design 199): Back as a 44 px icon, the title on the left. On a phone
           inside a section the same header names the section and goes back to the list. ── */}

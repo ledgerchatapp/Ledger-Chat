@@ -249,6 +249,7 @@ import { commandMenu, parseComposerCommand, type ComposerCommandId } from '@/lib
 import { SHARE_ADDRESS_EVENT, buildAddressRequest } from '@/lib/payments/address-request';
 import { AGENT_REPLY_EVENT, type AgentReplyDetail } from '@/lib/agents/linked-agents';
 import { usePushNotifications } from '@/lib/push/usePushNotifications';
+import { chatInHash, closeAlerts, messageTag, noticedInApp, showAlert, tappedChat } from '@/lib/push/local-alert';
 import { getSelfLink, remoteSign, RemoteSignError, remoteSignText } from '@/lib/link/channel';
 import type { ExpressionTab } from '@/components/chat/ExpressionPicker';
 import { LinkedDeviceApprover } from '@/components/link/LinkedDeviceApprover';
@@ -743,6 +744,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       setSidebarTab('chats');
       setActiveCommunity(null);
       void handleStartConversationWithPeerRef.current?.(`/u#${hashToken}`);
+    }
+    // The alert of a message, tapped with no window open (public/sw.js).
+    const alerted = chatInHash(window.location.hash);
+    if (alerted) {
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
+      openAlertedRef.current(alerted);
     }
     const params = new URLSearchParams(window.location.search);
     const to = params.get('to');
@@ -5916,6 +5923,28 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     sw.addEventListener('message', onMessage);
     return () => sw.removeEventListener('message', onMessage);
   }, []);
+  // A tapped alert opens its chat (lib/push/local-alert.ts), and the alerts of the chat being read go away.
+  const openAlerted = (peer: string) => {
+    if (!surfaceVisibleRef.current) onRequestVisibleRef.current?.();
+    setActiveCommunity(null); setSidebarTab('chats'); setActivePeer(peer); setShowList(false);
+  };
+  const openAlertedRef = useRef(openAlerted); openAlertedRef.current = openAlerted;
+  useEffect(() => {
+    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
+    if (!sw) return;
+    const onTap = (e: MessageEvent) => { const peer = tappedChat(e.data); if (peer) openAlertedRef.current(peer); };
+    sw.addEventListener('message', onTap);
+    return () => sw.removeEventListener('message', onTap);
+  }, []);
+  const readingPeer = activePeer && !activeCommunity && surfaceVisible !== false && !(compactLayout && showList) ? activePeer : null;
+  useEffect(() => {
+    if (!readingPeer) return;
+    const read = () => { if (document.visibilityState === 'visible') void closeAlerts(readingPeer); };
+    read();
+    document.addEventListener('visibilitychange', read);
+    return () => document.removeEventListener('visibilitychange', read);
+  }, [readingPeer]);
+
   const ringWaitingCallRef = useRef(ringWaitingCall); ringWaitingCallRef.current = ringWaitingCall;
   // The call in progress ended (either side) while another one waited: that one now rings.
   useEffect(() => {
@@ -8537,6 +8566,11 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   const chatMuted = (() => { try { return !!localStorage.getItem('ledger_muted_' + String(msgConvPeer).toLowerCase()); } catch { return false; } })();
                   const relay = pushRelayText(ledgerSettings, chatMuted, shown, chatAlwaysNotifies(msgConvPeer, typeof localStorage === 'undefined' ? null : localStorage));
                   if (relay.send && shown) push.notifyIfHidden(msgConvPeer, relay.body);
+                  // Notifications allowed, and this browser never signed up for push (Settings › Notifications): nothing would come back to it.
+                  if (relay.send && shown && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+                    const note = messageNotification(ledgerSettings as any, getDisplayName(String(msgConvPeer)) || shortAddr(msgConvPeer), shown);
+                    void showAlert({ ...note, tag: messageTag(String(msgConvPeer)), peer: String(msgConvPeer), again: firstSight, unlessPush: true });
+                  }
                 }
               }
 
@@ -8666,16 +8700,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 // In front, the app makes the sound and the alert of the system comes without its own: one message, one sound.
                 const soundHere = !dnd && !mutedPeer && notifEnabled && !document.hidden && messageSoundsOn();
                 if (soundHere && firstSight) chatSound('alert');
-                if (!dnd && !mutedPeer && notifEnabled && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+                if (!dnd && !mutedPeer && notifEnabled && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted' && !noticedInApp()) {
                   // A21: the same name as everywhere else (it showed the address). A22: one alert per chat,
                   // replaced by the next (two open tabs, or a redelivered message, gave two alerts).
                   const note = messageNotification(ledgerSettings as any, getDisplayName(String(msgConvPeer || '')) || shortAddr(msgConvPeer || 'Unknown'), previewWords(formatMessagePreview(mappedContent, burnAtNs), tr, mappedContent));
-                  new Notification(note.title, {
-                    body: note.body,
-                    icon: '/favicon.ico',
-                    tag: `ledger-msg:${String(msgConvPeer || '').toLowerCase()}`,
-                    ...(soundHere ? { silent: true } : {}),
-                  } as NotificationOptions);
+                  // 30 Dec 2026: made by the worker. On a phone the page may not, and the error left the chat list as it was.
+                  void showAlert({ ...note, tag: messageTag(String(msgConvPeer || '')), peer: String(msgConvPeer || ''), silent: soundHere, again: firstSight });
                 }
                 // 292: the in-app notice (the island), only for a chat that is not open (this branch).
                 if (showsInAppNotice({ fromSomeoneElse: fromPeer, control: content.startsWith('__'), heldByShield, doNotDisturb: !!dnd, chatMuted: mutedPeer, notificationsOn: notifEnabled })) {

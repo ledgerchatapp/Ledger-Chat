@@ -128,8 +128,9 @@ describe('the live questions', () => {
     const secretHash = `0x${'0b'.repeat(32)}`;
     const key = await depositMessageHash(pins, { to: known.to, net: 1n, secretHash, leafIndex: 3n });
     const one = [{ address: pins.l1Portal, blockNumber: known.block, transactionHash: '0x', args: { to: known.to, amount: 1n, fee: 0n, secretHash, key, index: 3n } }];
-    expect(await spareAnswers(spare(() => true, one), pins, known, ORIGIN, page('*'))).toContain('10 of 10 windows');
-    expect(await spareAnswers(spare((n) => n % 4 !== 3, one), pins, known, ORIGIN, page(ORIGIN))).toMatch(/[78] of 10 windows.*the others: timeout/);
+    expect(await spareAnswers(spare(() => true, one), pins, known, ORIGIN, page('*'))).toContain('20 of 20 windows');
+    asked = 0;
+    expect(await spareAnswers(spare((n) => n % 4 !== 3, one), pins, known, ORIGIN, page(ORIGIN))).toMatch(/15 of 20 windows.*the others: timeout/);
     await expect(spareAnswers(spare(() => true, one), pins, known, ORIGIN, page(null))).rejects.toThrow('does not let a page read it');
     await expect(spareAnswers(spare(() => true, one), pins, known, ORIGIN, page('*', 403))).rejects.toThrow('does not let a page read it');
     await expect(spareAnswers(spare(() => true), pins, known, ORIGIN, page('*'))).rejects.toThrow('and there is one (it said none)');

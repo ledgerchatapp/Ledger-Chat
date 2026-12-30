@@ -11,7 +11,7 @@ import type { ShieldPins } from '@/lib/aztec/add-money/pins';
 import { askShield } from '@/lib/aztec/add-money/relay';
 import { isSafeNonce } from '@/lib/aztec/add-money/shield-api';
 import { FEE_JUICE_PORTAL_ABI, portalLogs } from '@/lib/aztec/fee-juice';
-import { feeMessageHash, feeMessageUsed, type FeePins } from '@/lib/aztec/fee-juice-deposits';
+import { FEE_DEPOSITS_FROM_BLOCK, feeMessageHash, feeMessageUsed, feeSearch, type FeePins } from '@/lib/aztec/fee-juice-deposits';
 import { SPARE_BLOCKS, askSpare, type SpareServer } from '@/lib/aztec/l1-logs';
 
 /** Shield put its portal on Ethereum on 2 November 2026. */
@@ -90,9 +90,9 @@ export async function spareAnswers(spare: SpareServer, pins: ShieldPins, known: 
   for (let i = 0; !old.logs && i < 3; i++) old = await question(known.block - 100n, known.block + 100n, { to: known.to });
   if (!old.logs?.some((l) => l.blockNumber === known.block)) throw new Error(`${spare.url} gives no deposit in block ${known.block}, and there is one (${old.said || 'it said none'})`);
   await match(pins, old.logs);
-  const latest = await spare.getBlockNumber();
+  const latest = await spare.getBlockNumber().catch(() => spare.getBlockNumber()).catch(() => spare.getBlockNumber()); // one question of ten may get no answer
   const windows: bigint[] = [];
-  for (let a = DEPOSITS_FROM_BLOCK; a + SPARE_BLOCKS <= latest; a += SPARE_BLOCKS) windows.push(a);
+  for (let a = latest - 20n * SPARE_BLOCKS; a + SPARE_BLOCKS <= latest; a += SPARE_BLOCKS) windows.push(a);
   const got: Awaited<ReturnType<typeof question>>[] = [];
   const began = Date.now();
   for (let i = 0; i < windows.length; i += 4) got.push(...await Promise.all(windows.slice(i, i + 4).map((a) => question(a, a + SPARE_BLOCKS - 1n))));
@@ -103,17 +103,25 @@ export async function spareAnswers(spare: SpareServer, pins: ShieldPins, known: 
 }
 
 /**
- * Every deposit of AZTEC into Fee Juice in the last day, by anyone, has the message that the wallet computes: one that does not is
- * neither made nor shown there (fee-juice-deposits.ts), so with another formula everybody's would disappear from the screen.
+ * The last deposits of AZTEC into Fee Juice, by anyone, have the message that the wallet computes: one that does not is neither made nor
+ * shown there (fee-juice-deposits.ts), so with another formula everybody's would disappear from the screen. And the search of the wallet,
+ * with its own filter and since its own first block, finds the last of them. A day may have none, so it goes back until there are some.
  */
-export async function feeDepositsMatch(l1: any, pins: FeePins): Promise<string> {
+export async function feeDepositsMatch(l1: any, pins: FeePins, since = FEE_DEPOSITS_FROM_BLOCK): Promise<string> {
   const now: bigint = await l1.getBlockNumber();
-  const logs = await l1.getLogs({ address: pins.portal, event: FEE_JUICE_PORTAL_ABI[1], fromBlock: now > RECENT ? now - RECENT : 0n, toBlock: now });
-  if (!logs.length) throw new Error(`no deposit of Fee Juice in the last ${RECENT} blocks, and there are always some`);
+  let logs: any[] = [];
+  let to = now;
+  for (let i = 0; i < 12 && !logs.length && to >= since; i++, to -= SPARE_BLOCKS) logs = await l1.getLogs({ address: pins.portal, event: FEE_JUICE_PORTAL_ABI[1], fromBlock: to >= SPARE_BLOCKS ? to - SPARE_BLOCKS + 1n : 0n, toBlock: to });
+  if (!logs.length) throw new Error('no deposit of Fee Juice in the last weeks, and there are always some');
   for (const { args: a, transactionHash } of logs) {
     if ((await feeMessageHash(pins, { to: a.to, amount: BigInt(a.amount), secretHash: a.secretHash, leafIndex: BigInt(a.index) })) !== BigInt(a.key)) throw new Error(`the message of ${transactionHash} is not the one computed here`);
   }
-  return `deposits of Fee Juice on Ethereum: ${logs.length} in the last ${RECENT} blocks, all with the message this wallet computes`;
+  const last = logs[logs.length - 1];
+  const began = Date.now();
+  const found = await feeSearch(l1, pins, [last.args.to], since).read();
+  const took = Date.now() - began;
+  if (!found.some((l) => l.transactionHash === last.transactionHash)) throw new Error(`the search of the wallet does not find ${last.transactionHash}, which is there`);
+  return `deposits of Fee Juice on Ethereum: the last ${logs.length}, all with the message this wallet computes; the search of one account since ${since} finds its own (${found.length}) in ${took} ms`;
 }
 
 /** Aztec says whether a deposit of Fee Juice was used, at both tips of its chain: of one that nobody made, that it was not. */

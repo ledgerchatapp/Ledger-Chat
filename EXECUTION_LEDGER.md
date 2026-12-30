@@ -1572,3 +1572,23 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Seen and not touched: signing out also deletes the Fee Juice and Oxide deposits on their way (`WALLET_RECORD_PREFIXES`). They are found again on Ethereum once confirmed.
 - For the operator: the first real deposit, better after this is deployed. Before an upgrade of Aztec or a change of `shield.pins`: `finish`, and wait until no deposit is on its way.
 - Not verified: a real deposit, Shield with a real person, any real phone, a screen reader, three faults at once.
+
+## 30 Dec 2026 — Looking for deposits when the Ethereum server of the app refuses (claude/buscar-depositos-sin-limite)
+- Asked for by the operator, after a red "Add money preflight" on #1028: not a quick fix, a complete one.
+- Reown's server hands a question to a provider that takes 100 blocks when its usual one fails: 13 refusals of 188. The app's second server takes 800. One refusal stopped a deposit.
+- `lib/aztec/l1-logs.ts`: `withSpares(l1, spares)`. The open wallet lends `SPARE_SERVERS` (`client.ts`: `addMoneyHost`, `oxideHost`, `recoverFeeJuiceClaims`), so no screen changes and a test has only its own.
+- `DEPOSITS_FROM_BLOCK` of adding money is 26,740,000: nobody made a deposit from 26,578,000 to 26,744,042. Oxide's stays: whether its portal had deposits before was not read.
+- Pitfall: a public server that answers is not one that has the blocks. Every question to a spare asks for something that is always there too (`WITNESS`), and that something has to be measured first: the first one chosen was not in every window.
+- Pitfall: the preflight asked one server and the app has two. It is the same client now.
+- Pitfall: `components/zk/wallet` is protected (`protected-surfaces.json`). Change the logic, not the baseline.
+- #1029 was merged while it only had a temporary measurement. It is taken out here (`test/live/add-money-servers.mjs` and its step).
+- When Aztec changes its version, `WITNESS` follows the pinned address. Until the new contract has a history, only the app's own server counts.
+- Not verified: a real deposit, a real phone, the spares from a browser on ledgerchat.org.
+
+## 30 Dec 2026 — One logo, and screens that look finished (claude/un-solo-logo)
+- Asked for by the operator with a picture of the sign-in code: the former logo in the middle, and its corners out of the frame. The prompt first, `docs/plan/PROMPT_LOGO_Y_VISIBILIDAD_2026-12-30.md`; then all of it. Result: `docs/audit/VERIFICATION_2026-12-30_LOGO_Y_VISIBILIDAD.md`.
+- `scripts/ui/visual-audit.mjs` is new: corners, broken pictures, cut or overlapping text, drop-downs without an arrow, files of the former brand. `--self` proves that it sees each one. Its first version could not see two texts together, and said zero.
+- Three protected surfaces changed because the operator asked for it (the QR and its card). The drawing of the logo is untouched.
+- `lib/brand/retired.json`: pictures taken out and where their addresses lead. `test/unit/brand/one-logo.test.ts` looks for the world map by its drawing, not by its name.
+- Pitfall: the harness of Settings had the containers of November, and hid a fault that people saw. A harness copies `ChatSurface`.
+- For the operator: the icons that «How it works» asks DuckDuckGo for, which no document mentions; the social preview of GitHub. Not verified: any real phone, Safari, Firefox, native readers of 14 texts.

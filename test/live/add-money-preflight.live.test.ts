@@ -12,7 +12,7 @@ import { shieldPins } from '@/lib/aztec/add-money/pins';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
 import { SPARE_SERVERS, withSpares } from '@/lib/aztec/l1-logs';
 import { feePins } from '@/lib/aztec/fee-juice-deposits';
-import { appServerRemembers, bridgeAnswers, feeDepositsMatch, feeUseIsAnswered, inProduction, knownDepositsMatch, portalAnswers, serviceAnswers, spareAnswers } from './add-money-checks';
+import { appServerRemembers, bridgeAnswers, feeDepositsMatch, feeUseIsAnswered, inProduction, knownDepositsMatch, pastDepositsMatch, portalAnswers, serviceAnswers, spareAnswers } from './add-money-checks';
 
 const LIVE = process.env.ADD_MONEY_PREFLIGHT === '1';
 
@@ -45,12 +45,17 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
     const { n, spares } = counted();
     return say(appServerRemembers(withSpares(app, spares), pins, old).then((line) => `${line}. The spares were asked ${n.asked} times`));
   }, 180_000);
-  it('and also when its own one refuses every search, as it refused one on 30 December 2026', () => {
+  it('and also when its own one refuses every search, as it refuses some: every deposit since the portal is there, from the spares alone', () => {
     const { n, spares } = counted();
-    const refusing = { ...app, getLogs: async () => { throw new Error('ranges over 100 blocks are not supported on free plan'); } };
-    return say(appServerRemembers(withSpares(refusing, spares), pins, old).then((line) => `With its own one refusing every search: ${line}. The spares were asked ${n.asked} times`));
-  }, 180_000);
-  it.each(SPARE_SERVERS)('the spare server $url, on its own', (spare) => say(spareAnswers(spare, pins, old)), 180_000);
+    const l1 = withSpares({ ...app, getLogs: async () => { throw new Error('ranges over 100 blocks are not supported on free plan'); } }, spares);
+    return say((async () => {
+      const began = Date.now();
+      const past = await pastDepositsMatch(l1, pins);
+      expect(past.seen).toBeGreaterThanOrEqual(11); // those of 2 November to 30 December 2026
+      return `with its own one refusing every search: ${past.line}, in ${Date.now() - began} ms; ${await appServerRemembers(l1, pins, old)}. The spares were asked ${n.asked} times`;
+    })());
+  }, 240_000);
+  it.each([...SPARE_SERVERS])('the spare server $url, on its own', (spare) => say(spareAnswers(spare, pins, old)), 180_000);
   it('the bridge on Aztec runs the pinned class and answers a claim', async () => {
     const { createAztecNodeClient } = await import('@aztec-labs/aztec.js/node');
     const node = createAztecNodeClient(process.env.AZTEC_MAINNET_NODE_URL || AZTEC_NETWORKS.mainnet.publicNodeRpc, { maxBatchSize: 3 });
@@ -60,7 +65,7 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
     await say(bridgeAnswers(node, pins));
     await say(feeUseIsAnswered(node));
   }, 120_000);
-  it('everybody\'s deposits of Fee Juice carry the message this wallet computes', () => say(feeDepositsMatch(l1, feePins())), 120_000);
+  it('the last deposits of Fee Juice carry the message this wallet computes, and its search finds them', () => say(feeDepositsMatch(withSpares(app, SPARE_SERVERS), feePins())), 240_000);
   it('what the app that people have says (it is told, and never fails: on or off is the operator\'s)', () => say(inProduction()), 180_000);
   it('Shield\'s service answers our server', () => say(serviceAnswers(pins)), 60_000);
 });

@@ -1,8 +1,8 @@
 /**
  * lib/aztec/deposits/search.ts: the deposits to one account in Ethereum's logs, asked for again and again without starting over.
  *
- * It is a long question: every block since Ledger Chat made the first one, more of them each day. On 30 December 2026 the Ethereum server of the
- * app needed 20 questions and 12 seconds, and it is asked when the screen opens, before every deposit, and while one is on its way. So:
+ * It is a long question: every block since there may be one, more of them each day. The Ethereum server of the app needs 12 seconds
+ * and 20 questions for 23 days, and it is asked when the screen opens, before every deposit, and while one is on its way. So:
  *
  *   - All at once first; when the server refuses, or takes its time, in windows of WINDOW blocks, the oldest first.
  *   - What was read stays read: a connection lost halfway goes on from there, and the next search asks for the last blocks only.

@@ -1,12 +1,15 @@
 /**
  * lib/chat/brandedQr.ts — the Ledger Chat QR code: round dots, rounded finder eyes and the
- * world map in a white disc at the centre, in the style of World App.
+ * Ledger Chat logo in a white disc at the centre, in the style of World App.
  *
  * Built for scanning first:
  *   - error correction H (30 % of the code can be lost and it still reads);
  *   - the logo clears a disc of 24 % of the width, about 5 % of the area;
  *   - three modules of white quiet zone inside the card;
- *   - dark on white only, whatever the card colour around it.
+ *   - dark on white only, whatever the card colour around it;
+ *   - the white card has round corners of its own (`corner`). With square ones it came out of every rounded
+ *     frame narrower than 0.293 of its radius, as on /connect until 30 Dec 2026. The corner takes nothing from
+ *     the quiet zone: from the arc of the card to the arc of the eye there are four modules on the diagonal.
  * The same geometry was checked with a ZXing-based decoder at 1x, 0.4x and 0.22x, blurred and
  * in perspective, on twelve random profile links (scripts/qr/check-branded-qr.py).
  *
@@ -16,7 +19,12 @@
 import QRCode from 'qrcode';
 
 export const QR_INK = '#141900';
-export const QR_LOGO_SRC = '/worldmap.png';
+/** The official logo without a background, as it is (public/brand/ledger-chat/logo). The disc is its ground. */
+export const QR_LOGO_SRC = '/brand/ledger-chat/logo/ledger-chat-mark.svg';
+/** The same drawing in pixels, for the canvas: not every browser draws an SVG with a filter there. */
+export const QR_LOGO_PNG = '/brand/ledger-chat/logo/ledger-chat-mark-1024.png';
+/** Side of the logo over the diameter of its disc. The mark is square and its bubbles reach the corners: at 0.7 they stay inside. */
+export const LOGO_IN_DISC = 0.7;
 
 export interface BrandedQrShapes {
   /** modules per side */
@@ -25,6 +33,8 @@ export interface BrandedQrShapes {
   quiet: number;
   /** total side in modules (n + 2 · quiet) */
   side: number;
+  /** radius of the corners of the white card, in modules */
+  corner: number;
   /** centres of the data dots, in modules, already offset by the quiet zone */
   dots: Array<[number, number]>;
   /** top-left corners of the three finder eyes, offset by the quiet zone */
@@ -57,6 +67,7 @@ export function brandedQrShapes(text: string, quiet = 3): BrandedQrShapes {
     n,
     quiet,
     side: n + 2 * quiet,
+    corner: quiet,
     dots,
     eyes: [
       [quiet, quiet],
@@ -83,21 +94,23 @@ export function eyeCorePath(x: number, y: number): string {
 
 /**
  * Draws the code on a canvas: a white rounded square of `size` px at (x, y), the dots, the eyes
- * and the logo. `logo` is the loaded /worldmap.png (drawn only if given).
+ * and the logo. `logo` is the loaded QR_LOGO_PNG (drawn only if given); `radius`, another corner in px.
  */
-export function drawBrandedQr(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, logo?: CanvasImageSource | null, radius = 0) {
+export function drawBrandedQr(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, logo?: CanvasImageSource | null, radius?: number) {
   const s = brandedQrShapes(text);
   const u = size / s.side;
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = '#FFFFFF';
-  if (radius > 0 && typeof (ctx as any).roundRect === 'function') {
-    ctx.beginPath();
-    (ctx as any).roundRect(0, 0, size, size, radius);
-    ctx.fill();
-  } else {
-    ctx.fillRect(0, 0, size, size);
-  }
+  const c = radius ?? s.corner * u;
+  ctx.beginPath(); // arcTo and not roundRect: Safari before 16 has no roundRect, and it drew a square there
+  ctx.moveTo(c, 0);
+  ctx.arcTo(size, 0, size, size, c);
+  ctx.arcTo(size, size, 0, size, c);
+  ctx.arcTo(0, size, 0, 0, c);
+  ctx.arcTo(0, 0, size, 0, c);
+  ctx.closePath();
+  ctx.fill();
   ctx.scale(u, u);
   ctx.fillStyle = QR_INK;
   ctx.beginPath();
@@ -118,7 +131,7 @@ export function drawBrandedQr(ctx: CanvasRenderingContext2D, text: string, x: nu
   ctx.lineWidth = 0.15;
   ctx.stroke();
   if (logo) {
-    const w = s.logo.r * 2 * 0.9;
+    const w = s.logo.r * 2 * LOGO_IN_DISC;
     ctx.drawImage(logo, s.logo.cx - w / 2, s.logo.cy - w / 2, w, w);
   }
   ctx.restore();

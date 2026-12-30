@@ -257,7 +257,7 @@ export function QrScanner({ className, mode = 'scan', onScanSuccess, projectValu
                 <div className="flex flex-col items-center gap-4 text-center">
                     <h3 className="font-mono text-xl font-semibold tracking-[0.2em] text-[#141900]">{projectTitle || t("Link Device")}</h3>
                     <p className="text-xs text-[#626554] max-w-xs leading-relaxed font-serif">
-                        {projectDescription || t("Scan this QR code from the HumanID mobile terminal to securely link your sovereign session.")}
+                        {projectDescription || t("Point your phone at this code and confirm on your phone.")}
                     </p>
                 </div>
                 
