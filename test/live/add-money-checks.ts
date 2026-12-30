@@ -58,7 +58,7 @@ export async function knownDepositsMatch(l1: any, history: any, pins: ShieldPins
 }
 
 /**
- * The Ethereum server of the app, asked as the app asks it before every deposit (search.ts, and with the same patience): the deposits to
+ * The Ethereum server of the app, asked as the app asks it before every deposit (deposits/search.ts, and with the same patience): the deposits to
  * one account since DEPOSITS_FROM_BLOCK, and once more, which must be quick because it is asked again when the button is pressed. And one that is known to be older, so that "there are none" is not taken from a server that forgot them.
  */
 export async function appServerRemembers(l1: any, pins: ShieldPins, known: { block: bigint; to: string }): Promise<string> {
