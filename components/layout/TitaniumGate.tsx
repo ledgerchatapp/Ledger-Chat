@@ -1,6 +1,7 @@
 'use client';
 
 import { signInAndReturn } from '@/lib/auth/session-check';
+import { isMissingPage } from '@/lib/seo/routes';
 import React, { useState, useEffect } from 'react';
 import { SafeErrorBoundary } from '@/components/ui/SafeErrorBoundary';
 import { createContext, useContext } from 'react';
@@ -24,6 +25,8 @@ const PUBLIC_PAGES = [
     '/fees',
     // Google Play asks for both without signing in. The server let people in and this gate sent them to /connect (23 Dec 2026).
     '/child-safety', '/account/delete',
+    // An invitation opens before there is an account (app/join): the person has just been sent the link (30 Dec 2026).
+    '/join',
     // They open with no network, when nobody can be asked who it is. This gate sent both to /connect (28 Dec 2026).
     '/nearby', '/direct',
     // Not public: middleware.ts asks for a session. The page reads the account from that session itself.
@@ -58,7 +61,8 @@ export function TitaniumGate({ children, requiredTier = 'PRO' }: TitaniumGatePro
     // This prevents the loader flash on /connect after disconnect.
     // NOTE: /chat handles their own auth internally — they must NEVER be
     // gated here or TitaniumGate will render null causing a blank white screen.
-    const initialIsPublicPage = isPublicPath(pathname);
+    // An address with no page is a 404, not a reason to sign in (lib/seo/routes.ts, as middleware.ts does).
+    const initialIsPublicPage = isPublicPath(pathname) || isMissingPage(pathname);
 
     const [state, setState] = useState<GateState>(initialIsPublicPage ? 'APP' : 'AUTH');
     const [mounted, setMounted] = useState(false);
@@ -78,7 +82,7 @@ export function TitaniumGate({ children, requiredTier = 'PRO' }: TitaniumGatePro
     
     // Strict Whitelist: connect, docs, terms, privacy and chat are always visible.
     // /chat handles its own auth — TitaniumGate must not gate them.
-    const isPublicPage = isPublicPath(pathname);
+    const isPublicPage = initialIsPublicPage;
 
     useEffect(() => {
         setMounted(true);

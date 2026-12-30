@@ -128,27 +128,12 @@ export const metadata = {
 
   metadataBase: new URL('https://ledgerchat.org'),
 
-  alternates: {
-
-    canonical: '/',
-
-  },
-
+  // No canonical address here: every page below inherits it, and until 30 December 2026 the documentation said that it was a copy of
+  // the landing. Each page gives its own (lib/seo/metadata.ts). Nor "index": that is what a page is when nothing is said, and said
+  // here it contradicted the pages of the app, which are kept out by lib/seo/routes.ts.
   robots: {
 
-    index: true,
-
-    follow: true,
-
-    nocache: false,
-
     googleBot: {
-
-      index: true,
-
-      follow: true,
-
-      noimageindex: false,
 
       'max-video-preview': -1,
 
@@ -268,6 +253,8 @@ export default async function RootLayout({
         "@type": "Organization",
         "@id": "https://ledgerchat.org/#organization",
         "name": "Ledger Chat",
+        "alternateName": ["LedgerChat", "ledgerchat.org"],
+        "disambiguatingDescription": "An open source private messenger. Not accounting software, and not connected to Ledger SAS or its hardware wallets.",
         "description": "Ledger Chat is a private messenger. A passkey on your device opens your account, with no phone number, and direct messages are encrypted on your device with MLS" + THROUGH + ".",
         "url": "https://ledgerchat.org",
         "logo": "https://ledgerchat.org/icon-512.png",
@@ -288,6 +275,7 @@ export default async function RootLayout({
       },
       {
         "@type": "WebApplication",
+        "@id": "https://ledgerchat.org/#app",
         "name": "Ledger Chat",
         "applicationCategory": "CommunicationApplication",
         "operatingSystem": "Web browser",

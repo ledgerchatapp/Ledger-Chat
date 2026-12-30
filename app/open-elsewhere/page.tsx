@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 import { OpenElsewhere } from '@/components/chat/OpenElsewhere';
 
 export const metadata: Metadata = {
-  title: 'Open in another tab · Ledger Chat',
+  title: 'Open in another tab',
   robots: { index: false, follow: false },
 };
 

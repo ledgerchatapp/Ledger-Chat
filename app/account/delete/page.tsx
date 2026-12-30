@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { shareable } from '@/lib/seo/metadata';
 import { DeleteAccountPage } from '@/components/settings/DeleteAccountPage';
 
 /**
@@ -6,11 +7,9 @@ import { DeleteAccountPage } from '@/components/settings/DeleteAccountPage';
  * web page where anyone can ask for their account to be deleted without the app; App Store asks for
  * the same inside the app (Settings › Profile and devices › Delete account). Both use DELETE /api/user/account.
  */
-export const metadata: Metadata = {
-  title: 'Delete your account · Ledger Chat',
-  description: 'Delete your Ledger Chat account and the data our servers hold for it.',
-  robots: { index: true, follow: true },
-};
+const TITLE = 'Delete your account';
+const DESCRIPTION = 'Delete your Ledger Chat account and the data our servers hold for it.';
+export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/account/delete', title: TITLE, description: DESCRIPTION }) };
 
 export default function Page() {
   return <DeleteAccountPage />;

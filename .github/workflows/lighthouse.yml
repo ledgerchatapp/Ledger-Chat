@@ -51,6 +51,19 @@ jobs:
           ENCLAVE_PIN_PEPPER: test_pepper_secret_minimum_32_chars
           ENCLAVE_PIN_SECRET: test_pin_secret_minimum_32_chars
 
+      # Every page of the sitemap, as a crawler reads it (30 Dec 2026). Lighthouse gave 100 in SEO to the landing on the day that 46 of 51
+      # pages said that they were a copy of it, because it only looks at the pages it is given.
+      - name: Every public page, as a crawler reads it
+        run: |
+          npx next start -p 3200 > /tmp/crawl-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3200/robots.txt && break; sleep 1; done
+          node scripts/seo/crawl.mjs http://localhost:3200 || { tail -20 /tmp/crawl-server.log; exit 1; }
+          kill %1 || true
+        env:
+          JWT_SECRET: test_secret_key_minimum_32_characters_long_for_ci
+          ENCLAVE_PIN_PEPPER: test_pepper_secret_minimum_32_chars
+          ENCLAVE_PIN_SECRET: test_pin_secret_minimum_32_chars
+
       - name: Run Lighthouse CI
         run: |
           npm install -g @lhci/cli@0.14.x
@@ -86,4 +99,6 @@ jobs:
           path: |
             .lighthouseci/
             .lighthouseci-mobile/
+          # The folders begin with a dot: without this nothing was ever kept.
+          include-hidden-files: true
           retention-days: 14

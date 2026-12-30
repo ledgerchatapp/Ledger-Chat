@@ -5,6 +5,8 @@ import { Clock, Globe, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { isOpenCommunity } from '@/lib/communities/open';
 import { getT } from '@/lib/i18n/server';
+import { getSession } from '@/lib/session';
+import { SHARE_IMAGE } from '@/lib/seo/metadata';
 
 /**
  * /join/<code>: a community invitation opened in a browser (design 126), or one that no longer
@@ -14,6 +16,11 @@ import { getT } from '@/lib/i18n/server';
  * Every sentence follows the code: a private community is joined with its secret code (holding the
  * link is the invitation, app/api/chat/communities/join GATE 2); approval only applies when the
  * community turned it on (GATE 4). Posts are end-to-end encrypted only in MLS communities.
+ *
+ * Since 30 December 2026 it opens with no session (middleware.ts): whoever is invited has no account yet, and until then got the
+ * sign-in page, as did the program that draws the preview of the link in X or Telegram. So the page says nothing of a private community to
+ * whoever is signed out, and its preview never does: not its name, not its description, not how many people are in it. A link goes
+ * through servers that are not ours. Out of search engines by lib/seo/routes.ts.
  */
 
 interface Props {
@@ -32,46 +39,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const code = resolvedParams.code.toUpperCase();
   const community = await findCommunity(code);
 
-  if (!community) {
-    return {
-      title: 'Invite Link Expired | Ledger Chat',
-      description: 'This invite link has expired or been revoked.',
-    };
-  }
-
-  const title = community.isPrivate
-    ? `${community.name} (Private Group) | Ledger Chat`
-    : `Join "${community.name}" on Ledger Chat`;
-
-  const description = community.isPrivate
-    ? `${community.name} is a private group on Ledger Chat. Only people with the invite link can join.`
-    : community.communityMls === true
-      ? `${community._count.members} members. Join this community on Ledger Chat. Posts are end-to-end encrypted: only members can read them.`
-      : isOpenCommunity(community)
-        ? `${community._count.members} members. A public community on Ledger Chat: anyone on Ledger Chat can read it and join.`
-        : `${community._count.members} members. Join this community on Ledger Chat. Posts are visible to its members and stored on our server.`;
+  const title = !community ? 'This invitation has expired'
+    : community.isPrivate ? 'You are invited to a private group'
+      : `Join "${community.name}" on Ledger Chat`;
+  const description = !community ? 'It expired or an administrator revoked it.'
+    : community.isPrivate ? 'Open the link to join it on Ledger Chat, a private messenger with no phone number.'
+      : community.communityMls === true
+        ? `${community._count.members} members. Join this community on Ledger Chat. Posts are end-to-end encrypted: only members can read them.`
+        : isOpenCommunity(community)
+          ? `${community._count.members} members. A public community on Ledger Chat: anyone on Ledger Chat can read it and join.`
+          : `${community._count.members} members. Join this community on Ledger Chat. Posts are visible to its members and stored on our server.`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
-    openGraph: {
-      title,
-      description,
-      siteName: 'Ledger Chat',
-      type: 'website',
-      url: `https://ledgerchat.org/join/${code}`,
-      images: [{
-        url: `https://ledgerchat.org/og-community.png`,
-        width: 1200,
-        height: 630,
-        alt: community.name,
-      }],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
+    // The code of the invitation is in the address: no other site is told which page the person came from.
+    referrer: 'no-referrer',
+    openGraph: { title, description, siteName: 'Ledger Chat', type: 'website', images: [SHARE_IMAGE] },
+    twitter: { card: 'summary_large_image', title, description, images: [SHARE_IMAGE] },
   };
 }
 
@@ -97,6 +82,24 @@ export default async function JoinCommunityPage({ params }: Props) {
             {t("Open Ledger Chat")}
           </Link>
         </section>
+      </Layout>
+    );
+  }
+
+  // ── A private community, to somebody we do not know: that it is one, and nothing else ──
+  if (community.isPrivate && !(await getSession().catch(() => null))) {
+    return (
+      <Layout>
+        <div className="ld-card ld-card--pad flex flex-col items-center text-center gap-2" data-testid="join-private">
+          <div className="w-[72px] h-[72px] rounded-[18px] bg-[var(--ld-ink)] text-white flex items-center justify-center mb-2" aria-hidden="true">
+            <Lock size={28} strokeWidth={2} />
+          </div>
+          <h1 className="ld-display">{t("You are invited to a private group")}</h1>
+          <p className="ld-body" style={{ color: 'var(--ld-text-2)' }}>{t("Its name is shown when you sign in. An account opens with your face or your finger, with no phone number.")}</p>
+          <Link href={`/chat?join=${code}`} className="ld-btn ld-btn--primary mt-3">
+            {t("Open in Ledger Chat")}
+          </Link>
+        </div>
       </Layout>
     );
   }

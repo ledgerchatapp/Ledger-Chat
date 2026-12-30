@@ -4,7 +4,7 @@ import { SupportCenter } from '@/components/support/SupportCenter';
 
 /** /support: tickets with Ledger Chat (docs/plan/PROMPT_MODERACION_Y_SOPORTE.md §5). Sign-in required. */
 export const metadata: Metadata = {
-  title: 'Support and reports · Ledger Chat',
+  title: 'Support and reports',
   robots: { index: false, follow: false },
 };
 
