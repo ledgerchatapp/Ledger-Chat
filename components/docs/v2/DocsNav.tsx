@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { NAV } from "@/lib/docs/registry";
-import { useHref, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
+import { useHref } from "@/lib/seo/useHref";
 import { useInsideApp } from "@/components/edition/useMoneyInApp";
 import { pageInMessaging } from "@/lib/edition/pages";
 import s from "./Docs.module.css";

@@ -9,7 +9,8 @@ import { EXTERNAL_LINKS } from "@/lib/constants/links";
 import { WebOnly } from "@/components/edition/WebOnly";
 import { DocsNav } from "./DocsNav";
 import { SearchDialog } from "./SearchDialog";
-import { useHref, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
+import { useHref } from "@/lib/seo/useHref";
 import s from "./Docs.module.css";
 
 export function DocsHeader({ current }: { current: string }) {

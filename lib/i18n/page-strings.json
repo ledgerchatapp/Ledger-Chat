@@ -207,8 +207,7 @@
   "The link may be mistyped, or the invitation may have expired.",
   "This page does not exist.",
   "This page hit an unexpected error. Your wallet, keys and messages are not affected.",
-  "Try again",
-  "https://ledgerchat.org"
+  "Try again"
  ],
  "bare": [
   "@ledgerchatapp",
@@ -515,7 +514,6 @@
   "Your picks travel inside the link, covered but not encrypted: somebody who writes code could look. Who guesses whom stays on this device.",
   "Yours",
   "a friend",
-  "https://ledgerchat.org",
   "somebody",
   "the owner of this phone",
   "{name} could not guess you",

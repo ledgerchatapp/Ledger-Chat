@@ -8,10 +8,9 @@
  * before it takes the page over, so nothing is ever drawn in another language first. useT() returns t for that language; outside the provider it falls back to the
  * module-level t (lib/i18n/runtime.ts), which the provider also sets in the browser.
  */
-import React, { useCallback, createContext, use, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, use, useContext, useEffect, useMemo, useState } from 'react';
 import { useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { messagingText } from '@/lib/edition/copy';
-import { inLanguage, pageInLanguage } from '@/lib/seo/languages';
 import { DEFAULT_LOCALE, LOCALE_COOKIE, type Locale } from './locales';
 import { setActiveLanguage, t as globalT, translateWith, type Messages, type Translate } from './runtime';
 
@@ -88,11 +87,8 @@ export function useLocale(): Locale {
   return useContext(I18nContext).locale;
 }
 
-/** Links that stay in the language of the address: at /es/docs/overview, '/docs/pin' is '/es/docs/pin'. On the server: getHref (lib/seo/url-language.ts). */
-export function useHref(): (href: string) => string {
-  const { urlLocale } = useContext(I18nContext);
-  return useCallback((href: string) => inLanguage(urlLocale, href), [urlLocale]);
-}
+/** The language that the address names (/es/…), or null. For links: lib/seo/useHref.ts, apart so that the sign-in page does not download it. */
+export const useUrlLocale = (): Locale | null => useContext(I18nContext).urlLocale;
 
 /**
  * Stores the choice (cookie for the server, one year) and reloads, so every text on the page,
@@ -106,8 +102,8 @@ export function setLocale(next: Locale): void {
   } catch {
     /* storage unavailable: the cookie alone is enough */
   }
-  // An address that names its language says it for everybody, whatever the cookie: the same page at the address of the new one.
-  const at = pageInLanguage(window.location.pathname);
-  if (at) window.location.assign(inLanguage(next, at.path) + window.location.search + window.location.hash);
+  // An address that names its language says it for everybody, whatever the cookie: the page itself says where it is in the new one (hreflang).
+  const there = /^\/(es|de|ru|zh)(\/|$)/.test(window.location.pathname) && document.querySelector<HTMLLinkElement>(`link[rel=alternate][hreflang^=${next}]`)?.href;
+  if (there) window.location.assign(new URL(there).pathname + window.location.search + window.location.hash);
   else window.location.reload();
 }

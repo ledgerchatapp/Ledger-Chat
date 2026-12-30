@@ -6,7 +6,8 @@ import { ChevronRight, CornerDownLeft, FileText, Hash, LoaderCircle, Search } fr
 import type { SearchEntry } from "@/lib/docs/registry";
 import { pageInMessaging } from "@/lib/edition/pages";
 import { insideApp } from "@/lib/edition/play";
-import { useHref, useLocale, useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { useHref } from "@/lib/seo/useHref";
 import s from "./Docs.module.css";
 
 /**
