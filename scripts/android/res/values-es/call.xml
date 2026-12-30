@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A call that arrives with Ledger Chat closed (scripts/android/java/call). -->
+<resources>
+    <string name="call_channel">Llamadas</string>
+    <string name="call_answer">Responder</string>
+    <string name="call_decline">Rechazar</string>
+</resources>

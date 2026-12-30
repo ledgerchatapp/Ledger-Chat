@@ -82,6 +82,8 @@ try {
         <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s"/>
         <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
         <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+        <!-- A call over the locked screen (scripts/android/java/call). From Android 14 the phone gives it to apps of calls and alarms. -->
+        <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
         <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
         <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
         <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
@@ -100,6 +102,12 @@ try {
                 <category android:name="android.intent.category.BROWSABLE" />
             </intent-filter>
         </activity>
+
+        <!-- A call that arrives with the app closed. Only this app opens it, from the alert. -->
+        <activity android:name=".call.CallActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true"
+            android:excludeFromRecents="true" android:taskAffinity="" android:launchMode="singleInstance" tools:targetApi="o_mr1"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
 
         <!-- Chrome holds on to it while the page and the app have a channel. It answers to nobody. -->
         <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" />
@@ -146,6 +154,31 @@ import org.ledgerchat.app.near.NearService;
 import org.ledgerchat.app.near.Page;
 `,
   ]]);
+  // The alerts of the page come here to be drawn. The one of a call that rings is drawn as a call (java/call/Ring.java); any other, as always.
+  swap(path.join(out, APP[1], 'DelegationService.java'), [[
+    'public class DelegationService extends',
+    `import android.annotation.SuppressLint;
+import android.app.Notification;
+import org.ledgerchat.app.call.Ring;
+
+public class DelegationService extends`,
+  ], [
+    '    @Override\n    public void onCreate() {',
+    `    @SuppressLint("MissingPermission") // without it the library says that it was not shown
+    @Override
+    public boolean onNotifyNotificationWithChannel(String platformTag, int platformId, Notification notification, String channelName) {
+        return Ring.draw(this, platformTag, platformId, notification) || super.onNotifyNotificationWithChannel(platformTag, platformId, notification, channelName);
+    }
+
+    @Override
+    public void onCancelNotification(String platformTag, int platformId) {
+        Ring.over(platformTag);
+        super.onCancelNotification(platformTag, platformId);
+    }
+
+    @Override
+    public void onCreate() {`,
+  ]]);
   // Opening shows the colour of the page and then the sign-in, with no picture in between. The picture stays declared, and empty:
   // without it the library draws nothing at all while the browser starts, and the phone's home screen shows through.
   const res = path.join(main, 'res');
@@ -154,7 +187,7 @@ import org.ledgerchat.app.near.Page;
   for (const f of splashes) writeFileSync(f, EMPTY_PNG);
   cpSync(path.join(OWN, 'LaunchUrls.java'), path.join(out, APP[1], 'LaunchUrls.java'));
   cpSync(path.join(OWN, 'LaunchUrlsTest.java'), path.join(out, 'app/src/test/java/org/ledgerchat/app/LaunchUrlsTest.java'));
-  for (const f of readdirSync(path.join(OWN, 'near'))) cpSync(path.join(OWN, 'near', f), path.join(out, f.endsWith('Test.java') ? 'app/src/test/java/org/ledgerchat/app/near' : `${APP[1]}/near`, f));
+  for (const part of ['near', 'call']) for (const f of readdirSync(path.join(OWN, part))) cpSync(path.join(OWN, part, f), path.join(out, f.endsWith('Test.java') ? `app/src/test/java/org/ledgerchat/app/${part}` : `${APP[1]}/${part}`, f));
   for (const d of readdirSync(RES)) for (const f of readdirSync(path.join(RES, d))) cpSync(path.join(RES, d, f), path.join(res, d, f));
   // The icon in the colours of the phone (Android 13 and later), for whoever has them on. The shape is the one of the notifications.
   cpSync(path.join(ROOT, FILES['/android/monochrome-512.png']), path.join(res, 'drawable-nodpi/ic_monochrome.png'), { recursive: true });

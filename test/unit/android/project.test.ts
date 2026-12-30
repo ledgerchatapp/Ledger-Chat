@@ -31,10 +31,11 @@ describe('the project matches its configuration', () => {
     expect(twa.fallbackType).toBe('customtabs');
     expect(gradle).toContain("fallbackType: 'customtabs'");
   });
-  it('asks for notifications and for Bluetooth, nothing else, and keeps its data on the phone', () => {
+  it('asks for notifications, for calls over the lock and for Bluetooth, nothing else, and keeps its data on the phone', () => {
     const asked = [...manifest.matchAll(/<uses-permission[^>]*?android:name="android\.permission\.([A-Z_]+)"([^>]*)>/g)].map((m) => [m[1], /maxSdkVersion="(\d+)"/.exec(m[2])?.[1] ?? '']);
     expect(Object.fromEntries(asked)).toEqual({
       POST_NOTIFICATIONS: '',
+      USE_FULL_SCREEN_INTENT: '', // a call over the locked screen (scripts/android/java/call)
       BLUETOOTH_SCAN: '', BLUETOOTH_ADVERTISE: '', BLUETOOTH_CONNECT: '', FOREGROUND_SERVICE: '', FOREGROUND_SERVICE_CONNECTED_DEVICE: '',
       // Up to Android 11 Bluetooth asks for these; after it, never.
       BLUETOOTH: '30', BLUETOOTH_ADMIN: '30', ACCESS_FINE_LOCATION: '30', ACCESS_COARSE_LOCATION: '30',
@@ -65,6 +66,24 @@ describe('the project matches its configuration', () => {
     expect(manifest).toMatch(/<service[^>]*near\.NearService"[^>]*android:exported="false"[^>]*connectedDevice/);
     // Its words, in each language the app speaks, with the same names.
     const names = (l: string) => [...read(`android/app/src/main/res/values${l}/near.xml`).matchAll(/<(?:string|plurals) name="([^"]+)"/g)].map((m) => m[1]).sort();
+    for (const l of ['-es', '-de', '-ru', '-zh']) expect(names(l), l).toEqual(names(''));
+  });
+  it('a call that arrives with the app closed: the source is the one that was tested, and only this app opens its screen', () => {
+    const call = readdirSync('scripts/android/java/call');
+    expect(call.sort()).toEqual(['CallActivity.java', 'Ring.java', 'RingTest.java']);
+    for (const f of call) expect(read(`android/app/src/${f.endsWith('Test.java') ? 'test' : 'main'}/java/org/ledgerchat/app/call/${f}`), f).toBe(read(`scripts/android/java/call/${f}`));
+    expect(manifest).toMatch(/<activity android:name="\.call\.CallActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true"/);
+    const service = read('android/app/src/main/java/org/ledgerchat/app/DelegationService.java');
+    // Whatever is not a call, and a call that could not be drawn as one, is drawn as always.
+    expect(service).toContain('return Ring.draw(this, platformTag, platformId, notification) || super.onNotifyNotificationWithChannel(platformTag, platformId, notification, channelName);');
+    expect(service).toMatch(/Ring\.over\(platformTag\);\s+super\.onCancelNotification\(platformTag, platformId\);/);
+    // It knows a call by the tag and the two buttons of the worker, in that order.
+    const ring = read('scripts/android/java/call/Ring.java'), worker = read('public/wake-sw.js');
+    const tag = /TAG = "([^"]+)"/.exec(ring)![1];
+    expect(worker).toContain(`CALL = '${tag}'`);
+    expect(worker).toMatch(/actions: \[\{ action: 'answer'[^\]]*\}, \{ action: 'decline'/);
+    expect(Number(/LONGEST_MS = ([\d_]+)/.exec(ring)![1].replace(/_/g, ''))).toBeGreaterThan(Number(/RINGS_MS = ([\d_]+)/.exec(worker)![1].replace(/_/g, '')));
+    const names = (l: string) => [...read(`android/app/src/main/res/values${l}/call.xml`).matchAll(/<string name="([^"]+)"/g)].map((m) => m[1]).sort();
     for (const l of ['-es', '-de', '-ru', '-zh']) expect(names(l), l).toEqual(names(''));
   });
   it('only links to the app itself open in it', () => {
