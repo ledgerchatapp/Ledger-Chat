@@ -1,0 +1,5 @@
+{
+  "Scheduled for {when}": "已定于{when}发送",
+  "Now write the message: it goes {when}": "现在写消息：将于{when}发送",
+  "Now send it: it goes {when}": "现在点发送：将于{when}发出"
+}

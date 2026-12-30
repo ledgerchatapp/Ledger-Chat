@@ -125,7 +125,9 @@ export function describeCountdown(m: MeetingInvite, now = Date.now()): string {
   if (mins < 60) return `In ${mins} min`;
   const hours = Math.round(mins / 60);
   if (hours < 48) return `In ${hours} h`;
-  return `In ${Math.round(hours / 24)} days`;
+  // Nights in between, as people count them: from a Wednesday morning to a Saturday evening there are three days, not four.
+  const day = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  return `In ${Math.max(2, Math.round((day(m.startsAt) - day(now)) / 86_400_000))} days`;
 }
 
 /* ── Calendar file ─────────────────────────────────────────────────────── */

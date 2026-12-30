@@ -168,19 +168,3 @@ export function scheduledForPeer(list: ScheduledMessage[], peer: string | null |
   const p = peer.toLowerCase();
   return list.filter((m) => m.peer === p);
 }
-
-/** "Today at 18:30", "Tomorrow at 09:00" or "Fri 14 Nov at 09:00", in the reader's locale. */
-export function describeSendTime(sendAt: number, now = Date.now(), locale?: string): string {
-  const d = new Date(sendAt);
-  const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-  const startOf = (t: number) => {
-    const x = new Date(t);
-    x.setHours(0, 0, 0, 0);
-    return x.getTime();
-  };
-  const days = Math.round((startOf(sendAt) - startOf(now)) / 86_400_000);
-  if (days === 0) return `Today at ${time}`;
-  if (days === 1) return `Tomorrow at ${time}`;
-  const date = d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}) });
-  return `${date} at ${time}`;
-}

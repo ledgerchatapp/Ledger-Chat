@@ -56,7 +56,7 @@ export function whenLabel(t: number, tr: ReturnType<typeof useT>, now = Date.now
   const days = Math.round((day(t) - day(now)) / 86_400_000);
   if (days === 0) return tr("today at {time}", { time });
   if (days === 1) return tr("tomorrow at {time}", { time });
-  const date = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const date = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}) });
   return tr("{date} at {time}", { date, time });
 }
 

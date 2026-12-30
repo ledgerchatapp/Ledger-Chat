@@ -648,6 +648,22 @@ const MessageTicks = React.memo(({ status, readReceipts, inBubble = false }: { s
 });
 MessageTicks.displayName = 'MessageTicks';
 
+/**
+ * What is left of a message that disappears, counted while it is on the screen. The bubble is only drawn again when its message
+ * changes, so until 30 December 2026 the count stood still: «4m 54s» for as long as the chat was open. Every second below an hour,
+ * which is when seconds are shown; every half minute above.
+ */
+function useSecondsLeft(at: number | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+  const left = at === null ? null : Math.max(0, Math.ceil((at - now) / 1000));
+  useEffect(() => {
+    if (left === null || left <= 0) return;
+    const t = setTimeout(() => setNow(Date.now()), left < 3_600 ? 1_000 : 30_000);
+    return () => clearTimeout(t);
+  }, [left, now]);
+  return left;
+}
+
 const MessageBubbleBody = React.memo(({
   msg, isMe, showDate, dateStr, fontFamily, fontSizePx, bubbleStyle = 'default',
   clientInboxId, onReply, onReact, onContextMenu, onOpenLightbox,
@@ -664,7 +680,7 @@ const MessageBubbleBody = React.memo(({
 
   const sentTime = typeof msg.sentAtNs === 'number' ? new Date(msg.sentAtNs) : (msg.sent || msg.sentAt || new Date());
   const isBurning = !!msg.burnAtNs;
-  const secondsLeft = isBurning ? Math.max(0, Math.ceil((msg.burnAtNs - Date.now()) / 1000)) : null;
+  const secondsLeft = useSecondsLeft(isBurning ? msg.burnAtNs : null);
 
   /** Format remaining burn time as a compact human-readable string (e.g. "24h", "1h 30m", "5m", "30s"). */
   const formatBurnRemaining = (secs: number): string => {
