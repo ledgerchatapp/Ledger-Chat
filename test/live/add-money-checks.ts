@@ -82,3 +82,25 @@ export async function serviceAnswers(pins: ShieldPins, fetchImpl?: (url: string,
   if (refused?.status !== 401) throw new Error(`a question with no sign-in was answered ${refused?.status}, not 401`);
   return `${pins.apiUrl}: gives a nonce, and asks for the sign-in`;
 }
+
+/**
+ * Whether the app that people have says "on", "finish" or neither. NEXT_PUBLIC_ADD_MONEY is written into the code when it is built, so the
+ * variables of the server do not tell. It reads the pieces of the page until it finds the one with the switch (lib/aztec/add-money/flag.ts).
+ */
+export async function inProduction(origin = 'https://ledgerchat.org'): Promise<string> {
+  const get = async (path: string) => { const r = await fetch(origin + path); return r.ok ? r.text() : ''; };
+  const first = [...new Set([...(await get('/chat')).matchAll(/\/_next\/static\/chunks\/[^"'\\ ]+?\.js/g)].map((m) => m[0]))];
+  const runtime = await get(first.find((f) => /\/webpack-/.test(f)) ?? '');
+  const name = new Map([...runtime.matchAll(/(\d+):"([^"]+)"/g)].filter((m) => !/^[0-9a-f]{16}$/.test(m[2])).map((m) => [m[1], m[2]]));
+  const later = [...runtime.matchAll(/(\d+):"([0-9a-f]{16})"/g)].flatMap(([, id, hash]) => [`/_next/static/chunks/${name.get(id) ?? id}.${hash}.js`, `/_next/static/chunks/${name.get(id) ?? id}-${hash}.js`]);
+  const all = [...new Set([...first, ...later])];
+  for (let i = 0; i < all.length; i += 12) {
+    for (const code of await Promise.all(all.slice(i, i + 12).map(get))) {
+      const at = code.indexOf('pins-unverified');
+      if (at < 0) continue;
+      const near = code.slice(Math.max(0, at - 900), at);
+      return `${origin} says: ${/="on"/.test(near) ? 'on' : /="finish"/.test(near) ? 'finish' : 'off'}`;
+    }
+  }
+  return `${origin}: the piece with the switch was not found among ${all.length}`;
+}

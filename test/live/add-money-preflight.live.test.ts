@@ -10,7 +10,7 @@ import { createPublicClient, fallback, http } from 'viem';
 import { mainnet } from 'viem/chains';
 import { shieldPins } from '@/lib/aztec/add-money/pins';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
-import { appServerRemembers, bridgeAnswers, knownDepositsMatch, portalAnswers, serviceAnswers } from './add-money-checks';
+import { appServerRemembers, bridgeAnswers, inProduction, knownDepositsMatch, portalAnswers, serviceAnswers } from './add-money-checks';
 
 const LIVE = process.env.ADD_MONEY_PREFLIGHT === '1';
 
@@ -45,5 +45,6 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
     expect(String(info.l1ContractAddresses.inboxAddress).toLowerCase()).toBe(pins.inbox.toLowerCase());
     await say(bridgeAnswers(node, pins));
   }, 120_000);
+  it('what the app that people have says (it is told, and never fails: on or off is the operator\'s)', () => say(inProduction()), 180_000);
   it('Shield\'s service answers our server', () => say(serviceAnswers(pins)), 60_000);
 });
