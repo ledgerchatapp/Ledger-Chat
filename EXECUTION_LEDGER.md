@@ -1514,4 +1514,5 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - #1016: when two people called each other at once and one also tapped Answer, the call was answered twice. The microphone could not be muted and stayed open after hanging up. Found by call-storm, SEED=48023, 1 of 120. New situation in the bench: 6 of 6 fail without the fix; with it, 72 of 72 situations and 6 of 6 stories.
 - The swarm's second batch (#1005 to #1009) is written down in `docs/audit/ENJAMBRE.md`, from the pull requests: how many talks there were is not known here.
 - For the operator: the three questions of the swarm, still open; BN254 and the first real deposit before «Add money» is turned on; and whether the Ethereum node of the wallet gives events older than a day.
-- Not verified: any real phone, Safari or Firefox for the calls, and seed 48023 played again with the fix.
+- Seed 48023 played again on main with the fix: 12 of 12 (run 52744890105).
+- Not verified: any real phone, and Safari or Firefox for the calls.
