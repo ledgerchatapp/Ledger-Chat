@@ -7,9 +7,9 @@ import sitemap from '@/app/sitemap';
 import { ENGLISH_ONLY_SLUGS } from '@/lib/docs/i18n';
 import { FIXED_LOCALE_HEADER } from '@/lib/i18n/locales';
 import { readDictionary } from '@/lib/i18n/fragments';
-import { inLanguage, isTranslated, languagesFor, linksInLanguage, PAGE_HEADER, pageInLanguage, pageWithoutLanguage, URL_LANGUAGE_HEADER, withoutLanguage } from '@/lib/seo/languages';
+import { inLanguage, isTranslated, languagesFor, linksInLanguage, PAGE_HEADER, pageInLanguage, URL_LANGUAGE_HEADER, withoutLanguage } from '@/lib/seo/languages';
 import { alternatesFor } from '@/lib/seo/metadata';
-import { INDEXED_PAGES, SITE } from '@/lib/seo/routes';
+import { INDEXED_PAGES, pageKind, PAGES, pageWithoutLanguage, SITE } from '@/lib/seo/routes';
 import { isGeoExemptPath } from '@/lib/security/geoPolicy';
 
 const go = (path: string, headers: Record<string, string> = {}) => middleware(new NextRequest(`${SITE}${path}`, { headers: { accept: 'text/html', ...headers } }));
@@ -28,6 +28,12 @@ describe('an address in a language', () => {
   it('the texts that bind are in English only, as the documentation says', () => {
     for (const slug of ENGLISH_ONLY_SLUGS) expect(isTranslated(`/docs/${slug}`), slug).toBe(false);
     expect(isTranslated('/docs/community-guidelines')).toBe(true);
+  });
+  it('the pattern and the list of pages say the same', () => {
+    const inEnglishOnly = ['/play', '/brief', '/child-safety', '/account/delete'];
+    for (const [page, kind] of Object.entries(PAGES)) { const p = page.replace(/\[\w+\]/, 'overview'); expect(isTranslated(p), p).toBe(kind === 'index' && !inEnglishOnly.includes(p)); }
+    for (const p of ['/docs', '/docs/', '/docs/a/b', '/trust/x', '/trustx', '']) expect(isTranslated(p), p).toBe(false);
+    for (const p of INDEXED_PAGES.filter(isTranslated)) expect(pageKind(p), p).toBe('index');
   });
   it('links stay in the language, except to the app, to other sites and to what is in English only', () => {
     const to = (h: string) => inLanguage('es', h);

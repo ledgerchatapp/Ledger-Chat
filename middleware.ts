@@ -46,8 +46,8 @@ import { edgeCountry, geoClosed, isGeoExemptPath } from './lib/security/geoPolic
 import { backupDomain, backupSiteOpen, isBackupHost, onPrimary, relatedOrigins, WEBAUTHN_WELL_KNOWN } from './lib/auth/site-domains';
 
 import { FIXED_LOCALE_HEADER, fixedLocale, type Locale } from './lib/i18n/locales';
-import { isMissingPage, keepOutOfSearch, NOINDEX } from './lib/seo/routes';
-import { PAGE_HEADER, pageInLanguage, pageWithoutLanguage, URL_LANGUAGE_HEADER } from './lib/seo/languages';
+import { isMissingPage, keepOutOfSearch, NOINDEX, pageWithoutLanguage } from './lib/seo/routes';
+import { PAGE_HEADER, pageInLanguage, URL_LANGUAGE_HEADER } from './lib/seo/languages';
 import { isPhoneRequest, LANDING_ACCEPT_CH, LANDING_TREE_HEADER, LANDING_VARY } from './lib/landing/device';
 import { AGENT_CHAT_PATH, agentChatCsp } from '@/lib/assistant/config';
 

@@ -7,41 +7,31 @@
  * crawler, and nobody is ever sent from one to another.
  *
  * Only pages whose text is translated: not the binding legal texts, which are published in English, nor those with no translation yet.
- * Pure and small: middleware.ts and the browser import it.
+ * Pure and small: middleware.ts and the browser import it. So small that it has a pattern and not the list of pages: the list weighed 850 bytes
+ * in the sign-in page, which is the one that has to open first (perf/budgets.json). test/unit/seo/languages.test.ts compares the two.
  */
 import { DEFAULT_LOCALE, HTML_LANG, isLocale, LOCALES, type Locale } from '@/lib/i18n/locales';
-import { pageKind } from './routes';
 
 /** Request header set by middleware.ts when the address itself names the language: the links of the page then stay in it. */
 export const URL_LANGUAGE_HEADER = 'x-hl-url-language';
 /** And the page itself, with no language: what the footer needs to name the others. */
 export const PAGE_HEADER = 'x-hl-page';
 
-const ENGLISH_ONLY = new Set([
-  // Binding, published in English only: ENGLISH_ONLY_SLUGS of lib/docs/i18n.ts, which test/unit/seo/languages.test.ts compares.
-  '/docs/legal-notice', '/docs/terms', '/docs/privacy', '/docs/cookies', '/docs/content-policy', '/docs/disclaimer',
-  // Not translated yet.
-  '/play', '/brief', '/child-safety', '/account/delete',
-]);
+/** Of the documentation, not the texts that bind, published in English only: ENGLISH_ONLY_SLUGS of lib/docs/i18n.ts. /play, /brief, /child-safety and /account/delete have no translation yet. */
+const TRANSLATED = /^\/(?:everything|how-it-works|security|trust|record|protocol|status|guess|docs\/(?!(?:legal-notice|terms|privacy|cookies|content-policy|disclaimer)$)[^/]+)?$/;
 
 /** Whether this page (its address with no language) is written in the five languages. */
-export const isTranslated = (path: string): boolean => pageKind(path) === 'index' && !ENGLISH_ONLY.has(path);
+export const isTranslated = (path: string): boolean => TRANSLATED.test(path);
 
-const split = (pathname: string): { locale: Locale; path: string } | null => {
+export const splitLanguage = (pathname: string): { locale: Locale; path: string } | null => {
   const [, first = '', ...rest] = pathname.split('/');
   return isLocale(first) ? { locale: first, path: `/${rest.join('/')}`.replace(/(.)\/$/, '$1') } : null;
 };
 
 /** /es/docs/overview → { locale: 'es', path: '/docs/overview' }. Null for any address that is not a page in another language. */
 export function pageInLanguage(pathname: string): { locale: Locale; path: string } | null {
-  const at = split(pathname);
+  const at = splitLanguage(pathname);
   return at && at.locale !== DEFAULT_LOCALE && isTranslated(at.path) ? at : null;
-}
-
-/** /es/chat, /es/docs/terms, /en/trust: the page exists, and not at an address with a language. Where it is. */
-export function pageWithoutLanguage(pathname: string): string | null {
-  const at = split(pathname);
-  return at && !pageInLanguage(pathname) && pageKind(at.path) !== null ? at.path : null;
 }
 
 /** The address with no language: what the app compares with its lists. The browser says /es/trust where the server says /trust. */
