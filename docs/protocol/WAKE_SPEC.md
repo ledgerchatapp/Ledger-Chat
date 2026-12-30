@@ -14,7 +14,7 @@ A message travels over XMTP and stays there until the app of whoever receives it
 4. Whoever writes sends the message, and when it is out shows the relay the tokens it has for that chat (`POST /v0/push/wake {tokens, kind, call?}`). If the relay does not take it, it is asked again for a minute; for a call, only while it rings.
 5. The relay sends a push closed for that browser (RFC 8291): `{"k":kind,"w":waker,"n":call}`. `w` is the hash of the token that it was asked with. Every kind has the same length.
 6. The app leaves a **book** on the device: which chat each waker is of, and the name, only if the person lets the alerts say it (`lib/push/wake/book.ts`). `public/wake-sw.js` reads it and says «Ana · Wrote to you», or «New message». The relay cannot, and nobody asks it to.
-7. With the app on the screen it shows nothing. With the app alive behind, it waits 2.5 seconds for the app's own alert and gives way to it.
+7. With the app on the screen it shows nothing; in Safari, which takes the right away for a push that leaves nothing, one line without sound for a second. With the app alive behind, it waits 2.5 seconds for the app's own alert and gives way to it.
 
 | `k` | What | Who asks | How long the push service keeps it |
 |---|---|---|---|

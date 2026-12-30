@@ -7,7 +7,7 @@
 
 const ICON = '/icon-192.png';
 const BADGE = '/badge-96.png';
-const MESSAGE = 'ledger-wake', CALL = 'ledger-wake-call', GROUP_CALL = 'ledger-wake-group', TEST = 'ledger-wake-test';
+const MESSAGE = 'ledger-wake', CALL = 'ledger-wake-call', GROUP_CALL = 'ledger-wake-group', TEST = 'ledger-wake-test', GLIMPSE = 'ledger-wake-glimpse';
 /** How long somebody calls (OFFER_FRESH_MS, lib/calls/pending-offer.ts). Their app says when it ends; this is for when it cannot. */
 const RINGS_MS = 60_000;
 /** It rings again this often, until somebody picks up. */
@@ -54,10 +54,18 @@ const show = (title, o) => self.registration.showNotification(title, { icon: ICO
 async function drawn(call, since) {
   return (await self.registration.getNotifications()).some((n) => !(n.data && n.data.w) && (call ? n.tag === 'ledger-call' : (n.tag || '').startsWith('ledger-msg:')) && Number(n.data && n.data.at) >= since - 15_000);
 }
+/** The app has it in front, and Safari counts a push that leaves nothing: a line without sound, gone in a second. */
+async function glimpse(title) {
+  if (!ALWAYS_SEEN) return;
+  await show(title, { body: '', tag: GLIMPSE, silent: true, data: { at: Date.now(), w: 1 } });
+  await pause(1_000);
+  for (const n of await self.registration.getNotifications({ tag: GLIMPSE })) n.close();
+}
+const inFront = async () => (await windows()).some((w) => w.visibilityState === 'visible');
 /** Whether the app deals with this one: on the screen, or alive behind and quick enough to say it better. */
 async function theApp(call, now) {
+  if (await inFront()) { const say = await words(); await glimpse(call ? say.call : say.newMessage); return true; }
   const open = await windows();
-  if (open.some((w) => w.visibilityState === 'visible') && !ALWAYS_SEEN) return true;
   if (open.length) for (let waited = 0; waited < GIVES_WAY_MS; waited += 250) { if (await drawn(call, now)) return true; await pause(250); }
   return false;
 }
@@ -114,7 +122,7 @@ async function ended(p, told = false) {
   const [how, say, who] = await Promise.all([calls(p.n), words(), chatOf(p.w)]);
   if (!how) void calls(p.n, p.k === 't' ? 'taken' : 'over');
   const note = (await self.registration.getNotifications({ tag: CALL })).find((n) => n.data && n.data.n === p.n);
-  if ((await windows()).some((w) => w.visibilityState === 'visible') && !ALWAYS_SEEN) { note?.close(); return false; }
+  if (await inFront()) { note?.close(); await glimpse(p.k === 'o' ? say.missed : say.taken); return false; }
   const data = { url: '/chat', at: Date.now(), w: 1, kind: 'wake-call', n: p.n, ...(who ? { peerAddress: who.chat } : {}) };
   if (p.k === 'o' && how !== 'answered' && how !== 'declined') { await missed(say, who, data, told || !!note); return true; }
   // Every push has to leave something to be seen, or the browser takes the right away: one line, in silence.
@@ -124,8 +132,8 @@ async function ended(p, told = false) {
 }
 
 async function groupCall(p) {
-  if ((await windows()).some((w) => w.visibilityState === 'visible') && !ALWAYS_SEEN) return false;
   const [say, who] = await Promise.all([words(), chatOf(p.w)]);
+  if (await inFront()) { await glimpse(say.groupCall); return false; }
   await show(who && who.name ? who.name : say.groupCall, { body: who && who.name ? `${say.groupCall}. ${say.join}` : say.join, tag: GROUP_CALL, renotify: true, vibrate: [500, 300, 500], data: { url: '/chat', at: Date.now(), w: 1, ...(who ? { peerAddress: who.chat } : {}) } });
   return true;
 }

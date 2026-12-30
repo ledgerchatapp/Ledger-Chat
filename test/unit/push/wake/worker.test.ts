@@ -74,8 +74,14 @@ describe('a push arrives', () => {
     await w.push('m');
     expect(w.history).toEqual([]);
     const s = worker({ windows: chat('visible'), ua: SAFARI });
-    const done = s.push('m'); await vi.advanceTimersByTimeAsync(3_000); await done;
-    expect(s.history).toEqual(['New message']);
+    // There, one line without sound that is gone in a second, and a call does not ring over the one that the app is ringing.
+    for (const [k, line] of [['m', 'New message'], ['c', 'Incoming call'], ['o', 'Missed call'], ['t', 'Attended on another device'], ['g', 'Group call']]) {
+      s.history.length = 0;
+      const done = s.push(k, W, N1); await vi.advanceTimersByTimeAsync(500);
+      expect(s.now().map((n) => [n.title, n.silent]), k).toEqual([[line, true]]);
+      await vi.advanceTimersByTimeAsync(20_000); await done;
+      expect([s.now(), s.history], k).toEqual([[], [line]]);
+    }
   });
   it('app alive behind: its own alert is enough; if it is asleep, this one comes', async () => {
     const w = worker({ windows: chat('hidden') });
