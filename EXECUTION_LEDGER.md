@@ -12,6 +12,10 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 30-Dic-DISPOSITIVO-NUEVO (Claude, asked by the operator: accepting a new device fails, and look for more) | claude/dispositivo-nuevo-sin-esperas
+  - Fixed: the answer waited for every chat, «It is not mine» removed nothing until then, the second question came with its buttons off, one look at the devices per chat, the question behind Settings, and a «Decline» lost while the passkey was asked for. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_DISPOSITIVO_NUEVO.md.
+  - For the operator: Cloudflare's email obfuscation (the report says where).
+  - Not verified: production, real XMTP and real phones.
 - [~] SESSION 30-Dic-ANADIR-DINERO (Claude, asked by the operator: add money from Revolut to the private wallet, as cUSDC) | claude/anadir-dinero
   - Built and off: `NEXT_PUBLIC_ADD_MONEY`. The pinned contracts were read on the real networks. `npx vitest run test/unit/aztec/add-money`: green (Shield's own portal bytecode, Aztec's own virtual machine).
   - Missing: the BN254 decision, and the first real deposit, approved by the operator.
@@ -1488,6 +1492,21 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: licences of the stickers, videos and animations; whether Stripe stays (`lib/queues/bullmq.ts`); the evidence of the payment between two people (`docs/alpha/R8_LEVEL2_RECORD.md`).
 - Contract tests cannot run in this container (no Solidity compiler); they pass on GitHub. Not verified: Docker itself, Railway, a phone, production after this.
 
+## 30 Dec 2026 — What a search engine gets from each page (claude/seo-f01-indexacion)
+- Asked for by the operator. The order is `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`, its state `docs/seo/ESTADO.md`; this is phases 1 and 2.
+- 46 of the 51 addresses of the sitemap said that they were a copy of the landing (the canonical address was in the root layout). /chat could be indexed. An address that did not exist, and an invitation to a community, answered with the sign-in page.
+- `lib/seo/routes.ts` is the one list of pages; `test/unit/seo/routes.test.ts` compares it with `app/`. `scripts/seo/crawl.mjs` reads the built site as a crawler does, in the Lighthouse workflow.
+- `/join/<code>` opens with no session. Of a private community it says nothing to whoever is signed out, and its preview never does.
+- Nothing about payments, limits, closed countries or legal texts changed. No migration, no new variable.
+- Evidence: docs/audit/VERIFICATION_2026-12-30_SEO_INDEXACION.md. Not verified: production, a phone, the previews in other apps.
+
+## 30 Dec 2026 — The public pages at an address of their own in each language (claude/seo-f03-idiomas)
+- Phase 3 of `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`. The site was written in five languages and a crawler, which has no cookie, only got English.
+- `/es/docs/overview`, `/de/trust`…: `lib/seo/languages.ts` says which pages (not the legal texts, which bind in English), `middleware.ts` draws them, `lib/seo/metadata.ts` names the others (hreflang). The address with no language answers as it did.
+- `usePagePath` instead of `usePathname` wherever the path is compared with a list: the browser reads /es/trust where the server draws /trust.
+- `getHref` (server) and `useHref` (browser): links that stay in the language. A new public page uses `publicMetadata`.
+- Evidence: test/unit/seo, `scripts/seo/crawl.mjs` over the built site. Not verified: native readers of the new titles and descriptions, a phone, production.
+
 ## 30 Dec 2026 — The swarm: agents who use the app, two at a time, and what the first eight talks found (claude/enj-registro)
 - Asked for by the operator: many agents talking about the product, and everything they find done. `docs/plan/PROMPT_ENJAMBRE.md` is the order; this is its first part. Result in `docs/audit/ENJAMBRE.md`, each cause with its destination in `docs/audit/TABLERO_ENJAMBRE/causas.jsonl`.
 - `scripts/enjambre/`: the situations (every pair of circumstances in 315 sessions, counted again from the file), the room (one browser each, its own network, no way out to the internet), what each one is told, and the check of what they write. Only on this computer: it refuses any other address.
@@ -1505,17 +1524,14 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: a wallet's -32002 means "busy", and an Ethereum server's -32002 means "no answer in time". Only with the word "pending" is it certain that nothing left.
 - For the operator: whether the Ethereum server of the app gives logs since block 26578000 (the preflight, green since #1014, asks others); the first real deposit. Not verified: Shield with a real person, a phone, the server that production uses.
 
-## 30 Dec 2026 — What a search engine gets from each page (claude/seo-f01-indexacion)
-- Asked for by the operator. The order is `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`, its state `docs/seo/ESTADO.md`; this is phases 1 and 2.
-- 46 of the 51 addresses of the sitemap said that they were a copy of the landing (the canonical address was in the root layout). /chat could be indexed. An address that did not exist, and an invitation to a community, answered with the sign-in page.
-- `lib/seo/routes.ts` is the one list of pages; `test/unit/seo/routes.test.ts` compares it with `app/`. `scripts/seo/crawl.mjs` reads the built site as a crawler does, in the Lighthouse workflow.
-- `/join/<code>` opens with no session. Of a private community it says nothing to whoever is signed out, and its preview never does.
-- Nothing about payments, limits, closed countries or legal texts changed. No migration, no new variable.
-- Evidence: docs/audit/VERIFICATION_2026-12-30_SEO_INDEXACION.md. Not verified: production, a phone, the previews in other apps.
 
-## 30 Dec 2026 — The public pages at an address of their own in each language (claude/seo-f03-idiomas)
-- Phase 3 of `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`. The site was written in five languages and a crawler, which has no cookie, only got English.
-- `/es/docs/overview`, `/de/trust`…: `lib/seo/languages.ts` says which pages (not the legal texts, which bind in English), `middleware.ts` draws them, `lib/seo/metadata.ts` names the others (hreflang). The address with no language answers as it did.
-- `usePagePath` instead of `usePathname` wherever the path is compared with a list: the browser reads /es/trust where the server draws /trust.
-- `getHref` (server) and `useHref` (browser): links that stay in the language. A new public page uses `publicMetadata`.
-- Evidence: test/unit/seo, `scripts/seo/crawl.mjs` over the built site. Not verified: native readers of the new titles and descriptions, a phone, production.
+## 30 Dec 2026 — What was red after the morning's pull requests (claude/azar-de-anadir-dinero, nombre-al-entrar, preflight-depositos-antiguos, un-solo-contestar)
+- Asked for by the operator: everything that was left, fixed and in pull requests. Each red check was read to its cause; two of the four were faults of the app.
+- #1012: «Security» was red on main since #1011. The check of Shield's bridge takes its random number from `lib/aztec/random.ts`.
+- #1013, our engine: a device that comes into a group by itself waited up to 20.5 seconds, at random, to be told its name, also with two devices in it; the chat takes a group for one without a name after ten. Now 0.1 seconds for each device, and never more than 8.5. It looked like a slow test of «Message engine».
+- #1014: «Add money preflight» had never been green. It asks for the three known deposits by their block, and for the last day apart. It no longer reads every deposit: no free node gave them in time.
+- #1016: when two people called each other at once and one also tapped Answer, the call was answered twice. The microphone could not be muted and stayed open after hanging up. Found by call-storm, SEED=48023, 1 of 120. New situation in the bench: 6 of 6 fail without the fix; with it, 72 of 72 situations and 6 of 6 stories.
+- The swarm's second batch (#1005 to #1009) is written down in `docs/audit/ENJAMBRE.md`, from the pull requests: how many talks there were is not known here.
+- For the operator: the three questions of the swarm, still open; BN254 and the first real deposit before «Add money» is turned on; and whether the Ethereum node of the wallet gives events older than a day.
+- Seed 48023 played again on main with the fix: 12 of 12 (run 52744890105).
+- Not verified: any real phone, and Safari or Firefox for the calls.

@@ -30,6 +30,8 @@ To check, your phone fetches the files of the circuits from ZKPassport, asks an 
 
 A device you knew can also say **"it is not mine"**. That wins over everything except your own check, also when it comes later.
 
+The answer does not wait for the chats (30 December 2026). It is signed and kept, a device that is not yours is removed, and then every chat is told, behind; what is left goes on when the application opens again. A device that could not be removed is asked about again each time.
+
 Until then the chat says so, and paying, giving a gift or opening an agreement **from the chat** first asks you to check who it is. Writing and calling go on as always: calling is how you find out.
 
 ## 3. What travels, and what we see
