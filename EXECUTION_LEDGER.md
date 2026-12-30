@@ -1553,3 +1553,9 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: the variables of Railway do not tell what the app says, because `NEXT_PUBLIC_*` is written into the code when it is built. The compiled default is `arguments[0]:"on"`, not `="on"`.
 - For the operator: the first real deposit, of a few USDC; whether to send the notice about BN254 to the members; whether production has a relay (`/status`).
 - Not verified: a real deposit, Shield with a real person, any real phone, and two devices of one person in the whole app.
+
+## 30 Dec 2026 — The sounds of the chat (claude/sonidos-del-chat)
+- Asked for by the operator: no shrill noise while typing, and the sounds of an iPhone and of iMessage. Those recordings are Apple's, so ours do the same jobs and none is a copy.
+- `lib/utils/chat-sounds.ts` is what each sound is (pure, measured by its test); `lib/utils/sounds.ts` plays it. A new message box calls `keySound(e)`; a new event, `chatSound(name)`. Settings reach both through `setChatSounds`.
+- «No sound when you send» was an older decision; this order replaces it.
+- Evidence: docs/audit/VERIFICATION_2026-12-30_SONIDOS_DEL_CHAT.md. Not verified: by ear, a phone, the whole app built.
