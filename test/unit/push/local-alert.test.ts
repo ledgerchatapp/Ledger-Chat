@@ -113,6 +113,12 @@ describe('tapping it opens that chat', () => {
     await w.run('push', { data: { json: () => ({ hideContent: true, url: '/chat' }) } });
     expect(w.shown[0]).toMatchObject({ badge: ALERT_BADGE, tag: 'ledger-notification', data: { url: '/chat' } });
   });
+  it('an empty push is seen too, with our words, and one that is not ours does not break it', async () => {
+    const w = worker([]);
+    await w.run('push', { data: null });
+    await w.run('push', { data: { json: () => null, text: () => 'null' } });
+    expect(w.shown.map((n) => [n.title, n.body])).toEqual(Array(2).fill(['New message', 'You have a new encrypted message.']));
+  });
   it('the chat listens to it (the worker had been posting it to nobody)', () => {
     const chat = read('components/terminal/LedgerChatV2.tsx');
     expect(chat).toContain('const peer = tappedChat(e.data); if (peer) openAlertedRef.current(peer);');

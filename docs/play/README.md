@@ -171,7 +171,7 @@ De [los requisitos técnicos de calidad](https://support.google.com/googleplay/a
 
 | Desde | Qué pide | Cómo estamos |
 |---|---|---|
-| 15-2-2027 | Umbrales de memoria, y código DEX optimizado en las apps a las que toca | Sin mirar. La app casi no tiene código propio: es el navegador a pantalla completa |
+| 15-2-2027 | Umbrales de memoria, y código DEX optimizado en las apps a las que toca | Código: no nos toca. Es para apps con más de 10 MB de DEX ([umbrales](https://support.google.com/googleplay/android-developer/answer/18852573), leídos el 30-12-2026) y el paquete nuestro, con todo, no llega a 2 MB. Memoria: se mide en teléfonos con Android 16 o posterior y se mira en Play Console; sin mirar |
 | Abril de 2027 | Que al cambiar de teléfono la sesión vuelva sola, sin tocar nada. Una llave de acceso no basta, porque pide el dedo. Google señala su API Restore Credentials. A quien no lo cumpla le avisa, y puede perder visibilidad o no poder publicar | **No se cumple, y choca con lo que somos.** La página no dice nada de las apps que abren una web ni de las cifradas de extremo a extremo. Antes de decidir: preguntar a Google si nos toca. No se guarda ninguna clave en la copia de Google sin un diseño aprobado |
 
 ## 8. Cada año

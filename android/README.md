@@ -18,6 +18,8 @@ La **1.0.1** (código 2) abre sin la imagen del logotipo: el color de la página
 
 La **1.1.0** (código 3) añade los mensajes de cerca: por Bluetooth, sin internet (`docs/protocol/NEARBY_SPEC.md`). Su código está en `scripts/android/java/near/` y sus textos en `scripts/android/res/`; el generador los copia. Viene apagado: con él apagado la app se abre exactamente igual que antes, no pide nada y no enciende el Bluetooth. **Necesita `ANDROID_APP_CERT_SHA256`**: sin esa huella Chrome no deja que la página y la app se hablen. Antes de subirla hay que contestar dos formularios nuevos: `docs/play/README.md` §4, «Mensajes de cerca».
 
+La **1.1.1** (código 4) arregla la pantalla que enciende los mensajes de cerca: al girar el teléfono con una pregunta puesta quedaba una ventana invisible que se comía los toques. Además, nada de la app pasa a otro teléfono al cambiar de móvil (Android 12 o posterior), y el icono toma los colores del teléfono en quien los usa (Android 13 o posterior). `NearActivityTest` prueba la pantalla con Robolectric, en el flujo de GitHub. Es la que hay que firmar: en ese flujo solo se ha firmado la 1.0 (25 de diciembre de 2026).
+
 ## Antes de subirla a Google Play (el operador)
 
 1. Crea la clave de subida en tu ordenador. Te pedirá una contraseña: no la escribas en un chat ni en el repositorio, y guarda dos copias cifradas del archivo.
