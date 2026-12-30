@@ -73,6 +73,7 @@ import { askFailureOf, joinAnswer, joinStatus, JOIN_HINT_MS, type AnswerReport, 
 import { GROUP_NOT_REACHABLE, resolveGroupForClient } from '@/lib/xmtp/groups';
 import { MOVED_EVENT, movedView } from '@/lib/xmtp/settle';
 import { useT } from '@/lib/i18n/client';
+import { chatSound, keySound } from '@/lib/utils/sounds';
 import { knownWords, serverWords } from '@/lib/i18n/server-words';
 import { channelKey, firstUnreadId, isNearBottom, loadDraft, newestTime, onNewPosts, readLastRead, saveDraft, writeLastRead } from '@/lib/communities/reading';
 import { GoldTickFor } from '@/components/personhood/GoldTick';
@@ -1134,6 +1135,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     setMentionRow(0);
   };
   const onDraftKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    keySound(e);
     if (mention && mentionList.length) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setMentionRow((r) => (r + 1) % mentionList.length); return; }
       if (e.key === 'ArrowUp') { e.preventDefault(); setMentionRow((r) => (r - 1 + mentionList.length) % mentionList.length); return; }
@@ -1235,6 +1237,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     if (body && !retryId && !allowed(kindOf(body), body)) return;
     if (body && !retryId && replyTo && live) { body = encodeReply(replyTo.id, replyTo.snippet, body); setReplyTo(null); }
     if (!body) return;
+    if (!retryId) chatSound('sent');
     const localId = retryId ?? `local-${Date.now()}`;
     if ((mlsGroup && load !== 'ready') || (openOn && (!online || cut))) {
       // Kept on this device and sent when access arrives (the flush effects below). Also while the channel is still being
@@ -1919,7 +1922,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                       {(r || reactFor === p.id) && (
                         <div className="flex flex-wrap items-center gap-1.5 mt-2">
                           {r && [...r.counts].map(([emoji, n]) => (
-                            <button key={emoji} type="button" disabled={!live || readOnly || archived} onClick={() => void sendControl(r.mine === emoji ? encodeUnreact(p.id) : encodeReaction(p.id, emoji))}
+                            <button key={emoji} type="button" disabled={!live || readOnly || archived} onClick={() => { chatSound('reaction'); void sendControl(r.mine === emoji ? encodeUnreact(p.id) : encodeReaction(p.id, emoji)); }}
                               className={`icon-btn lg-pill h-8 px-2.5 rounded-full text-[14px] inline-flex items-center gap-1 ${r.mine === emoji ? 'ring-1 ring-[#141900]' : ''}`} aria-pressed={r.mine === emoji}>
                               <span>{emoji}</span><span className="tabular-nums text-[13px]" style={{ color: INK }}>{n}</span>
                             </button>
@@ -1927,7 +1930,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                           {reactFor === p.id && (
                             <span className="icon-btn inline-flex items-center gap-0.5 h-9 px-1.5 rounded-full lg-sheet" role="group" aria-label={tr("React")}>
                               {QUICK_REACTIONS.map((e) => (
-                                <button key={e} type="button" onClick={() => { setReactFor(null); void sendControl(r?.mine === e ? encodeUnreact(p.id) : encodeReaction(p.id, e)); }} className="icon-btn w-8 h-8 grid place-items-center rounded-full text-[18px] hover:bg-black/[0.05]" aria-label={e}>{e}</button>
+                                <button key={e} type="button" onClick={() => { setReactFor(null); chatSound('reaction'); void sendControl(r?.mine === e ? encodeUnreact(p.id) : encodeReaction(p.id, e)); }} className="icon-btn w-8 h-8 grid place-items-center rounded-full text-[18px] hover:bg-black/[0.05]" aria-label={e}>{e}</button>
                               ))}
                               <button type="button" onClick={() => setReactFor(null)} className="icon-btn w-8 h-8 grid place-items-center rounded-full hover:bg-black/[0.05]" aria-label={tr("Close")}><X size={15} /></button>
                             </span>

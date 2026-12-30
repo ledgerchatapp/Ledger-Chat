@@ -1554,6 +1554,12 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: the first real deposit, of a few USDC; whether to send the notice about BN254 to the members; whether production has a relay (`/status`).
 - Not verified: a real deposit, Shield with a real person, any real phone, and two devices of one person in the whole app.
 
+## 30 Dec 2026 — The sounds of the chat (claude/sonidos-del-chat)
+- Asked for by the operator: no shrill noise while typing, and the sounds of an iPhone and of iMessage. Those recordings are Apple's, so ours do the same jobs and none is a copy.
+- `lib/utils/chat-sounds.ts` is what each sound is (pure, measured by its test); `lib/utils/sounds.ts` plays it. A new message box calls `keySound(e)`; a new event, `chatSound(name)`. Settings reach both through `setChatSounds`.
+- «No sound when you send» was an older decision; this order replaces it.
+- Evidence: docs/audit/VERIFICATION_2026-12-30_SONIDOS_DEL_CHAT.md. Not verified: by ear, a phone, the whole app built.
+
 ## 30 Dec 2026 — Adding money, when two things go wrong at once (claude/anadir-dinero-segunda-pasada)
 - Asked for by the operator: more faults, with the same prompt (`docs/plan/PROMPT_ANADIR_DINERO.md`, orders 1 and 2). While it was being done, #1023 turned adding money on, so what is fixed here is what people have until this is deployed.
 - 68 situations with a test: 52 failed on main. The worst: signing out forgot the deposits on their way; with no space left the last step could not be done, and it said that the deposit was not made; and what the screen said after a press was out of view.

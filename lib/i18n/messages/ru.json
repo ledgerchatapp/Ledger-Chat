@@ -2171,7 +2171,6 @@
  "Measured at {toUTCString}.": "Измерено: {toUTCString}.",
  "Measured in the last 24 hours on Aztec Alpha. Counts come from the reports that open Ledger Chat pages send: at most one report of each kind per minute per page, so they show trends, not every message.": "Измерено за последние 24 часа в Aztec Alpha. Счётчики берутся из отчётов, которые отправляют открытые страницы Ledger Chat: не больше одного отчёта каждого вида в минуту на страницу, поэтому они показывают тенденции, а не каждое сообщение.",
  "Mechanical Keyboard": "Механическая клавиатура",
- "Mechanical keyboard click on keypress": "Щелчок механической клавиатуры при нажатии клавиш",
  "Media and files": "Медиа и файлы",
  "Media gallery integration pending.": "Интеграция медиагалереи пока не готова.",
  "Media: only the people on the call": "Медиа: только участники звонка",

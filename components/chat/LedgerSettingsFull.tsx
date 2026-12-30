@@ -1348,6 +1348,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 <Row
                   icon={<Volume2 size={18} />}
                   label={tr("Message sound")}
+                  sublabel={tr("When you send, receive, react or record a voice message")}
                   toggle={settings.notification_sound !== false}
                   onToggle={v => updateSetting('notification_sound', v)}
                 />
@@ -1632,7 +1633,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 <Row
                   icon={<Zap size={18} />}
                   label={tr("Keyboard sound")}
-                  sublabel={tr("Mechanical keyboard click on keypress")}
+                  sublabel={tr("A soft touch on each key. On iPhone and iPad, their own keyboard makes the sound.")}
                   toggle={!!settings.mechanical_keyboard}
                   onToggle={v => updateSetting('mechanical_keyboard', v)}
                 />

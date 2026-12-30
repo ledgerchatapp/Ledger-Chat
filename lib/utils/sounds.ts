@@ -1,10 +1,12 @@
-// Premium iOS-faithful synthesized sounds via Web Audio API
-// Crafted to precisely match the harmonic profile of Apple's native notification sounds.
+// The sounds of the app, made on the device with Web Audio: nothing is downloaded.
+// What each chat sound is made of is in lib/utils/chat-sounds.ts; here they are played, and the ring of a call.
+import { isAppleMobile } from '@/lib/push/pushStatus';
+import { renderChatSound, soundOfKey, type ChatSound } from '@/lib/utils/chat-sounds';
 
 let audioCtx: AudioContext | null = null;
 
 const getCtx = (): AudioContext => {
-  if (!audioCtx) {
+  if (!audioCtx || audioCtx.state === 'closed') {
     audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
   }
   // 'interrupted' too: how an iPhone leaves it after it was locked or took a phone call.
@@ -40,34 +42,54 @@ function tone(
   osc.stop(startTime + duration + 0.02);
 }
 
-export const playSendSound = () => {
-  try {
-    const ctx = getCtx();
-    const t = ctx.currentTime;
-    tone(ctx, 659.25, t, 0.18, 0.35, 'sine');
-    tone(ctx, 987.77, t + 0.06, 0.22, 0.25, 'sine');
-    tone(ctx, 3200, t, 0.015, 0.08, 'square', 0.3);
-  } catch (e) {
-    console.warn('Audio play failed', e);
-  }
-};
+/** What Settings says (lib/hooks/useSettingsEffect.ts): "Message sound" and "Keyboard sound". */
+const wanted = { messages: true, keys: false };
+export const setChatSounds = (o: { messages: boolean; keys: boolean }): void => { Object.assign(wanted, o); };
+export const messageSoundsOn = (): boolean => wanted.messages;
 
-export const playReceiveSound = () => {
+const made = new Map<string, AudioBuffer>();
+const lastAt = new Map<ChatSound, number>();
+/** A chat that catches up after a while without network says it once, not once per message. */
+const APART_MS: Partial<Record<ChatSound, number>> = { received: 400, alert: 1200, reaction: 250, sent: 120 };
+
+function play(name: ChatSound, speed = 1): void {
   try {
+    const now = performance.now();
+    if (now - (lastAt.get(name) ?? -Infinity) < (APART_MS[name] ?? 0)) return;
+    lastAt.set(name, now);
     const ctx = getCtx();
-    const t = ctx.currentTime;
-    const chime = (freq: number, start: number) => {
-      tone(ctx, freq, start, 0.55, 0.22, 'sine');
-      tone(ctx, freq * 2, start, 0.35, 0.08, 'triangle');
-      tone(ctx, freq * 3, start, 0.2, 0.03, 'triangle');
+    const start = () => {
+      const id = `${name}@${ctx.sampleRate}`;
+      let buffer = made.get(id);
+      if (!buffer) {
+        const samples = renderChatSound(name, ctx.sampleRate);
+        buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+        buffer.getChannelData(0).set(samples);
+        made.set(id, buffer);
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer; source.playbackRate.value = speed;
+      source.connect(ctx.destination); source.start();
     };
-    chime(1046.50, t);
-    chime(1318.51, t + 0.10);
-    chime(1567.98, t + 0.20);
-  } catch (e) {
-    console.warn('Audio play failed', e);
-  }
-};
+    if (ctx.state === 'running') { start(); return; }
+    // A page nobody has touched yet may not sound. What could not be heard in time is not heard later, all at once.
+    void ctx.resume().then(() => { if (performance.now() - now < 300) start(); }).catch(() => {});
+  } catch { /* the chat goes on in silence */ }
+}
+
+export const chatSound = (name: Exclude<ChatSound, 'key' | 'keyDelete' | 'keyWide'>): void => { if (wanted.messages) play(name); };
+
+type KeyPress = { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; repeat: boolean; getModifierState(k: 'AltGraph'): boolean };
+/**
+ * One press in the message box. On an iPhone or iPad the keyboard already makes its own sound, the real one:
+ * a second one from the page was heard on top of it.
+ */
+export function keySound(e: KeyPress): void {
+  if (!wanted.keys || isAppleMobile(navigator.userAgent, navigator.maxTouchPoints || 0)) return;
+  const name = soundOfKey({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, altGraph: e.getModifierState('AltGraph') });
+  // No two presses are quite the same (3 % up or down).
+  if (name) play(name, 0.97 + Math.random() * 0.06);
+}
 
 export const playRingSound = (onStop: (stop: () => void) => void) => {
   try {
@@ -81,27 +103,6 @@ export const playRingSound = (onStop: (stop: () => void) => void) => {
       onStop(() => { stopped = true; clearTimeout(next); });
     };
     ring(ctx.currentTime);
-  } catch (e) {
-    console.warn('Audio play failed', e);
-  }
-};
-
-export const playHangupSound = () => {
-  try {
-    const ctx = getCtx();
-    const t = ctx.currentTime;
-    tone(ctx, 480, t, 0.4, 0.3, 'sine');
-    tone(ctx, 480, t + 0.5, 0.4, 0.3, 'sine');
-    tone(ctx, 300, t + 1.0, 0.7, 0.25, 'sine');
-  } catch (e) {
-    console.warn('Audio play failed', e);
-  }
-};
-
-export const playTapSound = () => {
-  try {
-    const ctx = getCtx();
-    tone(ctx, 800, ctx.currentTime, 0.05, 0.15, 'sine', 0.5);
   } catch (e) {
     console.warn('Audio play failed', e);
   }

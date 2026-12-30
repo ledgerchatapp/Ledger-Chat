@@ -12,8 +12,7 @@ import { useEffect, useRef } from 'react';
 import { LedgerProtocolSettings } from '@/lib/wallet/SettingsEnginePXE';
 import { chatTextPx } from '@/lib/chat/textSize';
 import { resolveChatFont } from '@/lib/chat/fonts';
-
-const SOUND_CACHE: Record<string, HTMLAudioElement> = {};
+import { chatSound, setChatSounds } from '@/lib/utils/sounds';
 
 // The only settings the server needs (see app/api/user/settings/apply). The
 // rest stay in the encrypted settings sync and never leave as plain values.
@@ -21,13 +20,6 @@ const SERVER_SETTING_KEYS = new Set<string>([
   'privacy_last_seen', 'privacy_profile_photo', 'privacy_bio', 'privacy_group_invites',
   'show_read_receipts', 'currency', 'stealthy_mode',
 ]);
-
-function getAudio(src: string): HTMLAudioElement {
-  if (!SOUND_CACHE[src]) {
-    SOUND_CACHE[src] = new Audio(src);
-  }
-  return SOUND_CACHE[src];
-}
 
 export function useSettingsEffect(
   settings: LedgerProtocolSettings | null,
@@ -41,14 +33,12 @@ export function useSettingsEffect(
     (window as any).__ledger_burn_on_read = s.burn_on_read;
     (window as any).__ledger_burn_on_read_seconds = s.burn_on_read_seconds || 10;
     (window as any).__ledger_bubble_style = s.bubble_style || 'default';
-    (window as any).__ledger_notification_sound = s.notification_sound;
     (window as any).__ledger_tone_translator = s.tone_translator;
-    (window as any).__ledger_mechanical_keyboard = s.mechanical_keyboard;
+    setChatSounds({ messages: s.notification_sound !== false, keys: !!s.mechanical_keyboard });
   }, [settings]);
 
-  // Keyboard sound is played by the message input itself (LedgerChatV2's
-  // onKeyDown). A second, page-wide listener here made every key click twice
-  // and opened a new AudioContext per keystroke, which browsers cap.
+  // Keyboard sound is played by each message box in its own onKeyDown (keySound). A second,
+  // page-wide listener here made every key click twice.
 
   useEffect(() => {
     if (!settings) return;
@@ -112,9 +102,8 @@ export function useSettingsEffect(
     // ─────────────────────────────────────────────────────────────
     if (prev && prev.notification_sound !== settings.notification_sound) {
       if (settings.notification_sound) {
-        const audio = getAudio('/sounds/toggle_on.mp3');
-        audio.volume = 0.3;
-        audio.play().catch(() => {});
+        // What it will sound like. It asked for /sounds/toggle_on.mp3, which does not exist.
+        chatSound('received');
       }
     }
 
@@ -194,28 +183,6 @@ export function useSettingsEffect(
 
     prevSettings.current = settings;
   }, [settings]);
-}
-
-/**
- * Helper to apply settings sound when incoming message arrives.
- */
-export function playMessageSound(settings: LedgerProtocolSettings | null) {
-  if (!settings?.notification_sound) return;
-  const audio = getAudio('/sounds/message_received.mp3');
-  audio.volume = 0.5;
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
-}
-
-/**
- * Helper to apply mechanical keyboard sound on keydown.
- */
-export function playKeyboardClick(settings: LedgerProtocolSettings | null) {
-  if (!settings?.mechanical_keyboard) return;
-  const audio = getAudio('/sounds/keyboard_click.mp3');
-  audio.volume = 0.2;
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
 }
 
 /**

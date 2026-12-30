@@ -142,7 +142,7 @@ import { parseArticle } from '@/lib/chat/article';
 
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { pxeEngine } from '@/lib/wallet/SettingsEnginePXE';
-import { useSettingsEffect, playMessageSound, playKeyboardClick, getChatBgStyle } from '@/lib/hooks/useSettingsEffect';
+import { useSettingsEffect, getChatBgStyle } from '@/lib/hooks/useSettingsEffect';
 import '@/app/ledger-chat-settings.css';
 import { VirtualizedMessageList } from '@/components/chat/VirtualizedMessageList';
 import { revealMessage } from '@/lib/chat/reveal-message';
@@ -502,7 +502,7 @@ export const parseMessageText = (text: string, isMe: boolean) => {
   });
 };
 
-import { playReceiveSound } from '../../lib/utils/sounds';
+import { chatSound, keySound, messageSoundsOn } from '../../lib/utils/sounds';
 import { MessageBubble } from '../chat/MessageBubble';
 import { PinPrompt } from '@/components/chat/pin/PinPrompt';
 import { IncomingCallScreen, OutgoingCallScreen, AudioCallStage, CallClock } from '@/components/chat/call/CallScreens';
@@ -614,26 +614,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
   // [PHASE 2 - SILOING] Consume the sandboxed PXE context for Chat Operations
   // This strictly isolates Chat from the Portfolio state to prevent cross-contamination.
-
-  // Mechanical keyboard click sound
-  // One AudioContext for every click: browsers cap how many a page may open.
-  const keyClickCtxRef = useRef<AudioContext | null>(null);
-  const playKeyClick = () => {
-    try {
-      if (!keyClickCtxRef.current || keyClickCtxRef.current.state === 'closed') {
-        keyClickCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-      }
-      const ctx = keyClickCtxRef.current;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.type = 'square'; osc.frequency.setValueAtTime(800, ctx.currentTime);
-      gain.gain.setValueAtTime(0.04, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
-      osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.03);
-    } catch {}
-  };
 
   // Haptic feedback
   const triggerHaptic = (intensity: number) => {
@@ -6205,6 +6185,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   //  Voice Recording: Hold-to-Record 
   const startRecording = useCallback(async () => {
     if (isRecording) return;
+    chatSound('recordStart'); // now, before the microphone opens
     try {
       let stream: MediaStream;
       try {
@@ -6306,6 +6287,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const stopRecording = useCallback(() => {
     if (!isRecording || !mediaRecorderRef.current) return;
     try { mediaRecorderRef.current.stop(); } catch {}
+    chatSound('recordStop');
     if (recordingTimerRef.current) { clearInterval(recordingTimerRef.current); recordingTimerRef.current = null; }
   }, [isRecording]);
 
@@ -6313,6 +6295,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (!isRecording || !mediaRecorderRef.current) return;
     isRecordingCancelledRef.current = true;
     try { mediaRecorderRef.current.stop(); } catch {}
+    chatSound('recordCancel');
     if (recordingTimerRef.current) { clearInterval(recordingTimerRef.current); recordingTimerRef.current = null; }
   }, [isRecording]);
 
@@ -8189,6 +8172,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const targetId = parts[0].replace('__REACT__', '');
                 const emoji = parts.slice(1).join('__::');
                 const sender = msg.senderInboxId || 'unknown';
+                if (fromPeer && firstSight && !document.hidden && messagesRef.current.some((m: any) => m.id === targetId)) chatSound('reaction');
                 
                 // Update in-memory state for active chat
                 setMessages(prev => prev.map(m => {
@@ -8562,6 +8546,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 msg: short(realId), fromPeer, peer: short(msgConvPeer),
                 openChat: String(msgConvPeer).toLowerCase() === (activePeerRef.current?.toLowerCase() ?? ''),
               });
+              // Any message, also a photo, a reply or a sticker (they start with "__" and were silent). Not one already on screen.
+              if (fromPeer && firstSight && !document.hidden && !isSystemSignal(content) && !messagesRef.current.some((m: any) => m.id === realId)) chatSound('received');
               setMessages(prev => {
                 // Guard: if real ID already in list (can happen on reconnect), skip
                 if (prev.some(m => m.id === realId)) return prev;
@@ -8585,7 +8571,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   if (!document.hidden) {
                     // Seen here, so seen everywhere: clear the badge on our other devices.
                     publishReadRef.current(msgConvPeer);
-                    if (ledgerSettings?.notification_sound !== false) { playReceiveSound(); };
                     triggerHaptic(ledgerSettings?.haptics_intensity ?? 0);
                     if (ledgerSettings?.show_read_receipts !== false && /^0x[a-fA-F0-9]{40}([a-fA-F0-9]{24})?$/.test(msgConvPeer) && !g8Hold(String(msgConvPeer).toLowerCase())) {
                       sendMessage(client, msgConvPeer, `__READ__${realId}`, address).catch(e => console.warn('Failed to send read receipt', e));
@@ -8678,6 +8663,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const dnd = quietForChat((ledgerSettings as any)?.do_not_disturb, chatAlwaysNotifies(bgPeerLower, typeof localStorage === 'undefined' ? null : localStorage));
                 const notifEnabled = ledgerSettings?.notifications_private !== false;
                 const mutedPeer = (() => { try { return !!localStorage.getItem('ledger_muted_' + bgPeerLower); } catch { return false; } })();
+                // In front, the app makes the sound and the alert of the system comes without its own: one message, one sound.
+                const soundHere = !dnd && !mutedPeer && notifEnabled && !document.hidden && messageSoundsOn();
+                if (soundHere && firstSight) chatSound('alert');
                 if (!dnd && !mutedPeer && notifEnabled && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
                   // A21: the same name as everywhere else (it showed the address). A22: one alert per chat,
                   // replaced by the next (two open tabs, or a redelivered message, gave two alerts).
@@ -8686,6 +8674,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     body: note.body,
                     icon: '/favicon.ico',
                     tag: `ledger-msg:${String(msgConvPeer || '').toLowerCase()}`,
+                    ...(soundHere ? { silent: true } : {}),
                   } as NotificationOptions);
                 }
                 // 292: the in-app notice (the island), only for a chat that is not open (this branch).
@@ -9693,7 +9682,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         }
       }
 
-      // No sound when you send (it was found intrusive); incoming messages still chime if enabled.
+      // Asked for again by the operator on 30 Dec 2026, quieter; "Message sound" (notification_sound) turns it off.
+      if (isReaction) chatSound('reaction'); else if (!isSignal) chatSound('sent');
       triggerHaptic(ledgerSettings?.haptics_intensity ?? 0);
 
       // Kept on this device until XMTP has published it, so closing the app in between loses nothing
@@ -11996,7 +11986,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               }
                             }}
                             onKeyDown={e => {
-                              if (ledgerSettings?.mechanical_keyboard) playKeyClick();
+                              keySound(e); // only with "Keyboard sound" on (mechanical_keyboard)
                               const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
                               const enterToSend = ledgerSettings?.enter_to_send !== false;
                               if (e.key === 'Enter' && !e.shiftKey && !isTouch && enterToSend) {

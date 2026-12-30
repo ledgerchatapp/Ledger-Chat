@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The chat sounds soft (30 December 2026)
+
+- «Keyboard sound» is a short, soft touch, different for letters, delete and space. It was a shrill beep, also on Ctrl+C and the arrows.
+- On iPhone and iPad only their own keyboard is heard. The beep played on top of it.
+- Sending, receiving, reacting, a message in another chat and recording a voice message each have a sound. «Message sound» turns them off.
+- Photos, replies, stickers and voice messages no longer arrive in silence.
+- All the sounds are ours, made on the device. `docs/audit/VERIFICATION_2026-12-30_SONIDOS_DEL_CHAT.md`. Not tried on real phones yet.
+
 ### Adding money, when two things go wrong at once (30 December 2026)
 
 - Signing out no longer forgets the deposits that are on their way, and a device with no space left can still do the last step.
