@@ -149,9 +149,10 @@ describe('098 message details', () => {
   it('shows sent time and the current state, never invented delivery or read times', () => {
     const v2 = read('components/terminal/LedgerChatV2.tsx');
     expect(v2).toContain("status: (m as any)?.status,");
-    expect(v2).toContain("msgDetails.status === 'delivered' || msgDetails.status === 'read'");
-    expect(v2).toContain('tr("Read shows only while read receipts are on.")');
-    expect(v2).not.toMatch(/deliveredAt|readAt/);
+    const sheet = read('components/chat/MessageDetailsSheet.tsx');
+    expect(sheet).toContain("details.status === 'delivered' || details.status === 'read'");
+    expect(sheet).toContain('tr("Read shows only while read receipts are on.")');
+    for (const s of [v2, sheet]) expect(s).not.toMatch(/deliveredAt|readAt/);
   });
 });
 
