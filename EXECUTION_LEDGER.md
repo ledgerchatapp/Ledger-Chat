@@ -335,7 +335,6 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
   - Not from the board: «Messages» and «Wallet» rows (the XMTP client and the Aztec node do not report their traffic; the wallet is protected) and «no automatic downloads» (no such option). Generator corrected (s4.py, board 222); canvas verify: 0 unexplained.
   - Evidence: standalone vitest 2 in /tmp/vt (react 18, react-dom, lucide-react, sonner, framer-motion 12, fake-indexeddb, zustand, server-only, next 15, jose, zod, @noble/*): data-usage-board-222 20/20; ledger-ds 14/14, settings-effects 9/9, dockerfile-args 11/11, message-kind 5/5. Every test file that reads a changed file, the map, PENDIENTE, the fichas or the dictionaries, plus i18n, design, settings-sync, chatlist-harness and chat-sheets-design: 2052 pass; 23 files (5 tests) fail identically on main c49375c (modules not installed here). TypeScript 5 on the 10 changed TS/TSX files: the same 709 errors as main (environment types), none new. check-forbidden-copy, forbidden-patterns, check:brand pass; es/de/ru/zh have the same 7641 keys (9 new; «Since {date}» reused).
   - Shots: DataUsageView rendered with react-dom/server and app/ledger-tokens.css + ledger-ds.css in Chromium: es at 390 (full, and the fresh «Since 23 December» empty state), de at 360, zh at 390; reviewed. Not run here: the «UI screenshots» workflow (the existing shot harness-settings-storage now shows the card; pending capture), next build, eslint, full tsc, the PROTOCOLO §8.1 gates on D:\, two real devices for the call figure, iPhone Safari and Android Chrome (H6). Known failing on main and not touched: pxe_boundary_security MLS.1, Dependency Security Audit, npm audit, Static Security Analysis, PXE Boundary. Russian, German and Chinese texts are machine translations.
- claude/wave-77-community-fichas
 - [~] SESSION 23-Dic-Agent-3.2 (Claude, a petición del operador: «upgradea Ledger agent», todas las mejoras posibles, PR) | claude/agent-3-2
   - ledgerchat-agent 3.1.0 → 3.2.0 (solo `run`; herramientas MCP, perfiles, permisos y enlace sin cambios): progreso real desde el `stream-json` de Claude Code en /status y en el aviso de cada 10 min; respuesta única cuando escribes durante una tarea; sin sondeo (el puente avisa al daemon, /stop al llegar); /more para respuestas largas, guardado entre reinicios; botones «Parar la tarea» y «Ver más» en las tarjetas de Ledger Chat, atados a su tarea por un id de 4 caracteres; la conversación de una tarea parada sigue con aviso al modelo; /new siempre gana; recuperación de hasta 2.000 mensajes perdidos en las dos redes; los comandos no llegan a la tarea como mensajes.
   - Revisión independiente (otro agente): 6 afirmaciones confirmadas, 7 hallazgos arreglados con test (el más grave: un /stop o /lock enviado mientras salía «On it» se perdía).
@@ -350,7 +349,6 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 
 - [~] SESSION 23-Dic-ColaCI (Claude, a petición del operador: integrar lo que falte) | claude/ci-sin-cola
   - 640 ejecuciones en cola. `ubuntu-latest` ya es la imagen 26.04 y sus trabajos esperaban unas dos horas; los que piden 22.04 o 24.04 empiezan en segundos (Lighthouse de #706: 8 s). Todos los workflows piden `ubuntu-24.04` por su nombre y `test/unit/ci/runner-image.test.ts` lo mantiene.
- main
 - [~] SESSION 23-Dic-Buzones (Claude, a petición del operador: el mayor avance que se pueda integrar para ocultar quién habla con quién) | claude/buzones-ciegos
   - Laboratorio de buzones ciegos en /lab, aparte de los chats: lib/blind (lectura privada con dos servidores, claves por ronda, tráfico constante), servidor (`npm run blind:server`), ataque propio (`npm run blind:attack`), modo entre dos teléfonos, cinco idiomas.
   - Medido: con un servidor, el atacante no supera el azar (49,3 a 50,8 %); con los dos, 100 %. Las horas de conexión delatan al 81,9 % de las parejas en un día en nuestro modelo: sin resolver.
@@ -1524,7 +1522,6 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: a wallet's -32002 means "busy", and an Ethereum server's -32002 means "no answer in time". Only with the word "pending" is it certain that nothing left.
 - For the operator: whether the Ethereum server of the app gives logs since block 26578000 (the preflight, green since #1014, asks others); the first real deposit. Not verified: Shield with a real person, a phone, the server that production uses.
 
- claude/seo-f01-indexacion
 ## 30 Dec 2026 — What a search engine gets from each page (claude/seo-f01-indexacion)
 - Asked for by the operator. The order is `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`, its state `docs/seo/ESTADO.md`; this is phases 1 and 2.
 - 46 of the 51 addresses of the sitemap said that they were a copy of the landing (the canonical address was in the root layout). /chat could be indexed. An address that did not exist, and an invitation to a community, answered with the sign-in page.
@@ -1544,4 +1541,3 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: the three questions of the swarm, still open; BN254 and the first real deposit before «Add money» is turned on; and whether the Ethereum node of the wallet gives events older than a day.
 - Seed 48023 played again on main with the fix: 12 of 12 (run 52744890105).
 - Not verified: any real phone, and Safari or Firefox for the calls.
- main

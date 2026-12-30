@@ -1,9 +1,4 @@
- claude/seo-f03-idiomas
 import { publicMetadata } from '@/lib/seo/metadata';
-
-import type { Metadata } from 'next';
-import { shareable } from '@/lib/seo/metadata';
- main
 import React from 'react';
 import mainnet from '@/deployments/aztec-mainnet.json';
 import { WAVE1_CLASSES } from '@/lib/landing/content';
@@ -24,11 +19,7 @@ export const dynamic = 'force-dynamic';
 
 const TITLE = 'Ledger Record: what Ledger Chat deployed, on a public record';
 const DESCRIPTION = 'Deployments and the first private payments sent from Ledger Chat on Aztec Alpha, each with its transaction and a link to the public explorer.';
- claude/seo-f03-idiomas
 export const generateMetadata = () => publicMetadata({ path: '/record', title: TITLE, description: DESCRIPTION });
-
-export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/record', title: TITLE, description: DESCRIPTION }) };
- main
 
 type Tx = { step?: string; what?: string; txHash: string; block: number; feeAztec?: string };
 type Rec = {

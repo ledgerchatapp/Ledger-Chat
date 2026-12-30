@@ -1,9 +1,4 @@
- claude/seo-f03-idiomas
 import { publicMetadata } from '@/lib/seo/metadata';
-
-import type { Metadata } from 'next';
-import { shareable } from '@/lib/seo/metadata';
- main
 import React from 'react';
 import mainnet from '../../deployments/aztec-mainnet.json';
 import { EXTERNAL_LINKS } from '@/lib/constants/links';
@@ -23,11 +18,7 @@ export const dynamic = 'force-dynamic';
 
 const TITLE = 'Trust centre';
 const DESCRIPTION = 'Assurance status, disclosure policy, the networks and providers Ledger Chat relies on, what our server stores and why.';
- claude/seo-f03-idiomas
 export const generateMetadata = () => publicMetadata({ path: '/trust', title: TITLE, description: DESCRIPTION });
-
-export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/trust', title: TITLE, description: DESCRIPTION }) };
- main
 
 const REPO = EXTERNAL_LINKS.github.repo;
 const rec = mainnet as { audit: unknown; internalReview?: { report: string; date: string; baseCommit: string } };

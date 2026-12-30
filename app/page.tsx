@@ -1,9 +1,4 @@
- claude/seo-f03-idiomas
 import { publicMetadata } from '@/lib/seo/metadata';
-
-import type { Metadata } from 'next';
-import { SHARE_IMAGE } from '@/lib/seo/metadata';
- main
 import { AppHome } from '@/components/edition/AppHome';
 import { HomeLanding } from '@/components/landing/site/HomeLanding';
 
@@ -20,24 +15,11 @@ export const dynamic = 'force-dynamic';
 // Status from docs/audit/START_HERE.md (21 Dec 2026): cUSDC payments run on Aztec Alpha in a closed beta with a cap
 // per payment, and no external audit exists. The chat itself is open to everyone, so "closed alpha" alone misstated it.
 // What it is, first, and within what a search result shows (30 Dec 2026). It does not name the network of the messages, which changes (lib/i18n/network.ts).
- claude/seo-f03-idiomas
 const TITLE = 'Ledger Chat: private messenger with no phone number';
 const DESCRIPTION =
   'Private messenger with no phone number: encrypted direct messages, calls and files. Payments are in a closed beta on Aztec Alpha, with no external audit yet.';
 
 export const generateMetadata = () => publicMetadata({ path: '/', title: TITLE, description: DESCRIPTION, whole: true });
-
-const DESCRIPTION =
-  'Private messenger with no phone number: encrypted direct messages, calls and files. Payments are in a closed beta on Aztec Alpha, with no external audit yet.';
-
-export const metadata: Metadata = {
-  title: { absolute: 'Ledger Chat: private messenger with no phone number' },
-  description: DESCRIPTION,
-  alternates: { canonical: '/' },
-  openGraph: { title: 'Ledger Chat', description: DESCRIPTION, type: 'website', url: 'https://ledgerchat.org/', siteName: 'Ledger Chat', images: [SHARE_IMAGE] },
-  twitter: { card: 'summary_large_image', title: 'Ledger Chat', description: DESCRIPTION, images: [SHARE_IMAGE] },
-};
- main
 
 const JSON_LD = {
   '@context': 'https://schema.org',
