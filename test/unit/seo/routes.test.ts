@@ -15,6 +15,10 @@ import { isPublicPath as appLets } from '@/components/layout/TitaniumGate';
 import { metadataFor } from '@/components/docs/v2/route';
 import { NAV } from '@/lib/docs/registry';
 import { isPublicContentPage } from '@/lib/routing/publicPages';
+ claude/seo-f03-idiomas
+import { pageInLanguage } from '@/lib/seo/languages';
+
+ main
 import { INDEXED_PAGES, isMissingPage, NOINDEX, pageKind, PAGES, SITE } from '@/lib/seo/routes';
 
 vi.mock('wagmi', () => ({ useAccount: () => ({}) }));
@@ -52,7 +56,11 @@ describe('the canonical address', () => {
   });
   it.each(INDEXED_PAGES)('%s gives its own', (p) => {
     const src = read(p === '/' ? 'app/page.tsx' : `app${p}/page.tsx`);
+ claude/seo-f03-idiomas
+    expect(src.includes(`generateMetadata = () => publicMetadata({ path: '${p}'`), p).toBe(true);
+
     expect(src.includes(`canonical: '${p}'`) || src.includes(`shareable({ path: '${p}'`), p).toBe(true);
+ main
   });
   it('is its own in each page of the documentation, with a picture for whoever shares it', () => {
     for (const { pages } of NAV) for (const page of pages) {
@@ -71,7 +79,11 @@ describe('what a crawler gets', () => {
     expect(new Set(all).size).toBe(all.length);
     for (const p of INDEXED_PAGES) expect(all, p).toContain(p);
     for (const path of all) {
+ claude/seo-f03-idiomas
+      expect(pageKind(pageInLanguage(path)?.path ?? path), path).toBe('index');
+
       expect(pageKind(path), path).toBe('index');
+ main
       for (const h of CRAWLERS) {
         const res = await go(path, h);
         expect([path, res.status, res.headers.get('location'), res.headers.get('x-robots-tag')]).toEqual([path, 200, null, null]);

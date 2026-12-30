@@ -19,7 +19,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { usePathname } from 'next/navigation';
+import { usePagePath } from '@/lib/routing/usePagePath';
 import { AnimatePresence, LayoutGroup } from 'framer-motion';
 import { Toaster } from 'sonner';
 import { useActivities } from '@/lib/activities/store';
@@ -75,7 +75,7 @@ function useAnnouncer() {
 export function LiveActivityLayer() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const pathname = usePathname() ?? '/';
+  const pathname = usePagePath();
   const theme = useTheme();
   const activities = useActivities((st) => st.activities);
   const presentation = useActivities((st) => st.presentation);

@@ -4,12 +4,13 @@
  * A link to any other page of ledgerchat.org leads to the chat, or to help from the documentation.
  */
 import React, { useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { usePagePath } from '@/lib/routing/usePagePath';
 import { insteadInMessaging, pageInMessaging } from '@/lib/edition/pages';
 import { useInsideApp } from './useMoneyInApp';
 
 export function EditionGuard({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? '/';
+  const pathname = usePagePath();
   const router = useRouter();
   const messaging = useInsideApp();
   const out = messaging && !pageInMessaging(pathname);

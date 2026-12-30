@@ -1,5 +1,9 @@
+ claude/seo-f03-idiomas
+import { publicMetadata } from '@/lib/seo/metadata';
+
 import type { Metadata } from 'next';
 import { shareable } from '@/lib/seo/metadata';
+ main
 import { BrandedQr } from '@/components/chat/profile/BrandedQr';
 import React from 'react';
 import { HLLogo } from '@/components/shared/HLLogo';
@@ -21,7 +25,11 @@ export const dynamic = 'force-dynamic';
 
 const TITLE = 'One-page brief';
 const DESCRIPTION = 'A printable one-page summary of Ledger Chat: what it is, how it protects people, what our server sees and where it stands.';
+ claude/seo-f03-idiomas
+export const generateMetadata = () => publicMetadata({ path: '/brief', title: TITLE, description: DESCRIPTION });
+
 export const metadata: Metadata = { title: TITLE, description: DESCRIPTION, ...shareable({ path: '/brief', title: TITLE, description: DESCRIPTION }) };
+ main
 
 const SITE = 'https://ledgerchat.org';
 

@@ -15,6 +15,8 @@ import { WebOnly } from "@/components/edition/WebOnly";
 import { SiteFooter } from "@/components/landing/site/Chrome";
 import { GoldSeal } from "@/components/personhood/IdentityCard";
 import site from "@/components/landing/site/site.module.css";
+import { inLanguage, linksInLanguage } from "@/lib/seo/languages";
+import { urlLanguage } from "@/lib/seo/url-language";
 import { getServerLocale, getT } from "@/lib/i18n/server";
 import { translatePage } from "@/lib/docs/i18n";
 import { docsTranslator } from "@/lib/docs/i18n-server";
@@ -111,7 +113,9 @@ export async function DocsLayout({ current, page: original, group, before, after
   const locale = await getServerLocale();
   // The page in the reader's language (lib/docs/i18n.ts); interface texts fall back to t().
   const tr = await docsTranslator();
-  const page = translatePage(original, tr, locale);
+  // At /es/docs/… the links of the page lead to the pages in Spanish (lib/seo/languages.ts).
+  const urlLocale = await urlLanguage(), to = (href: string) => inLanguage(urlLocale, href);
+  const page = linksInLanguage(translatePage(original, tr, locale), urlLocale);
   const label = (text: string) => (tr && tr(text) !== text ? tr(text) : t(text));
   const entry = findByHref(current);
   const groupName = group ?? entry?.group ?? "Documentation";
@@ -164,7 +168,7 @@ export async function DocsLayout({ current, page: original, group, before, after
                 {(prev || next) && (
                   <nav className={s.pager} aria-label={t("Previous and next pages")}>
                     {prev && (
-                      <Link href={prev.href} className={s.pagerLink}>
+                      <Link href={to(prev.href)} className={s.pagerLink}>
                         <ChevronLeft size={18} strokeWidth={1.9} aria-hidden="true" />
                         <span className={s.pagerText}>
                           <span className={s.pagerLabel}>{t("Previous")}</span>
@@ -173,7 +177,7 @@ export async function DocsLayout({ current, page: original, group, before, after
                       </Link>
                     )}
                     {next && (
-                      <Link href={next.href} className={`${s.pagerLink} ${s.pagerNext}`}>
+                      <Link href={to(next.href)} className={`${s.pagerLink} ${s.pagerNext}`}>
                         <span className={s.pagerText}>
                           <span className={s.pagerLabel}>{t("Next")}</span>
                           <span className={s.pagerTitle}>{label(next.label)}</span>

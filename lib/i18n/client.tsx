@@ -17,8 +17,8 @@ import { setActiveLanguage, t as globalT, translateWith, type Messages, type Tra
 export { t } from './runtime';
 export { LOCALES, LOCALE_NAMES, type Locale } from './locales';
 
-type Ctx = { locale: Locale; t: Translate };
-const I18nContext = createContext<Ctx>({ locale: DEFAULT_LOCALE, t: globalT });
+type Ctx = { locale: Locale; t: Translate; /** The language that the address names (/es/…), or null. */ urlLocale: Locale | null };
+const I18nContext = createContext<Ctx>({ locale: DEFAULT_LOCALE, t: globalT, urlLocale: null });
 
 type Loaded = { l: string; m: Messages };
 const NONE: Messages = {};
@@ -48,7 +48,7 @@ function arrival(file: string): Promise<void> {
   return p;
 }
 
-export function I18nProvider({ locale, messages: given, file, children }: { locale: Locale; messages?: Messages; file?: string; children: React.ReactNode }) {
+export function I18nProvider({ locale, urlLocale = null, messages: given, file, children }: { locale: Locale; urlLocale?: Locale | null; messages?: Messages; file?: string; children: React.ReactNode }) {
   const [late, setLate] = useState<Messages | null>(null);
   if (!given && !late && file && typeof window !== 'undefined' && !loadedFor(locale)) use(arrival(file));
   const messages = given ?? late ?? loadedFor(locale) ?? NONE;
@@ -72,8 +72,8 @@ export function I18nProvider({ locale, messages: given, file, children }: { loca
   // The Android app 1.0 has no payments: a text that speaks of them has another (lib/edition/copy.ts).
   const money = useMoneyInApp();
   const value = useMemo<Ctx>(
-    () => ({ locale, t: ((v: unknown, vars?: Record<string, unknown>) => translateWith(messages, money ? v : messagingText(v), vars)) as Translate }),
-    [locale, messages, money],
+    () => ({ locale, urlLocale, t: ((v: unknown, vars?: Record<string, unknown>) => translateWith(messages, money ? v : messagingText(v), vars)) as Translate }),
+    [locale, urlLocale, messages, money],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
@@ -87,6 +87,9 @@ export function useLocale(): Locale {
   return useContext(I18nContext).locale;
 }
 
+/** The language that the address names (/es/…), or null. For links: lib/seo/useHref.ts, apart so that the sign-in page does not download it. */
+export const useUrlLocale = (): Locale | null => useContext(I18nContext).urlLocale;
+
 /**
  * Stores the choice (cookie for the server, one year) and reloads, so every text on the page,
  * including those computed before the change, comes back in the new language.
@@ -99,5 +102,8 @@ export function setLocale(next: Locale): void {
   } catch {
     /* storage unavailable: the cookie alone is enough */
   }
-  window.location.reload();
+  // An address that names its language says it for everybody, whatever the cookie: the page itself says where it is in the new one (hreflang).
+  const there = /^\/(es|de|ru|zh)(\/|$)/.test(window.location.pathname) && document.querySelector<HTMLLinkElement>(`link[rel=alternate][hreflang^=${next}]`)?.href;
+  if (there) window.location.assign(new URL(there).pathname + window.location.search + window.location.hash);
+  else window.location.reload();
 }

@@ -47,6 +47,7 @@ import { getServerLocale, getT, loadMessages } from '@/lib/i18n/server';
 import { pickMessages } from '@/lib/i18n/runtime';
 import { CHUNK_RECOVERY_TEXTS, MAX_AUTO_RELOADS, MIN_RELOAD_GAP_MS, RELOAD_WINDOW_MS, decideChunkRecovery } from '@/lib/boot/chunk-recovery';
 import { I18nProvider } from '@/lib/i18n/client';
+import { urlLanguage } from '@/lib/seo/url-language';
 import { edgeCountry, isChatOnlyCountry } from '@/lib/security/geoPolicy';
 import { HTML_LANG } from '@/lib/i18n/locales';
 import { legacyReadOnlyOn } from '@/lib/communities/legacy';
@@ -631,7 +632,7 @@ document.addEventListener('focusout',off,true);
 
         </a>
 
-        <I18nProvider locale={locale} messages={few ?? (texts ? undefined : {})} file={texts?.path}>
+        <I18nProvider locale={locale} urlLocale={await urlLanguage()} messages={few ?? (texts ? undefined : {})} file={texts?.path}>
         {/* The app's shell (components/layout/AppShell.tsx). The phone landing, /play and /lab neither draw nor download it. */}
         {withoutShell ? <>{children}<GlassStart /></> : <AppShellLoader cookies={wallet}>{children}</AppShellLoader>}
         </I18nProvider>

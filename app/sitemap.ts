@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { NAV } from "@/lib/docs/registry";
 import { BLOG_POSTS } from "@/lib/docs/pages/company";
+import { LOCALES } from "@/lib/i18n/locales";
+import { inLanguage, languagesFor } from "@/lib/seo/languages";
 
 /**
  * The sitemap lists only pages that exist and that describe the product as it
@@ -32,7 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }));
 
-  return [
+  const pages: MetadataRoute.Sitemap = [
     { url: `${BASE}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE}/everything`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE}/how-it-works`, changeFrequency: "monthly", priority: 0.8 },
@@ -49,4 +51,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...docs,
     ...posts,
   ];
+
+  // Each page at its address in each language, and each of them names all the others (lib/seo/languages.ts).
+  return pages.flatMap((entry) => {
+    const path = entry.url.slice(BASE.length), languages = languagesFor(path);
+    if (!languages) return [entry];
+    const alternates = { languages: Object.fromEntries(Object.entries(languages).map(([l, p]) => [l, BASE + p])) };
+    return LOCALES.map((l) => ({ ...entry, url: BASE + inLanguage(l, path), alternates }));
+  });
 }

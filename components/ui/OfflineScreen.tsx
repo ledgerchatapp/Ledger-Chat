@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePagePath } from '@/lib/routing/usePagePath';
 import { CloudOff } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
 
@@ -32,6 +32,6 @@ const listen = (changed: () => void) => {
  */
 export function OfflineDetector() {
   const offline = useSyncExternalStore(listen, () => navigator.onLine === false, () => false);
-  const path = usePathname() ?? '';
+  const path = usePagePath();
   return offline && !/^\/(?:chat|nearby|direct)(\/|$)/.test(path) ? <OfflineNotice /> : null;
 }
