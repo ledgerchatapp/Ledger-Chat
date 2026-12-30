@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### What disappears counts from when it is read, and a secret chat is for both (30 December 2026)
+
+- The time of a disappearing message starts when the other person has it on the screen, not when it is sent. Whoever opened a secret chat
+  20 seconds later never saw it. Your own copy goes that long after you send it, and one read on your phone goes from your computer too.
+- Either person turns the secret chat on or off, and it is so for both; the app of the other one says so. In a group it is still each one's own.
+- In a secret chat photos, voice messages and stickers disappear too. Before, only text did.
+- With a timer in the chat and another in the message, the other person no longer reads «__BURN_10__::» before the text.
+- Whoever has an older version open does not know that the chat is secret until they reload it. Not tried on real phones yet.
+
 ### Only a device that holds the account says which ones are yours (30 December 2026)
 
 - A computer linked from the phone no longer asks «Is this new device yours?». It had no passkey to ask for, so a tap was enough. The phone asks.

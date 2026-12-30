@@ -1541,3 +1541,15 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: the three questions of the swarm, still open; BN254 and the first real deposit before «Add money» is turned on; and whether the Ethereum node of the wallet gives events older than a day.
 - Seed 48023 played again on main with the fix: 12 of 12 (run 52744890105).
 - Not verified: any real phone, and Safari or Firefox for the calls.
+
+## 30 Dec 2026 — Adding money is on; what disappears counts from when it is read; a secret chat is for both (claude/encender-anadir-dinero, temporales-desde-que-se-leen)
+- Asked for by the operator, the three of them in one sentence. They answer two of the three questions of the swarm (C-08 and C-09) and the one about BN254 (`docs/beta/BN254_DECISION_2026-12.md`, option A).
+- `NEXT_PUBLIC_ADD_MONEY=on` in Railway since 12:31 UTC. #1023: the preflight asks the app's own Ethereum server for old deposits, and reads the switch in the code that ledgerchat.org serves. No limit, contract or gate was touched.
+- #1021: `lib/chat/burn.ts` is the one place that knows when a message goes. Received ones wait with the date `WAITING`; `components/chat/BurnLabel.tsx` says when one is on the screen, uncovered and with the page open. `lib/chat/secret-chat.ts` and `hooks/useSecretChats.ts`: the signal, and the last word by the time it was sent.
+- Found on the way: a photo in a secret chat stayed; two timers left `__BURN_10__::` in the text; a message whose sender was found out late lost its timer.
+- Tried with two people in the compiled app («Two people in the app», run 52752582155): 21 of 21, among them opening the chat 20 seconds late, and Ben turning off what Ana turned on.
+- #1020 left the marks of a conflict in 20 files, and nothing built from 13:09 UTC until #1024, of another session, at 13:24.
+- Decided here, not by the operator: the copy of whoever writes counts from when it is sent (from the reading it would never go if the other person sends no receipts), payments do not disappear, and in a group the secret chat is each one's own.
+- Pitfall: the variables of Railway do not tell what the app says, because `NEXT_PUBLIC_*` is written into the code when it is built. The compiled default is `arguments[0]:"on"`, not `="on"`.
+- For the operator: the first real deposit, of a few USDC; whether to send the notice about BN254 to the members; whether production has a relay (`/status`).
+- Not verified: a real deposit, Shield with a real person, any real phone, and two devices of one person in the whole app.
