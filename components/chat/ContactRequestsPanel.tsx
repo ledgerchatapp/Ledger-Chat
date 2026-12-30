@@ -37,6 +37,7 @@ import { acceptedBy, peerOfAction, type InboxItem } from '@/lib/notifications/in
 import { EmptyState } from './ui/kit';
 import s from './sheets/HumanSheet.module.css';
 import { useSheetMotion } from '@/lib/ui/sheet-motion';
+import { userEvents } from '@/lib/events/client';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { LdBar, LdButton, LdCard, LdHeader, LdNote, LdRow, LdSection, LdSegmented, LdStatus } from '@/components/ledger-ds';
 import { CommunitiesInCommonList, InCommonRow, useCommunitiesInCommon } from './CommunitiesInCommon';
@@ -115,10 +116,28 @@ function Shell({ title, subtitle, onBack, onClose, footer, overlay, children }: 
   );
 }
 
+/** The list could not be read. It said «No pending requests», which was not true. */
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  const t = useT();
+  return (
+    <LdCard padded>
+      <div className="flex flex-col items-center text-center gap-2" role="alert" data-testid="requests-failed">
+        <p className="ld-meta">{t('Your requests could not be loaded. Check your connection and try again.')}</p>
+        <LdButton variant="secondary" onClick={onRetry}>{t('Try again')}</LdButton>
+      </div>
+    </LdCard>
+  );
+}
+
 export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRead, onPendingCount, onOpenChat }: ContactRequestsPanelProps) {
   const t = useT();
   const me = myAddress.toLowerCase();
   const [requests, setRequests] = useState<ContactRequest[]>([]);
+  /** How many wait on the server past the ones listed (it lists the 200 newest). */
+  const [unlisted, setUnlisted] = useState(0);
+  const waiting = requests.length + unlisted;
+  /** The last reading of each list failed: a list that could not be read is not an empty one. */
+  const [failed, setFailed] = useState({ incoming: false, sent: false });
   const [held, setHeld] = useState<string[]>([]);
   const [sent, setSent] = useState<ContactRequest[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -137,29 +156,40 @@ export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRe
     return a ? t(a.key, a.n != null ? { n: a.n } : undefined) : '';
   };
 
+  // Answers given here that a list asked for before them can still bring back.
+  const answeredRef = useRef(new Set<string>());
+  const onPendingCountRef = useRef(onPendingCount);
+  onPendingCountRef.current = onPendingCount;
+
   const loadRequests = useCallback(async () => {
     try {
       // The session cookie identifies you; the server never trusts an address sent by the page.
       const res = await fetch('/api/chat/contacts/request?direction=incoming', { credentials: 'include', cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      const list: ContactRequest[] = Array.isArray(data.requests) ? data.requests : [];
+      const all: ContactRequest[] = Array.isArray(data.requests) ? data.requests : [];
+      const list = all.filter(r => !answeredRef.current.has(r.id));
+      const more = Math.max(0, (typeof data.total === 'number' ? data.total : all.length) - all.length);
       setRequests(list);
-      onPendingCount?.(list.length);
+      setUnlisted(more);
+      setFailed(prev => ({ ...prev, incoming: false }));
+      onPendingCountRef.current?.(list.length + more);
     } catch {
-      /* offline: keep what is shown */
+      setFailed(prev => ({ ...prev, incoming: true })); // what is shown stays
     } finally {
       setLoading(false);
     }
-  }, [onPendingCount]);
+  }, []);
 
   const loadSent = useCallback(async () => {
     try {
       const res = await fetch('/api/chat/contacts/request?direction=outgoing', { credentials: 'include', cache: 'no-store' });
-      const data = res.ok ? await res.json() : {};
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
       setSent(Array.isArray(data.requests) ? data.requests : []);
+      setFailed(prev => ({ ...prev, sent: false }));
     } catch {
-      setSent(prev => prev ?? []);
+      setFailed(prev => ({ ...prev, sent: true }));
     }
   }, []);
 
@@ -169,11 +199,19 @@ export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRe
     loadRequests();
     loadHeld();
     const interval = setInterval(loadRequests, 30_000);
+    // A request that arrives, or that you answer on another device, shows at once and not in half a minute.
+    const offContacts = userEvents.on('contacts', () => { void loadRequests(); });
+    const onBack = () => { if (document.visibilityState === 'visible') void loadRequests(); };
+    document.addEventListener('visibilitychange', onBack);
     window.addEventListener(QUARANTINE_EVENT, loadHeld);
-    return () => { clearInterval(interval); window.removeEventListener(QUARANTINE_EVENT, loadHeld); };
+    return () => { clearInterval(interval); offContacts(); document.removeEventListener('visibilitychange', onBack); window.removeEventListener(QUARANTINE_EVENT, loadHeld); };
   }, [loadRequests, loadHeld]);
 
-  useEffect(() => { if (view.kind === 'sent') loadSent(); }, [view.kind, loadSent]);
+  useEffect(() => {
+    if (view.kind !== 'sent') return;
+    void loadSent();
+    return userEvents.on('contacts', () => { void loadSent(); });
+  }, [view.kind, loadSent]);
 
   useEffect(() => {
     let dead = false;
@@ -201,7 +239,18 @@ export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRe
 
   const busy = (id: string, on: boolean) => setProcessingIds(prev => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; });
 
+  // The two buttons are off while an answer is on its way, but not before the next render: two quick taps
+  // sent two answers, with two notices and the chat opened twice.
+  const answeringRef = useRef(new Set<string>());
+  const forget = (id: string) => {
+    answeredRef.current.add(id);
+    setRequests(prev => prev.filter(r => r.id !== id));
+    setView({ kind: 'list' });
+  };
+
   const handleAction = async (request: ContactRequest, action: 'accept' | 'reject') => {
+    if (answeringRef.current.has(request.id)) return;
+    answeringRef.current.add(request.id);
     busy(request.id, true);
     try {
       const res = await fetch(`/api/chat/contacts/request/${action}`, {
@@ -211,12 +260,21 @@ export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRe
         body: JSON.stringify({ requestId: request.id }),
       });
       const data = await res.json().catch(() => ({}));
+      // Answered before (another device, or they closed their account): it is not «connected» because you
+      // tapped Accept now. What counts is how the request stands on the server.
+      const standsAs = typeof data.status === 'string' ? data.status : null;
+      if (res.status === 404 || (res.ok && standsAs && standsAs !== (action === 'accept' ? 'ACCEPTED' : 'REJECTED'))) {
+        forget(request.id);
+        toast.message(t('This request no longer waits for an answer.'));
+        void loadRequests();
+        return;
+      }
       if (!res.ok) {
         toast.error(serverWords(data.error, action === 'accept' ? t('The request could not be accepted. Try again.') : t('The request could not be deleted. Try again.'), t));
         return;
       }
-      setRequests(prev => { const next = prev.filter(r => r.id !== request.id); onPendingCount?.(next.length); return next; });
-      setView({ kind: 'list' });
+      forget(request.id);
+      onPendingCountRef.current?.(Math.max(0, waiting - 1));
       if (action === 'accept') {
         toast.success(t("You're now connected with {nickname}!", { nickname: request.user.nickname }));
         onAccepted?.(request.fromAddress, request.user.nickname);
@@ -226,6 +284,7 @@ export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRe
     } catch {
       toast.error(t('Network error. Please try again.'));
     } finally {
+      answeringRef.current.delete(request.id);
       busy(request.id, false);
     }
   };
@@ -379,8 +438,9 @@ export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRe
     return (
       <Shell onClose={onClose} onBack={back} title={t('Requests you sent')}>
         <div className="flex flex-col gap-3" data-testid="sent-list">
+          {failed.sent && <LoadFailed onRetry={() => { void loadSent(); }} />}
           {sent === null ? (
-            <p className="ld-meta text-center py-6" role="status">{t('Loading')}</p>
+            failed.sent ? null : <p className="ld-meta text-center py-6" role="status">{t('Loading')}</p>
           ) : sent.length === 0 ? (
             <EmptyState icon={<Send size={22} />} title={t('No requests sent')} text={t('When you add someone, the request shows here until they answer.')} />
           ) : (
@@ -473,13 +533,14 @@ export function ContactRequestsPanel({ myAddress, onClose, onAccepted, onInboxRe
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'new', label: `${t('New')} · ${requests.length}` },
+              { value: 'new', label: `${t('New')} · ${waiting}` },
               { value: 'filtered', label: `${t('Filtered')} · ${held.length}` },
             ]}
           />
 
+          {tab === 'new' && failed.incoming && <LoadFailed onRetry={() => { void loadRequests(); }} />}
           {tab === 'new' ? (
-            loading && requests.length === 0 ? (
+            failed.incoming && requests.length === 0 ? null : loading && requests.length === 0 ? (
               <p className="ld-meta text-center py-6" role="status">{t('Loading')}</p>
             ) : requests.length === 0 ? (
               <EmptyState icon={<UserPlus size={22} />} title={t('No pending requests')} text={t('When someone adds you with your QR code, your link or your @username, their request appears here.')} />

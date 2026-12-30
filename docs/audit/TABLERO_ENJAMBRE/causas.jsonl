@@ -1,0 +1,26 @@
+{"id": "C-01", "que": "El texto de un mensaje que desaparece se queda en la lista de chats y en el disco, en los dos lados", "nivel": "V3", "dano": 5, "destino": "hecha", "pr": 1001, "antes": "queda en 3 sitios de cada lado", "despues": "en ninguno"}
+{"id": "C-02", "que": "Tres pantallas dicen que un mensaje puede ir sin cifrar por nuestro servidor. Está cerrado desde el 29-oct", "nivel": "V3", "dano": 4, "destino": "hecha", "pr": 1000, "antes": "3 pantallas", "despues": "0"}
+{"id": "C-03", "que": "A una cuenta recién creada se le dice «New device on your account», encima de donde escribe", "nivel": "V3", "dano": 3, "destino": "hecha", "pr": 1002, "antes": "5 de 16 participantes", "despues": "0 en el banco"}
+{"id": "C-04", "que": "En el móvil, la caja de escribir se queda tan alta como el mensaje enviado", "nivel": "V2", "dano": 1, "destino": "hecha", "pr": 1002, "antes": "alta", "despues": "una línea"}
+{"id": "C-05", "que": "El 1 de enero, «Message engine» se pone en rojo y en la copia de prueba no entra nadie sin pasaporte", "nivel": "V3", "dano": 5, "destino": "hecha", "pr": 999, "antes": "se para en /connect", "despues": "14 de 14"}
+{"id": "C-06", "que": "La copia de prueba se tapa sola con el aviso de mantenimiento", "nivel": "V3", "dano": 4, "destino": "hecha", "pr": 999, "antes": "al minuto", "despues": "no sale"}
+{"id": "C-07", "que": "El aviso del chat secreto promete que desaparecen los mensajes de los dos", "nivel": "V2", "dano": 4, "destino": "hecha", "pr": 1001, "antes": "«los mensajes nuevos»", "despues": "los tuyos"}
+{"id": "C-08", "que": "El tiempo cuenta desde que se envía: quien abre el chat más tarde no ve nunca el mensaje", "nivel": "V2", "dano": 4, "destino": "bloqueada", "quien": "operador: ¿desde que se envía o desde que se lee?", "minutos": 2}
+{"id": "C-09", "que": "El chat secreto lo activa cada uno por su lado", "nivel": "V2", "dano": 3, "destino": "bloqueada", "quien": "operador: ¿que uno lo active para los dos?", "minutos": 2}
+{"id": "C-10", "que": "Se puede comparar el número de seguridad escribiéndolo en ese mismo chat y marcarlo como verificado, sin aviso", "nivel": "V2", "dano": 4, "destino": "aparcada", "hasta": "2027-01-15"}
+{"id": "C-11", "que": "Los avisos largos se cortan. El de «falta el relay» no deja leer qué hacer", "nivel": "V2", "dano": 3, "destino": "aparcada", "hasta": "2027-01-15"}
+{"id": "C-12", "que": "«Los mensajes anteriores no se han cargado aquí» en un chat que no los tiene", "nivel": "V2", "dano": 2, "destino": "aparcada", "hasta": "2027-01-15"}
+{"id": "C-13", "que": "La marca de leído de la lista se pierde al reabrir, y un mensaje sale leído antes que los de delante", "nivel": "V1", "dano": 2, "destino": "aparcada", "hasta": "2027-01-15"}
+{"id": "C-14", "que": "Con el teclado no se llega a los mensajes: el foco salta de la caja al aviso de cifrado", "nivel": "V2", "dano": 3, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-15", "que": "El alemán mezcla el tú y el usted: 245 textos de usted y 1.056 de tú", "nivel": "V3", "dano": 1, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-16", "que": "«It matches: verified on this device» pegado al botón de copiar", "nivel": "V2", "dano": 1, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-17", "que": "Lo primero de la lista de quien entra son «Private Notes», en inglés, y un juego que no sabe qué es", "nivel": "V1", "dano": 1, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-18", "que": "El contacto sin nombre es «Ledger User» en su ficha y una dirección en el chat", "nivel": "V1", "dano": 2, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-19", "que": "Guardar un mensaje solo sale manteniendo el dedo, y nada lo dice donde se mira", "nivel": "V1", "dano": 2, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-20", "que": "La ventana de verificar enseña el nombre técnico del cifrado antes de decir quién puede leer", "nivel": "V1", "dano": 1, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-21", "que": "Nadie encontró «programar una llamada» al quedar para mañana", "nivel": "V1", "dano": 2, "destino": "aparcada", "hasta": "2027-02-01"}
+{"id": "C-22", "que": "Sin relay no se puede llamar con la dirección IP oculta", "nivel": "V2", "dano": 4, "destino": "bloqueada", "quien": "operador: mirar en /status que producción tiene relay; el laboratorio no", "minutos": 3}
+{"id": "C-23", "que": "Traducir los mensajes de la otra persona", "nivel": "V1", "dano": 2, "destino": "descartada", "motivo": "Lo provocó el piloto, que les puso idiomas distintos. Traducir fuera del dispositivo rompería el cifrado", "reabriria": "Tres personas reales que lo pidan"}
+{"id": "C-24", "que": "El dibujo de los emojis no parece una carita", "nivel": "V1", "dano": 1, "destino": "descartada", "motivo": "Es un gusto, y sin nadie real detrás", "reabriria": "Dos de las veinte personas que no lo encuentren"}
+{"id": "C-25", "que": "Ctrl + / no enseña los atajos", "nivel": "V1", "dano": 2, "destino": "descartada", "motivo": "No se repite: sale a la primera", "reabriria": "Un navegador donde no salga"}
+{"id": "C-26", "que": "Sigue «Online» cuando la otra persona se ha ido", "nivel": "V1", "dano": 2, "destino": "descartada", "motivo": "Su ventana seguía abierta en el laboratorio", "reabriria": "Dos móviles, y uno con la app cerrada"}

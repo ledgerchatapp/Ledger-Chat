@@ -20,6 +20,14 @@ export function unwrapMessage(content: string): { text: string; burn: boolean } 
   }
 }
 
+/** What stands in the list of chats, in a notice and in a quote for a message that disappears: never its text, which would outlive it. */
+export const DISAPPEARING_PREVIEW = 'Disappearing message';
+
+/** With its wrapper on, or already without it and with the time at which it goes. */
+export function disappears(content: string, burnAtNs?: number): boolean {
+  return !!burnAtNs || (typeof content === 'string' && unwrapMessage(content).burn);
+}
+
 /**
  * Whether the text already carries a quote, in front or inside another wrapper. The composer puts the
  * quote on and hands the text to `executeSend`, which used to put it on a second time: the other person

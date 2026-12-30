@@ -13,7 +13,7 @@ import type { Translate } from './runtime';
 import { CALL_ENTRY_LABELS } from '@/lib/chat/callLog';
 
 export const PREVIEW_LABELS: readonly string[] = [
-  'Message', 'This message was deleted', 'Message updated', 'Encrypted message',
+  'Message', 'Disappearing message', 'This message was deleted', 'Message updated', 'Encrypted message',
   'Voice message', 'Photo', 'Video', 'File', 'Attachment', 'Location', 'Poll', 'Sticker', 'GIF', 'Article', 'Contact', 'Guess me',
   'Call', 'Video call', 'Voice call', ...CALL_ENTRY_LABELS,
   'Sealed note', 'Sealed file', 'Record',
@@ -25,7 +25,6 @@ const KNOWN: ReadonlySet<string> = new Set(PREVIEW_LABELS);
 
 /** The ones that carry a text of their own: only what is ours is translated. */
 export const PREVIEW_PATTERNS: ReadonlyArray<readonly [prefix: string, key: string]> = [
-  ['Disappearing: ', 'Disappearing: {text}'],
   ['Article: ', 'Article: {text}'],
   ['Contact: ', 'Contact: {text}'],
   ['Video call scheduled: ', 'Video call scheduled: {text}'],

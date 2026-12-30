@@ -137,7 +137,7 @@ export function EncryptionInfoSheet({
           <ShieldAlert size={16} className="text-[#626554] mt-0.5 shrink-0" />
           <div>
             <p className="text-[14px] font-semibold text-[#141900]">{tr("Server fallback")}</p>
-            <p className="text-[13px] text-[#4b4f3b] leading-relaxed">{tr("If the network cannot deliver a message over XMTP, it can go through our server instead. Those messages are not end to end encrypted and carry a mark in the chat.{value}", { value: serverCount > 0 ? tr(" {serverCount} message{value} in this chat went that way.", { serverCount, value: serverCount === 1 ? '' : 's' }) : tr(" None in this chat so far.") })}
+            <p className="text-[13px] text-[#4b4f3b] leading-relaxed">{tr("If the network cannot deliver a message, it waits on your device and goes out by itself. It never goes without end-to-end encryption.")}{serverCount > 0 ? <>{" "}{tr("Until 29 October 2026, when XMTP was unavailable, a message could go through our server, not end to end encrypted. That path is closed; those old messages are still marked in the chat.")}</> : null}
             </p>
           </div>
         </div>

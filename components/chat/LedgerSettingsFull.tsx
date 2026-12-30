@@ -67,6 +67,7 @@ import { AUTO_DELETE_OPTIONS } from '@/lib/chat/autoDelete';
 import { copyText } from '@/lib/ui/copyText';
 import { measureStorage, purgeCachedMedia, purgeProverCrs, purgeOfflineCaches, formatBytes, type StorageUsage } from '@/lib/storage/usage';
 import { downscaleAvatar, pushPublicProfile } from '@/lib/chat/profileSync';
+import { cleanProfileName, isPlaceholderName } from '@/lib/chat/public-name';
 import { GiftShelf } from '@/components/gifts/GiftShelf';
 import { PLAY_HREF, ThemePickerSheet, type AppearanceTab } from './ThemePickerSheet';
 import { GuessGlyph } from '@/components/guess/parts';
@@ -557,7 +558,9 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
   const [bio, setBio] = useState('');
   const [editingName, setEditingName] = useState(false);
   const [editingBio, setEditingBio] = useState(false);
-
+  // What is being typed is not replaced by settings that arrive meanwhile (another device, the photo that ends uploading).
+  const editingRef = useRef({ name: false, bio: false });
+  editingRef.current = { name: editingName, bio: editingBio };
 
   const [currentZkTag, setCurrentZkTag] = useState(() => {
     // zk handle stored locally (not on-chain); resolveZkTag removed — read direct from localStorage
@@ -568,10 +571,12 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
 
   // Load saved profile info
   useEffect(() => {
-    // The settings engine is the synced source; localStorage covers older builds.
+    // The settings engine is the source, for this account. `ledger_displayName` is one key for the whole
+    // browser: with a second account in it, that one's Settings showed the name of the first, ready to be saved.
     try {
-      setDisplayName((settings as any)?.displayName || localStorage.getItem('ledger_displayName') || myName || '');
-      setBio((settings as any)?.bio ?? localStorage.getItem('ledger_bio') ?? '');
+      const saved = settings.displayName;
+      if (!editingRef.current.name) setDisplayName(!isPlaceholderName(saved) ? saved : isPlaceholderName(myName) ? '' : myName || '');
+      if (!editingRef.current.bio) setBio(settingsLoaded ? settings.bio ?? '' : '');
       const syncedAvatar = (settings as any)?.avatar_url;
       const storedAvatar = localStorage.getItem('ledger_avatar') || '';
       const resolvedAvatar = settingsLoaded && syncedAvatar !== undefined ? syncedAvatar : (syncedAvatar || storedAvatar);
@@ -590,7 +595,8 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
   }, [myAddress, myName, settingsLoaded, (settings as any)?.displayName, (settings as any)?.bio, (settings as any)?.avatar_url, (settings as any)?.zk_handle]);
 
   const saveDisplayName = useCallback(async () => {
-    const name = displayName.trim().slice(0, 50);
+    // The same cleaning as the server, so the name you see here is the one everybody gets.
+    const name = cleanProfileName(displayName);
     setDisplayName(name);
     setEditingName(false);
     try { localStorage.setItem('ledger_displayName', name); } catch {}
@@ -700,15 +706,17 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
   const myVerified = useVerifiedName(walletAddrForDevices);
   const nameLocked = myVerified.verified && !!myVerified.name;
   useEffect(() => {
-    if (!nameLocked || !myVerified.name || displayName === myVerified.name) return;
-    // Publish it as the profile name too, so every client and notification shows the same name.
+    if (!settingsLoaded || !nameLocked || !myVerified.name) return;
     setDisplayName(myVerified.name);
+    // Already saved: opening Settings used to publish it again, with its notice, every time.
+    if (settings.displayName === myVerified.name) return;
+    // Publish it as the profile name too, so every client and notification shows the same name.
     try { localStorage.setItem('ledger_displayName', myVerified.name); } catch {}
     try { updateSetting('displayName', myVerified.name); } catch {}
     window.dispatchEvent(new CustomEvent('ledger_settings_update', { detail: { displayName: myVerified.name } }));
     void publishProfile({ displayName: myVerified.name }, 'Verified name');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nameLocked, myVerified.name]);
+  }, [settingsLoaded, nameLocked, myVerified.name]);
 
   // The editable profile card and the account groups, shown together on the Profile page.
   const profileCardBody = (
@@ -781,7 +789,11 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                         autoFocus
                         value={displayName}
                         onChange={e => setDisplayName(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && saveDisplayName()}
+                        // Enter that ends a word in a Chinese or Japanese keyboard is not «save». Escape leaves the name as it was.
+                        onKeyDown={e => {
+                          if (e.key === 'Enter' && !e.nativeEvent.isComposing) void saveDisplayName();
+                          else if (e.key === 'Escape') { e.stopPropagation(); setDisplayName(isPlaceholderName(settings.displayName) ? '' : settings.displayName); setEditingName(false); }
+                        }}
                         className="flex-1 text-center text-[20px] font-semibold text-[#141900] lg-card rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-black/30"
                         placeholder={tr("Display name")}
                         maxLength={32}
@@ -2023,9 +2035,9 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   </div>
                   {[
                     ['Direct messages', 'Sent with XMTP using MLS (Messaging Layer Security). Only you and the other person can read them.'],
-                    ['Server fallback', 'If XMTP is unavailable, a message can go through our server. Those messages are not end to end encrypted and are marked in the chat.'],
+                    ['Server fallback', 'Until 29 October 2026, when XMTP was unavailable, a message could go through our server, not end to end encrypted. That path is closed; those old messages are still marked in the chat.'],
                     ['Calls', 'Voice and video use WebRTC with DTLS-SRTP. With IP masking on, media goes through a TURN relay only when the server has one configured; it stays encrypted either way.'],
-                    ['Communities', 'Community posts are stored on our server and are not end to end encrypted.'],
+                    ['Communities', 'Contacts, Status and the posts of public communities and of those created before 24 November 2026 are stored on our server and are not end-to-end encrypted today. Our server also knows the name, description and members of every community.'],
                     ['Your account', 'Your wallet is your account. To use another device, sign in with the same wallet there.'],
                     ['Payments', `Private payments run on Aztec Alpha in ${PRIVATE_ASSET.phrase}, with a cap per payment and no external audit. ${FEE_PRIVACY.long}`],
                   ].filter(([t]) => money || t !== 'Payments').map(([t, d]) => (

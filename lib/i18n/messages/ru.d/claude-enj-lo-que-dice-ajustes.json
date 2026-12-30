@@ -1,0 +1,4 @@
+{
+  "If the network cannot deliver a message, it waits on your device and goes out by itself. It never goes without end-to-end encryption.": "Если сеть не может доставить сообщение, оно ждёт на вашем устройстве и уходит само. Без сквозного шифрования оно не отправляется никогда.",
+  "End to end, with MLS over XMTP. The network still sees when messages are sent. Messages of before 29 October 2026 that went through our server without this encryption are marked in the chat.": "Сквозное шифрование MLS поверх XMTP. Сеть видит, когда отправляются сообщения. Сообщения до 29 октября 2026 года, прошедшие через наш сервер без этого шифрования, отмечены в чате."
+}

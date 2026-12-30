@@ -49,6 +49,25 @@ describe('a test copy of the app', () => {
     expect(readFileSync('next.config.js', 'utf8')).toContain('NEXT_PUBLIC_APP_URL: testCopy || process.env.NEXT_PUBLIC_APP_URL');
   });
 
+  it('can be entered on the days it is for, and does not say that it is under maintenance', async () => {
+    // The guide is what the operator copies into Railway, so the guide is what is tried.
+    const guide = Object.fromEntries([...readFileSync('docs/wire/COPIA_DE_PRUEBA.md', 'utf8').matchAll(/^\| `([A-Z_]+)` \| `?([^`|. ]+)/gm)].map((m) => [m[1], m[2]]));
+    expect(guide.NEXT_PUBLIC_WIRE).toBe('on');
+    const { personhoodEnforced } = await import('@/lib/personhood/config');
+    const { chatWithoutDocument, documentNeededFor } = await import('@/lib/access/chat-without-document');
+    const asked = (g: Record<string, string>) => documentNeededFor('/chat', chatWithoutDocument(g.NEXT_PUBLIC_CHAT_WITHOUT_DOCUMENT ?? '', g.NEXT_PUBLIC_HUMAN_GATE ?? ''));
+    expect(personhoodEnforced(Date.parse('2027-01-08T09:00:00Z'), undefined)).toBe(true); // from 1 January the chat asks for a document,
+    expect(asked({})).toBe(true);
+    expect(asked(guide)).toBe(false); // and with what the guide says it does not, as at ledgerchat.org
+    expect(guide.PERSONHOOD_REQUIRED).toBeUndefined();
+    // Signing in counts as broken without these two (lib/status/summary.ts), and then the notice of maintenance covers the chat.
+    const start = readFileSync('start.sh', 'utf8');
+    const part = start.slice(start.indexOf('SECRETS="'), start.indexOf('# STRICT_START=1'));
+    const run = (env: Record<string, string>) => execFileSync('sh', ['-c', `${part}\nprintf '%s,%s' "$JWT_SECRET" "$PERSONHOOD_ID_SECRET"`], { env: { PATH: process.env.PATH!, ...env }, encoding: 'utf8' }).split(',');
+    for (const s of run({ LEDGER_TEST_COPY: COPY, DATABASE_URL: 'postgres://a:b@c/d' })) expect(s).toMatch(/^[0-9a-f]{64}$/);
+    expect(run({ DATABASE_URL: 'postgres://a:b@c/d' })[1]).toBe(''); // ledgerchat.org is never given one: an invented one would let a person in twice
+  });
+
   it('starts with secrets that are always the same for its database, and gives none to ledgerchat.org', () => {
     const start = readFileSync('start.sh', 'utf8');
     const part = start.slice(start.indexOf('SECRETS="'), start.indexOf('# STRICT_START=1'));

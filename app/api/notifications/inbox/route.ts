@@ -11,6 +11,7 @@ import * as prismaModule from '@/lib/prisma';
 import { getVerifiedCaller } from '@/lib/security/verifiedCaller';
 import { safeRedisGet, safeRedisSet, safeRedisDel } from '@/lib/redis/client';
 import { inboxCacheKey, inboxPayload } from '@/lib/notifications/inbox';
+import { withCurrentNames } from '@/lib/notifications/contact-accepted';
 import { readJson } from '@/lib/security/readJson';
 
 export const dynamic = 'force-dynamic';
@@ -57,7 +58,8 @@ export async function GET(req: NextRequest) {
       take: 30,
     });
 
-    const payload = inboxPayload(rows, user.id);
+    const own = inboxPayload(rows, user.id);
+    const payload = { ...own, notifications: await withCurrentNames(own.notifications) };
     await safeRedisSet(cacheKey, JSON.stringify(payload), 'EX', INBOX_CACHE_TTL_S);
 
     return NextResponse.json(payload);

@@ -1,0 +1,14 @@
+862261ce3 Merge pull request #997 from ledgerchatapp/claude/relaxed-gauss-bm1b3n
+b44d563fa Record the clean clone and what GitHub checked
+3f58548ce Write the reviewer's entry pages again and record this review
+0fdf29b3c Remove earlier products and GPL packages, and stop a build that has errors
+
+Datos del prompt que ya no valían: el commit, y el número de sesiones (315, 897 y 3.280, contados por la herramienta)
+PR abiertos:
+#1002 claude/enj-primer-mensaje A new account is not told of a «New device», and the box goes back to one line
+#1001 claude/enj-chat-secreto A message that disappears also leaves the list of chats and this device's store
+#1000 claude/enj-lo-que-dice-ajustes The app no longer says that a message can go through our server in the clear
+#999 claude/enj-uno-de-enero From 1 January the bench of our engine and the test copy would ask for a passport
+#998 claude/nombres-y-solicitudes One name for each person, and requests that do what they say
+#11 dependabot/npm_and_yarn/tmp_mermaid/npm_and_yarn-360cad5ee5 chore(deps): bump dompurify from 3.4.7 to 3.4.11 in /tmp_mermaid in the npm_and_yarn group across 1 directory
+#10 dependabot/npm_and_yarn/tmp_mermaid/npm_and_yarn-0213aa4daa chore(deps): bump dompurify from 3.4.7 to 3.4.10 in /tmp_mermaid in the npm_and_yarn group across 1 directory

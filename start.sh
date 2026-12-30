@@ -18,7 +18,9 @@ SECRETS="ENCLAVE_PIN_PEPPER ENCLAVE_PIN_SECRET NEXTAUTH_SECRET JWT_SECRET ENCRYP
 # A test copy of the app (lib/site/test-copy.ts) makes its secrets out of the address of its own database, which has a password
 # that only Railway knows. So nobody has to invent five more, and the people who try it are not signed out at each deployment.
 if [ -n "${LEDGER_TEST_COPY:-}" ] && [ -n "${DATABASE_URL:-}" ]; then
-  for v in $SECRETS AGENT_KEY_PEPPER; do
+  # PERSONHOOD_ID_SECRET too: without it the status page calls signing in broken, and after a minute the notice of maintenance
+  # covers the chat (lib/status/summary.ts).
+  for v in $SECRETS AGENT_KEY_PEPPER PERSONHOOD_ID_SECRET; do
     eval "current=\${$v:-}"
     if [ -z "$current" ]; then export "$v=$(printf '%s' "$v $DATABASE_URL" | sha256sum | cut -d ' ' -f 1)"; fi
   done

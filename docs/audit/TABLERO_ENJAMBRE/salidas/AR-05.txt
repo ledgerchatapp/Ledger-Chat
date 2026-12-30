@@ -1,0 +1,19 @@
+ ✓ test/unit/enjambre/enjambre.test.ts > the situations > take every function of the app, and no other 2ms
+ ✓ test/unit/enjambre/enjambre.test.ts > the situations > hold every pair in 400 sessions or fewer, the same ones with the same seed 249ms
+ ✓ test/unit/enjambre/enjambre.test.ts > the situations > say which pair is missing when one session is taken out 70ms
+ ✓ test/unit/enjambre/enjambre.test.ts > the situations > hold every triple of a small case 1ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > that is complete counts 1ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > without evidence does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > with an empty picture does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > about words that it does not quote does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > that calls itself V2 with no witness does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > that calls itself V3 with no control does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > of an agent that passes for a person does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > of nobody does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > of a situation that does not exist does not 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a record > that says the same words as another does not 1ms
+ ✓ test/unit/enjambre/enjambre.test.ts > a cause with half a destination is still pending 1ms
+ ✓ test/unit/enjambre/enjambre.test.ts > the room > carries everything in order, however slow the network is 3729ms
+ ✓ test/unit/enjambre/enjambre.test.ts > the room > is slower with less speed and with losses 0ms
+ ✓ test/unit/enjambre/enjambre.test.ts > the room > says what it cannot set up 0ms
+      Tests  18 passed (18)

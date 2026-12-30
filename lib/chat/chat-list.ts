@@ -49,15 +49,8 @@ export function clipPreview(text: unknown, max = 80): string {
   return chars.length <= max ? chars.join('') : chars.slice(0, max).join('');
 }
 
-/** The name every new account starts with. It names nobody, so it is never saved as a contact's name (A18). */
-export const DEFAULT_PROFILE_NAME = 'Ledger User';
-
-/** A profile name fit to show and save, or null: one line, trimmed, never the default name or an address. */
-export function profileNameOrNull(raw: unknown): string | null {
-  const s = String(raw ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
-  if (!s || s === DEFAULT_PROFILE_NAME || /^0x[0-9a-f]{6,}/i.test(s)) return null;
-  return s.length > 40 ? `${s.slice(0, 39)}…` : s;
-}
+// The rule for names is in one place (29 Dec 2026). "Ledger User" names nobody (A18).
+export { DEFAULT_PROFILE_NAME, profileNameOrNull } from './public-name';
 
 /** A line with no message and no time (a contact from the server, an empty DM): nothing to show under its name yet (A16). */
 export function isEmptyChatLine(c: { lastMessage?: unknown; lastAt?: unknown }): boolean {

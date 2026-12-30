@@ -70,7 +70,9 @@ describe('A16-A19, A21-A23, A26: what each line shows', () => {
     expect(profileNameOrNull('Ledger User')).toBeNull();
     expect(profileNameOrNull('  Sara  ')).toBe('Sara');
     expect(profileNameOrNull('0x1234567890')).toBeNull();
-    expect(ui).toContain('if (myAddr && !(mine && profileNameOrNull(mine.name))) {');
+    // Since 29 Dec 2026 in lib/wallet/localAddressBook.ts (test/unit/chat/public-name.test.ts): yours never moves.
+    expect(ui).toContain('if (!name || lower === address.toLowerCase() || resolveContactName(address, lower)) return;');
+    expect(ui).toContain('followProfileName(me, peer, name, [seen, storedPeerName(peer)]);');
   });
   it('A19: the row time is the last message time', () => {
     expect(ui).toContain('timeLabel={conv.lastMessage && conv.lastAt ? formatRowTime(conv.lastAt) : null}');

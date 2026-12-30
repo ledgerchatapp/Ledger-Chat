@@ -2,7 +2,7 @@
 
 La única tabla de números del proyecto. Se actualiza aquí y no se copia en otro sitio. Cada cifra dice cuándo, dónde y con cuántos casos se midió; las de un simulador, un ordenador y un móvil no se comparan entre sí. Las metas son propuestas: las confirma el operador. Método: `docs/plan/PROMPT_NUMERO_UNO.md`, Parte 5.
 
-Última actualización: 29 de diciembre de 2026.
+Última actualización: 30 de diciembre de 2026.
 
 | # | Qué | Hoy | Meta |
 |---|---|---|---|
@@ -20,6 +20,7 @@ La única tabla de números del proyecto. Se actualiza aquí y no se copia en ot
 | M-12 | Minutos hasta que acaban las obligatorias | **7** de mediana en 30 PR (28-dic). El 23-dic eran 142 | 30: cumplida |
 | M-13 | Redibujados del chat al escribir 20 letras | **Nunca.** `perf-baseline.yml` no se ha ejecutado ni una vez | 70 % menos que la línea base |
 | M-14 | Sabotajes que notan las pruebas de la app: 20 rutas sin control de sesión y 10 controles de `lib/security` que dicen sí a todo | **30 de 30** (28-dic). Tres solo los notaba una prueba que lee el código; #987 añade la que los ejecuta | 30 de 30: cumplida |
+| M-15 | Defectos puestos a propósito que ve el enjambre de agentes (`docs/audit/ENJAMBRE.md`) | **8 de 12** (30-dic, 6 conversaciones en un ordenador). A dos no llegó. No son personas | 10 de 12, con otros doce defectos |
 
 ## Cómo se repite
 
@@ -29,6 +30,7 @@ La única tabla de números del proyecto. Se actualiza aquí y no se copia en ot
 | M-11, M-12 | `node scripts/audit/fusiones.mjs 30` |
 | M-01, M-02 (simulador) | `cd engine && cargo run --release -p wire-sim --bin wire-sim <semilla> 2000 900` |
 | M-14 | `python3 scripts/audit/sabotajes.py`, en una copia limpia |
+| M-15 | `node scripts/enjambre/sala.mjs`, Bloque 2 de `docs/plan/PROMPT_ENJAMBRE.md` |
 | M-13 | GitHub › Actions › «Perf baseline» › Run workflow |
 | M-02, M-03, M-06, M-07, M-10 | `docs/play/HOJA_DOS_MOVILES.md` |
 

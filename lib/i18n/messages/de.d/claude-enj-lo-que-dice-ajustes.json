@@ -1,0 +1,4 @@
+{
+  "If the network cannot deliver a message, it waits on your device and goes out by itself. It never goes without end-to-end encryption.": "Kann das Netz eine Nachricht nicht zustellen, wartet sie auf deinem Gerät und geht von selbst raus. Ohne Ende-zu-Ende-Verschlüsselung geht sie nie.",
+  "End to end, with MLS over XMTP. The network still sees when messages are sent. Messages of before 29 October 2026 that went through our server without this encryption are marked in the chat.": "Ende-zu-Ende, mit MLS über XMTP. Das Netz sieht weiterhin, wann Nachrichten gesendet werden. Nachrichten von vor dem 29. Oktober 2026, die ohne diese Verschlüsselung über unseren Server gingen, sind im Chat markiert."
+}

@@ -1465,6 +1465,14 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `docs/wire/DIA_DEL_PASO.md`: two questions more for the decision of 15 Jan, the dates counted backwards, and what is lost by whoever does not open the app before the switch.
 - Not verified: anything on a phone, Safari and Firefox for the new parts, the version of the server on fly.io, the variables of production. The predictions were not written before measuring.
 
+## 29 Dec 2026 — One name for each person, and requests that do what they say (claude/nombres-y-solicitudes)
+- Reported by the operator with a photograph: accepting a request said «You're now connected with Ledger User!». The routes of the requests read the default of `User.chatName` before the name of Settings. Reproduced against Postgres: 30 of the 34 checks failed on 08c5f54.
+- `lib/chat/public-name.ts` is the only rule for a name; `lib/chat/contact-request-store.ts`, each request in one transaction, one writer at a time for the two people.
+- Names that changed by themselves: the settings engine now says what changed on each device (`lib/settings/merge.ts`), and a profile that could not be sent is sent later (`hooks/useUnsentProfile.ts`).
+- No migration and no new variable.
+- For the operator: with `NEXT_PUBLIC_EVENTS_SSE` off, a request takes up to 60 s to light the bell of whoever has the app open.
+- Evidence: docs/audit/VERIFICATION_2026-12-29_NOMBRES_Y_SOLICITUDES.md. Not verified: a real phone, Safari, Firefox, the message network, native readers of two texts.
+
 ## 29 Dec 2026 — The repository, ready for somebody from outside to read (claude/relaxed-gauss-bm1b3n)
 - Report: `docs/audit/VERIFICATION_2026-12-29.md`. Origin of every image, video and font: `docs/audit/ORIGEN_DE_MEDIOS_2026-12-29.md`.
 - Licences: 306 packages fewer, no GPL, no version moved; `scripts/license-gate.mjs` in CI, 41 written decisions. The MetaMask SDK is aliased to nothing.
@@ -1476,3 +1484,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `test/wire/native.ts`: a program ended in the middle of a line broke the run with all its tests passing.
 - For the operator: licences of the stickers, videos and animations; whether Stripe stays (`lib/queues/bullmq.ts`); the evidence of the payment between two people (`docs/alpha/R8_LEVEL2_RECORD.md`).
 - Contract tests cannot run in this container (no Solidity compiler); they pass on GitHub. Not verified: Docker itself, Railway, a phone, production after this.
+
+## 30 Dec 2026 — The swarm: agents who use the app, two at a time, and what the first eight talks found (claude/enj-registro)
+- Asked for by the operator: many agents talking about the product, and everything they find done. `docs/plan/PROMPT_ENJAMBRE.md` is the order; this is its first part. Result in `docs/audit/ENJAMBRE.md`, each cause with its destination in `docs/audit/TABLERO_ENJAMBRE/causas.jsonl`.
+- `scripts/enjambre/`: the situations (every pair of circumstances in 315 sessions, counted again from the file), the room (one browser each, its own network, no way out to the internet), what each one is told, and the check of what they write. Only on this computer: it refuses any other address.
+- Fixed, each in its own pull request: #999 (expires on 1 January: the bench of our engine and the test copy would ask for a passport), #1000 (three screens said that a message can go through our server in the clear), #1001 (the text of a message that disappears stayed in the list and on the disk), #1002 (a new account was told of a new device).
+- Twelve defects put on purpose: eight seen. Slowness is not: agents have no sense of time, so the room measures it.
+- For the operator: from when the time of a disappearing message counts, whether a secret chat is for both, whether production has a relay, and how much to spend on the next part.
+- Not verified: anything on a phone, Firefox, WebKit, the way in, calls, payments, groups. What agents say is not what users say.

@@ -8,16 +8,20 @@ import { useEffect, useState } from 'react';
 import { pxeEngine, DEFAULT_PXE_SETTINGS, type LedgerProtocolSettings } from '@/lib/wallet/SettingsEnginePXE';
 
 export function useLedgerSettings(address: string) {
-  const [settings, setSettings] = useState<LedgerProtocolSettings>(DEFAULT_PXE_SETTINGS);
-  const [isLoaded, setIsLoaded] = useState(false);
+  // Kept with the account they belong to: when the account changes, those of the previous one (its name,
+  // its photo) are not shown as the new one's while they load.
+  const [loaded, setLoaded] = useState<{ of: string; settings: LedgerProtocolSettings } | null>(null);
 
   useEffect(() => {
     if (!address || address === '0x0') return;
     return pxeEngine.subscribe(address, (next) => {
-      setSettings(next);
-      setIsLoaded(true);
+      setLoaded({ of: address, settings: next });
     });
   }, [address]);
+
+  // A wallet that reconnects has no address for a moment: that is not another account.
+  const isLoaded = !!loaded && (!address || address === '0x0' || loaded.of.toLowerCase() === address.toLowerCase());
+  const settings = isLoaded ? loaded!.settings : DEFAULT_PXE_SETTINGS;
 
   const updateSetting = async <K extends keyof LedgerProtocolSettings>(key: K, value: LedgerProtocolSettings[K]) => {
     await pxeEngine.mutate(address, key, value);

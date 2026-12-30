@@ -29,7 +29,7 @@
 
 import { useEffect } from 'react';
 import { createDeviceSyncService, reportSyncCode } from '@/lib/sync/device-sync-service';
-import { isBootstrapDone, lastBootstrapResult, normInstallation } from '@/lib/xmtp/own-installations';
+import { isBootstrapDone, isOnlyDevice, lastBootstrapResult, normInstallation } from '@/lib/xmtp/own-installations';
 import { setDeviceSetup } from '@/lib/sync/device-setup';
 import { userEvents } from '@/lib/events/client';
 
@@ -86,7 +86,9 @@ export function useOwnDevicesCoverage(client: unknown): void {
         const peers: string[] = Array.isArray(d?.peers) ? d.peers.map((p: unknown) => String(p)) : [];
         if (!peers.length) return;
         // A new installation: the chat list says what is happening (lib/sync/device-setup.ts).
-        const fresh = newHere && !isBootstrapDone(client as { installationId?: string });
+        // Not for an account that was just made (30 Dec 2026): a minute after its first message, with a contact on the list at last,
+        // it was told that there was a «New device on your account», over the box where the person was writing.
+        const fresh = newHere && !isBootstrapDone(client as { installationId?: string }) && !(await isOnlyDevice(client as Parameters<typeof isOnlyDevice>[0]));
         // history: the person's other devices send the earlier messages, whatever the SDK (lib/sync/history-relay.ts).
         if (fresh) setDeviceSetup({ phase: 'opening', total: peers.length, opened: 0, history: true });
         try {

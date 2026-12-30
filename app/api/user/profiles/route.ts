@@ -3,12 +3,14 @@ import { prisma, prismaRead } from '@/lib/prisma';
 import * as redisModule from '@/lib/redis';
 import { audiencesFrom, cachedAudiences, type Audiences } from '@/lib/privacy/visibility';
 import { applyProfilePrivacy } from '@/lib/privacy/visibility-server';
+import { PROFILE_CACHE_TTL_S, publicProfileKey } from '@/lib/chat/profile-cache';
+import { publicName, profileNameOrNull } from '@/lib/chat/public-name';
+import { publicNames } from '@/lib/chat/public-names';
 
 export const dynamic = 'force-dynamic';
 
 const ADDRESS = /^0x[0-9a-f]{40}$/;
 const MAX = 100;
-const PROFILE_CACHE_TTL_S = 120;
 
 async function batchGetProfiles(keys: string[]) {
   if (Object.prototype.hasOwnProperty.call(redisModule, 'safeRedisMGet') && typeof redisModule.safeRedisMGet === 'function') {
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest) {
     // The owner's photo choice travels in the cache beside the profile (no database read per request).
     const known = new Map<string, Audiences>();
     const missing: string[] = [];
-    const cacheKeys = addresses.map((addr) => `profile:pub:${addr}`);
+    const cacheKeys = addresses.map(publicProfileKey);
     const cachedValues = await batchGetProfiles(cacheKeys);
 
     addresses.forEach((addr, idx) => {
@@ -58,7 +60,8 @@ export async function POST(req: NextRequest) {
           const parsed = JSON.parse(cached);
           if (parsed && typeof parsed === 'object') {
             profiles[addr] = {
-              displayName: parsed.displayName || parsed.chatName || null,
+              // The name as it was worked out when it was kept, @username and verified name included.
+              displayName: 'name' in parsed ? profileNameOrNull(parsed.name) : publicName(parsed),
               avatarUrl: parsed.avatarUrl || null,
             };
             const aud = cachedAudiences(parsed.aud);
@@ -74,19 +77,20 @@ export async function POST(req: NextRequest) {
       const dbRead = prismaRead ?? prisma;
       const users = await dbRead.user.findMany({
         where: { walletAddress: { in: missing } },
-        select: { walletAddress: true, displayName: true, chatName: true, avatarUrl: true, extendedSettings: true },
+        select: { walletAddress: true, displayName: true, chatName: true, avatarUrl: true, bio: true, extendedSettings: true },
         take: MAX,
       });
+      const names = await publicNames(missing, users);
       const toCache: Array<{ key: string; value: string; ttlSec: number }> = [];
       for (const u of users as any[]) {
         const a = (u.walletAddress || '').toLowerCase();
         if (!a) continue;
-        profiles[a] = { displayName: u.displayName || u.chatName || null, avatarUrl: u.avatarUrl || null };
+        profiles[a] = { displayName: names.get(a) ?? null, avatarUrl: u.avatarUrl || null };
         const aud = audiencesFrom(u.extendedSettings);
         known.set(a, aud);
         toCache.push({
-          key: `profile:pub:${a}`,
-          value: JSON.stringify({ walletAddress: a, displayName: u.displayName, chatName: u.chatName, avatarUrl: u.avatarUrl, aud }),
+          key: publicProfileKey(a),
+          value: JSON.stringify({ walletAddress: a, displayName: u.displayName, chatName: u.chatName, avatarUrl: u.avatarUrl, bio: u.bio, aud, name: names.get(a) ?? null }),
           ttlSec: PROFILE_CACHE_TTL_S,
         });
       }

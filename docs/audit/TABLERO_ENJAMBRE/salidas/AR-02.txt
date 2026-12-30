@@ -1,0 +1,18 @@
+ok   each one signs once, in words that can be read, to let the device in  (1,1)
+ok   Ana sees what she wrote
+ok   Ben sees it, without doing anything
+ok   and Ana sees the answer
+ok   ten messages in a row arrive while they are looked at  ( half of them in less than 915 ms, the slowest 1921 ms)
+ok   it has not reached Ben
+ok   and when the network comes back it reaches him by itself
+ok   once  (1 on the screen)
+ok   Ana opens the app again and everything is there  (3408 ms after the page came)
+ok   with the mark that Ben had read it
+ok   with nothing to sign  (0 more)
+ok   and goes on
+ok   neither is told of a new device on an account that has only this one  (0,0)
+ok   Ben reads what Ana writes in a secret chat
+ok   and after its fifteen seconds it is nowhere, for either of them  ({"ana":[],"ben":[]})
+ok   no error in the pages
+ok   the console does not speak of the engine of XMTP
+real	2m45.180s
