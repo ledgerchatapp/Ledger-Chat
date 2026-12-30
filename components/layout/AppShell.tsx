@@ -12,6 +12,7 @@ import { ErrorSuppressor } from '@/components/ui/ErrorSuppressor';
 import LiquidGlassFx from '@/components/ui/LiquidGlassFx';
 import { MobileEnforcer } from '@/components/layout/MobileEnforcer';
 import { LiveActivityLayer } from '@/components/activities/LiveActivityLayer';
+import { DialogFocus } from '@/components/layout/DialogFocus';
 import { ClientOverlays } from '@/components/layout/ClientOverlays';
 import { GlobalErrorBoundary } from '@/components/ui/GlobalErrorBoundary';
 
@@ -20,6 +21,7 @@ export default function AppShell({ cookies, children }: { cookies: string | null
     <>
       {/* 29 Nov 2026: no scroll progress line anywhere on the domain, by the owner's decision. */}
       <LiveActivityLayer />
+      <DialogFocus />
       <Providers cookies={cookies}>
         <GlobalErrorBoundary>
           <MobileEnforcer>

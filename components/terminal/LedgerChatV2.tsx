@@ -12243,7 +12243,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           // hidden whenever that area is (display: none below 1024 px while the chat list shows, and
           // in Communities): answering from outside the caller's chat connected the call but showed
           // neither face until that chat was opened.
-          <div data-testid="call-screen" className={`fixed inset-0 w-full h-full flex flex-col ${callType === 'video' && callState === 'active' ? 'bg-[#141900]' : 'lg-recessed'}`} style={{ zIndex: 200000, touchAction: 'none' }}>
+          <div data-testid="call-screen" role="dialog" aria-modal="true" aria-label={callType === 'video' ? tr("Video call") : tr("Voice call")} className={`fixed inset-0 w-full h-full flex flex-col ${callType === 'video' && callState === 'active' ? 'bg-[#141900]' : 'lg-recessed'}`} style={{ zIndex: 200000, touchAction: 'none' }}>
 
             {/* Background: the other person's video (or, swapped, your own), or their name and picture
                 for a voice call. A tap on a video shows or hides the call's chrome. */}
