@@ -12,6 +12,10 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 30-Dic-DISPOSITIVO-NUEVO (Claude, asked by the operator: accepting a new device fails, and look for more) | claude/dispositivo-nuevo-sin-esperas
+  - Fixed: the answer waited for every chat, «It is not mine» removed nothing until then, the second question came with its buttons off, one look at the devices per chat, the question behind Settings, and a «Decline» lost while the passkey was asked for. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_DISPOSITIVO_NUEVO.md.
+  - For the operator: Cloudflare's email obfuscation (the report says where).
+  - Not verified: production, real XMTP and real phones.
 - [~] SESSION 30-Dic-ANADIR-DINERO (Claude, asked by the operator: add money from Revolut to the private wallet, as cUSDC) | claude/anadir-dinero
   - Built and off: `NEXT_PUBLIC_ADD_MONEY`. The pinned contracts were read on the real networks. `npx vitest run test/unit/aztec/add-money`: green (Shield's own portal bytecode, Aztec's own virtual machine).
   - Missing: the BN254 decision, and the first real deposit, approved by the operator.
@@ -1505,3 +1509,14 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: a wallet's -32002 means "busy", and an Ethereum server's -32002 means "no answer in time". Only with the word "pending" is it certain that nothing left.
 - For the operator: whether the Ethereum server of the app gives logs since block 26578000 (the preflight, green since #1014, asks others); the first real deposit. Not verified: Shield with a real person, a phone, the server that production uses.
 
+
+## 30 Dec 2026 — What was red after the morning's pull requests (claude/azar-de-anadir-dinero, nombre-al-entrar, preflight-depositos-antiguos, un-solo-contestar)
+- Asked for by the operator: everything that was left, fixed and in pull requests. Each red check was read to its cause; two of the four were faults of the app.
+- #1012: «Security» was red on main since #1011. The check of Shield's bridge takes its random number from `lib/aztec/random.ts`.
+- #1013, our engine: a device that comes into a group by itself waited up to 20.5 seconds, at random, to be told its name, also with two devices in it; the chat takes a group for one without a name after ten. Now 0.1 seconds for each device, and never more than 8.5. It looked like a slow test of «Message engine».
+- #1014: «Add money preflight» had never been green. It asks for the three known deposits by their block, and for the last day apart. It no longer reads every deposit: no free node gave them in time.
+- #1016: when two people called each other at once and one also tapped Answer, the call was answered twice. The microphone could not be muted and stayed open after hanging up. Found by call-storm, SEED=48023, 1 of 120. New situation in the bench: 6 of 6 fail without the fix; with it, 72 of 72 situations and 6 of 6 stories.
+- The swarm's second batch (#1005 to #1009) is written down in `docs/audit/ENJAMBRE.md`, from the pull requests: how many talks there were is not known here.
+- For the operator: the three questions of the swarm, still open; BN254 and the first real deposit before «Add money» is turned on; and whether the Ethereum node of the wallet gives events older than a day.
+- Seed 48023 played again on main with the fix: 12 of 12 (run 52744890105).
+- Not verified: any real phone, and Safari or Firefox for the calls.
