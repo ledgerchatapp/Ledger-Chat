@@ -25,7 +25,10 @@ const WAIT_MS = 15_000;
 const CONNECT_MS = 4_000;
 /** Somebody who was not here may come. Somebody who is here stays. */
 const NOBODY_FOR_MS = 60_000;
-/** What a group is called comes right after it. One that has no name at all is told after this long. */
+/**
+ * What a group is called comes right after it. One that has no name at all is told after this long: more than the 8.5 seconds
+ * that the engine may take to say it to whoever came in by itself (TELL_MS in engine/crates/wire-core/src/group.rs).
+ */
 const NAMELESS_MS = 10_000;
 
 export class WireOfflineError extends Error {
