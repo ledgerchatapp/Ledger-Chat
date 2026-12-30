@@ -12,6 +12,11 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 30-Dic-ANDROID (Claude, asked by the operator: audit the Google Play app, repair it, and a prompt that audits it whole) | claude/android-avisos-y-app (#1031)
+  - Fixed: on Android no alert came for a message of a chat that was not open, and its line did not move (a page may not make an alert there); a tapped alert did not open its chat; its icon was a white square; the screen that turns Nearby on stayed on top, unseen, after the phone turned. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_ANDROID.md.
+  - Android 1.1.1 (code 4), not signed. The workflow has only ever signed 1.0.
+  - For the operator: alerts with the app closed (F1 of docs/plan/PROMPT_ANDROID_2026-12-30.md; Settings promises them today), sign and upload 1.1.1, and the sheet for the phone.
+  - Not verified: any real phone.
 - [~] SESSION 30-Dic-DISPOSITIVO-NUEVO (Claude, asked by the operator: accepting a new device fails, and look for more) | claude/dispositivo-nuevo-sin-esperas
   - Fixed: the answer waited for every chat, «It is not mine» removed nothing until then, the second question came with its buttons off, one look at the devices per chat, the question behind Settings, and a «Decline» lost while the passkey was asked for. Causes and evidence: docs/audit/VERIFICATION_2026-12-30_DISPOSITIVO_NUEVO.md.
   - Decided by the operator the same day and done in claude/solo-quien-tiene-la-cuenta: a linked computer no longer answers for a device, and Cloudflare is asked to leave the address to write to (docs/audit/VERIFICATION_2026-12-30_SOLO_QUIEN_TIENE_LA_CUENTA.md).
