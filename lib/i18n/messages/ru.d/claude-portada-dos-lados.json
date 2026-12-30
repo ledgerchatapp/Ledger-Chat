@@ -112,7 +112,6 @@
   "Search, pin and save": "Поиск, закрепление, сохранение",
   "The search runs on your device. Our server has no messages to search.": "Поиск идёт на вашем устройстве. На нашем сервере нет сообщений, в которых можно искать.",
   "Messages that disappear": "Исчезающие сообщения",
-  "Choose a time for each chat. In a secret chat, each message goes 15 seconds after it is sent.": "Выберите время для каждого чата. В секретном чате каждое сообщение исчезает через 15 секунд после отправки.",
   "A film, a dataset, an archive. Each one is encrypted on your device, in pieces, before anything uploads.": "Фильм, набор данных, архив. Каждый файл шифруется на вашем устройстве по частям до любой загрузки.",
   "Articles": "Статьи",
   "A long text with headings, tables and formulas, written and read inside a chat.": "Длинный текст с заголовками, таблицами и формулами, который пишут и читают прямо в чате.",

@@ -5,6 +5,7 @@
  */
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { onceRead } from '@/lib/chat/burn';
 import { Phone } from './phone';
 
 const h = vi.hoisted(() => ({ phone: null as unknown as import('./phone').Phone, sent: [] as Array<{ from: string; content: string }>, peers: {} as Record<string, string> }));
@@ -116,10 +117,10 @@ describe('one message, two ways', () => {
 
 describe('what is kept', () => {
   it('a disappearing message disappears', async () => {
-    const at = Date.now();
-    await bruno.write(ANA, '__BURN_60__::la clave es 4417', { at });
+    await bruno.write(ANA, '__BURN_60__::la clave es 4417', { at: Date.now() - 3_600_000 });
     await meet();
-    expect(seen[0].detail).toMatchObject({ content: 'la clave es 4417', burnAtNs: at + 60_000 });
+    // An hour on the way does not count: it waits to be read (lib/chat/burn.ts).
+    expect(seen[0].detail).toMatchObject({ content: 'la clave es 4417', burnAtNs: onceRead(60) });
   });
   it('deleted in the chat, deleted here', async () => {
     await live.sendNear(BRUNO, 'borrar', Date.now(), 'optimistic-8-1');

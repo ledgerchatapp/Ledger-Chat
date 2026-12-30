@@ -8,6 +8,7 @@
  *
  * What works with no network is imported here and not when it is needed: a piece that was never downloaded cannot be then.
  */
+import { onceRead } from '@/lib/chat/burn';
 import { chatDB } from '@/lib/chat/indexeddb';
 import { isPeerBlocked } from '@/lib/chat/blockList';
 import { MOVED_EVENT } from '@/lib/xmtp/settle';
@@ -93,7 +94,7 @@ async function show(m: Incoming): Promise<void> {
   const twin = await twinOf(n, m, words);
   if (twin) { await n.renumber(m.peer, false, m.id, twin); return; }
   alone.push(m);
-  const row = { id: m.id, senderInboxId: m.inbox, senderAddress: m.peer, content: words, sentAtNs: m.at, conversationId: `dm-${m.peer}`, status: 'delivered', fromPeer: true, ...(seconds ? { burnAtNs: m.at + seconds * 1000 } : {}) };
+  const row = { id: m.id, senderInboxId: m.inbox, senderAddress: m.peer, content: words, sentAtNs: m.at, conversationId: `dm-${m.peer}`, status: 'delivered', fromPeer: true, ...(seconds ? { burnAtNs: onceRead(seconds) } : {}) };
   await chatDB.saveMessagesIfAbsent([row]);
   await chatDB.saveConversation({ peerAddress: m.peer, lastAt: m.at, lastMessage: words.startsWith('__') ? undefined : words.slice(0, 200) });
   tell(NEAR_IN, row);
