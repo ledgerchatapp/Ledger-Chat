@@ -2760,6 +2760,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // An empty box is one line high, whoever emptied it: with the Send button of a phone it stayed as high as the message (30 Dec 2026).
+  useEffect(() => { if (!inputText && inputRef.current?.style.height) inputRef.current.style.height = '44px'; }, [inputText]);
   const activePeerRef = useRef<string | null>(null);
   /** Per chat, the last draft this device took from another one (lib/chat/draft-sync.ts). */
   const lastRemoteDraftRef = useRef<Record<string, string>>({});

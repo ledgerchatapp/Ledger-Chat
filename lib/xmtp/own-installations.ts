@@ -130,6 +130,15 @@ const isGroup = (c: Conversation): c is ChatGroup => typeof (c as ChatGroup).add
 /** When each conversation was last tried in this tab (a retry waits RETRY_MS). */
 const lastTry = new Map<string, number>();
 
+/**
+ * Whether this is the only device the account has ever had here. Then nothing can arrive from another one, and there is nobody to warn.
+ * If it cannot be known, false: the person is told, as before.
+ */
+export async function isOnlyDevice(client: { readonly preferences?: Pick<ChatClient['preferences'], 'inboxState'> } | null | undefined): Promise<boolean> {
+  const state = await client?.preferences?.inboxState?.(true).catch(() => null);
+  return Array.isArray(state?.installations) && state.installations.length === 1;
+}
+
 /** The person's valid installations (key package not expired), or [] with a single device. */
 async function myInstallations(client: Client): Promise<string[]> {
   const state = await client.preferences.inboxState(true).catch(() => null);

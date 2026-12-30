@@ -314,6 +314,9 @@ try {
   check('with nothing to sign', ana.wallet.signed.length === before, `${ana.wallet.signed.length - before} more`);
   await write(ana, 'back again');
   check('and goes on', await sees(ben, 'back again'));
+  // Both accounts were made a moment ago, and more than a minute has gone by since their first contact.
+  const warned = await Promise.all([ana, ben].map((p) => p.page.getByText('New device on your account').count()));
+  check('neither is told of a new device on an account that has only this one', warned.join() === '0,0', warned.join());
   await ana.shot('4-again');
 
   // A secret chat: what goes in fifteen seconds goes from the chat, from the line of the list and from what this browser keeps.
