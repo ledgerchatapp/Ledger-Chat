@@ -5,6 +5,8 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const signed = vi.hoisted(() => [] as unknown[]);
+/** What the passkey waits for before it answers: the person, in the dialog of the system. */
+const faceId = vi.hoisted(() => ({ wait: Promise.resolve() as Promise<void> }));
 vi.mock('wagmi', () => ({
   useAccount: () => ({ address: undefined, isConnected: false, connector: undefined }),
   useSignMessage: () => ({ signMessageAsync: vi.fn() }),
@@ -13,7 +15,7 @@ vi.mock('wagmi', () => ({
 vi.mock('@/lib/wallet/walletWindow', () => ({ useWalletWindow: () => ({ open: vi.fn() }) }));
 vi.mock('@/lib/g8/passkeyAccount', () => ({
   isPasskeySession: () => true,
-  signWithPasskey: async (_: string, m: string) => { signed.push(m); return '0xabc123'; },
+  signWithPasskey: async (_: string, m: string) => { await faceId.wait; signed.push(m); return '0xabc123'; },
   signTypedDataWithPasskey: async (_: string, m: unknown) => { signed.push(m); return '0xabc123'; },
 }));
 
@@ -39,7 +41,7 @@ const click = async (b: HTMLElement) => { await act(async () => { b.click(); });
 
 beforeEach(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-  localStorage.clear(); pending = []; posted = []; signed.length = 0;
+  localStorage.clear(); pending = []; posted = []; signed.length = 0; faceId.wait = Promise.resolve();
   vi.stubGlobal('fetch', async (u: string, init?: RequestInit) => {
     if (init?.method === 'POST') { posted.push(JSON.parse(String(init.body))); pending = []; return new Response('{"ok":true}'); }
     return new Response(JSON.stringify(String(u).includes('pending') ? { requests: pending } : {}));
@@ -106,6 +108,26 @@ describe('what a linked computer can ask for', () => {
     await until(() => posted.length === 2);
     expect(signed).toEqual(shown === 'r1' ? [TEXT, walletTypedData()] : [walletTypedData(), TEXT]);
   }, 20_000);
+  // 30 December 2026: «Decline» while the passkey was being asked for was followed by «Approved», and the contacts were told it was theirs.
+  it('declined while the passkey is asked for: the no stands, even if the face is recognised afterwards', async () => {
+    let seen = () => {};
+    faceId.wait = new Promise((r) => { seen = r; });
+    await ask({ kind: 'xmtp', message: TEXT });
+    await until(() => !!sheet());
+    await click(button('Approve with Face ID'));
+    await click(button('Decline'));
+    expect(sheet()).toBeNull();
+    seen(); await wait(100);
+    expect(posted).toEqual([{ action: 'decline', id: 'req1' }]);
+    expect(localStorage.getItem('hl.same-person.v1') ?? '').not.toContain(INST);
+  });
+  it('«Decline» takes the question away at once, also when the network does not answer', async () => {
+    await ask({ kind: 'xmtp', message: TEXT });
+    await until(() => !!sheet());
+    vi.stubGlobal('fetch', (_: string, init?: RequestInit) => (init?.method === 'POST' ? new Promise(() => {}) : Promise.resolve(new Response('{"requests":[]}'))));
+    await click(button('Decline'));
+    expect(sheet()).toBeNull();
+  });
   it('the private wallet: this phone signs its own text', async () => {
     await ask({ kind: 'aztec', typedData: walletTypedData() });
     await approve();

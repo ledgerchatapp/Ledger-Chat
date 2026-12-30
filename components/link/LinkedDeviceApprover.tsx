@@ -132,12 +132,13 @@ export function LinkedDeviceApprover({ wallet }: { wallet?: string | null }) {
 
   const decline = useCallback(async () => {
     if (!current) return;
-    attempt.current += 1; // a late answer from the wallet is ignored
+    attempt.current += 1; // a late answer from the wallet, or from the passkey, is ignored
     setWalletWait(false);
     setBusy(false);
-    await post({ action: 'decline', id: current.req.id }).catch(() => {});
-    tellApproval({ deviceId: current.req.deviceId, kind: current.req.kind, ok: false, history: false });
+    // The question leaves with the no. With a bad connection it used to stay, as if the button did nothing (30 Dec 2026).
     setCurrent(null);
+    tellApproval({ deviceId: current.req.deviceId, kind: current.req.kind, ok: false, history: false });
+    await post({ action: 'decline', id: current.req.id }).catch(() => {});
   }, [current]);
 
   /** Kept before the answer leaves: the computer asks for the messages as soon as it has the signature. */
@@ -168,27 +169,32 @@ export function LinkedDeviceApprover({ wallet }: { wallet?: string | null }) {
     // after Face ID. Only accounts made with a wallet before ZKPassport reach the wallet path below.
     const passkey = isPasskeySession(me);
     if (passkey) {
+      const mine = ++attempt.current;
       setBusy(true);
       try {
         const signature = payload.kind === 'xmtp'
           ? await signWithPasskey(me, payload.message)
           : await signTypedDataWithPasskey(me, (ask.what === 'wallet' ? ask.typedData : null) as any);
+        // Declined while the passkey was being asked for: the no stands, and nothing signed leaves this phone.
+        if (mine !== attempt.current) return;
         const sealed = await seal(peer.key, `ans|${req.id}|${req.kind}`, { signature });
         keepHistoryChoice(payload);
         const r = await post({ action: 'answer', id: req.id, ...sealed });
+        if (mine !== attempt.current) return; // declined meanwhile: whoever arrived first, this phone does not vouch for it
         if (!(await took(r))) return;
         if (payload.kind === 'xmtp') noteApproved(me, payload.message); // the contacts are told that it is you (lib/same-person)
         toast.success(tr("Approved on {deviceLabel}.", { deviceLabel: req.deviceLabel }));
         tellApproval({ deviceId: req.deviceId, kind: payload.kind, ok: true, history: ask.what === 'chats' && sendHistory });
         setCurrent(null);
       } catch (e: any) {
+        if (mine !== attempt.current) return;
         const m = String(e?.message || '');
         const cancelled = e?.name === 'NotAllowedError' || e?.name === 'AbortError' || /not allowed|cancel|abort/i.test(m);
         // Codes of our own (NO_PRF, DEVICE_RECORD…) are for the log, never for the person.
         const say = !m || /^[A-Z_]+$/.test(m) ? tr("This phone could not unlock your account. Close Ledger Chat, open it again and tap Approve.") : m;
         toast.error(cancelled ? tr("Face ID was cancelled. Tap Approve to try again.") : say);
       } finally {
-        setBusy(false);
+        if (mine === attempt.current) setBusy(false);
       }
       return;
     }
@@ -220,6 +226,7 @@ export function LinkedDeviceApprover({ wallet }: { wallet?: string | null }) {
       const sealed = await seal(peer.key, `ans|${req.id}|${req.kind}`, { signature });
       keepHistoryChoice(payload);
       const r = await post({ action: 'answer', id: req.id, ...sealed });
+      if (mine !== attempt.current) return; // declined meanwhile: whoever arrived first, this phone does not vouch for it
       if (!(await took(r))) return;
       if (payload.kind === 'xmtp') noteApproved(me, payload.message);
       toast.success(tr("Approved on {deviceLabel}.", { deviceLabel: req.deviceLabel }));

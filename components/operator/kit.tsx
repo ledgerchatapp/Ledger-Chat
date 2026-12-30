@@ -136,7 +136,7 @@ export function AskSheet({ ask, onClose }: { ask: Ask | null; onClose: () => voi
         </div>
         <div className="grid shrink-0 grid-cols-2 gap-2 px-5 pt-4">
           <button type="button" className="ld-btn ld-btn--secondary min-h-[48px]" onClick={onClose} disabled={busy}>{t('Cancel')}</button>
-          <button type="button" className={cx('ld-btn min-h-[48px]', ask.danger ? 'ld-btn--danger ld-btn--primary' : 'ld-btn--primary')} onClick={() => void go()} disabled={busy || !ready}>
+          <button type="button" className={cx('ld-btn min-h-[48px]', ask.danger ? 'ld-btn--danger ld-btn--secondary w-full' : 'ld-btn--primary')} onClick={() => void go()} disabled={busy || !ready}>
             {busy ? t('Saving…') : ask.confirm}
           </button>
         </div>
