@@ -53,7 +53,7 @@ export const SERVER_CANNOT_READ: readonly ServerSeesRow[] = [
 /** What our server can read or keeps, and why. */
 export const SERVER_CAN_READ: readonly ServerSeesRow[] = [
   { label: 'Your username', note: 'Linked to your account, so people can find you by it.', evidence: ['app/api/chat/username/lookup/route.ts'] },
-  { label: 'When you are online', evidence: ['app/api/chat/presence/route.ts', 'lib/chat/presencePolicy.ts'] },
+  { label: 'When you are online', note: 'Your app says it while it is open, never which chat. If you choose Nobody in Last seen and online, it stops saying it and our server deletes the last time.', evidence: ['app/api/chat/presence/route.ts', 'lib/chat/presencePolicy.ts', 'hooks/useLedgerChatPresence.ts'] },
   { label: 'Your IP address', note: 'To limit abuse, and in sign-in and security records.', evidence: ['lib/security/rateLimiter.ts', 'lib/auth.ts'] },
   { label: 'Contact requests and who sends them', evidence: ['app/api/chat/contacts/request/route.ts'] },
   { label: 'Your contact list', evidence: ['app/api/chat/contacts/route.ts'] },

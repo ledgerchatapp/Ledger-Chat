@@ -1163,7 +1163,7 @@
  "Our server returns a random value that can be used once. It is stored in a short lived cookie.": "Наш сервер возвращает одноразовое случайное значение. Оно хранится в недолговечном cookie.",
  "Our server stores who you have as a contact.": "Наш сервер хранит, кто у вас в контактах.",
  "Our server verifies it,": "Наш сервер её проверяет,",
- "Our server, which keeps the last time for 30 days, and your contacts. You can hide it from them in Settings.": "Наш сервер, который хранит время последнего визита 30 дней, и ваши контакты. В настройках его можно от них скрыть.",
+ "Our server, which keeps the last time for 30 days, and your contacts. Your app does not say which chat you have open. If you choose Nobody in Settings, it stops telling our server, which deletes the last time.": "Наш сервер, который хранит время последнего входа 30 дней, и ваши контакты. Приложение не сообщает, какой чат открыт. Если выбрать «Никто» в Настройках, оно перестаёт сообщать об этом нашему серверу, и он удаляет последнее время.",
  "Only the people in the conversation, over XMTP. You can turn it off in Settings.": "Только участники переписки, через XMTP. Это можно отключить в настройках.",
  "Our server, for a short time, so others can see that you are available.": "Наш сервер, в течение короткого времени, чтобы другие видели, что вы доступны.",
  "Our server, linked to your wallet address. People can find you only by your exact username.": "Наш сервер, с привязкой к адресу вашего кошелька. Найти вас можно только по точному имени пользователя.",

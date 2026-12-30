@@ -8,8 +8,9 @@ function getPresenceReadDb() {
     ? (prismaModule as { prismaRead?: typeof prismaModule.prisma }).prismaRead ?? prismaModule.prisma
     : prismaModule.prisma;
 }
-import { safeRedisGet, safeRedisSet } from '@/lib/redis';
-import { normalizeAudience, encodePresence, visiblePresence, PRESENCE_TTL_S } from '@/lib/chat/presencePolicy';
+import { safeRedisDel, safeRedisGet, safeRedisMGet, safeRedisSet } from '@/lib/redis';
+import { normalizeAudience, encodePresence, visiblePeople, visiblePresence, PRESENCE_TTL_S } from '@/lib/chat/presencePolicy';
+import { presencePeople } from '@/lib/chat/presence-people';
 import { readJson } from '@/lib/security/readJson';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ export const dynamic = 'force-dynamic';
  * G-004: Presence in Redis (TTL 120s), zero PostgreSQL writes.
  * A-025: Presence uses the session address ONLY.
  * A-025: Peer presence is only returned to accepted contacts (403 for non-contacts).
+ * 30 Dec 2026: the app asks for all of its contacts at once (`people: true`) and never says which chat
+ * is open. `peerAddress` stays for the windows and apps that were open before that day.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -36,13 +39,24 @@ export async function POST(req: NextRequest) {
     //   active     — a window in the foreground: online now (default, older clients send nothing)
     //   background — a window in the background reading a chat: does not refresh the caller
     //   leaving    — the window went to the background or closed: offline now, last seen = now
+    // Whoever chose Nobody is not written down at all, and what was there is deleted. The app says it
+    // once and then stops asking (hooks/useLedgerChatPresence.ts); an older one keeps saying it.
     const now = Date.now();
     const state = body?.state === 'background' || body?.state === 'leaving' ? body.state : 'active';
-    if (state !== 'background') {
+    if (callerAudience === 'nobody') {
+      await safeRedisDel(`presence:${callerAddress}`);
+    } else if (state !== 'background') {
       await safeRedisSet(`presence:${callerAddress}`, encodePresence(now, callerAudience, state === 'leaving' ? 'off' : 'on'), 'EX', PRESENCE_TTL_S);
     }
 
-    // Fetch peer presence if requested
+    if (body?.people === true) {
+      const people = callerAudience === 'nobody' ? [] : await presencePeople(callerAddress);
+      if (!people) return NextResponse.json({ error: 'Presence is not available right now' }, { status: 503 });
+      const raws = await safeRedisMGet(people.map((a) => `presence:${a}`));
+      return NextResponse.json({ people: visiblePeople(people, raws, callerAudience, now) });
+    }
+
+    // One person, named: only windows that were open before 30 Dec 2026 ask this way.
     if (peerAddress && /^0x[a-fA-F0-9]{40}$/.test(peerAddress)) {
       const normalizedPeer = peerAddress.toLowerCase();
       // A block in either direction reads as offline (no hint of who blocked).

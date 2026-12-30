@@ -84,6 +84,8 @@ import { setStickerEffectsEnabled, stickerEffectsEnabled } from './StickerSceneH
 import { LinkedDevicesPanel } from '@/components/link/LinkedDevicesPanel';
 import { LastAccessPanel } from '@/components/link/LastAccessPanel';
 import { ServerSeesPanel } from '@/components/chat/settings/ServerSeesPanel';
+import { MaximumPrivacyPanel } from '@/components/chat/settings/MaximumPrivacyPanel';
+import { MAXIMUM_PRIVACY, maximumMissing } from '@/lib/privacy/maximum';
 import { ProfileHeaderCard, ProfilePanel, ProfileSharePanel, UsernameEditor } from './profile/ProfileShare';
 import { useT } from '@/lib/i18n/client';
 import { moneyOnly, useMoneyInApp } from '@/components/edition/useMoneyInApp';
@@ -435,7 +437,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
   const { signMessageAsync } = useSignMessage();
   const { disconnect } = useDisconnect();
   const { data: balance } = useBalance({ address: (address || myAddress) as `0x${string}` });
-  const { settings, updateSetting, isLoaded: settingsLoaded } = useLedgerSettings(myAddress);
+  const { settings, updateSetting, updateBatch, isLoaded: settingsLoaded } = useLedgerSettings(myAddress);
   const push = usePushNotifications(myAddress);
   const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null);
   const [storageTick, setStorageTick] = useState(0);
@@ -1145,6 +1147,16 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 shieldOn={!!(settings as any).g8_privacy_shield}
                 onShield={v => updateSetting('g8_privacy_shield' as any, v)}
               />
+              {/* 30 Dec 2026: every setting that gives something away, with one tap (lib/privacy/maximum.ts). */}
+              <Group>
+                <Row
+                  icon={<ShieldCheck size={18} />}
+                  label={tr("Maximum privacy")}
+                  sublabel={tr("Every setting that gives something away, turned off at once")}
+                  value={maximumMissing(settings).length === 0 ? tr("On") : `${MAXIMUM_PRIVACY.length - maximumMissing(settings).length}/${MAXIMUM_PRIVACY.length}`}
+                  onTap={() => setModal('maximum_privacy')}
+                />
+              </Group>
               {/* Design 207 (27 Dec 2026, decided 16-12-2026): who can write to you is the shield above
                   (strangers wait in Requests); what others see; what our server sees, from
                   lib/privacy/server-sees.ts, with no IP retention period, because none is published.
@@ -1152,6 +1164,14 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   such filter) and the [PLAZO] of the IP address (the operator's, design 207). */}
               <Group title={tr("What others see")} footer={tr("Last seen and online are only ever shown to contacts who added you back. If you choose Nobody, you won't see theirs either.")}>
                 <Row icon={<Clock size={18} />} label={tr("Last seen and online")} value={tr(({ everybody: 'My contacts', contacts: 'My contacts', nobody: 'Nobody' } as Record<string, string>)[settings.privacy_last_seen || 'contacts'] || 'My contacts')} onTap={() => setModal('privacy_last_seen')} />
+                {/* 30 Dec 2026: the server obeys these three and their sheet was here, but no row opened it. */}
+                {([
+                  ['privacy_profile_photo', <Camera key="i" size={18} />, tr("Profile photo")],
+                  ['privacy_bio', <User key="i" size={18} />, tr("About / bio")],
+                  ['privacy_group_invites', <MessageSquare key="i" size={18} />, tr("Group invites")],
+                ] as const).map(([key, icon, label]) => (
+                  <Row key={key} icon={icon} label={label} value={tr(({ everybody: 'Everybody', contacts: 'My contacts', nobody: 'Nobody' } as Record<string, string>)[settings[key]] || 'My contacts')} onTap={() => setModal(key)} />
+                ))}
                 <Row
                   icon={<Eye size={18} />}
                   label={tr("Read receipts")}
@@ -2017,6 +2037,9 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
 
               {/* ── What our server sees (design 220): from lib/privacy/server-sees.ts; the full page is linked inside ── */}
               {modal === 'server_sees' && <ServerSeesPanel onClose={() => setModal(null)} />}
+
+              {/* ── Maximum privacy (30 Dec 2026): lib/privacy/maximum.ts ── */}
+              {modal === 'maximum_privacy' && <MaximumPrivacyPanel account={myAddress} settings={settings} onChange={updateBatch} onClose={() => setModal(null)} />}
 
               {/* ── Messaging status (2 Dec 2026): is messaging working on this device? ── */}
               {modal === 'messaging_status' && <MessagingStatusPanel onClose={() => setModal(null)} />}

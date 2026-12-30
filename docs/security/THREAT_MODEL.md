@@ -63,6 +63,7 @@ Legend for status: **In place**, **Partial**, **Not yet**.
 
 | Threat | STRIDE / LINDDUN | Control | Status |
 |---|---|---|---|
+| Server is told which chat somebody has open | Linkability | The app asks for the presence of all its contacts with the same words, whatever is open, and says nothing more once last seen is on Nobody (`hooks/useLedgerChatPresence.ts`, 30 December 2026). Older windows keep naming the person until they are reloaded | In place |
 | Server reads the social graph | Disclosure, Linkability | Contacts on the device, communities and Status on MLS | Not yet |
 | Server reads community posts and Status | Information disclosure | Same; stated on the community screen and the landing | Not yet |
 | Push reveals sender | Linkability | Opaque wake-ups | Not yet |

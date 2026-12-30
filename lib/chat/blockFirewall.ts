@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { safeRedisGet, safeRedisSetMany, safeRedisDel } from '@/lib/redis/client';
+import { presencePeopleCacheKey } from '@/lib/chat/presencePolicy';
 
 /**
  * Server-side mutual block firewall. If either wallet blocked the other,
@@ -65,7 +66,8 @@ export async function setServerBlock(owner: string, peer: string, blocked: boole
   } else {
     await prisma.chatBlock.deleteMany({ where: { owner: o, blockedPeer: p } });
   }
-  await safeRedisDel(pairKey(o, p));
+  // Both lists of whose presence can be seen are made again too: a block counts from the next question.
+  await safeRedisDel(pairKey(o, p), presencePeopleCacheKey(o), presencePeopleCacheKey(p));
 }
 
 /**

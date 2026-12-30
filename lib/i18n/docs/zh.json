@@ -1163,7 +1163,7 @@
  "Our server returns a random value that can be used once. It is stored in a short lived cookie.": "我们的服务器返回一个只能使用一次的随机值。它存储在一个短时效的 cookie 中。",
  "Our server stores who you have as a contact.": "我们的服务器存储你的联系人有哪些。",
  "Our server verifies it,": "由我们的服务器验证，",
- "Our server, which keeps the last time for 30 days, and your contacts. You can hide it from them in Settings.": "我们的服务器（上次在线时间保留 30 天）以及你的联系人。你可以在设置中对他们隐藏。",
+ "Our server, which keeps the last time for 30 days, and your contacts. Your app does not say which chat you have open. If you choose Nobody in Settings, it stops telling our server, which deletes the last time.": "我们的服务器（保留最后时间 30 天）以及你的联系人。你的应用不会说明你打开了哪个聊天。如果你在设置中选择“任何人都不”，应用将不再告知我们的服务器，服务器会删除最后时间。",
  "Only the people in the conversation, over XMTP. You can turn it off in Settings.": "仅对话中的人，通过 XMTP 传送。你可以在设置中关闭。",
  "Our server, for a short time, so others can see that you are available.": "我们的服务器，在短时间内，以便他人看到你可以联系。",
  "Our server, linked to your wallet address. People can find you only by your exact username.": "我们的服务器，与你的钱包地址关联。他人只能通过你的确切用户名找到你。",

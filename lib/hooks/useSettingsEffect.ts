@@ -8,6 +8,7 @@
  * Mount it once in the root chat component.
  */
 
+import { LAST_SEEN_CHANGED_EVENT } from '@/lib/chat/presencePolicy';
 import { useEffect, useRef } from 'react';
 import { LedgerProtocolSettings } from '@/lib/wallet/SettingsEnginePXE';
 import { chatTextPx } from '@/lib/chat/textSize';
@@ -144,7 +145,10 @@ export function useSettingsEffect(
     // PRIVACY — last seen, profile photo, bio
     // ─────────────────────────────────────────────────────────────
     if (!prev || prev.privacy_last_seen !== settings.privacy_last_seen) {
+      const before = localStorage.getItem('ledger_privacy_last_seen');
       localStorage.setItem('ledger_privacy_last_seen', settings.privacy_last_seen);
+      // Heard by hooks/useLedgerChatPresence.ts: Nobody counts now, not at the next beat.
+      if (before !== settings.privacy_last_seen) window.dispatchEvent(new Event(LAST_SEEN_CHANGED_EVENT));
     }
 
     // ─────────────────────────────────────────────────────────────
