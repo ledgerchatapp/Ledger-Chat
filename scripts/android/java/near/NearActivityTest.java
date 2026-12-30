@@ -2,6 +2,7 @@ package org.ledgerchat.app.near;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -52,8 +53,9 @@ public final class NearActivityTest {
         assertEquals(c.get().getString(R.string.near_denied), words(before));
         c.recreate();
         AlertDialog after = question();
-        assertFalse("the old one goes with its screen", before.isShowing());
-        assertTrue("an invisible window took every touch", after.isShowing());
+        assertNotSame("the new window asked nothing: nobody saw it, and it took every touch", before, after);
+        assertTrue(after.isShowing());
+        assertFalse("the old question goes with its window", before.isShowing());
         assertEquals(c.get().getString(R.string.near_denied), words(after));
     }
 
