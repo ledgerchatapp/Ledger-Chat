@@ -12,6 +12,7 @@ import React from 'react';
 import { BellOff, Check, Pin } from 'lucide-react';
 import { GoldTick } from '@/components/personhood/GoldTick';
 import { RowLock, RowTicks } from '@/components/chat/ChatRowMeta';
+import { useContextMenuTrigger } from '@/components/chat/ui/ContextMenu';
 import { useT } from '@/lib/i18n/client';
 
 /** Today's messages show the time, older ones the day and month, in the browser's locale. */
@@ -46,7 +47,8 @@ export interface ChatListRowProps {
   unreadCount: number;
   avatar: React.ReactNode;
   onClick: () => void;
-  onContextMenu: (e: React.MouseEvent) => void;
+  /** A right click, or the finger held on the row (Safari on the iPhone never fires `contextmenu`). */
+  onContextMenu: (e: Pick<React.MouseEvent, 'preventDefault' | 'clientX' | 'clientY'>) => void;
   /** Design 056: set while several chats are being selected. The row is then a checkbox. */
   selected?: boolean;
 }
@@ -57,10 +59,11 @@ export function ChatListRow({
 }: ChatListRowProps) {
   const tr = useT();
   const selecting = typeof selected === 'boolean';
+  const { handlers: menu } = useContextMenuTrigger((at) => onContextMenu({ preventDefault: () => {}, clientX: at.x, clientY: at.y }));
   return (
     <button
       type="button"
-      onContextMenu={onContextMenu}
+      {...menu}
       onClick={onClick}
       // Inside the section card (ChatListSection): full width, 72 px, the divider comes from the card.
       className={`w-full text-left px-4 min-h-[72px] py-3 transition-colors ${isActive || selected ? 'bg-[#f2ede4]' : 'hover:bg-[#f9f3ea]'}`}

@@ -113,6 +113,20 @@ export function ContextMenu({ at, items, label, onClose }: { at: MenuAt; items: 
 }
 
 /**
+ * The finger is still down when the menu opens, and some browsers end that press with a click. It would land on the layer
+ * behind the menu and close it at once, so the click of that same press is dropped.
+ */
+function dropTheReleaseClick(done: () => void) {
+  const drop = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+  const lifted = () => {
+    window.removeEventListener('pointerup', lifted, true); window.removeEventListener('pointercancel', lifted, true);
+    setTimeout(() => { window.removeEventListener('click', drop, true); done(); }, 350);
+  };
+  window.addEventListener('click', drop, true);
+  window.addEventListener('pointerup', lifted, true); window.addEventListener('pointercancel', lifted, true);
+}
+
+/**
  * Right click and long press (touch, 500 ms without moving) both open the menu at the pointer.
  * Returns the handlers to spread on the element, and whether the last press opened the menu, so
  * the element can ignore the click that ends a long press.
@@ -147,6 +161,7 @@ export function useContextMenuTrigger(open: (at: MenuAt) => void) {
         cancel();
         if (at) {
           navigator.vibrate?.(10);
+          dropTheReleaseClick(() => { fired.current = false; });
           open(at);
         }
       }, 500);

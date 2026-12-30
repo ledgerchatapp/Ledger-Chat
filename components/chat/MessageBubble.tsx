@@ -4,12 +4,13 @@ import { InlineVideo } from './InlineVideo';
 import { revealMessage } from '@/lib/chat/reveal-message';
 import { parseStoryReplyId, storyQuoteOwner } from '@/lib/chat/story-reply';
 import { StoryQuote } from './status/StoryQuote';
+import { useContextMenuTrigger } from './ui/ContextMenu';
 import { dropRepeatedQuote } from '@/lib/chat/unwrap-message';
 import { sendStatusLabel } from '@/lib/chat/optimistic-send';
 import { stickerRef } from '@/lib/chat/stickers';
 import { claimAutoPlay, requestStickerScene } from './StickerSceneHost';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { motion, useAnimation, PanInfo, AnimatePresence } from 'framer-motion';
+import { motion, useAnimation, PanInfo } from 'framer-motion';
 import {
   XCircle,
   Forward, MapPin, Clock, Phone, PhoneMissed, PhoneIncoming, PhoneOutgoing, Video, Check, CheckCheck, Lock, LockOpen, ExternalLink,
@@ -601,14 +602,6 @@ const StickerBubble = React.memo(({ content, msgKey, fresh }: { content: string;
 });
 StickerBubble.displayName = 'StickerBubble';
 
-// ─── Quick reactions (Disabled: native phone emojis only) ──────────────────
-const TapbackPicker = React.memo(({ isMe, onReact, onClose }: {
-  isMe: boolean; onReact: (e: string) => void; onClose: () => void;
-}) => {
-  return null;
-});
-TapbackPicker.displayName = 'TapbackPicker';
-
 /**
  * The reason a send failed, as the send path wrote it ("Not sent. Could not reach the encrypted
  * group…"): a whole translated sentence. Null when there is none, and then "Not sent" stands alone.
@@ -659,8 +652,6 @@ const MessageBubbleBody = React.memo(({
   // Captured at mount only (see `enter`). The class carries `will-change`, removed when the
   // animation ends so the layer is not kept alive for every bubble on screen.
   const [entering, setEntering] = useState(enter);
-  const [showTapback, setShowTapback] = useState(false);
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sentTime = typeof msg.sentAtNs === 'number' ? new Date(msg.sentAtNs) : (msg.sent || msg.sentAt || new Date());
   const isBurning = !!msg.burnAtNs;
@@ -793,17 +784,9 @@ const MessageBubbleBody = React.memo(({
     controls.start({ x: 0, transition: { type: 'spring', stiffness: 400, damping: 30 } });
   };
 
-  const handleLongPressStart = (e?: React.MouseEvent | React.TouchEvent) => {
-    if (e && 'button' in e && (e as React.MouseEvent).button !== 0) return;
-    pressTimer.current = setTimeout(() => {
-      if (navigator.vibrate) navigator.vibrate(12);
-      setShowTapback(true);
-    }, 480);
-  };
-
-  const handleLongPressEnd = () => {
-    if (pressTimer.current) clearTimeout(pressTimer.current);
-  };
+  // A right click, or the finger held on the message. Safari on the iPhone never fires `contextmenu`, so until 30 December 2026
+  // holding a message there did nothing: no reply, no edit, no delete for everyone.
+  const { handlers: menuHandlers } = useContextMenuTrigger((at) => onContextMenu({ clientX: at.x, clientY: at.y }, msg.id, content));
 
   const handleDoubleTap = () => {
     onReact(msg.id, '❤️');
@@ -820,13 +803,6 @@ const MessageBubbleBody = React.memo(({
   };
 
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!showTapback) return;
-    const handler = () => setShowTapback(false);
-    document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
-  }, [showTapback]);
 
   useEffect(() => {
     if (mediaObj && !mediaUrl) {
@@ -907,17 +883,6 @@ const MessageBubbleBody = React.memo(({
         </div>
       )}
 
-      <AnimatePresence>
-        {showTapback && (
-          <motion.div
-            key="overlay"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40"
-            onClick={() => setShowTapback(false)}
-          />
-        )}
-      </AnimatePresence>
-
       {/* Entrance: one CSS animation of transform + opacity (globals.css, .hl-msg-in-*), no layout
           property, no spring overshoot. It used to be a Framer Motion `initial` that replayed each
           time the bubble remounted, which it did when the sent message took its real id. */}
@@ -938,17 +903,7 @@ const MessageBubbleBody = React.memo(({
           className={`flex flex-col relative ${isMe ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[65%] min-w-0 [overflow-wrap:anywhere]`}
           style={{ touchAction: 'pan-y', WebkitUserSelect: 'none' } as React.CSSProperties}
           onDoubleClick={handleDoubleTap}
-          onTouchStart={handleLongPressStart}
-          onTouchEnd={handleLongPressEnd}
-          onMouseDown={handleLongPressStart}
-          onMouseUp={handleLongPressEnd}
-          onMouseLeave={handleLongPressEnd}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            if (pressTimer.current) clearTimeout(pressTimer.current);
-            setShowTapback(false);
-            onContextMenu(e, msg.id, content);
-          }}
+          {...menuHandlers}
         >
           {forwarded && (
             <span className="flex items-center gap-1.5 text-[12.5px] text-[#626554] mb-1 px-1.5">
@@ -974,12 +929,6 @@ const MessageBubbleBody = React.memo(({
 
           {/* Never wider than the bubble's share of the chat: with large text a quoted line pushed the message off the screen. */}
           <div className="relative max-w-full">
-            <AnimatePresence>
-              {showTapback && (
-                <TapbackPicker isMe={isMe} onReact={(e) => onReact(msg.id, e)} onClose={() => setShowTapback(false)} />
-              )}
-            </AnimatePresence>
-
             {unreadable ? (
               <div className={`${CARD} px-4 py-3 max-w-[320px]`} role="note" data-testid="unreadable-message">
                 <p className="flex items-center gap-2 text-[14px] font-semibold text-[#141900]">
@@ -1177,8 +1126,8 @@ const MessageBubbleBody = React.memo(({
                   <p
                     // flow-root: the time floats at the end; when it drops to its own line the
                     // paragraph must grow around it, or it hangs outside the bubble.
-                    className={`whitespace-pre-wrap [overflow-wrap:anywhere] leading-[1.45] select-text${metaInside ? ' flow-root' : ''}`}
-                    style={{ fontSize: `${fontSizePx}px`, fontFamily, WebkitUserSelect: 'text', userSelect: 'text' } as React.CSSProperties}
+                    className={`whitespace-pre-wrap [overflow-wrap:anywhere] leading-[1.45] hl-msg-text${metaInside ? ' flow-root' : ''}`}
+                    style={{ fontSize: `${fontSizePx}px`, fontFamily }}
                   >
                     {isBurned
                       ? <span className={`italic ${isMe ? 'text-white/60' : 'text-[#626554]'}`}>{tr("This message was deleted")}</span>
