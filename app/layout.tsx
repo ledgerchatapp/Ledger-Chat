@@ -123,7 +123,6 @@ export const metadata = {
     'dc.creator': 'Ledger Chat',
     'dc.publisher': 'Ledger Chat',
     'dc.rights': 'MIT OR Apache-2.0',
-    'dc.language': 'en',
     'dc.subject': 'Encrypted messaging, private payments',
   },
 
