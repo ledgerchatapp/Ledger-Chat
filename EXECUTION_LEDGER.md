@@ -1623,3 +1623,13 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `human-gate-track.test.ts` sat on its own limit (114 of 120), and passed or failed with the version of Node.
 - Not verified: a real deposit, Aztec saying "used" of a real one, a real phone, a screen reader.
 
+## 30 Dec 2026 — Our server is not told which chat is open (claude/presencia-sin-nombrar)
+- Asked for by the operator: twenty ideas of privacy, made again as far as they go, and a start. The plan first, `docs/plan/PROMPT_PRIVACIDAD_TOTAL_2026-12-30.md`: each idea against the code, a scoreboard, phases and what the operator decides.
+- First piece: `POST /api/chat/presence` named the person whose chat was open, every 25 seconds. Now it asks for everybody with the same words (`lib/chat/presence-people.ts`). A new request of presence never takes an address.
+- Nobody is not written down any more. `lib/privacy/maximum.ts` is the list behind Settings › Privacy › Maximum privacy: a new setting that gives something away goes there too.
+- Found on the way: three settings of privacy that the server obeyed and no row opened.
+- Pitfall: a setting can have its sheet, its effect and its tests, and no way in. `settings-effects.test.ts` does not see that.
+- Pitfall: `next dev` of `/chat` and a browser do not fit in 8 GB. The screen was looked at on its own, bundled with esbuild.
+- For the operator: decisions D1 to D6 of the plan. ADR 007 and the order of 27 December about an external audit say opposite things.
+- Not verified: the whole app built, real phones, load.
+

@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Our server is no longer told which chat you have open (30 December 2026)
+
+- To say who is online, the app named the person whose chat was open, every 25 seconds and each time you changed chat. It asks for all your
+  contacts at once now, always with the same words, and finds the person on your device. «Online» is there as soon as a chat opens.
+- Whoever chooses Nobody in «Last seen and online» is not written down: our server deletes what it had, and the app says nothing more.
+- Settings › Privacy › Maximum privacy: every setting that gives something away, with one tap, what each one costs, and a way back.
+- Who sees your photo, who sees your info and who can add you to groups can be chosen again. No row of Settings opened them.
+- `docs/audit/VERIFICATION_2026-12-30_PRESENCIA_SIN_NOMBRAR.md`. The plan: `docs/plan/PROMPT_PRIVACIDAD_TOTAL_2026-12-30.md`. Not tried on real phones yet.
+
 ### With Ledger Chat closed, a call rings until it is over (30 December 2026)
 
 - The relay runs the version of `main` and wakes devices since 18:48 UTC of that day. It had stood on the one of 25 December: Railway looked

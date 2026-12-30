@@ -67,3 +67,54 @@ export function visiblePresence(
   const peer = decodePresence(peerRaw)!;
   return { lastActiveAt, online: !peer.offline && now - peer.at < ONLINE_WINDOW_MS };
 }
+
+/* ------------------------------------------------------------------ one question for everybody */
+
+/**
+ * 30 Dec 2026. Until this day the app asked about one person: the one whose chat was open. So every
+ * 25 seconds, and on each change of chat, our server was told who was reading whom. It needs none of
+ * that to answer. The app now asks for all of its contacts with the same words whatever is open, and
+ * looks for the right one by itself.
+ */
+export const MAX_PRESENCE_CONTACTS = 500;
+/** How long the server remembers who is a contact of whom, both ways. Blocking somebody forgets it at once. */
+export const PRESENCE_PEOPLE_TTL_S = 120;
+export const presencePeopleCacheKey = (address: string) => `presence:people:${address.toLowerCase()}`;
+
+/** Said on the device when the person changes who sees their last seen. */
+export const LAST_SEEN_CHANGED_EVENT = 'ledger_last_seen_changed';
+
+/** `[last seen, in seconds, 1 if online]` under the start of each address (`presenceKey`). */
+export type PeoplePresence = Record<string, [number, 0 | 1]>;
+
+/**
+ * The 16 letters that name somebody in the answer. The whole address would be most of what travels.
+ * Making an address that starts like another one's takes 2^64 tries, and it has to be a contact too.
+ */
+export function presenceKey(address: string): string {
+  return address.trim().toLowerCase().replace(/^0x/, '').slice(0, 16);
+}
+
+/** What the caller may see of all of these people, and only of those who show something. */
+export function visiblePeople(
+  addresses: readonly string[],
+  raws: ReadonlyArray<string | null | undefined>,
+  callerAudience: PresenceAudience,
+  now: number = Date.now(),
+): PeoplePresence {
+  const out: PeoplePresence = {};
+  if (callerAudience === 'nobody') return out;
+  addresses.forEach((address, i) => {
+    const { lastActiveAt, online } = visiblePresence(raws[i], callerAudience, now);
+    if (lastActiveAt != null) out[presenceKey(address)] = [Math.floor(lastActiveAt / 1000), online ? 1 : 0];
+  });
+  return out;
+}
+
+/** The person whose chat is open, found on the device. */
+export function presenceOf(people: PeoplePresence, address: string | null | undefined): { lastSeen: number | null; online: boolean } {
+  if (!address || !/^0x[a-f0-9]{40}$/i.test(address.trim())) return { lastSeen: null, online: false };
+  const hit = people[presenceKey(address)];
+  if (!Array.isArray(hit) || !Number.isFinite(hit[0])) return { lastSeen: null, online: false };
+  return { lastSeen: hit[0] * 1000, online: hit[1] === 1 };
+}

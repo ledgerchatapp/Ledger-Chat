@@ -7,6 +7,7 @@ import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter } from '@/lib/security/retryAfter';
 import { safeRedisDel, safeRedisGet, safeRedisSet } from '@/lib/redis';
 import { readJson } from '@/lib/security/readJson';
+import { presencePeopleCacheKey } from '@/lib/chat/presencePolicy';
 
 export const dynamic = 'force-dynamic';
 
@@ -123,7 +124,7 @@ export async function POST(req: NextRequest) {
       await safeRedisSet(`contacts:peers:${owner.toLowerCase()}:500`, '', 'EX', 1);
       await safeRedisSet(`updates:contacts:v1:${owner.toLowerCase()}`, '', 'EX', 1);
       await safeRedisSet(`updates:feed:v1:${owner.toLowerCase()}`, '', 'EX', 1);
-      await safeRedisDel(...[owner.toLowerCase(), ...fresh.slice(0, 50)].map((who) => `stories:authors:v2:${who}`));
+      await safeRedisDel(...[owner.toLowerCase(), ...fresh.slice(0, 50)].flatMap((who) => [`stories:authors:v2:${who}`, presencePeopleCacheKey(who)]));
     } catch (dbError: any) {
       // Not saved: the app keeps the list on the device and sends it again (it only stops when this answers 200).
       return storeUnavailable('chat/contacts POST', dbError);

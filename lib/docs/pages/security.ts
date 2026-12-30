@@ -286,7 +286,7 @@ export const dataInventory: DocPage = {
         ["Direct and group messages", "Only the people in the conversation. XMTP nodes store ciphertext."],
         ["Attachments and voice notes", "Only the people in the conversation. Our server stores ciphertext and never has the key."],
         ["Community posts", "Private communities created from 24 November 2026: only the members, in an XMTP MLS group. Public and older communities: our server can read them."],
-        ["When you were last online", "Our server, which keeps the last time for 30 days, and your contacts. You can hide it from them in Settings."],
+        ["When you were last online", "Our server, which keeps the last time for 30 days, and your contacts. Your app does not say which chat you have open. If you choose Nobody in Settings, it stops telling our server, which deletes the last time."],
         ["That you are typing", "Only the people in the conversation, over XMTP. You can turn it off in Settings."],
         ["Your contact list", "Our server stores who you have as a contact."],
         ["People you blocked", "Our server, so that it refuses their contact requests and messages."],

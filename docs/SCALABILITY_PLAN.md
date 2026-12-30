@@ -114,7 +114,7 @@ Writers publish to Redis (`hl:ev:<account>`). Each app instance has one subscrib
 | Contact-request badge | 60 s | event, plus 10 min |
 | Notification inbox | ~60 s | event, plus 10 min |
 | Welcome queue (nobody waiting) | 20 s | event, plus 5 min |
-| Presence heartbeat | 25 s | 25 s (it also reads the peer's presence) |
+| Presence heartbeat | 25 s | 25 s (it also reads the presence of all the contacts, without saying which chat is open; opening a chat asks nothing) |
 | Stream reconnect | — | once per rotation (≈10 min) |
 | **Total per visible tab** | **≈ 0.18 req/s** | **≈ 0.054 req/s** (≈ 2,200 req/s at 40,000 tabs) |
 

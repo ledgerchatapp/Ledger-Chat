@@ -3,6 +3,13 @@
 Every change with security impact, one line each, newest first. A line names what changed, where,
 and what it protects. Fixes made before this file existed are in `CHANGELOG.md`.
 
+## 2026-12-30
+
+- The presence request no longer names the person whose chat is open (`hooks/useLedgerChatPresence.ts`, `lib/chat/presence-people.ts`).
+  Protects who talks to whom from our own server.
+- Presence is not stored for whoever chose Nobody, and what was stored is deleted (`app/api/chat/presence/route.ts`).
+- When blocks cannot be read, presence answers 503 and shows nobody. Before, a block that could not be read was passed over.
+
 ## 2026-11-21
 
 - `POST /api/user/profiles` returns only display name and photo, for at most 100 addresses, and

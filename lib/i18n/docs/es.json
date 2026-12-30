@@ -1163,7 +1163,7 @@
  "Our server returns a random value that can be used once. It is stored in a short lived cookie.": "Nuestro servidor devuelve un valor aleatorio que solo se puede usar una vez. Se guarda en una cookie de corta duración.",
  "Our server stores who you have as a contact.": "Nuestro servidor guarda a quién tienes como contacto.",
  "Our server verifies it,": "Nuestro servidor la verifica,",
- "Our server, which keeps the last time for 30 days, and your contacts. You can hide it from them in Settings.": "Nuestro servidor, que guarda la última vez 30 días, y tus contactos. Puedes ocultársela en Ajustes.",
+ "Our server, which keeps the last time for 30 days, and your contacts. Your app does not say which chat you have open. If you choose Nobody in Settings, it stops telling our server, which deletes the last time.": "Nuestro servidor, que guarda la última hora durante 30 días, y tus contactos. Tu app no dice qué chat tienes abierto. Si eliges Nadie en Ajustes, deja de decírselo a nuestro servidor, que borra la última hora.",
  "Only the people in the conversation, over XMTP. You can turn it off in Settings.": "Solo las personas de la conversación, por XMTP. Puedes desactivarlo en Ajustes.",
  "Our server, for a short time, so others can see that you are available.": "Nuestro servidor, durante poco tiempo, para que los demás vean que estás disponible.",
  "Our server, linked to your wallet address. People can find you only by your exact username.": "Nuestro servidor, vinculado a la dirección de tu billetera. La gente solo puede encontrarte por tu nombre de usuario exacto.",

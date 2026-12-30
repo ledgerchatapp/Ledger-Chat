@@ -7,6 +7,7 @@
  * kept two requests waiting for ever; and a chat saved only on your side counted as "already
  * connected", so the other person never got the request.
  */
+import { presencePeopleCacheKey } from '@/lib/chat/presencePolicy';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 
@@ -82,5 +83,6 @@ export async function answerContactRequest(
 export function contactCacheKeys(wallets: readonly string[]): string[] {
   return wallets.map((w) => w.toLowerCase()).flatMap((w) => [
     `stories:authors:v2:${w}`, `contacts:peers:${w}:500`, `updates:contacts:v1:${w}`, `updates:feed:v1:${w}`,
+    presencePeopleCacheKey(w),
   ]);
 }
