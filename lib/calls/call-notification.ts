@@ -6,8 +6,9 @@
  * same three choices as message alerts (lib/privacy/defaults.ts callNotification). Through the
  * service worker it carries one button, «Decline», which declines the call exactly as the call
  * screen's button does; tapping the alert brings Ledger Chat to the front with the call ringing.
- * Answering from the alert is not offered: the microphone and the camera are asked for within the
- * tap on «Answer» in the app (answerCall, the Android fix).
+ * Answering is offered only on the alert that comes with Ledger Chat closed (public/wake-sw.js), and the
+ * app then answers by itself only where the microphone was allowed before; if not, it is asked for within
+ * the tap on «Answer» in the app (answerCall, the Android fix).
  *
  * The worker (public/sw.js) passes «Decline» back to the open pages as a CALL_ACTION message; the
  * chat decides here which call, if any, it declines. Nothing leaves the device: the alert is drawn by
@@ -47,11 +48,20 @@ export function callNoteOptions(body: string, peer: string | null | undefined, d
 }
 
 /** A CALL_ACTION message from the worker, or null for anything else. */
-export function parseCallAction(data: unknown): { action: 'decline'; peer: string } | null {
+export function parseCallAction(data: unknown): { action: 'decline' | 'answer'; peer: string } | null {
   if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
-  if (d.type !== CALL_ACTION_MESSAGE || d.action !== 'decline') return null;
-  return { action: 'decline', peer: lc(d.peer) };
+  if (d.type !== CALL_ACTION_MESSAGE || (d.action !== 'decline' && d.action !== 'answer')) return null;
+  return { action: d.action, peer: lc(d.peer) };
+}
+
+/** Whether this page may already use the microphone (and the camera, for a video call), so that nobody has to be asked. */
+export async function mayAlreadyUse(video: boolean, permissions: { query(d: { name: string }): Promise<{ state: string }> } | undefined = typeof navigator === 'undefined' ? undefined : navigator.permissions as never): Promise<boolean> {
+  try {
+    if (!permissions) return false;
+    for (const name of video ? ['microphone', 'camera'] : ['microphone']) if ((await permissions.query({ name })).state !== 'granted') return false;
+    return true;
+  } catch { return false; }
 }
 
 /**

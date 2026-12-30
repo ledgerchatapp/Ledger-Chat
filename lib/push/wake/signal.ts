@@ -32,6 +32,15 @@ export function wakeKind(content: unknown): 'message' | 'call' | null {
   return QUIET.test(content) || isControlContent(content) ? null : 'message';
 }
 
+/**
+ * The number that the relay and the push services see of a call, so that its end closes that one and no other. Made from the
+ * id of the call, which goes inside the encryption: only its two sides can tell what it is of.
+ */
+export async function callNumber(callId: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ledger-call:${callId}`))).subarray(0, 8);
+  return btoa(String.fromCharCode(...h)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 /** 16 random bytes: a token, or the number of a device. */
 export function randomId(bytes = 16): string {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

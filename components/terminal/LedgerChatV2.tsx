@@ -134,7 +134,7 @@ import { notificationEngine } from '@/lib/wallet/NotificationEngine';
 import { Search, Phone as PhoneIcon, Clock as ClockIcon } from 'lucide-react';
 // Rarely shown: fetched on first use, not parsed with /chat.
 const EncryptionInfoSheet = dynamic(() => import('@/components/chat/EncryptionInfoSheet').then(m => ({ default: m.EncryptionInfoSheet })), { ssr: false });
-import { callNotification, hidesNotificationContent, messageNotification, pushRelayText } from '@/lib/privacy/defaults';
+import { alertShows, callNotification, hidesNotificationContent, messageNotification, pushRelayText } from '@/lib/privacy/defaults';
 import { chatAlwaysNotifies, quietForChat } from '@/lib/chat/notify-exceptions';
 import { editTimeLeft, mayEdit, mayRevoke, sentAtMs, withinEditWindow } from '@/lib/chat/message-authority';
 import { wasVerified } from '@/lib/chat/verified-contacts';
@@ -252,6 +252,8 @@ import { usePushNotifications } from '@/lib/push/usePushNotifications';
 import { alertWorker, chatInHash, closeAlerts, messageTag, noticedInApp, showAlert, tappedChat } from '@/lib/push/local-alert';
 import { useWake } from '@/components/push/useWake';
 import { wakeKind } from '@/lib/push/wake/signal';
+import { endRing } from '@/lib/push/wake/theirs';
+import { answerWasTapped, noteCall } from '@/lib/push/wake/book';
 import { getSelfLink, remoteSign, RemoteSignError, remoteSignText } from '@/lib/link/channel';
 import type { ExpressionTab } from '@/components/chat/ExpressionPicker';
 import { LinkedDeviceApprover } from '@/components/link/LinkedDeviceApprover';
@@ -505,14 +507,15 @@ export const parseMessageText = (text: string, isMe: boolean) => {
   });
 };
 
-import { chatSound, keySound, messageSoundsOn } from '../../lib/utils/sounds';
+import { chatSound, keepSoundAwake, keySound, messageSoundsOn, ringVoice, type RingVoice } from '../../lib/utils/sounds';
 import { MessageBubble } from '../chat/MessageBubble';
 import { PinPrompt } from '@/components/chat/pin/PinPrompt';
 import { IncomingCallScreen, OutgoingCallScreen, AudioCallStage, CallClock } from '@/components/chat/call/CallScreens';
 import { CallFailedSheet } from '@/components/chat/call/CallFailedSheet';
 import { CallWaitingCard } from '@/components/chat/call/CallWaitingCard';
 import { WAITING_RING_MS, endsWaiting, waitingCallFrom, waitingExpired, type WaitingCall } from '@/lib/calls/call-waiting';
-import { callActionTarget, openCallNotification, parseCallAction, type CallNoteHandle } from '@/lib/calls/call-notification';
+import { derivePeerId as derivePeerIdOf } from '@/lib/calls/peer-id';
+import { callActionTarget, mayAlreadyUse, openCallNotification, parseCallAction, type CallNoteHandle } from '@/lib/calls/call-notification';
 import { callFailureFrom, type CallFailure } from '@/lib/calls/connect-failure';
 import { applyStartCamera, callStartConstraints, callStartPrefs } from '@/lib/calls/start-prefs';
 import { CallDock, CallMoreSheet, ScreenShareBar, SelfView, SelfViewOff, SignalOrb, StageTag, StageVideo, framedStageClass, FloatingReactions, AnimatePresence as CallPresence, useAutoHide, orbClass, chromeClass, hiddenTopClass, type Corner, type FloatingReaction, type MoreRow } from '@/components/chat/call/CallChrome';
@@ -1834,7 +1837,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // A dial that arrived while we were busy (B18), and the system alert for a call that rings in a
   // hidden tab (B21). Set further down, where the names and settings they use are known.
   const noteBusyDialRef = useRef<(connection: any) => void>(() => {});
-  const notifyIncomingCallRef = useRef<(peer: string | null | undefined, kind: 'audio' | 'video') => void>(() => {});
+  const notifyIncomingCallRef = useRef<(peer: string | null | undefined, kind: 'audio' | 'video', silentHere?: boolean) => void>(() => {});
   const incomingCallNoteRef = useRef<CallNoteHandle | null>(null);
   // B31: our own microphone or camera can stop in a call (another app takes it, a headset is unplugged,
   // iOS interrupts): the call went on in silence. Now it says so.
@@ -2106,9 +2109,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // [ARCH-FIX] Deterministic PeerID derivation — mirrors the logic in PeerJS initialization.
   // Both caller and receiver can compute each other's PeerID from the wallet address alone.
   // This eliminates the need for XMTP to carry the PeerID in CALL_ANSWER.
-  const derivePeerId = useCallback((walletAddress: string): string => {
-    return `ledger${walletAddress.slice(2, 12).toLowerCase()}`;
-  }, []);
+  const derivePeerId = derivePeerIdOf;
   
   // ── Telegram/WhatsApp Parity States ──
   // Where the call is drawn is one app-wide value (lib/activities): 'stage' is the full-screen call
@@ -2172,7 +2173,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // Ringtone refs — all three must be declared here (before the safety useEffect at ~L860)
   // to avoid Temporal Dead Zone (TDZ) crashes.
   const ringtoneRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const ringtoneCtxRef = useRef<AudioContext | null>(null);
+  const ringtoneCtxRef = useRef<RingVoice | null>(null);
   const ringtoneStopped = useRef(true);
   // Other windows of this browser (a tab and the installed app): who is in a call with whom.
   const busyPeersRef = useRef<Map<string, number>>(new Map());
@@ -2396,6 +2397,17 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     return () => { ch.close(); callTabsRef.current = null; };
   }, []);
 
+  // With Ledger Chat closed, the phone of the person called rings by an alert (lib/push/wake), and only this side knows when it is
+  // over: nobody picked up, or somebody did (or said no), and then their other devices go quiet.
+  const rangRef = useRef('');
+  const saidNoRef = useRef(false);
+  useEffect(() => {
+    const id = callState === 'calling' && isCallerRef.current ? callIdRef.current : '';
+    if (rangRef.current && rangRef.current !== id) { endRing(rangRef.current, callState === 'connecting' || callState === 'active' || saidNoRef.current ? 'taken' : 'over'); rangRef.current = ''; }
+    if (id && rangRef.current !== id) { rangRef.current = id; saidNoRef.current = false; }
+  }, [callState]);
+  useEffect(() => keepSoundAwake(), []);
+
   // B30 (18 Dec 2026): closing or leaving the page in a call hangs up, so the other person is not left
   // waiting until the connection times out. Both paths are tried: the direct PeerJS signal (fast,
   // while the page still runs) and the XMTP hang-up.
@@ -2404,6 +2416,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const onLeave = (ev: PageTransitionEvent) => {
       if (ev.persisted) return; // kept in the back/forward cache: the call may resume
       sendControl(activeConnectionRef.current, { t: 'bye' });
+      if (rangRef.current) endRing(rangRef.current, 'over');
       try { sendDirectHangupRef.current(); } catch {}
       executeSendRef.current?.(callEndText('hangup', callIdRef.current), { to: callPeerAddrRef.current || undefined }).catch(() => {});
     };
@@ -3531,14 +3544,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (ringtoneRef.current) { clearInterval(ringtoneRef.current); ringtoneRef.current = null; }
     if (ringtoneCtxRef.current) { ringtoneCtxRef.current.close().catch(() => {}); ringtoneCtxRef.current = null; }
     ringtoneStopped.current = false;
-    let ctx: AudioContext | null = null;
+    let ctx: RingVoice | null = null;
     try {
-      ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      // B20 (18 Dec 2026): a context made outside a tap starts "suspended" on iOS and Android and rang in silence. Since
+      // 30 Dec it is the one of the whole page, awake from its first tap (keepSoundAwake). Where there was none (the app has
+      // just been opened by the alert of a call), the system alert sounds instead, also with the app on the screen.
+      ctx = ringVoice();
       ringtoneCtxRef.current = ctx;
-      // B20 (18 Dec 2026): a context made outside a tap starts "suspended" on iOS and Android and rang
-      // in silence. Asking to resume works wherever the page already had a tap; where it does not, the
-      // system alert (notifyIncomingCall) and the vibration still say a call is ringing.
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      setTimeout(() => {
+        if (ctx && ringtoneCtxRef.current === ctx && !ctx.audible() && callStateRef.current === 'ringing') notifyIncomingCallRef.current(callPeerAddrRef.current || '', callTypeRef.current === 'video' ? 'video' : 'audio', true);
+      }, 700);
     } catch { return; }
     const playRing = () => {
       // Plays only while the call is ringing (lib/calls/ring-guard.ts). Answered, declined, ended
@@ -3549,15 +3564,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         if (ringtoneCtxRef.current === ctx && ctx) { ctx.close().catch(() => {}); ringtoneCtxRef.current = null; }
         return;
       }
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.frequency.setValueAtTime(480, ctx.currentTime);
-      osc.frequency.setValueAtTime(380, ctx.currentTime + 0.5);
-      gain.gain.setValueAtTime(0.3, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1);
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 1);
+      ctx.beat();
       // "Vibrate on incoming call" (Settings > Calls) shares the vibration
       // setting; useSettingsEffect mirrors it to ledger_haptics.
       try {
@@ -4105,6 +4112,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       } else if (sig.type === 'decline' || sig.type === 'hangup' || sig.type === 'failed' || sig.type === 'busy') {
         console.log('[Ledger Chat:Signal]', sig.type, 'received');
         if (callStateRef.current !== 'idle' && fromCallPeer && ofThisCall && !endedCallsRef.current.isOfEarlierCall({ sig, messageId: String(msg.id), peer: fromPeer, callIds: [callIdRef.current, callAliasRef.current], now })) {
+          saidNoRef.current = sig.type === 'decline';
           performEndCallRef.current();
           toast(sig.type === 'decline' ? tr("Call declined") : tr("Call ended"));
         }
@@ -4218,6 +4226,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       });
     }
     const media = callTypeRef.current || 'audio';
+    saidNoRef.current = kind === 'decline';
     endedDirectlyRef.current = true;
     performEndCallRef.current();
     if (st === 'ringing' && announceMissedCallRef.current(peerAddr, media)) return;
@@ -5143,7 +5152,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // B33: it is not ringing yet, only being dialled.
       toast(tr("Calling…"));
 
-      // Caller timeout: if no stream arrives in 45s, clean up
+      // Caller timeout: if no stream arrives in OFFER_FRESH_MS, clean up
       callTimeoutRef.current = setTimeout(() => {
         if (callStateRef.current === 'calling') {
           if (address && targetPeer) {
@@ -5160,7 +5169,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           sendDirectHangupRef.current(); executeSendRef.current?.(callEndText('hangup', callIdRef.current), { to: callPeerAddrRef.current || undefined }).catch(() => {});
           performEndCallRef.current();
         }
-      }, 45000);
+      }, OFFER_FRESH_MS);
 
     } catch (e: any) {
       if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch {} }
@@ -5221,6 +5230,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // the microphone again and forgot the first, which could not be muted and stayed open after the call (30 Dec 2026, call-storm, SEED=48023).
     if (answeredNoRef.current === answering) return;
     answeredNoRef.current = answering;
+    void noteCall(callIdRef.current, 'answered');
     // Designs 163 and 172: one call at a time. Answering one person leaves the group call.
     groupCallRef.current?.leave();
     callMetricsRef.current = startCallMetrics('callee', callTypeRef.current === 'video' ? 'video' : 'audio');
@@ -5654,6 +5664,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const declinedPeer = callPeerAddrRef.current;
     const said = callEndText('decline', callIdRef.current);
     const declinedType = callTypeRef.current as 'audio' | 'video' || 'audio';
+    void noteCall(callIdRef.current, 'declined');
     // Both called, and theirs rang first: who says no to it is not calling them either. Our own call went out after the "Decline" (28 Dec 2026, call-storm, SEED=38019).
     if (declinedPeer && lastCallAskRef.current?.peer.toLowerCase() === declinedPeer.toLowerCase()) cancelPreparingRef.current();
     performEndCall();
@@ -5914,6 +5925,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const onMessage = (e: MessageEvent) => {
       const a = parseCallAction(e.data);
       if (!a) return;
+      if (a.action === 'answer') { void answerIfTappedRef.current(); return; }
       const target = callActionTarget(a.peer, {
         waitingPeer: waitingCallRef.current?.call.peer ?? null,
         ringingPeer: callPeerAddrRef.current,
@@ -5925,6 +5937,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     sw.addEventListener('message', onMessage);
     return () => sw.removeEventListener('message', onMessage);
   }, []);
+  // «Answer» tapped on the alert of a call that came with Ledger Chat closed (public/wake-sw.js): the app answers that call when it
+  // rings here, and only where the microphone was allowed before. If not, the call goes on ringing with its own button.
+  const answerIfTappedRef = useRef<() => Promise<void>>(async () => {});
+  answerIfTappedRef.current = async () => {
+    const no = callNoRef.current, id = callIdRef.current;
+    if (callStateRef.current !== 'ringing' || isCallerRef.current || !(await answerWasTapped(id))) return;
+    if (!(await mayAlreadyUse(callTypeRef.current === 'video'))) return;
+    if (callStateRef.current === 'ringing' && callNoRef.current === no) void answerCallRef.current();
+  };
+  useEffect(() => { if (callState === 'ringing') void answerIfTappedRef.current(); }, [callState]);
   // A tapped alert opens its chat (lib/push/local-alert.ts), and the alerts of the chat being read go away.
   const openAlerted = (peer: string) => {
     if (!surfaceVisibleRef.current) onRequestVisibleRef.current?.();
@@ -5957,6 +5979,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       try { return !!localStorage.getItem('ledger_muted_' + chat) || quietForChat(s?.do_not_disturb, chatAlwaysNotifies(chat, localStorage)); } catch { return false; }
     },
     open: activeCommunity ? null : activePeer,
+    nameOf: alertShows(ledgerSettings as any) === 'none' ? null : (chat) => getDisplayName(chat),
   });
   const wakeRef = useRef(wake); wakeRef.current = wake;
   const ringWaitingCallRef = useRef(ringWaitingCall); ringWaitingCallRef.current = ringWaitingCall;
@@ -5969,9 +5992,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     dropWaitingCallRef.current('taken');
     ringWaitingCallRef.current(w, false);
   }, [callState]);
-  notifyIncomingCallRef.current = (peer, kind) => {
+  notifyIncomingCallRef.current = (peer, kind, silentHere = false) => {
     try {
-      if (typeof document === 'undefined' || document.visibilityState === 'visible') return;
+      if (typeof document === 'undefined' || (document.visibilityState === 'visible' && !silentHere)) return;
       if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
       const settings = ledgerSettings as any;
       const p = String(peer || '').toLowerCase();
@@ -8467,6 +8490,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                       durationSeconds: st === 'active' ? callElapsedSeconds() : 0,
                     });
                   }
+                  saidNoRef.current = declined;
                   performEndCallRef.current();
                   if (!(st === 'ringing' && announceMissedCallRef.current(msgConvPeer, callTypeRef.current || 'audio'))) {
                     toast(st === 'ringing' ? tr("Missed call") : declined ? tr("Call declined") : tr("Call ended"));

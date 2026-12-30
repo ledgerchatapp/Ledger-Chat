@@ -13,7 +13,7 @@ import { readConfig, capabilities, pushNeeds } from '../src/config.mjs';
 import { turnCredentials, verifyTurnCredential } from '../src/turn.mjs';
 import { BlobStore, looksLikePlaintext } from '../src/blobs.mjs';
 import { PeerHub } from '../src/signalling.mjs';
-import { PushRegistry, isPushEndpoint, ownVapid, vapidAuthorization, wakerId } from '../src/push.mjs';
+import { PushRegistry, isPushEndpoint, ownVapid, saying, vapidAuthorization, wakerId } from '../src/push.mjs';
 import { createRelay, line, RateLimiter } from '../src/server.mjs';
 
 const sha = (/** @type {Uint8Array} */ b) => createHash('sha256').update(b).digest('hex');
@@ -53,11 +53,11 @@ function pushLab(/** @type {{ dir?: string; maxDevices?: number; registry?: Push
     },
   };
   /** @type {any[]} */
-  const calls = [];
-  const clock = { now: 1_000_000 }, answer = { status: 201 }, secret = randomBytes(32).toString('base64url'), token = randomBytes(16).toString('base64url');
-  const reg = o.registry ?? new PushRegistry({ ...vapidKeys(), subject: 'https://relay.example', ttlDays: 30, dir: o.dir ?? '', maxDevices: o.maxDevices, againMs: 1 }, /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => { calls.push({ url, init }); return { status: answer.status }; }), () => clock.now);
-  const put = (/** @type {object} */ more) => reg.put({ secret, endpoint: phone.endpoint, p256dh: phone.p256dh, auth: phone.auth, ...more });
-  return { reg, calls, clock, answer, secret, token, phone, put };
+  const calls = [], said = /** @type {string[]} */ ([]);
+  const clock = { now: 1_000_000 }, answer = /** @type {{ status: number; then?: number; headers?: Headers }} */ ({ status: 201 }), secret = randomBytes(32).toString('base64url'), token = randomBytes(16).toString('base64url');
+  const reg = o.registry ?? new PushRegistry({ ...vapidKeys(), subject: 'https://relay.example', ttlDays: 30, dir: o.dir ?? '', maxDevices: o.maxDevices, againMs: 1 }, /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => { calls.push({ url, init }); const status = answer.status; if (answer.then) { answer.status = answer.then; answer.then = undefined; } return { status, headers: answer.headers }; }), () => clock.now, (line) => { said.push(line); });
+  const put = (/** @type {object} */ more) => reg.put({ secret, endpoint: phone.endpoint, p256dh: phone.p256dh, auth: phone.auth, v: 2, ...more });
+  return { said, reg, calls, clock, answer, secret, token, phone, put };
 }
 
 /** @type {{ name: string; fn: () => Promise<void> | void }[]} */
@@ -267,9 +267,10 @@ export const CASES = [
       assert.deepEqual(await reg.wake({ tokens: [token], kind: 'message' }), { status: 202, body: { gone: [] } });
       assert.equal((await reg.wake({ tokens: [token], kind: 'call' })).status, 202);
       await reg.idle();
-      assert.deepEqual(calls.map((c) => phone.open(c.init.body)), ['{"k":"m"}', '{"k":"c"}']);
+      const w = wakerId(token), none = 'A'.repeat(11);
+      assert.deepEqual(calls.map((c) => phone.open(c.init.body)), [`{"k":"m","w":"${w}","n":"${none}"}`, `{"k":"c","w":"${w}","n":"${none}"}`]);
       assert.equal(calls[0].init.body.length, calls[1].init.body.length);
-      assert.deepEqual(calls.map((c) => [c.url, c.init.headers.TTL, c.init.headers.Urgency, c.init.headers.Topic]), [[phone.endpoint, '259200', 'high', 'message'], [phone.endpoint, '30', 'high', 'call']]);
+      assert.deepEqual(calls.map((c) => [c.url, c.init.headers.TTL, c.init.headers.Urgency, c.init.headers.Topic]), [[phone.endpoint, '259200', 'high', 'message'], [phone.endpoint, '60', 'high', 'call']]);
       assert.ok(!JSON.stringify(calls.map((c) => c.init.headers)).includes(token));
     },
   },
@@ -300,6 +301,7 @@ export const CASES = [
       for (let i = 0; i < 100; i++) { clock.now += 2_000; await reg.wake({ tokens: [token], kind: 'message' }); } // 200 s without a rest
       await reg.idle();
       assert.ok(calls.length > 20 && calls.length < 50, String(calls.length));
+      reg.stop();
       const before = calls.length;
       await reg.wake({ tokens: [token], kind: 'call' });
       await reg.idle();
@@ -313,12 +315,113 @@ export const CASES = [
       await put({ wakers: [[wakerId(token), 0]] });
       answer.status = 503;
       await reg.wake({ tokens: [token], kind: 'message' }); await reg.idle();
-      assert.equal(calls.length, 2);
+      assert.equal(calls.length, 4, 'four times, and no more');
+      clock.now += 5_000; answer.status = 429; answer.then = 201; answer.headers = new Headers({ 'retry-after': '0' });
+      await reg.wake({ tokens: [token], kind: 'message' }); await reg.idle();
+      assert.equal(calls.length, 6, '«too many» is asked again too');
+      clock.now += 5_000; answer.status = 429; answer.headers = new Headers({ 'retry-after': '30' });
+      await reg.wake({ tokens: [token], kind: 'call' }); await reg.idle();
+      assert.equal(calls.length, 7, 'a call that would come in half a minute is of no use');
       clock.now += 5_000; answer.status = 410;
       assert.deepEqual((await reg.wake({ tokens: [token], kind: 'message' })).body, { gone: [] });
       await reg.idle();
       assert.deepEqual((await reg.wake({ tokens: [token], kind: 'message' })).body, { gone: [token] });
       assert.equal(reg.wakers.size, 0);
+    },
+  },
+  {
+    name: 'push: a call has an end: its own, once, and only where it rang',
+    async fn() {
+      const { reg, calls, phone, token, put, clock } = pushLab();
+      const one = 'callnumber1', two = 'callnumber2', other = randomBytes(16).toString('base64url');
+      const says = () => calls.map((c) => { const p = JSON.parse(phone.open(c.init.body)); return [p.k, p.n]; });
+      await put({ wakers: [[wakerId(token), 0], [wakerId(other), 0]] });
+      // Nobody rang: there is nothing to end.
+      await reg.wake({ tokens: [token], kind: 'over', call: one }); await reg.idle();
+      assert.equal(calls.length, 0);
+      await reg.wake({ tokens: [token], kind: 'call', call: one }); await reg.idle();
+      // Another person of this phone, or another call: not theirs to end.
+      await reg.wake({ tokens: [other], kind: 'over', call: one });
+      await reg.wake({ tokens: [token], kind: 'over', call: two }); await reg.idle();
+      assert.deepEqual(says(), [['c', one]]);
+      await reg.wake({ tokens: [token], kind: 'over', call: one });
+      await reg.wake({ tokens: [token], kind: 'over', call: one }); await reg.idle();
+      assert.deepEqual(says(), [['c', one], ['o', one]]);
+      assert.deepEqual([calls[1].init.headers.TTL, calls[1].init.headers.Topic], ['259200', 'call'], 'it takes the place of the call that a phone without network never got');
+      assert.equal(calls[1].init.body.length, calls[0].init.body.length);
+      await reg.wake({ tokens: [token], kind: 'call', call: two });
+      await reg.wake({ tokens: [token], kind: 'taken', call: two }); await reg.idle();
+      assert.deepEqual(says().slice(2), [['c', two], ['t', two]]);
+      clock.now += 60_000;
+      await reg.wake({ tokens: [token], kind: 'call', call: one }); clock.now += 120_001;
+      await reg.wake({ tokens: [token], kind: 'over', call: one }); await reg.idle();
+      assert.equal(calls.length, 5, 'two minutes later it is no news');
+      // Muted meanwhile: neither the ring nor its end.
+      await put({ wakers: [[wakerId(token), 1]] });
+      await reg.wake({ tokens: [token], kind: 'call', call: two }); await reg.wake({ tokens: [token], kind: 'over', call: two }); await reg.idle();
+      assert.equal(calls.length, 5);
+    },
+  },
+  {
+    name: 'push: every kind weighs the same, and a device from before gets only what it can read',
+    async fn() {
+      const w = wakerId('x'), n = 'callnumber1';
+      assert.equal(new Set(/** @type {const} */ (['message', 'call', 'group', 'over', 'taken', 'test']).map((k) => saying(k, w, n).length)).size, 1);
+      const { reg, calls, phone, token, put } = pushLab();
+      await put({ v: undefined, wakers: [[wakerId(token), 0]] });
+      for (const kind of ['message', 'call', 'over', 'group']) await reg.wake({ tokens: [token], kind, call: n });
+      await reg.idle();
+      assert.deepEqual(calls.map((c) => phone.open(c.init.body)), ['{"k":"m"}', '{"k":"c"}'], '«over» would have been read as a new message');
+    },
+  },
+  {
+    name: 'push: after a flood the last message is told too, once, and of whoever wrote it',
+    async fn() {
+      const { reg, calls, phone, token, put, clock } = pushLab();
+      const last = randomBytes(16).toString('base64url');
+      await put({ wakers: [[wakerId(token), 0], [wakerId(last), 0]] });
+      for (const b of [reg.wakers.get(wakerId(token)), reg.wakers.get(wakerId(last)), ...reg.devices.values()]) { if (b) { b.messages.most = 1; b.messages.has = 1; b.messages.everyMs = 20; b.messages.at = clock.now; } }
+      await reg.wake({ tokens: [token], kind: 'message' }); clock.now += 2_000;
+      for (const d of reg.devices.values()) { d.messages.has = 0; d.messages.at = clock.now; }
+      await reg.wake({ tokens: [token], kind: 'message' }); await reg.wake({ tokens: [last], kind: 'message' });
+      await reg.idle(); assert.equal(calls.length, 1);
+      clock.now += 1_000; await new Promise((r) => setTimeout(r, 150)); await reg.idle();
+      assert.deepEqual(calls.map((c) => JSON.parse(phone.open(c.init.body)).w), [wakerId(token), wakerId(last)]);
+      await new Promise((r) => setTimeout(r, 120)); assert.equal(calls.length, 2);
+    },
+  },
+  {
+    name: 'push: a no of Apple or Google is counted and said, with nothing of anybody',
+    async fn() {
+      const { reg, calls, token, put, answer, phone, said, clock } = pushLab();
+      await put({ endpoint: 'https://web.push.apple.com/QSECRET', wakers: [[wakerId(token), 0]] });
+      answer.status = 403;
+      await reg.wake({ tokens: [token], kind: 'message' }); clock.now += 3_000; await reg.wake({ tokens: [token], kind: 'message' }); await reg.idle();
+      assert.equal(calls.length, 2, 'a no is not asked again');
+      assert.deepEqual(reg.answers, { apple_403: 2 });
+      assert.deepEqual(said, ['[relay] apple refused a notification: 403'], 'once a minute');
+      assert.ok(!said.join().includes('QSECRET') && !said.join().includes(token));
+      assert.equal(reg.devices.size, 1, 'it is our fault, and not of that phone');
+      void phone;
+    },
+  },
+  {
+    name: 'push: a device tries its own alert, and nobody tries it for them',
+    async fn() {
+      const { reg, calls, phone, secret, token, put, answer } = pushLab();
+      assert.equal((await reg.test({ secret })).status, 404);
+      await put({ wakers: [[wakerId(token), 1]] });
+      for (const bad of [null, {}, { secret: 'x' }, { secret: randomBytes(32).toString('base64url') }]) assert.equal((await reg.test(bad)).status, 404);
+      assert.deepEqual(await reg.test({ secret, wait: 0 }), { status: 202, body: { wait: 0 } });
+      assert.deepEqual((await reg.test({ secret, look: true })).body, { answer: null });
+      await new Promise((r) => setTimeout(r, 20)); await reg.idle();
+      assert.equal(JSON.parse(phone.open(calls[0].init.body)).k, 'x');
+      assert.deepEqual((await reg.test({ secret, look: true })).body, { answer: 201 });
+      answer.status = 403; await reg.test({ secret, wait: 0 }); await new Promise((r) => setTimeout(r, 20)); await reg.idle();
+      assert.deepEqual((await reg.test({ secret, look: true })).body, { answer: 403 });
+      assert.equal((await reg.test({ secret, wait: 99 })).body.wait, 15);
+      assert.equal((await reg.test({ secret })).status, 429);
+      reg.stop();
     },
   },
   {
@@ -350,7 +453,7 @@ export const CASES = [
       for (const bad of [{ secret: 'short' }, { endpoint: 'https://evil.example/x' }, { p256dh: `B${'A'.repeat(86)}` }, { auth: 'x' }, { wakers: 'all' }, { wakers: [['x', 0]] }, { wakers: [[wakerId(token), 2]] }, { wakers: Array.from({ length: 601 }, () => ok[0]) }]) {
         assert.equal((await put({ wakers: ok, ...bad })).status, 400, JSON.stringify(bad).slice(0, 60));
       }
-      for (const bad of [null, {}, { tokens: [], kind: 'message' }, { tokens: [token], kind: 'x' }, { tokens: [token], kind: '__proto__' }, { tokens: Array(65).fill(token), kind: 'call' }, { tokens: [1], kind: 'call' }]) assert.equal((await reg.wake(bad)).status, 400);
+      for (const bad of [null, {}, { tokens: [], kind: 'message' }, { tokens: [token], kind: 'x' }, { tokens: [token], kind: '__proto__' }, { tokens: Array(65).fill(token), kind: 'call' }, { tokens: [1], kind: 'call' }, { tokens: [token], kind: 'test' }, { tokens: [token], kind: 'call', call: 'short' }, { tokens: [token], kind: 'call', call: 7 }]) assert.equal((await reg.wake(bad)).status, 400);
       assert.equal((await put({ wakers: ok })).status, 201);
       assert.equal((await pushLab({ registry: reg }).put({ wakers: ok })).status, 507);
     },

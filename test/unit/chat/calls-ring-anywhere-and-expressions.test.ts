@@ -23,7 +23,7 @@ describe('a call rings whatever chat is open', () => {
     // The window lives in lib/calls/pending-offer.ts since 15 Dec 2026 (also used when the chat opens).
     expect(chat).toMatch(/const isFreshCall = isFreshOffer\(callAge\);/);
     const po = fs.readFileSync('lib/calls/pending-offer.ts', 'utf8');
-    expect(po).toMatch(/OFFER_FRESH_MS = 45_000/);
+    expect(po).toMatch(/OFFER_FRESH_MS = 60_000/);
     expect(po).toMatch(/CLOCK_SKEW_MS = 120_000/);
     expect(po).toMatch(/ageMs > -CLOCK_SKEW_MS && ageMs < OFFER_FRESH_MS/);
     expect(chat).not.toMatch(/callAge >= 0 && callAge < 35000/);
