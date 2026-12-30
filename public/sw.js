@@ -272,9 +272,10 @@ self.addEventListener('fetch', (event) => {
 
 // ── Push notifications ──────────────────────────────────────────────────────
 self.addEventListener('push', (event) => {
-  if (!event.data) return;
-  let data = {};
-  try { data = event.data.json(); } catch { data = { body: event.data.text() }; }
+  // An empty one is a wake-up with nothing to read (relay/src/push.mjs). Chrome wants every push to be seen: with no alert of
+  // ours it writes one of its own, about a site that changed in the background.
+  let data = { hideContent: true };
+  if (event.data) { try { data = event.data.json() || data; } catch { data = { body: event.data.text() }; } }
 
   // Privacy-first: a payload can ask for the content to stay hidden.
   // V12 (18 Dec 2026): the words the worker writes itself are in the person's language (sent by the
