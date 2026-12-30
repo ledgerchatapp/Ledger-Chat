@@ -3,7 +3,8 @@
  * Source-level checks, so they hold on every platform without a browser.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 const css = readFileSync('app/ledger-ds.css', 'utf8');
 const tsx = readFileSync('components/ledger-ds/index.tsx', 'utf8');
@@ -78,6 +79,12 @@ describe('components', () => {
     expect(tsx).toMatch(/<span className=\{cx\('ld-status', `ld-status--\$\{kind\}`\)\}>\s*<LdIcon/);
     expect(tsx).toMatch(/\(variant === 'secondary' \|\| variant === 'danger'\) && 'ld-btn--secondary'/);
     expect(tsx).not.toMatch(/variant === 'danger' && 'ld-btn--primary'/);
+  });
+  // 30 December 2026: «Remove it» was red on ink, 2.4 to 1. The rule held here and not where the classes are written by hand.
+  it('and nobody writes it by hand either', () => {
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : /\.tsx$/.test(e.name) ? [join(d, e.name)] : []));
+    const bad = ['components', 'app'].flatMap(walk).filter((f) => /(['"`])[^'"`\n]*ld-btn--(?:primary\b[^'"`\n]*ld-btn--danger|danger\b[^'"`\n]*ld-btn--primary)\b/.test(readFileSync(f, 'utf8')));
+    expect(bad).toEqual([]);
   });
   it('the header carries the screen title as its only h1', () => {
     expect((tsx.match(/<h1\b/g) || []).length).toBe(1);

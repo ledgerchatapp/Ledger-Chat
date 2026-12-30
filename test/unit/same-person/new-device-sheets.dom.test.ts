@@ -14,7 +14,7 @@ const s = vi.hoisted(() => ({
 vi.mock('sonner', () => ({ toast: s.toast }));
 vi.mock('@/lib/same-person/service', () => ({
   SAME_PERSON_EVENT: 'hl:same-person', samePersonOn: () => true, setCurrent: () => {}, askDocument: async () => {}, checkPeer: async () => null, confirmPeer: async () => null,
-  lastStatus: () => null, shareWith: async () => {}, myDevices: s.devices, answerFor: s.answer,
+  lastStatus: () => null, shareWith: async () => {}, finishTelling: async () => {}, refusedHere: () => false, myDevices: s.devices, answerFor: s.answer,
 }));
 import { useSamePerson } from '@/hooks/useSamePerson';
 import { SamePersonLayer } from '@/components/chat/same-person/SamePersonSheets';
@@ -31,8 +31,8 @@ function Phone({ notice = false, unlock = async () => {} }: { notice?: boolean; 
     React.createElement(SamePersonLayer, { person, nameOf: (a: string) => a, asking: null, onAsked: () => {}, onCompare: () => {}, unlock }));
 }
 let root: Root, box: HTMLElement;
-const sheets = () => [...box.querySelectorAll('[role="dialog"]')].map((d) => d.querySelector('h2')!.textContent);
-const press = async (name: string) => { const b = [...box.querySelectorAll('button')].find((x) => x.textContent === name); if (!b) throw new Error(`no «${name}» in: ${box.textContent}`); await act(async () => { b.click(); }); };
+const sheets = () => [...document.body.querySelectorAll('[role="dialog"]')].map((d) => d.querySelector('h2')!.textContent);
+const press = async (name: string) => { const b = [...document.body.querySelectorAll('button')].find((x) => x.textContent === name); if (!b) throw new Error(`no «${name}» in: ${document.body.textContent}`); await act(async () => { b.click(); }); };
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const open = async (p: Parameters<typeof Phone>[0] = {}) => { await act(async () => { root.render(React.createElement(Phone, p)); }); await wait(0); };
 const MINE = 'Is this new device yours?', LINKED = 'New device on your account';
@@ -94,10 +94,13 @@ describe('«Is this new device yours?»', () => {
   it('with two devices it says so, and asks about each', async () => {
     s.devices.mockResolvedValueOnce(found('one', 'two')).mockResolvedValue(found('two'));
     await open();
-    expect(box.textContent).toContain('2 new devices are waiting for your answer');
+    expect(document.body.textContent).toContain('2 new devices are waiting for your answer');
     await press('Yes, it is mine');
+    // Not under the finger that has just answered: a double tap would let in both (30 Dec 2026).
+    expect(sheets()).toEqual([]);
+    await wait(BETWEEN_MS + 50);
     expect(sheets()).toEqual([MINE]);
-    expect(box.textContent).not.toContain('waiting for your answer');
+    expect(document.body.textContent).not.toContain('waiting for your answer');
   });
 });
 
@@ -140,8 +143,20 @@ describe('a device that signs in and asks for the history', () => {
   });
 });
 
+describe('with Settings open, which covers the whole phone', () => {
+  // The question was drawn inside the chat, behind Settings, and held back «Send your chat history…», which ends as a no in ten minutes.
+  it('the question is on the page itself, over Settings and under the lock of the application', async () => {
+    s.devices.mockResolvedValue(found('one'));
+    await open();
+    const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(box.contains(sheet)).toBe(false);
+    expect(Number(sheet.style.zIndex)).toBeGreaterThan(1000);
+    expect(Number(sheet.style.zIndex)).toBeLessThan(99_999);
+  });
+});
+
 describe('the bar at the top of a sheet', () => {
-  const touch = (type: string, x: number, y: number) => { const e = new Event(type, { bubbles: true }) as Event & Record<string, unknown>, t = [{ clientX: x, clientY: y }]; e.touches = type === 'touchend' ? [] : t; e.changedTouches = t; act(() => { box.querySelector('[role="dialog"]')!.dispatchEvent(e); }); };
+  const touch = (type: string, x: number, y: number) => { const e = new Event(type, { bubbles: true }) as Event & Record<string, unknown>, t = [{ clientX: x, clientY: y }]; e.touches = type === 'touchend' ? [] : t; e.changedTouches = t; act(() => { document.body.querySelector('[role="dialog"]')!.dispatchEvent(e); }); };
   it('can be pulled down, and what is below it can be scrolled', async () => {
     s.devices.mockResolvedValue(found('one'));
     await open();

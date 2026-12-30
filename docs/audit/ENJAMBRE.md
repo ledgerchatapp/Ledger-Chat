@@ -8,7 +8,7 @@
 
 ## La cuenta
 
-`causas 26 = hecha 7 + cubierta 0 + decidida 0 + descartada 4 + bloqueada 3 + aparcada 12 + pendiente 0`
+`causas 34 = hecha 15 + cubierta 0 + decidida 0 + descartada 4 + bloqueada 3 + aparcada 12 + pendiente 0`
 
 Ninguna es V4: no se ha preguntado a nadie real. La lista entera, con su nivel y su destino, está en `TABLERO_ENJAMBRE/causas.jsonl`.
 
@@ -20,6 +20,22 @@ Ninguna es V4: no se ha preguntado a nadie real. La lista entera, con su nivel y
 | #1002 | A una cuenta nueva se le avisa de un «dispositivo nuevo» | 5 de 16 participantes | No sale |
 
 Los cuatro juntos, en la app compilada y con dos personas: 17 de 17. La batería entera: 8.478 pasan y 84 se saltan. Falló una, por una frase de #1001 que ya está corregida, y su carpeta pasa.
+
+### La segunda tanda, el mismo día
+
+Ocho causas más (C-27 a C-34), en cinco PR que ya están en `main`:
+
+| PR | Qué | Antes | Ahora |
+|---|---|---|---|
+| #1005 | Un chat que nadie creó, con la cuenta en dos aparatos. Dos preguntas, una encima de otra | Salía, y se quedaba al reabrir | No sale. De una en una |
+| #1006 | Mantener el dedo sobre un mensaje, en un iPhone | No hacía nada | Abre su menú |
+| #1007 | Un enlace dentro de un mensaje, sin vista previa | Texto muerto | Se abre |
+| #1008 | Lo que dicen los relojes del chat | Cuatro cosas mal | Bien, y en cada idioma |
+| #1009 | El teclado y el lector de pantalla, con una ventana abierta | Seguían por detrás | Se quedan en ella |
+
+Las pruebas nuevas de #1005, #1006 y #1008, ejecutadas sobre el código de antes (`fca9ff9`): fallan 1 de 9, 6 de 8 y 3 de 4. Sobre `main`, pasan todas. Las de #1007 y #1009 prueban piezas que antes no existían; por eso C-30 y C-34 se quedan en V2.
+
+**Esta tanda se apuntó leyendo los PR, no las conversaciones.** El nivel y el daño los puso quien la apuntó. Cuántas conversaciones hubo y cuánto costaron no está aquí: lo sabe la sesión que las hizo.
 
 ## Cuánto creerle
 

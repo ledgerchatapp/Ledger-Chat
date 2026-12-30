@@ -1,8 +1,8 @@
 'use client';
 /** "Is it still the same person?" for the chat that is open, and "is this new device yours?" (docs/design/SAME_PERSON.md). */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Status } from '@/lib/same-person/core';
-import { SAME_PERSON_EVENT, answerFor, askDocument, checkPeer, confirmPeer, lastStatus, myDevices, samePersonOn, setCurrent, shareWith, type MyDevices } from '@/lib/same-person/service';
+import { SAME_PERSON_EVENT, answerFor, askDocument, checkPeer, confirmPeer, finishTelling, lastStatus, myDevices, samePersonOn, setCurrent, shareWith, type MyDevices } from '@/lib/same-person/service';
 
 type Devices = { inboxId: string; ids: string[] };
 export interface SamePerson {
@@ -26,6 +26,10 @@ export interface SamePerson {
 const NOTHING: MyDevices = { asks: [], self: null, passport: false };
 /** Devices of mine are looked at on opening, on coming back and when something is said; not more often than this. */
 const MINE_EVERY_MS = 60_000;
+/** Something was said: looked at now, and what is said in the next moments, all together. A yes is told in every chat. */
+const HEARD_EVERY_MS = 2_000;
+/** A look that does not end by then no longer keeps the next one waiting; what it brings, if it comes, is still taken. */
+const LOOK_WAIT_MS = 30_000;
 
 export function useSamePerson(client: any, owner: string | null | undefined, peer: string | null | undefined, nameOf: (address: string) => string): SamePerson {
   const on = samePersonOn() && !!client && !!owner;
@@ -37,10 +41,14 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
   const names = useRef(nameOf);
   names.current = nameOf;
   const looked = useRef(0);
+  /** Whose devices are on the screen: what a look brings for a client that is no longer the one is left out. */
+  const now = useRef<unknown>(null);
+  now.current = client;
   /** Answered or put off here: not asked again in this session, whatever a slower look at the devices says. */
   const closed = useRef(new Set<string>());
   /** An answer that did not get through: its question stays, to try again. */
   const failed = useRef(new Map<string, MyDevices['asks'][number]>());
+  useEffect(() => { failed.current.clear(); setMine(NOTHING); }, [me]);
   const asks = useRef<MyDevices['asks']>([]);
   asks.current = mine.asks;
   const open = useCallback((list: MyDevices['asks']) => [...list, ...[...failed.current.values()].filter((f) => !list.some((a) => a.id === f.id))].filter((a) => !closed.current.has(a.id)), []);
@@ -54,11 +62,24 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
     void shareWith(client, me, devices.inboxId.toLowerCase());
   }, [client, me, on]);
 
-  const lookAtMine = useCallback(async () => {
-    if (!on) return;
-    looked.current = Date.now();
-    const m = await myDevices(client, me).catch(() => NOTHING);
-    setMine({ ...m, asks: open(m.asks) });
+  /** One look at a time: asked for again meanwhile, one more when it ends. */
+  const lookAtMine = useMemo(() => {
+    let busy = false, more = false;
+    return async (): Promise<void> => {
+      if (!on) return;
+      if (busy) { more = true; return; }
+      busy = true;
+      do {
+        more = false;
+        looked.current = Date.now();
+        // Without network nothing is known, which is not «there is nothing to ask»: what is on the screen stays.
+        const look = myDevices(client, me).then((m) => { if (now.current === client) setMine({ ...m, asks: open(m.asks) }); }, () => {});
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([look, new Promise<void>((go) => { timer = setTimeout(go, LOOK_WAIT_MS); })]);
+        clearTimeout(timer);
+      } while (more && now.current === client);
+      busy = false;
+    };
   }, [client, me, on, open]);
 
   // Settings has no client of its own: the passport is linked to the device of this chat (lib/same-person/service.ts).
@@ -66,13 +87,15 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
 
   useEffect(() => {
     if (!on) return;
-    void askDocument(client, me).catch(() => {}).then(lookAtMine);
+    void askDocument(client, me).catch(() => {}).then(lookAtMine).then(() => finishTelling(client, me)).catch(() => {});
     const again = () => { if (document.visibilityState === 'visible' && Date.now() - looked.current > MINE_EVERY_MS) void lookAtMine(); };
-    const heard = () => { void lookAtMine(); if (last.current) check(last.current.peer, last.current.devices, null); };
+    let at = 0, soon: ReturnType<typeof setTimeout> | null = null;
+    const listen = () => { soon = null; at = Date.now(); void lookAtMine(); if (last.current) check(last.current.peer, last.current.devices, null); };
+    const heard = () => { if (soon) return; const left = at + HEARD_EVERY_MS - Date.now(); if (left <= 0) listen(); else soon = setTimeout(listen, Math.min(left, HEARD_EVERY_MS)); };
     document.addEventListener('visibilitychange', again);
     window.addEventListener(SAME_PERSON_EVENT, heard);
     const t = setInterval(again, 5 * MINE_EVERY_MS);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', again); window.removeEventListener(SAME_PERSON_EVENT, heard); };
+    return () => { clearInterval(t); if (soon) clearTimeout(soon); document.removeEventListener('visibilitychange', again); window.removeEventListener(SAME_PERSON_EVENT, heard); };
   }, [check, client, lookAtMine, me, on]);
 
   const guard = useCallback((who: string, run: () => void) => {
@@ -80,7 +103,9 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
     if (s && s.state !== 'same') { setStatus({ peer: who, s }); setHeld(who); } else run();
   }, [me]);
   const confirm = useCallback(async (who: string, share: boolean) => {
-    const s = await confirmPeer(client, me, who, share);
+    // Kept on this device at once; telling them goes on behind, and a chat that does not answer does not hold the sheet.
+    void confirmPeer(client, me, who, share).catch(() => {});
+    const s = lastStatus(me, who);
     setHeld(null);
     if (s) setStatus({ peer: who, s });
   }, [client, me]);
@@ -93,7 +118,7 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
       failed.current.delete(id);
     } catch (e) {
       // «It is not mine» and it is still in the account: closing the question here would leave it there without a word.
-      if (ask) failed.current.set(id, ask);
+      if (ask) failed.current.set(id, yes ? ask : { ...ask, refused: true });
       throw e;
     } finally {
       setMine((m) => ({ ...m, asks: open(m.asks) }));

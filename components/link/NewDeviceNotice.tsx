@@ -33,7 +33,7 @@ export function NewDeviceNoticeSheet({ device, busy, onItWasMe, onUnlink, onClos
   try { when = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(device.createdAt); } catch { when = new Date(device.createdAt).toLocaleString(); }
   return (
     <>
-      <LdSheet open title={t('New device on your account')} onClose={onClose}>
+      <LdSheet open title={t('New device on your account')} onClose={onClose} over>
         <div data-testid="new-device-notice">
           <p className="ld-meta" style={{ margin: '0 0 12px' }}>{t('A computer has been linked to your account. If it was you, there is nothing to do.')}</p>
           <div className="ld-card" style={{ margin: '0 0 16px' }}>

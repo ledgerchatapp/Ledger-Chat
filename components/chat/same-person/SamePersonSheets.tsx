@@ -3,11 +3,11 @@
  * The two questions of "is it still the same person?" (docs/design/SAME_PERSON.md): to you, about a device that joined your
  * account; and about someone else, before you pay them or when you say you have checked it is them.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { LdSheet, LdToggleRow } from '@/components/ledger-ds';
-import { useSheetTurn } from '@/lib/chat/sheet-turn';
+import { BETWEEN_MS, useSheetTurn } from '@/lib/chat/sheet-turn';
 import type { SamePerson } from '@/hooks/useSamePerson';
 import type { Status } from '@/lib/same-person/core';
 
@@ -23,21 +23,26 @@ export function useNames(): (names: readonly string[]) => string {
   return (names) => { try { return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names); } catch { return names.join(', '); } };
 }
 
-export function MyNewDeviceSheet({ at, waiting = 1, busy, onYes, onNo, onClose }: { at: number; /** How many devices wait for an answer, with this one. */ waiting?: number; busy: boolean; onYes: () => void; onNo: () => void; onClose: () => void }) {
+export function MyNewDeviceSheet({ at, id, refused = false, waiting = 1, busy, onYes, onNo, onClose }: { at: number; id?: string; /** I said it is not mine and it could not be removed: straight to removing it. */ refused?: boolean; /** How many devices wait for an answer, with this one. */ waiting?: number; busy: boolean; onYes: () => void; onNo: () => void; onClose: () => void }) {
   const t = useT(), moment = useMoment();
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(refused);
   return (
-    <LdSheet open title={sure ? t('It is not mine') : t('Is this new device yours?')} onClose={onClose}>
+    <LdSheet open title={sure ? t('It is not mine') : t('Is this new device yours?')} onClose={onClose} over>
       <div data-testid="same-person-mine">
         {sure ? <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey or your wallet.')}</p> : <>
           {waiting > 1 ? <p className="ld-meta" style={{ margin: '0 0 8px', fontWeight: 600 }}>{t('{count} new devices are waiting for your answer. This is one of them.', { count: waiting })}</p> : null}
           <p className="ld-meta" style={{ margin: '0 0 8px' }}>{t('We noticed it on {date}. It can read what you are sent from now on.', { date: moment(at) })}</p>
           <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('If it is yours, say so from here: your contacts will see that you are still the same person.')}</p>
         </>}
+        {/* With several, all the questions look the same: which one it is, as in «Send your chat history…». */}
+        {waiting > 1 && id ? <p className="ld-small" style={{ margin: '0 0 16px' }}>{t('Device')} …{id.slice(-6)}</p> : null}
         <div style={column}>
           {sure ? <>
-            <button type="button" className="ld-btn ld-btn--primary ld-btn--danger" onClick={onNo} disabled={busy} data-testid="same-person-remove">{t('Remove it')}</button>
+            {/* Red is never the main button (NORMA): on ink it read at 2.4 to 1. */}
+            <button type="button" className="ld-btn ld-btn--secondary ld-btn--danger" style={{ height: 48 }} onClick={onNo} disabled={busy} data-testid="same-person-remove">{t('Remove it')}</button>
             <button type="button" className="ld-btn ld-btn--secondary" onClick={() => setSure(false)} disabled={busy}>{t('Back')}</button>
+            {/* Also a way out while the signature is waited for, or if it cannot be given here. */}
+            {busy || refused ? <button type="button" className="ld-btn ld-btn--text" onClick={onClose} data-testid="same-person-later">{t('Not now')}</button> : null}
           </> : <>
             <button type="button" className="ld-btn ld-btn--primary" onClick={onYes} disabled={busy} data-testid="same-person-yes">{t('Yes, it is mine')}</button>
             <button type="button" className="ld-btn ld-btn--secondary" onClick={() => setSure(true)} disabled={busy} data-testid="same-person-no">{t('It is not mine')}</button>
@@ -110,6 +115,22 @@ export function CheckPersonSheet({ name, status, paying, onConfirm, onCompare, o
   );
 }
 
+/**
+ * One device at a time. The one on the screen stays until it is answered: a slower list never changes it for another under the
+ * finger. And the next one waits a moment, so that a double tap on «Yes, it is mine» does not let in two (sheet-turn.ts).
+ */
+function useOneAsk(asks: SamePerson['mine']['asks']): SamePerson['mine']['asks'][number] | null {
+  const [id, setId] = useState<string | null>(null);
+  const shown = asks.find((a) => a.id === id) ?? null, here = !!shown, next = asks[0]?.id ?? null;
+  useEffect(() => {
+    if (here || next === id) return;
+    if (!id || !next) { setId(next); return; }
+    const t = setTimeout(() => setId(next), BETWEEN_MS);
+    return () => clearTimeout(t);
+  }, [here, id, next]);
+  return shown;
+}
+
 /** Everything of this that floats over the chat. `unlock`: asks for Face ID where the account has a passkey. */
 export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, unlock }: {
   person: SamePerson;
@@ -121,16 +142,20 @@ export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, un
   unlock: (text: string) => Promise<unknown>;
 }) {
   const t = useT();
-  const [busy, setBusy] = useState(false);
-  const ask = person.mine.asks[0];
+  /** The device whose answer is on its way: the buttons of another one are not off because of it. */
+  const [busy, setBusy] = useState<string | null>(null);
+  const going = useRef(new Set<string>());
+  const ask = useOneAsk(person.mine.asks);
   const who = person.held ?? asking;
   const close = () => { person.release(); onAsked(); };
   const checking = !!who && !!person.status && person.status.state !== 'same';
-  const myTurn = useSheetTurn('is-this-device-mine', !!ask && !checking);
+  const myTurn = useSheetTurn('is-this-device-mine', person.mine.asks.length > 0 && !checking);
 
   const answer = async (yes: boolean) => {
-    if (!ask) return;
-    setBusy(true);
+    // Two taps before the buttons go off would ask for Face ID, or for the signature, twice.
+    if (!ask || going.current.has(ask.id)) return;
+    going.current.add(ask.id);
+    setBusy(ask.id);
     try {
       if (yes) await unlock(t('Confirm that the new device is mine'));
       await person.answer(ask.id, yes);
@@ -138,7 +163,7 @@ export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, un
     } catch (e) {
       const cancelled = (e as Error)?.name === 'NotAllowedError' || /not allowed|cancel|abort|reject/i.test(String((e as Error)?.message));
       toast.error(yes ? (cancelled ? t('Not confirmed.') : t('It could not be confirmed. Try again.')) : t('Your contacts are told not to trust it, but it is still in your account. Remove it again and sign.'));
-    } finally { setBusy(false); }
+    } finally { going.current.delete(ask.id); setBusy((b) => (b === ask.id ? null : b)); }
   };
 
   const resume = <PassportResume ready={person.ready} />;
@@ -146,5 +171,5 @@ export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, un
     return <>{resume}<CheckPersonSheet name={nameOf(who)} status={person.status} paying={!!person.held} onClose={close} onCompare={() => { close(); onCompare(); }}
       onConfirm={(share) => { void person.confirm(who, share).then(() => { onAsked(); toast.success(t('Noted: {name} is the same person.', { name: nameOf(who) })); }); }} /></>;
   }
-  return <>{resume}{ask && myTurn ? <MyNewDeviceSheet key={ask.id} at={ask.at} waiting={person.mine.asks.length} busy={busy} onYes={() => void answer(true)} onNo={() => void answer(false)} onClose={() => person.later(ask.id)} /> : null}</>;
+  return <>{resume}{ask && myTurn ? <MyNewDeviceSheet key={ask.id} id={ask.id} at={ask.at} refused={ask.refused} waiting={person.mine.asks.length} busy={busy === ask.id} onYes={() => void answer(true)} onNo={() => void answer(false)} onClose={() => person.later(ask.id)} /> : null}</>;
 }
