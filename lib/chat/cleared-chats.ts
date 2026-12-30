@@ -162,6 +162,8 @@ export interface ThreadMessage {
   id: string;
   content?: unknown;
   sentAtNs?: number;
+  /** When it disappears, if it does. */
+  burnAtNs?: number;
 }
 
 /**
@@ -173,7 +175,7 @@ export interface ThreadMessage {
  */
 export type PreviewAfterDelete =
   | { kind: 'unchanged' }
-  | { kind: 'previous'; content: string; atMs: number }
+  | { kind: 'previous'; content: string; atMs: number; /** It disappears then: its text is not to be kept. */ burnAtNs?: number }
   | { kind: 'empty' };
 
 export function previewAfterDelete(
@@ -189,7 +191,7 @@ export function previewAfterDelete(
   const last = visible[visible.length - 1];
   if (!last || last.id !== deletedId) return { kind: 'unchanged' };
   const prev = visible[visible.length - 2];
-  return prev ? { kind: 'previous', content: prev.content, atMs: toMs(prev.sentAtNs) } : { kind: 'empty' };
+  return prev ? { kind: 'previous', content: prev.content, atMs: toMs(prev.sentAtNs), ...(prev.burnAtNs ? { burnAtNs: prev.burnAtNs } : {}) } : { kind: 'empty' };
 }
 
 /*
