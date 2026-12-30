@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ claude/depositos-en-camino
+
+### On Android, messages say that they have arrived (30 December 2026)
+
+- A message of a chat that is not open brings its alert, and its line goes up in the list at once. Chrome on Android refused the alert, and
+  what came after it did not run.
+- Tapping an alert opens its chat, and reading the chat takes its alerts away. In the status bar it shows the logo; it was a white square.
+- The screen that turns Nearby on no longer stays on top, unseen, after the phone turns (Android 1.1.1, not on Google Play yet).
+- `docs/audit/VERIFICATION_2026-12-30_ANDROID.md`. With Ledger Chat closed no alert arrives yet. Not tried on real phones yet.
+
+ main
 ### Adding money goes on when an Ethereum server refuses (30 December 2026)
 
 - Before every deposit the earlier ones are looked for on Ethereum. The server that was asked refused 7 of every 100 questions, and one

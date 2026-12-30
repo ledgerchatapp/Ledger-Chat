@@ -107,7 +107,7 @@ The same cases run in the repository suite through `test/unit/relay/relay.test.t
 * No lockfile: generate `package-lock.json` with `npm install` before building images you deploy.
 * No reproducible image build, SBOM or signed release yet.
 * No load test. The target is a decision for the operator; the method and results will be published with it.
-* The service worker does not yet handle empty wake-up pushes; until it does, the push relay is not used by the app.
+* The service worker answers an empty wake-up push with «New message» (30 December 2026). The app does not register with the push relay yet, so nothing sends one.
 * No relay is deployed for users. The landing labels Ledger Relay "In design" until the Phase 2 exit criteria are met: two users on an organisation's own relay message, call and post Status with ledgerchat.org's backend blocked.
 
 ## Licence
