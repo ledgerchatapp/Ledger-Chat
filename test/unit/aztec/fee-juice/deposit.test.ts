@@ -8,6 +8,7 @@ import { FEE_DEPOSIT_MESSAGES, FeeDepositError, TAKEN_MS, feeDepositStore, feeMe
 import { REPLACED_MS, SENT_MS } from '@/lib/aztec/deposits/send';
 import { STARTED_MS } from '@/lib/aztec/deposits/store';
 import { WALLET_MS } from '@/lib/aztec/deposits/patience';
+import { WITNESS } from '@/lib/aztec/l1-logs';
 import { isWalletRecordKey } from '@/lib/aztec/wallet/history';
 import { memory } from '../add-money/world';
 import { AZTEC, ME, PORTAL, SHARED, openFees, secretOf } from './world';
@@ -221,6 +222,21 @@ describe('looking on Ethereum', () => {
     };
     const d = s.make();
     expect([await d.look(s.l1), states(d)]).toEqual([0, []]);
+  });
+
+  it('the server of the app refuses every search: a spare one gives it, and is not told whose it is', async () => {
+    const s = await openFees({ shared: () => SHARED });
+    await s.make().deposit(s.l1, s.wallet, AZTEC);
+    const asked: any[] = [];
+    const spare = {
+      getBlockNumber: () => s.w.pub.getBlockNumber(),
+      getLogs: async (q: any) => { asked.push(q); return [{ address: WITNESS.address, blockNumber: q.fromBlock, args: {} }, ...(await s.w.pub.getLogs({ address: s.portal, event: q.events[0], fromBlock: q.fromBlock, toBlock: q.toBlock }))]; },
+    };
+    const refusing = { ...s.l1, getLogs: () => named('RpcRequestError') };
+    expect(await why(s.make(memory()).look(refusing))).toBe('search');
+    const phone = s.make(memory(), { spares: [spare] });
+    expect([await phone.look(refusing), states(phone)]).toEqual([1, ['mined']]);
+    expect(JSON.stringify(asked, (_, v) => (typeof v === 'bigint' ? String(v) : v)).toLowerCase()).not.toContain(ME.slice(2).toLowerCase());
   });
 
   it('a server that does not answer: what this device knows stays, and nothing is given up for it', async () => {

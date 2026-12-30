@@ -1,5 +1,5 @@
 /**
- * A deposit whose every question can be made to fail, for every-call, every-pair and every-finish.test.ts. The questions are counted in
+ * A deposit whose every question can be made to fail, for every-call, every-pair and every-finish.test.ts (../fee-juice has its own). The questions are counted in
  * the order in which they are asked, to Ethereum, Shield, Aztec, the wallet and this device: a new one in the code enters by itself.
  */
 import { expect, vi } from 'vitest';
@@ -23,6 +23,7 @@ type Device = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Whether somebody was asked and is never going to answer. */
 let hung = false;
+export const waitsForEver = (is: boolean): void => { hung = is; };
 /**
  * The minutes that somebody has to answer go by at once, but only when they are never going to: on a busy machine an answer that is on
  * its way may take longer than any short time chosen here. Ethereum's own waits (3 minutes) stay as they are.
