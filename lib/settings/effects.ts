@@ -25,12 +25,12 @@ export type SettingEffect =
 export const SETTING_EFFECTS: Partial<Record<keyof LedgerProtocolSettings, SettingEffect>> = {
   // Notifications
   notifications_private: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Shows or silences message notifications.' },
-  notification_sound: { effect: 'lib/hooks/useSettingsEffect.ts', what: 'Plays the message sound (playMessageSound reads it).' },
+  notification_sound: { effect: 'lib/hooks/useSettingsEffect.ts', what: 'The sounds of sending, receiving, reacting and recording a voice message (lib/utils/sounds.ts).' },
   hide_notification_content: { effect: 'lib/privacy/defaults.ts', what: 'Notifications say "New message" instead of the text.' },
   notification_show_sender: { effect: 'lib/privacy/defaults.ts', what: 'With the text hidden, the alert names who wrote ("Only the name", design 290); the name is written by this device and never sent through a server.' },
   do_not_disturb: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Silences message and payment notifications.' },
   haptics_intensity: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Vibration on send and receive (0 = off).' },
-  mechanical_keyboard: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Key click sound while typing.' },
+  mechanical_keyboard: { effect: 'lib/hooks/useSettingsEffect.ts', what: 'A soft sound on each key while typing (keySound in lib/utils/sounds.ts); not on iPhone or iPad, whose keyboard makes its own.' },
 
   // Privacy
   privacy_last_seen: { effect: 'lib/hooks/useSettingsEffect.ts', what: 'Sent with every presence heartbeat (hooks/useLedgerChatPresence.ts); the server shows last seen only to whom it allows, reciprocally.' },

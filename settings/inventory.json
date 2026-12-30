@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-29",
+  "generated": "2026-12-30",
   "total": 53,
   "counts": {
     "works": 53
@@ -126,7 +126,7 @@
       ],
       "registry": {
         "kind": "effect",
-        "value": "components/terminal/LedgerChatV2.tsx"
+        "value": "lib/hooks/useSettingsEffect.ts"
       }
     },
     {
@@ -789,6 +789,7 @@
         "app/child-safety/page.tsx",
         "app/hl-immersive.css",
         "app/layout.tsx",
+        "app/sitemap.ts",
         "components/Providers.tsx",
         "components/activities/CallWindow.tsx",
         "components/activities/activities.module.css",
@@ -819,7 +820,9 @@
         "components/i18n/LanguagePicker.tsx",
         "components/i18n/LanguageSelect.tsx",
         "components/landing/site/Architecture.tsx",
+        "components/landing/site/Chrome.tsx",
         "components/landing/site/IdentityShowcase.tsx",
+        "components/landing/site/LanguageLinks.tsx",
         "components/landing/site/Phones.tsx",
         "components/landing/site/SiteLanding.tsx",
         "components/layout/AppShell.tsx",
@@ -836,6 +839,7 @@
         "lib/account/settings-write.ts",
         "lib/assistant/actions.ts",
         "lib/assistant/request.ts",
+        "lib/aztec/add-money/texts.ts",
         "lib/aztec/oxide/texts.ts",
         "lib/aztec/sequencer/types.ts",
         "lib/backup/chat-export.ts",
@@ -874,8 +878,15 @@
         "lib/ops/watch.ts",
         "lib/privacy/defaults.ts",
         "lib/push/usePushNotifications.ts",
+        "lib/routing/publicPages.ts",
+        "lib/routing/usePagePath.ts",
         "lib/security/edgeRateLimit.ts",
         "lib/security/signInLimit.ts",
+        "lib/seo/languages.ts",
+        "lib/seo/metadata.ts",
+        "lib/seo/routes.ts",
+        "lib/seo/url-language.ts",
+        "lib/seo/useHref.ts",
         "lib/store/ui-store.ts",
         "lib/store/useSettingsStore.ts",
         "lib/xmtp/client.ts",
@@ -947,7 +958,6 @@
         }
       ],
       "effects": [
-        "app/api/chat/contacts/request/[action]/route.ts",
         "app/api/chat/contacts/request/route.ts",
         "app/api/chat/stories/[id]/views/route.ts",
         "app/api/chat/username/lookup/route.ts",
@@ -963,7 +973,6 @@
         "components/chat/ContactInfoPanel.tsx",
         "components/chat/LedgerChatOnboarding.tsx",
         "components/chat/LedgerChatProfile.tsx",
-        "components/chat/LedgerChatUserSearch.tsx",
         "components/chat/MessageBubble.tsx",
         "components/chat/StickerPicker.tsx",
         "components/chat/SwipeableConversationRow.tsx",
@@ -985,6 +994,8 @@
         "lib/aztec/wallet/passkey.ts",
         "lib/chat/peerProfiles.ts",
         "lib/chat/profileSync.ts",
+        "lib/chat/public-name.ts",
+        "lib/chat/public-names.ts",
         "lib/communities/member-names.ts",
         "lib/dashboard/account.ts",
         "lib/g8/passkeyAccount.ts",
@@ -992,7 +1003,8 @@
         "lib/personhood/identity-local.ts",
         "lib/personhood/identity-words.ts",
         "lib/personhood/store.ts",
-        "lib/store/useSettingsStore.ts"
+        "lib/store/useSettingsStore.ts",
+        "hooks/useUnsentProfile.ts"
       ],
       "registry": {
         "kind": "effect",
@@ -1017,6 +1029,7 @@
         "app/api/chat/users/search/route.ts",
         "app/api/internal/moonpay/sign/route.ts",
         "app/api/user/profile/route.ts",
+        "app/api/user/profiles/route.ts",
         "app/api/user/register/route.ts",
         "app/trust/page.tsx",
         "components/chat/ContactCard.tsx",
@@ -1050,9 +1063,15 @@
         "lib/chat/contact-card.ts",
         "lib/chat/contact-requests.ts",
         "lib/chat/new-chat.ts",
+        "lib/chat/peerProfiles.ts",
+        "lib/chat/profile-cache.ts",
+        "lib/chat/profile-handle.ts",
+        "lib/chat/public-name.ts",
+        "lib/chat/public-names.ts",
         "lib/chat/useUsername.ts",
         "lib/chat/usernameRouteGuard.ts",
         "lib/chat/usernames.ts",
+        "lib/communities/member-names.ts",
         "lib/dashboard/account.ts",
         "lib/docs/pages/changelog.ts",
         "lib/docs/pages/guide.ts",
@@ -1097,16 +1116,19 @@
         "app/api/user/export/route.ts",
         "app/api/user/privacy/route.ts",
         "app/api/user/profile/route.ts",
+        "app/api/user/profiles/route.ts",
         "app/api/user/register/route.ts",
         "components/chat/ContactInfoPanel.tsx",
         "components/chat/LedgerChatOnboarding.tsx",
         "components/terminal/LedgerChatV2.tsx",
+        "lib/chat/profile-cache.ts",
         "lib/chat/profileSync.ts",
         "lib/docs/pages/guide.ts",
         "lib/hooks/useSettingsEffect.ts",
         "lib/privacy/visibility-server.ts",
         "lib/privacy/visibility.ts",
-        "lib/store/useSettingsStore.ts"
+        "lib/store/useSettingsStore.ts",
+        "hooks/useUnsentProfile.ts"
       ],
       "registry": {
         "kind": "effect",
@@ -1125,7 +1147,8 @@
       ],
       "effects": [
         "components/chat/LedgerChatOnboarding.tsx",
-        "components/terminal/LedgerChatV2.tsx"
+        "components/terminal/LedgerChatV2.tsx",
+        "hooks/useUnsentProfile.ts"
       ],
       "registry": {
         "kind": "effect",
@@ -1192,7 +1215,9 @@
       "default": "0",
       "status": "works",
       "surfaces": [],
-      "effects": [],
+      "effects": [
+        "lib/settings/merge.ts"
+      ],
       "registry": {
         "kind": "effect",
         "value": "lib/wallet/SettingsEnginePXE.ts"
@@ -1204,7 +1229,8 @@
       "status": "works",
       "surfaces": [],
       "effects": [
-        "lib/docs/pages/zkpassport.ts"
+        "lib/docs/pages/zkpassport.ts",
+        "lib/settings/merge.ts"
       ],
       "registry": {
         "kind": "effect",
