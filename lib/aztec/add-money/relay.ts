@@ -23,6 +23,8 @@ export interface ShieldPayload {
 export interface ShieldReply {
   status: number;
   text: string;
+  /** What time it was on our server, for whoever asks through it. */
+  at?: number;
 }
 
 export const RELAY_PATH = '/api/beta/add-money';

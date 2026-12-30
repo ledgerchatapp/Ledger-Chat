@@ -45,7 +45,7 @@ async function setup(over: Partial<AddMoneyHost> = {}, service: Parameters<typeo
 beforeEach(() => { vi.mocked(messageArrived).mockReset().mockResolvedValue(false); vi.mocked(claimOutcome).mockReset().mockResolvedValue('claimable'); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 /** The time a wallet has to answer (5 and 10 minutes) goes by at once; Ethereum's own waits (3 minutes at most) stay as they are. */
-const hurry = () => { const real = globalThis.setTimeout; vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: any, ms?: number, ...a: any[]) => real(f, (ms ?? 0) >= SIGN_MS ? 20 : ms, ...a)) as any); };
+const hurry = () => { const real = globalThis.setTimeout; vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: any, ms?: number, ...a: any[]) => real(f, (ms ?? 0) >= SIGN_MS ? 1_000 : ms, ...a)) as any); };
 
 describe('a deposit never disappears from the screen', () => {
   it('Aztec does not answer, and the Ethereum server forgot the old logs: a deposit of two days ago is still there', async () => {

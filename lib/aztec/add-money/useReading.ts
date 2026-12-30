@@ -36,8 +36,8 @@ export function useReading<T>(read: (() => Promise<T>) | null, pace: (value: T |
     const of = now.current;
     if (!of) return;
     const at = turn.current;
-    if (!fresh && at?.of === of && Date.now() - at.since < STUCK_MS) return;
-    const mine = { of, since: Date.now() };
+    if (!fresh && at?.of === of && performance.now() - at.since < STUCK_MS) return;
+    const mine = { of, since: performance.now() }; // not the clock on the wall, which somebody may set back
     turn.current = mine;
     const still = () => live.current && turn.current === mine && now.current === of;
     try {

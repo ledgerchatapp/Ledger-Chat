@@ -1,0 +1,15 @@
+{
+  "Adding money asks for your verified document. Verify it in Ledger Chat first. Nothing was moved.": "Zum Hinzufügen von Geld wird dein verifiziertes Dokument benötigt. Verifiziere es zuerst in Ledger Chat. Es wurde nichts bewegt.",
+  "Adding money is not available in the country you are in. Nothing was moved.": "Geld hinzufügen ist in dem Land, in dem du bist, nicht verfügbar. Es wurde nichts bewegt.",
+  "Ethereum does not know it any more, so it was probably not made. Look at the history of your Ethereum wallet. If it appears, it comes back here.": "Ethereum kennt sie nicht mehr, sie wurde also wahrscheinlich nicht ausgeführt. Sieh im Verlauf deiner Ethereum-Wallet nach. Wenn sie auftaucht, erscheint sie wieder hier.",
+  "Ethereum has not confirmed the approval yet. It moves no money. Try again in a few minutes. Your USDC is still in your Ethereum wallet.": "Ethereum hat die Freigabe noch nicht bestätigt. Sie bewegt kein Geld. Versuche es in ein paar Minuten noch einmal. Deine USDC sind noch in deiner Ethereum-Wallet.",
+  "Ethereum refused it. Your USDC is still in your Ethereum wallet.": "Ethereum hat sie abgelehnt. Deine USDC sind noch in deiner Ethereum-Wallet.",
+  "It was cancelled or replaced in your Ethereum wallet.": "Sie wurde in deiner Ethereum-Wallet abgebrochen oder ersetzt.",
+  "Looking on Ethereum for deposits you made before. It may take a minute.": "Frühere Einzahlungen von dir werden auf Ethereum gesucht. Das kann eine Minute dauern.",
+  "Not made": "Nicht ausgeführt",
+  "The last step is paid with Fee Juice, and this wallet does not hold enough now. Add some, then finish the deposit here. Nothing is lost: the money waits on Aztec.": "Der letzte Schritt wird mit Fee Juice bezahlt, und diese Wallet hat gerade nicht genug. Füge etwas hinzu und schließe die Einzahlung dann hier ab. Es geht nichts verloren: Das Geld wartet auf Aztec.",
+  "This deposit was cancelled or replaced in your Ethereum wallet, so it was not made. Look at its history before making another one.": "Diese Einzahlung wurde in deiner Ethereum-Wallet abgebrochen oder ersetzt und deshalb nicht ausgeführt. Sieh in ihrem Verlauf nach, bevor du eine neue machst.",
+  "This private wallet was closed, or another account is open in it. Open the one this started from and look here again. Nothing is lost.": "Diese private Wallet wurde geschlossen, oder es ist ein anderes Konto darin geöffnet. Öffne das Konto, mit dem du angefangen hast, und sieh hier noch einmal nach. Es geht nichts verloren.",
+  "Tick the box to go on.": "Setze das Häkchen, um fortzufahren.",
+  "Verify my document": "Mein Dokument verifizieren"
+}

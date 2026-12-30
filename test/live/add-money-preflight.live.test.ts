@@ -31,10 +31,11 @@ describe.skipIf(!LIVE)('adding money, on the real networks', () => {
   it('the portal on Ethereum is the pinned one, open, with the fee we allow', () => say(portalAnswers(l1, pins)), 60_000);
   // The three of test/unit/aztec/add-money/mainnet.test.ts.
   it('its past public deposits carry the message this wallet computes', () => say(knownDepositsMatch(l1, history, pins, [26_528_598n, 26_550_509n, 26_557_400n]).then((r) => r.line)), 180_000);
-  // wagmi's client of the app asks Reown (config/appkit.tsx). It answers by project, and a project may only take calls from its own site.
+  // wagmi's client of the app asks Reown (config/appkit.tsx), and gives each question viem's 10 seconds: here it must be the same.
+  // It answers by project, and a project may only take calls from its own site.
   it('the Ethereum server of the app gives the old deposits, or nobody could make one', () => {
     const project = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || '47cce4049225582027fdeeecb2868ead';
-    const app = createPublicClient({ chain: mainnet, transport: http(`https://rpc.walletconnect.org/v1/?chainId=eip155:1&projectId=${project}`, { timeout: 30_000, fetchOptions: { headers: { origin: 'https://ledgerchat.org' } } }) });
+    const app = createPublicClient({ chain: mainnet, transport: http(`https://rpc.walletconnect.org/v1/?chainId=eip155:1&projectId=${project}`, { fetchOptions: { headers: { origin: 'https://ledgerchat.org' } } }) });
     return say(appServerRemembers(app, pins, { block: 26_550_509n, to: '0x043fcce8e29f5fa77ab087082de143870eac2f073a06cc2d5222b6d74f34dd18' }));
   }, 180_000);
   it('the bridge on Aztec runs the pinned class and answers a claim', async () => {

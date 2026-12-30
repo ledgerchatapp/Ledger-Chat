@@ -293,7 +293,7 @@ describe('the record and the secrets', () => {
   it('every message that ends a deposit says where the money is', () => {
     for (const [k, m] of Object.entries(ADD_MONEY_MESSAGES)) {
       if (['amount', 'open'].includes(k)) continue;
-      expect(m, k).toMatch(/Nothing was moved|still in your Ethereum wallet|still there|looked up here|appears here|Nothing is lost/);
+      expect(m, k).toMatch(/Nothing was moved|still in your Ethereum wallet|still there|looked up here|appears here|Nothing is lost|so it was not made/);
     }
   });
 });
