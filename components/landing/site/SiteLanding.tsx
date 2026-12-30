@@ -223,9 +223,9 @@ export async function SiteLanding() {
                   {stack.map((r) => (
                     <tr key={r.layer}>
                       <th scope="row">{r.layer}</th>
-                      <td data-k="Technology">{r.tech}</td>
-                      <td data-k="Standard">{r.standard}</td>
-                      <td data-k="Status"><StatusLabel label={r.label} /></td>
+                      <td data-k={__t("Technology")}>{r.tech}</td>
+                      <td data-k={__t("Standard")}>{r.standard}</td>
+                      <td data-k={__t("Status")}><StatusLabel label={r.label} /></td>
                     </tr>
                   ))}
                 </tbody>

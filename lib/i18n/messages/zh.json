@@ -3402,7 +3402,6 @@
  "Scan a code with Ledger Chat on your phone": "用手机上的 Ledger Chat 扫描代码",
  "Scan another": "再扫一个",
  "Scan the code shown on ledgerchat.org on your computer": "扫描电脑上 ledgerchat.org 显示的代码",
- "Scan this QR code from the HumanID mobile terminal to securely link your sovereign session.": "从 HumanID 移动终端扫描此二维码，安全关联你的自主会话。",
  "Scan to start a private chat": "扫描以开始私密聊天",
  "Scan with another Ethereum wallet to pay {value} {symbol} on Ethereum mainnet to this address.": "用另一个以太坊钱包扫描，在以太坊主网向此地址支付 {value} {symbol}。",
  "Scanning image...": "正在扫描图片...",

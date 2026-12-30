@@ -39,14 +39,14 @@ function MetricRow({ m }: { m: Metric }) {
     <li className="px-5 py-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="text-[14px] font-medium text-[#141900]">{m.label}</h3>
+          <h3 className="text-[14px] font-medium text-[#141900]">{t(m.label)}</h3>
           <StatusTag status={m.status} />
         </div>
-        <p className="mt-1 text-[13px] leading-relaxed text-[#4b4f3b] max-w-prose break-words">{m.detail}</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-[#4b4f3b] max-w-prose break-words">{t(m.detail)}</p>
         <p className="mt-1 text-[12px] text-[#626554] break-words">{t("Source: {source}", { source: m.source })}</p>
       </div>
       <div className="sm:text-right sm:pt-0.5">
-        <span className="text-[20px] font-semibold text-[#141900] tabular-nums tracking-tight">{m.value ?? '—'}</span>
+        <span className="text-[20px] font-semibold text-[#141900] tabular-nums tracking-tight">{m.value ? t(m.value) : '—'}</span>
       </div>
     </li>
   );

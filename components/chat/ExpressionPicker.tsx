@@ -290,14 +290,16 @@ export function ExpressionPicker({
                 className="relative w-full h-full shrink-0 flex flex-col min-h-0"
               >
                 {mounted.has(id) && id === 'emoji' && <EmojiTab onEmoji={onEmoji} />}
-                {mounted.has(id) && id === 'sticker' && <StickerTab onSend={(c) => { onSend(c); onClose(); }} />}
+                {mounted.has(id) && id === 'sticker' && <StickerTab onSend={(c) => { onSend(c); onClose(); }} note={tr(expressionNote('sticker', stickerFx))} />}
                 {mounted.has(id) && id === 'gif' && <GifTab onSend={(c) => { onSend(c); onClose(); }} />}
               </div>
             );
           })}
         </div>
       </div>
-      <p data-testid="expression-note" className="shrink-0 px-4 pt-2 pb-3 border-t border-[var(--ld-divider)] text-[12.5px] leading-[17px] text-[var(--ld-text-3)]">
+      {/* On a phone held sideways, or with large text, these three lines left no room for a single sticker (30 Dec 2026):
+          there the note goes to the end of the list. The one about GIFs says where the search goes, and always stays. */}
+      <p data-testid="expression-note" className={`shrink-0 px-4 pt-2 pb-3 border-t border-[var(--ld-divider)] text-[12.5px] leading-[17px] text-[var(--ld-text-3)] ${tab === 'sticker' ? '[@media(max-height:500px)]:hidden' : ''}`}>
         {tr(expressionNote(tab, stickerFx))}
       </p>
     </div>
@@ -366,7 +368,7 @@ function EmojiTab({ onEmoji }: { onEmoji: (e: string) => void }) {
 
 const LAST_PACK_KEY = 'ledger_sticker_pack';
 
-function StickerTab({ onSend }: { onSend: (c: string) => void }) {
+function StickerTab({ onSend, note }: { onSend: (c: string) => void; note: string }) {
   const tr = useT();
   const [packId, setPackId] = useState<string>(() => {
     try {
@@ -430,6 +432,7 @@ function StickerTab({ onSend }: { onSend: (c: string) => void }) {
             </button>
           ))}
         </div>
+        <p className="hidden [@media(max-height:500px)]:block mt-4 px-1 text-[12.5px] leading-[17px] text-[var(--ld-text-3)]">{note}</p>
       </div>
     </div>
   );

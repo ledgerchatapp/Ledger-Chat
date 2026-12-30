@@ -14,6 +14,8 @@
  * this browser, not sent through a server.
  */
 
+import { ALERT_BADGE } from '@/lib/push/local-alert';
+
 /** One alert for a call at a time: the next replaces it. */
 export const CALL_NOTE_TAG = 'ledger-call';
 
@@ -36,7 +38,7 @@ export function callNoteOptions(body: string, peer: string | null | undefined, d
     tag: CALL_NOTE_TAG,
     requireInteraction: true,
     icon: '/icon-192.png',
-    badge: '/favicon-32x32.png',
+    badge: ALERT_BADGE,
     data,
     actions: [{ action: 'decline', title: declineLabel }],
   };

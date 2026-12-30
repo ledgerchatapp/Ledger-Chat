@@ -13,6 +13,7 @@
  */
 import React from 'react';
 import { Copy } from 'lucide-react';
+import { LedgerChatLogo } from '@/components/shared/LedgerChatLogo';
 import { BrandedQr } from './BrandedQr';
 import { GoldTickFor, VerifiedName } from '@/components/personhood/GoldTick';
 import { t as tr } from '@/lib/i18n/client';
@@ -38,7 +39,7 @@ export function HumanIdCard({ address, link, handle, card, kind = 'username', on
       <div className={s.band} aria-hidden="true" />
       <div className={s.head}>
         <span className={s.brand}>
-          <span className={s.mark} aria-hidden="true" />
+          <span aria-hidden="true" className="inline-flex"><LedgerChatLogo variant="mark" size={22} /></span>
           Ledger Chat
         </span>
         <span className={s.label}>{isAddress ? tr('Wallet address') : tr('Personal code')}</span>

@@ -1,0 +1,9 @@
+{
+  "about": "Pictures of the former brand, taken out on 30 December 2026. Their addresses lead to the current logo (next.config.js), because an open tab or a page from outside may still ask for them. No source may name them again: test/unit/brand/one-logo.test.ts.",
+  "files": [
+    { "from": "/worldmap.png", "to": "/brand/ledger-chat/logo/ledger-chat-mark-1024.png" },
+    { "from": "/worldmap-192.webp", "to": "/icon-192.png" },
+    { "from": "/media/landing/mobile/mark-96.webp", "to": "/icon-192.png" },
+    { "from": "/ledgerchaticon.jpg", "to": "/icon-512.png" }
+  ]
+}

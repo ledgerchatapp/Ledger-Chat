@@ -21,6 +21,7 @@ import { getSelfLink } from '@/lib/link/channel';
 import { isPasskeySession } from '@/lib/g8/passkeyAccount';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { LdNote } from '@/components/ledger-ds';
+import { showAlert } from '@/lib/push/local-alert';
 import { requestedWhen } from '@/lib/link/request-time';
 import { loadLocalIdentity } from '@/lib/personhood/identity-local';
 import { userEvents } from '@/lib/events/client';
@@ -47,8 +48,7 @@ const TTL_MS = 900_000;
 function alertHidden(mark: string, body: string) {
   try {
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const n = new Notification('Ledger Chat', { body, tag: 'hl-devkey', requireInteraction: true } as NotificationOptions);
-      n.onclick = () => { try { window.focus(); n.close(); } catch { /* fine */ } };
+      void showAlert({ title: 'Ledger Chat', body, tag: 'hl-devkey', stays: true, again: true }); // by the worker: a page on a phone may not
     }
   } catch { /* notifications unavailable */ }
   try {

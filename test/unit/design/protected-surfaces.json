@@ -1,7 +1,7 @@
 {
-  "components/chat/profile/BrandedQr.tsx": "36a35174487bc8c28228db92d1298ebebc07469991286b0dc436ad045a2a9709",
-  "components/chat/profile/HumanIdCard.module.css": "b428cf25cb85c54d8bdf7e264d2bf2bbb929806a4a254c5e6e1d1ee9b358f2e2",
-  "components/chat/profile/HumanIdCard.tsx": "1f99e312021d8bd172794fa0617f39157309b96522f5f145ac3123da7c80fd52",
+  "components/chat/profile/BrandedQr.tsx": "8d503faa1453b64b55beb9ea747838ef70b389dbc8042fd79a67411f6e8c51f6",
+  "components/chat/profile/HumanIdCard.module.css": "2b83ddb074509f8df48d4e40b327b425610c36c6e01850ead3a5e7873faee323",
+  "components/chat/profile/HumanIdCard.tsx": "5f847ecf026620d62e7d102550de80f172ca91518604d02bce2571f51a12a05f",
   "components/personhood/GoldTick.tsx": "e9c0ed0e74492f62d5608dc5bc4efeb840a71b5507d94be520112607b353a0b6",
   "components/personhood/IdentityCard.module.css": "9fc558de72ade4a294a347a6dbb725c84984b8091e5cc5f0235058cb8fb4b002",
   "components/personhood/IdentityCard.tsx": "73fdeb3f47f4a5377b9bb48933908c135a9cd39eedebf1d2e261ec389e945c78",

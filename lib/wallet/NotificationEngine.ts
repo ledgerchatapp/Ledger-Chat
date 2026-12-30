@@ -2,6 +2,7 @@
 // Push Notification and Background Sync Controller
 
 import { serviceWorkerUrl } from '@/lib/pwa/sw-url';
+import { ALERT_BADGE } from '@/lib/push/local-alert';
 class NotificationEngine {
   private registration: ServiceWorkerRegistration | null = null;
   private isSupported: boolean;
@@ -59,7 +60,7 @@ class NotificationEngine {
       const options = {
         body: hideContent ? 'New secure message.' : body,
         icon: '/icons/icon-192x192.png',
-        badge: '/icons/badge.png',
+        badge: ALERT_BADGE,
         tag: peerAddress,
         data: { url: '/chat', peerAddress }
       };
