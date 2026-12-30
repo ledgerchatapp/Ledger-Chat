@@ -14,7 +14,8 @@ import { Fr } from '@aztec-labs/aztec.js/fields';
 it.skipIf(process.env.ADD_MONEY_PREFLIGHT !== '1')('probe', async () => {
   const l1 = createPublicClient({ chain: mainnet, transport: fallback([http('https://ethereum-rpc.publicnode.com'), ...SPARE_SERVERS.map((s) => http(s.url))]) }) as any;
   const pins = feePins();
-  const say = (...x: unknown[]) => console.log('PROBE', ...x.map((v) => (typeof v === 'string' ? v : JSON.stringify(v, (_, y) => (typeof y === 'bigint' ? String(y) : y)))));
+  const out: string[] = [];
+  const say = (...x: unknown[]) => out.push(['PROBE', ...x.map((v) => (typeof v === 'string' ? v : JSON.stringify(v, (_, y) => (typeof y === 'bigint' ? String(y) : y))))].join(' '));
   say('pins', pins, 'FeeJuice L2', ProtocolContractAddress.FeeJuice.toString());
   for (const name of ['VERSION', 'ROLLUP', 'INBOX', 'UNDERLYING']) {
     const out = name === 'VERSION' ? 'uint256' : 'address';
@@ -32,11 +33,6 @@ it.skipIf(process.env.ADD_MONEY_PREFLIGHT !== '1')('probe', async () => {
   for (const l of logs.slice(-4)) {
     const a = l.args;
     say('deposit', l.transactionHash, l.blockNumber, a);
-    say('raw', l.topics, l.data);
-    const receipt = await l1.getTransactionReceipt({ hash: l.transactionHash });
-    say('all logs', receipt.logs.map((x: any) => ({ address: x.address, topics: x.topics, data: x.data })));
-    const tx = await l1.getTransaction({ hash: l.transactionHash });
-    say('to', tx.to, 'input', tx.input.slice(0, 400));
     say('ours', '0x' + (await feeMessageHash(pins, { to: a.to, amount: a.amount, secretHash: a.secretHash, leafIndex: a.index })).toString(16).padStart(64, '0'));
     for (const sig of ['claim', 'mint_to_public', 'mint_public']) for (let who = 1n; who <= 12n; who++) for (const version of [pins.rollupVersion, 0, 1]) {
       const text = encodeFunctionData({ abi: [{ type: 'function', name: sig, stateMutability: 'nonpayable', inputs: [{ type: 'bytes32' }, { type: 'uint256' }], outputs: [] }], args: [a.to, a.amount] } as any);
@@ -45,5 +41,6 @@ it.skipIf(process.env.ADD_MONEY_PREFLIGHT !== '1')('probe', async () => {
       if (h === BigInt(a.key)) say('MATCH', { sig, who, version });
     }
   }
+  fs.appendFileSync('/tmp/probe.txt', out.join('\n') + '\n');
   expect(logs.length).toBeGreaterThan(0);
 }, 300_000);

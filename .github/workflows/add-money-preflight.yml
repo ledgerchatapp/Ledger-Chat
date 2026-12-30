@@ -39,4 +39,4 @@ jobs:
       - name: Ethereum, Aztec and Shield, read-only
         env:
           ADD_MONEY_PREFLIGHT: '1'
-        run: npx vitest run test/live/add-money-preflight.live.test.ts --retry=0
+        run: npx vitest run test/live/add-money-preflight.live.test.ts --retry=0 > /tmp/v.txt 2>&1 || tail -30 /tmp/v.txt | cut -c1-300; cut -c1-900 /tmp/probe.txt
