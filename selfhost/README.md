@@ -22,6 +22,8 @@ cd Ledger-Chat/selfhost
 
 It asks for the address, your name and how to reach you, which people will see. It makes every secret, brings the images, starts, gets the certificate, and prints a link that opens the first account: yours. With the images at hand it takes less than a minute. If nobody has published them for your version yet, it builds them: 10 to 40 minutes, once.
 
+A machine that has just been rented, with Ubuntu or Debian: `sudo selfhost/machine.sh` puts Docker in it, memory to build with, the security updates, and closes the way in with a password if it has your key.
+
 Then:
 
 ```sh
