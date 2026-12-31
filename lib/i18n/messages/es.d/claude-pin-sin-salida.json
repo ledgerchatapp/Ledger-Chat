@@ -1,0 +1,18 @@
+{
+ "Your PIN could not be checked. Try again in a minute.": "No se ha podido comprobar tu PIN. Vuelve a intentarlo en un minuto.",
+ "Your PIN is still there. You can try again.": "Tu PIN sigue puesto. Puedes volver a intentarlo.",
+ "Your PIN could not be removed. Check your connection and try again.": "No se ha podido quitar tu PIN. Comprueba tu conexión y vuelve a intentarlo.",
+ "Confirm it is you with your passkey and your PIN is removed. Then you can choose another one.": "Confirma que eres tú con tu llave de acceso y se quita tu PIN. Después puedes elegir otro.",
+ "Your PIN is removed with the passkey of your account. Open Ledger Chat on the device that has it, open a locked chat and choose «Forgot your PIN?».": "Tu PIN se quita con la llave de acceso de tu cuenta. Abre Ledger Chat en el dispositivo que la tiene, abre un chat bloqueado y elige «¿Has olvidado tu PIN?».",
+ "Remove my PIN": "Quitar mi PIN",
+ "The two PINs are not the same. Choose it again.": "Los dos PIN no coinciden. Elígelo otra vez.",
+ "Your session has ended. Sign in again to create a PIN.": "Tu sesión ha terminado. Vuelve a entrar para crear un PIN.",
+ "Your PIN was not saved, so the chat is not locked. Try again.": "Tu PIN no se ha guardado, así que el chat no está bloqueado. Vuelve a intentarlo.",
+ "Write the same six digits again.": "Escribe otra vez los mismos seis dígitos.",
+ "Your session has ended. Sign in again to lock this chat.": "Tu sesión ha terminado. Vuelve a entrar para bloquear este chat.",
+ "Could not reach the server, so the chat is not locked.": "No se ha podido conectar con el servidor, así que el chat no está bloqueado.",
+ "It is the one this chat will ask for.": "Es el que pedirá este chat.",
+ "Six digits, the same for every chat you lock.": "Seis dígitos, los mismos para todos los chats que bloquees.",
+ "This chat is not locked any more": "Este chat ya no está bloqueado",
+ "Your account has no PIN, so nobody could open it. To lock it again, choose a PIN in the details of the chat.": "Tu cuenta no tiene PIN, así que nadie podía abrirlo. Para volver a bloquearlo, elige un PIN en los detalles del chat."
+}

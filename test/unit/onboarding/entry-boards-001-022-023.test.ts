@@ -117,11 +117,11 @@ describe('session ended (023)', () => {
   const src = code(PIN);
 
   it('becomes "Sign in again": no keypad, no typing, one primary action to /connect', () => {
-    expect(src).toContain('const keypad = !noPin && !noSession;');
+    expect(src).toContain('const keypad = !noPin && !noSession && !lost;');
     expect(src).toContain('{keypad && <div className={s.pad}>');
     expect(src).toContain('{keypad && <input');
     expect(src).toContain("if (busy || phase === 'blocked' || phase === 'nopin' || phase === 'nosession') return;");
-    expect(src).toContain('{noSession ? t("Sign in again") : title}');
+    expect(src).toContain('{noSession ? t("Sign in again") : lost ? t("Forgot your PIN?") : title}');
     expect(src).toMatch(/className=\{`ld-btn ld-btn--primary \$\{s\.primaryLink\}`\} href="\/connect\?redirect=%2Fchat"/);
   });
 
