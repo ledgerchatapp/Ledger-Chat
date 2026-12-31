@@ -5,6 +5,8 @@
 //   ROAD=P5 PEOPLE=3 ...                                     the first person is on that network (scripts/ui/slow-link.mjs)
 //   OLD=/another/checkout PEOPLE=3 ...                       the last person has the app of that folder
 //   CLOUD=1 LAB_MODULES=/folder/with/mediasoup ...           through a server that speaks as Cloudflare does (scripts/calls/sfu-lab.mjs)
+//   CLOUD=own ...                                            through our own server (relay/sfu; there, npm ci), SFU_WORKERS processes
+//   RELAYED=1 CLOUD=own ...                                  everybody comes in by the relay, as where the server has no port open
 //   CLOUD=off ...                                            the app can, and our server has no keys: one with one
 //   CLOUD=1 LINES=180 PEOPLE=10 ...                          each one drawn that small
 //   BROWSER=webkit CLOUD=1 ...                               in another engine, with a drawn camera
@@ -36,11 +38,16 @@ process.on('exit', () => relay.kill());
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** The same page, with the calls of this folder or of another one. */
-const bundle = async (from) => (await build({ entryPoints: [path.join(root, 'scripts/calls/group-page.ts')], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': from }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error' })).outputFiles[0].text;
-const text = async (entry, more = {}) => (await build({ entryPoints: [path.join(root, entry)], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': root }, define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_CALL_SFU': 'undefined' }, logLevel: 'error', ...more })).outputFiles[0].text;
+const bundle = async (from) => (await build({ entryPoints: [path.join(root, 'scripts/calls/group-page.ts')], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': from }, define: { 'process.env': '{}', 'process.env.NODE_ENV': '"production"' }, logLevel: 'error' })).outputFiles[0].text;
+const text = async (entry, more = {}) => (await build({ entryPoints: [path.join(root, entry)], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': root }, define: { 'process.env': '{}', 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_CALL_SFU': 'undefined' }, logLevel: 'error', ...more })).outputFiles[0].text;
+/** Our own server, whole, with what the stories do to one. */
+const ours = async (at) => {
+  const token = 'lab-token-of-the-bench-of-the-group-calls'; const it = await (await import('../../relay/sfu/src/server.mjs')).serve({ token, host: '127.0.0.1', port: 0, mediaIp: at, mediaPort: 40_000, announce: null, workers: Number(process.env.SFU_WORKERS || 1), maxSessions: 4_000, maxTracks: 400 });
+  return { base: `http://127.0.0.1:${it.port}/v1`, token, calls: {}, own: it, forget: (id) => it.sfu.shut(id), fall: () => it.sfu.close(), close: () => void it.close() };
+};
 /** With CLOUD: the lab, and the app's own side of the server between the pages and it (lib/calls/sfu/server.ts). */
 const cloud = process.env.CLOUD ? await (async () => {
-  const lab = await (await import('./sfu-lab.mjs')).sfuLab({ ip, token: 'lab-token-of-the-bench' });
+  const lab = process.env.CLOUD === 'own' ? await ours(ip) : await (await import('./sfu-lab.mjs')).sfuLab({ ip, token: 'lab-token-of-the-bench' });
   const { handleSfu } = await import(`data:text/javascript;base64,${Buffer.from(await text('lib/calls/sfu/server.ts', { format: 'esm', platform: 'node' })).toString('base64')}`);
   // CLOUD=real, with the operator's two keys in the environment: the real Cloudflare. The lab goes on, and is not used.
   const app = process.env.CLOUD === 'real' ? { appId: process.env.CLOUDFLARE_SFU_APP_ID, token: process.env.CLOUDFLARE_SFU_APP_TOKEN } : { appId: 'lab-application', token: lab.token, base: lab.base }; const off = new Set();
@@ -66,7 +73,7 @@ for (const p of people) {
 }
 const road = await slowLink({ host: ip, port: PORT + 1, to: PORT });
 const ice = (p) => [{ urls: [`turn:${ip}:${process.env.ROAD && p.n === 0 ? PORT + 1 : PORT}?transport=udp`], username: 'u', credential: 'p' }];
-const join = async (p, call = '0123456789abcdef') => { p.in = true; await p.page.evaluate((o) => window.person.start(o), { inbox: p.inbox, everyone: people.map((x) => x.inbox), media: MEDIA, ice: ice(p), call, relayed: !!process.env.ROAD && p.n === 0, drawn: DRAWN }); };
+const join = async (p, call = '0123456789abcdef') => { p.in = true; await p.page.evaluate((o) => window.person.start(o), { inbox: p.inbox, everyone: people.map((x) => x.inbox), media: MEDIA, ice: ice(p), call, relayed: !!process.env.RELAYED || (!!process.env.ROAD && p.n === 0), drawn: DRAWN }); };
 const viewOf = (p) => p.page.evaluate(() => window.person.view());
 /** Outside Chrome the played server takes longer to find out what each road carries. */
 const until = async (test, ms = 20_000) => { const end = Date.now() + ms * (engine === 'chromium' ? 1 : 2.5); while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };

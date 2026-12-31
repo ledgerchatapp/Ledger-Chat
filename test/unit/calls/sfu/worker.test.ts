@@ -43,6 +43,35 @@ describe('the worker of a call through the server', () => {
     tell({ op: 'peer', id: 'eve', epoch: 3, secret: secret(99) }); expect(await recv('eve', 'video', [closed])).toEqual([]);
   });
 
+  it('a server that hands on again what somebody said before is not heard: at once, later, or in another connection', async () => {
+    tell({ op: 'send', epoch: 20, secret: secret(20) }); tell({ op: 'peer', id: 'rosa', epoch: 20, secret: secret(20) });
+    const said = await send('audio', Array.from({ length: 400 }, (_, i) => voice(i))), all = (n: number, m = n + 1) => said.slice(n, m);
+    // As they come, one that comes a little late, and none twice.
+    expect(await recv('rosa', 'audio', [...all(0, 3), ...all(4), ...all(3), ...all(4), ...all(0)])).toHaveLength(5);
+    const line = [...all(5, 300), ...all(10), ...all(299)]; expect(await recv('rosa', 'audio', line)).toHaveLength(295);
+    // The server cuts the connection, the app opens another, and what was said long ago comes by it.
+    expect(await recv('rosa', 'audio', all(6, 150))).toEqual([]);
+    // While one connection takes the place of another the same pieces come by both, and neither may have holes.
+    expect(await recv('rosa', 'audio', all(300, 310))).toHaveLength(10); expect(await recv('rosa', 'audio', all(300, 310))).toHaveLength(10);
+    // Two connections, and no more: one that cuts the line again and again does not have the last words said again and again.
+    for (let i = 0; i < 3; i++) expect(await recv('rosa', 'audio', all(300, 310))).toEqual([]);
+    // Nor later: while the server holds back what is new, the end of what was said does not come by the next connection.
+    expect(await recv('rosa', 'audio', all(310, 311))).toHaveLength(1); const real0 = Date.now; Date.now = () => real0() + 2_500; try { expect(await recv('rosa', 'audio', [...all(290, 299), ...all(310, 311)])).toEqual([]); } finally { Date.now = real0; }
+    // Of each stream its own, and a picture misses the numbers of the sizes that it does not get.
+    const seen = await send('video', Array.from({ length: 60 }, (_, i) => picture(i))); expect(await recv('rosa', 'video', [...seen.filter((_, i) => i % 3 === 0), seen[0], seen[57]])).toHaveLength(20);
+    // A new secret, and a while later nothing of the one before is taken; and whoever comes back with the same name begins again.
+    tell({ op: 'send', epoch: 21, secret: secret(21) }); tell({ op: 'peer', id: 'rosa', epoch: 21, secret: secret(21) }); const [now] = await send('audio', [voice(1)]);
+    expect(await recv('rosa', 'audio', [now, ...all(311)])).toHaveLength(2);
+    const real = Date.now; Date.now = () => real() + 10_000; try { expect(await recv('rosa', 'audio', all(312, 330))).toEqual([]); } finally { Date.now = real; }
+    tell({ op: 'send', epoch: 0, secret: secret(50) }); tell({ op: 'peer', id: 'rosa', epoch: 0, secret: secret(50) }); expect(await recv('rosa', 'audio', await send('audio', [voice(3)]))).toEqual([voice(3)]);
+  });
+
+  it('a secret of before that comes late, or of whoever came back from nothing, is not thrown away for being old', async () => {
+    for (const e of [30, 31, 32, 33]) tell({ op: 'peer', id: 'luz', epoch: e, secret: secret(e) }); tell({ op: 'peer', id: 'luz', epoch: 2, secret: secret(77) });
+    tell({ op: 'send', epoch: 2, secret: secret(77) }); expect(await recv('luz', 'audio', await send('audio', [voice(1), voice(2)]))).toHaveLength(2);
+    tell({ op: 'send', epoch: 33, secret: secret(33) }); expect(await recv('luz', 'audio', await send('audio', [voice(1)]))).toHaveLength(1);
+  });
+
   it('never closes two pieces with the same number, also after a change of network', async () => {
     const same = voice(1); const all = [...(await send('audio', [same, same])), ...(await send('audio', [same]))].map((x) => Buffer.from(x).toString('hex')); expect(new Set(all).size).toBe(3);
   });

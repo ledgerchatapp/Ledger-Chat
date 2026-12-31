@@ -22,7 +22,7 @@ export async function sealOne(k: StreamKey, ctr: number, kind: StreamKind, frame
   return glue(head, c.escape ? escapeH264(sealed, before(frame, c.bytes)) : sealed);
 }
 
-export async function openOne(keyOf: (kid: number) => Promise<StreamKey> | StreamKey, kind: StreamKind, data: Uint8Array): Promise<Uint8Array | null> {
+export async function openOne(keyOf: (kid: number, ctr: number) => Promise<StreamKey> | StreamKey, kind: StreamKind, data: Uint8Array): Promise<Uint8Array | null> {
   const c = clearPart(data, kind === 'audio' ? 'audio' : 'video');
   if (data.length < c.bytes) return null;
   const body = data.subarray(c.bytes);

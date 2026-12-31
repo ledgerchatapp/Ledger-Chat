@@ -317,11 +317,15 @@ COPY --from=selfhost-packed /packed/static /srv/now
 COPY relay/package.json /relay/
 RUN cd /relay && npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY relay/src /relay/src
+COPY relay/sfu/package.json relay/sfu/package-lock.json relay/sfu/worker.mjs /relay/sfu/
+RUN cd /relay/sfu && npm ci --omit=dev --ignore-scripts --no-audit --no-fund && node worker.mjs && npm cache clean --force && find node_modules/mediasoup/worker -mindepth 1 -maxdepth 1 ! -name out -exec rm -rf {} +
+COPY relay/sfu/src /relay/sfu/src
 COPY relay/coturn/turnserver.conf /etc/coturn/turnserver.conf
 COPY selfhost ./selfhost
 COPY scripts/wire/new-key.mjs ./scripts/wire/
 COPY infra/wire/after-restore.sql ./infra/wire/
-RUN ln -s /app/selfhost/one/ledgerchat /usr/local/bin/ledgerchat && mkdir -p /data
+# The program that reads what comes from outside has a user of its own, so that a fault in it does not read what the others were told.
+RUN ln -s /app/selfhost/one/ledgerchat /usr/local/bin/ledgerchat && mkdir -p /data && useradd --system --no-create-home --shell /usr/sbin/nologin sfu
 ENV DATA=/data HOME=/root
 EXPOSE 80 443 3478
 ENTRYPOINT ["node", "/app/selfhost/one/run.mjs"]

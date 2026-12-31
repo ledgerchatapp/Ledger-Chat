@@ -19,6 +19,7 @@ on:
       - 'lib/calls/repath.ts'
       - 'lib/calls/sdp.ts'
       - 'lib/calls/in-turn.ts'
+      - 'relay/sfu/**'
       - 'scripts/calls/**'
       - '.github/workflows/call-seal.yml'
   workflow_dispatch:
@@ -72,3 +73,16 @@ jobs:
           DRAWN: '1'
           PEOPLE: '3'
         run: npm install --no-save --no-audit --no-fund playwright@1.57.0 mediasoup@3.40.0 sdp-transform@3.0.0 && node scripts/calls/group-engines.mjs
+      # The same call through the server of ours (relay/sfu, 31 Dec 2026), and its own tests. On Linux with the program of the fingerprint.
+      - name: Our own server of the group calls
+        if: ${{ !cancelled() }}
+        working-directory: relay/sfu
+        run: if [ "$RUNNER_OS" = Linux ]; then npm ci --ignore-scripts --no-audit --no-fund && node worker.mjs; else npm ci --no-audit --no-fund; fi && npm test
+      - name: A group call through our own server
+        if: ${{ !cancelled() }}
+        env:
+          BROWSER: ${{ matrix.browser }}
+          CLOUD: own
+          DRAWN: '1'
+          PEOPLE: '3'
+        run: node scripts/calls/group-engines.mjs

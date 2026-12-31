@@ -14,6 +14,7 @@
 - **Cloudflare**: `CLOUDFLARE_TURN_KEY_ID` y `CLOUDFLARE_TURN_API_TOKEN`. La app guarda las credenciales en Redis, así que un corte corto de Cloudflare no se nota.
 - **Llamadas de grupo por servidor**: `CLOUDFLARE_SFU_APP_ID` y `CLOUDFLARE_SFU_APP_TOKEN` (no son las de TURN). Para quitarlas en el momento, borra una de las dos en Railway: las llamadas nuevas van persona a persona, y las que están en marcha pasan solas. Si Cloudflare cae, también. Comprobación: `scripts/calls/check-sfu.mjs`. El registro de Railway lo dice en la primera llamada de grupo tras cada despliegue: «group calls: through Cloudflare», o «one with one, because…» con el motivo.
 - **Propio (coturn)**: `TURN_URLS` y `TURN_SECRET`.
+- **Llamadas de grupo por un servidor propio**: `CALL_SFU_URL` y `CALL_SFU_TOKEN` (`relay/sfu/README.md`). Va antes que el de Cloudflare; para volver, borra `CALL_SFU_URL`. El registro dice «group calls: through our own server». Si dice «our own server does not take the session», mira que `CALL_SFU_URL/health` conteste y que las dos claves sean la misma. Con un servidor propio que no contesta, la llamada va persona a persona: no pasa a Cloudflare sin decirlo.
 
 Sin ninguno, mucha gente con datos móviles no podrá llamar, y «Ocultar mi IP en las llamadas» no puede funcionar.
 

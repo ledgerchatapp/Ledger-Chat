@@ -93,6 +93,8 @@ export class SfuRoom {
   constructor(private readonly d: RoomDeps) { this.later = d.later ?? ((f, ms) => setTimeout(f, ms)); this.now = d.now ?? Date.now; }
 
   get session(): string | null { return this.upSession?.session ?? null; }
+  /** The server that took it is ours (relay/sfu). */
+  get ours(): boolean { return !!this.upSession?.ours; }
   /** To read how the road is. */
   get connections(): RTCPeerConnection[] { return [this.up, this.down].filter((x): x is RTCPeerConnection => !!x); }
   get sending(): RTCPeerConnection | null { return this.up; }

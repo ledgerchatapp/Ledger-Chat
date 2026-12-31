@@ -95,10 +95,10 @@ export async function sealFrame(k: StreamKey, ctr: number, metadata: Uint8Array,
 }
 
 /** The frame, or null when it is not one sealed with these keys. `keyOf` gives the key of a KID. */
-export async function openFrame(keyOf: (kid: number) => Promise<StreamKey> | StreamKey, metadata: Uint8Array, sealed: Uint8Array): Promise<Uint8Array | null> {
+export async function openFrame(keyOf: (kid: number, ctr: number) => Promise<StreamKey> | StreamKey, metadata: Uint8Array, sealed: Uint8Array): Promise<Uint8Array | null> {
   const h = decodeHeader(sealed);
   if (!h || h.kid > MAX_KID || h.ctr > MAX_COUNTER || sealed.length < h.length + TAG_BYTES) return null;
-  const k = await keyOf(h.kid);
+  const k = await keyOf(h.kid, h.ctr);
   try {
     return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce(k.salt, h.ctr) as BufferSource, additionalData: join(sealed.subarray(0, h.length), metadata) as BufferSource, tagLength: TAG_BYTES * 8 }, k.key, sealed.subarray(h.length) as BufferSource));
   } catch { return null; }

@@ -118,6 +118,8 @@ export class CloudSide {
     return side;
   }
 
+  /** Through a server of ours, and not Cloudflare's. */
+  get ours(): boolean { return this.room.ours; }
   get place(): CloudPlace | undefined { return this.room.session ? { s: this.room.session, pub: this.keys.pub } : undefined; }
   view(key: string): CloudPeerView | null { return this.peers.get(key) ?? null; }
   /** How loud each one speaks, by what they said last. */

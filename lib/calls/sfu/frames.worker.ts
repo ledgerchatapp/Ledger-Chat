@@ -8,7 +8,9 @@
  * the stream, no `flow` is ever said, and the app goes back to calling person to person (lib/calls/group-call-session.ts).
  *
  * The number of a key says the turn of the secret (its epoch, up to 64) and the stream. The counter of each belongs to the
- * worker and not to the connection: after a change of network it goes on, so no key ever meets the same one twice.
+ * worker and not to the connection: after a change of network it goes on, so no key ever meets the same one twice. Who receives looks at it
+ * too: a server that hands on again something that was said before would put it in that person's mouth now, and it is dropped. Only while one
+ * connection takes the place of another is the same piece taken twice: once by each, and within two seconds.
  */
 import { sealOne, openOne, type StreamKind } from '@/lib/calls/seal/stream';
 import { streamKey, type StreamKey } from '@/lib/calls/seal/sframe';
@@ -52,20 +54,47 @@ let mine: { epoch: number; secret: Uint8Array } | null = null;
 const counters = new Map<string, number>(); const sendKeys = new Map<string, Promise<StreamKey>>();
 let flags: Uint8Array = Uint8Array.of(0, 0); let wants: Uint8Array = new Uint8Array(0); let burst = 0; let saidAt = 0;
 
-interface Peer { secrets: Map<number, Uint8Array>; keys: Map<string, Promise<StreamKey>>; opened: Set<StreamKind>; last: string; lastWants: string; toldAt: number }
+/** A piece may come this much late, counted in pieces: some seconds. A picture counts those of its three sizes. */
+const LATE: Record<StreamKind, number> = { audio: 128, video: 384, screen: 384 };
+/** After a new secret of somebody, what they closed with the one before still comes for a moment. */
+const BEFORE_MS = 5_000;
+/** The same piece may come by two connections while one takes the place of the other, and no later than this. */
+const TWICE_MS = 2_000;
+/** Which connection a piece came by first, when, and whether it has come by another. */
+type Came = Map<number, { by: object; at: number; twice: boolean }>;
+
+interface Peer { /** The highest number of each secret and stream, by any connection. */ tops: Map<string, number>; /** Of each secret and stream, the last pieces that came. */ came: Map<string, Came>; epoch: number; epochAt: number; secrets: Map<number, Uint8Array>; keys: Map<string, Promise<StreamKey>>; opened: Set<StreamKind>; last: string; lastWants: string; toldAt: number }
 const peers = new Map<string, Peer>();
-const peerOf = (id: string): Peer => { let p = peers.get(id); if (!p) peers.set(id, (p = { secrets: new Map(), keys: new Map(), opened: new Set(), last: '', lastWants: '', toldAt: 0 })); return p; };
+const peerOf = (id: string): Peer => { let p = peers.get(id); if (!p) peers.set(id, (p = { tops: new Map(), came: new Map(), epoch: -1, epochAt: 0, secrets: new Map(), keys: new Map(), opened: new Set(), last: '', lastWants: '', toldAt: 0 })); return p; };
 /** The newest four are enough: older pieces are long gone. */
 function keep(p: Peer, epoch: number, secret: Uint8Array) {
   p.secrets.set(epoch, secret);
-  for (const e of [...p.secrets.keys()].sort((a, b) => b - a).slice(4)) { p.secrets.get(e)?.fill(0); p.secrets.delete(e); for (const k of p.keys.keys()) if (k.startsWith(`${e}:`)) p.keys.delete(k); }
+  for (const e of [...p.secrets.keys()].sort((a, b) => b - a).slice(4)) if (e !== epoch) { p.secrets.get(e)?.fill(0); p.secrets.delete(e); for (const k of p.keys.keys()) if (k.startsWith(`${e}:`)) p.keys.delete(k); }
 }
+
+/** Whether a piece that has opened is new, and from now on it is not. */
+function fresh(p: Peer, by: object, epoch: number, kind: StreamKind, ctr: number): boolean {
+  const name = `${epoch}:${STREAM[kind]}`, top = p.tops.get(name) ?? -1, now = Date.now();
+  if (ctr <= top - LATE[kind] || (epoch < p.epoch && now - p.epochAt > BEFORE_MS)) return false;
+  let seen = p.came.get(name); if (!seen) { if (p.came.size > 12) p.came.delete(p.came.keys().next().value!); p.came.set(name, (seen = new Map())); }
+  const had = seen.get(ctr); if (had) { if (had.twice || had.by === by || now - had.at > TWICE_MS) return false; had.twice = true; return true; }
+  seen.set(ctr, { by, at: now, twice: false }); if (ctr > top) p.tops.set(name, ctr);
+  if (seen.size > LATE[kind] * 2) for (const n of seen.keys()) if (n <= Math.max(top, ctr) - LATE[kind]) seen.delete(n);
+  if (epoch > p.epoch) { p.epoch = epoch; p.epochAt = now; for (const k of p.tops.keys()) if (Number(k.split(':')[0]) < epoch - TURNS) p.tops.delete(k); }
+  return true;
+}
+const equal = (a: Uint8Array | undefined, b: Uint8Array) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
 
 self.onmessage = (e: MessageEvent<SfuToWorker>) => {
   const m = e.data;
   if (m.op === 'hello') post({ op: 'hello' });
   else if (m.op === 'send') { mine = { epoch: m.epoch, secret: m.secret }; for (const k of sendKeys.keys()) if (!k.startsWith(`${m.epoch}:`)) sendKeys.delete(k); }
-  else if (m.op === 'peer') { const p = peerOf(m.id); keep(p, m.epoch, m.secret); for (const k of p.keys.keys()) if (k.startsWith(`${m.epoch}:`)) p.keys.delete(k); }
+  else if (m.op === 'peer') {
+    const p = peerOf(m.id);
+    // The same name with another secret for that turn is somebody who came back from nothing, and their numbers begin again.
+    if (!equal(p.secrets.get(m.epoch), m.secret)) { for (const of of [p.tops, p.came]) for (const k of of.keys()) if (k.startsWith(`${m.epoch}:`)) of.delete(k); if (m.epoch < p.epoch) p.epoch = m.epoch; }
+    keep(p, m.epoch, m.secret); for (const k of p.keys.keys()) if (k.startsWith(`${m.epoch}:`)) p.keys.delete(k);
+  }
   else if (m.op === 'gone') { const p = peers.get(m.id); for (const s of p?.secrets.values() ?? []) s.fill(0); peers.delete(m.id); }
   else if (m.op === 'flags') flags = m.flags;
   else if (m.op === 'wants') { wants = m.wants; burst = BURST; }
@@ -98,10 +127,11 @@ async function secretFor(p: Peer, turn: number): Promise<{ epoch: number; secret
   return { epoch: known[0] + steps, secret };
 }
 
-async function open(id: string, kind: StreamKind, frame: Frame): Promise<boolean> {
+async function open(id: string, kind: StreamKind, frame: Frame, by: object): Promise<boolean> {
   const p = peers.get(id); if (!p) return false;
-  let used: { epoch: number; secret: Uint8Array } | null = null;
-  const plain = await openOne(async (kid) => {
+  let used: { epoch: number; secret: Uint8Array } | null = null; let number = -1;
+  const plain = await openOne(async (kid, ctr) => {
+    number = ctr;
     if (kid % 8 !== STREAM[kind]) throw new Error('not of this stream');
     used = await secretFor(p, Math.floor(kid / 8)); if (!used) throw new Error('no key');
     const name = `${used.epoch}:${kid}`; let k = p.keys.get(name);
@@ -111,6 +141,7 @@ async function open(id: string, kind: StreamKind, frame: Frame): Promise<boolean
   const u = used as { epoch: number; secret: Uint8Array } | null;
   if (!plain) { if (u && !p.secrets.has(u.epoch)) for (const k of p.keys.keys()) if (k.startsWith(`${u.epoch}:`)) p.keys.delete(k); return false; }
   if (u && !p.secrets.has(u.epoch)) keep(p, u.epoch, u.secret); // it opened: they did take it on
+  if (!u || !fresh(p, by, u.epoch, kind, number)) return false;
   let out: Uint8Array = plain;
   if (kind === 'audio') {
     const s = splitSaid(plain); if (!s) return false;
@@ -124,11 +155,11 @@ async function open(id: string, kind: StreamKind, frame: Frame): Promise<boolean
 }
 
 (self as any).onrtctransform = (e: any) => {
-  const t = e.transformer; const o = t.options as SfuTransform; let flows = false; let shut = 0; let shutAt = 0; let asked = 0;
+  const t = e.transformer; const o = t.options as SfuTransform; let flows = false; let shut = 0; let shutAt = 0; let asked = 0; const by = {};
   const transform = async (frame: Frame, out: TransformStreamDefaultController) => {
     if (!flows) { flows = true; post({ op: 'flow', side: o.side, kind: o.kind, life: o.side === 'send' ? o.life : 0 }); }
     try {
-      if (await (o.side === 'send' ? close(o.kind, frame) : open(o.id, o.kind, frame))) {
+      if (await (o.side === 'send' ? close(o.kind, frame) : open(o.id, o.kind, frame, by))) {
         // What came before the key was dropped, and a picture needs a whole one to begin.
         if (shut && o.side === 'recv' && o.kind !== 'audio' && Date.now() - asked > 1_000) { asked = Date.now(); void Promise.resolve(t.sendKeyFrameRequest?.()).catch(() => {}); }
         shut = 0; out.enqueue(frame);

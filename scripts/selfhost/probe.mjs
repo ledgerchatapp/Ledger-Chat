@@ -3,6 +3,7 @@
  *
  *   node scripts/selfhost/probe.mjs wire <ws://… or wss://…> <https://origin>    the message server greets with its name
  *   node scripts/selfhost/probe.mjs relay <http://… or https://…>                the relay answers, and says that it wakes devices
+ *   node scripts/selfhost/probe.mjs sfu <http://…>                               the server of the group calls works, and takes CALL_SFU_TOKEN
  */
 import { pathToFileURL } from 'node:url';
 
@@ -28,9 +29,19 @@ export async function relays(url) {
   } catch { return 'no answer'; }
 }
 
+/** It says how it is to whoever has its secret, which is also what the app needs. */
+export async function hands(url, token = process.env.CALL_SFU_TOKEN ?? '') {
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/counts`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(MS) });
+    if (res.status === 401) return 'it does not take the secret of the app';
+    const i = res.ok ? await res.json() : null;
+    return Number.isInteger(i?.sessions) && i.use?.length ? null : 'something else answers there';
+  } catch { return 'no answer'; }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [what, url, origin] = process.argv.slice(2);
-  const wrong = what === 'wire' ? await greets(url, origin) : what === 'relay' ? await relays(url) : 'wire or relay';
+  const wrong = what === 'wire' ? await greets(url, origin) : what === 'relay' ? await relays(url) : what === 'sfu' ? await hands(url) : 'wire, relay or sfu';
   if (wrong) { console.error(wrong); process.exitCode = 1; }
   // A WebSocket that did not close would keep this open.
   setTimeout(() => process.exit(), 200).unref();

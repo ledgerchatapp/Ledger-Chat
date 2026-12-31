@@ -1,11 +1,12 @@
 /**
- * lib/calls/sfu/server.ts: our server's side of group calls through Cloudflare Realtime SFU (28 Dec 2026).
+ * lib/calls/sfu/server.ts: our server's side of group calls through a media server: ours (relay/sfu, 31 Dec 2026) or Cloudflare Realtime SFU,
+ * which speaks the same five orders (28 Dec 2026). With both told, ours.
  *
  * The SFU receives each person's sound and picture once and hands it to the others. What it hands on is closed by
- * the app before it leaves (lib/calls/sfu/frames.worker.ts), so neither Cloudflare nor this server can open it.
+ * the app before it leaves (lib/calls/sfu/frames.worker.ts), so neither that server nor this one can open it.
  *
  * The browser never gets the app's token. It asks for five things (open, pull, answer, layer, close) and each is
- * checked here and made into a call to Cloudflare. A session can only be changed by the account that opened it: `open`
+ * checked here and made into a call to it. A session can only be changed by the account that opened it: `open`
  * gives a ticket, an HMAC of the session and the account, and the rest ask for it. To receive somebody's tracks one
  * has to know their session, a random name that they say only in the group's encrypted conversation.
  *
@@ -24,15 +25,26 @@ const SESSION = /^[A-Za-z0-9_-]{8,128}$/;
 const MID = /^[A-Za-z0-9_-]{1,32}$/;
 /** An offer of one person is some 6 KB; an answer for a hundred of them, some 200. */
 const MAX_SDP = 512 * 1024;
-/** Cloudflare takes 64 tracks at a time. */
+/** Cloudflare takes 64 tracks at a time, and so does ours. */
 export const MAX_TRACKS = 64;
 
-export interface SfuApp { appId: string; token: string; base?: string; fetch?: typeof fetch }
+export interface SfuApp { appId: string; token: string; base?: string; /** relay/sfu, on a machine of ours. */ ours?: boolean; fetch?: typeof fetch }
 export interface SfuReply { status: number; body: Record<string, unknown> }
 
-export function sfuApp(env: Record<string, string | undefined> = { CLOUDFLARE_SFU_APP_ID: process.env.CLOUDFLARE_SFU_APP_ID, CLOUDFLARE_SFU_APP_TOKEN: process.env.CLOUDFLARE_SFU_APP_TOKEN }): SfuApp | null {
+export function sfuApp(env: Record<string, string | undefined> = { CALL_SFU_URL: process.env.CALL_SFU_URL, CALL_SFU_TOKEN: process.env.CALL_SFU_TOKEN, CLOUDFLARE_SFU_APP_ID: process.env.CLOUDFLARE_SFU_APP_ID, CLOUDFLARE_SFU_APP_TOKEN: process.env.CLOUDFLARE_SFU_APP_TOKEN }): SfuApp | null {
+  const url = env.CALL_SFU_URL?.trim(), key = env.CALL_SFU_TOKEN?.trim();
+  // Ours, or none: with its address badly written, a call does not go to another company in silence.
+  if (url) return key && key.length >= 32 && isOurServer(url) ? { appId: 'ledger-chat', token: key, base: `${url}/v1`, ours: true } : null;
   const appId = env.CLOUDFLARE_SFU_APP_ID?.trim(); const token = env.CLOUDFLARE_SFU_APP_TOKEN?.trim();
   return appId && token && /^[A-Za-z0-9_-]{8,128}$/.test(appId) ? { appId, token } : null;
+}
+
+/** Its address alone, and by https unless it is in the same network: the key goes with every order. */
+function isOurServer(url: string): boolean {
+  if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(url) || !URL.canParse(url)) return false;
+  // As whoever connects reads it: an address may also be written as one number.
+  const { protocol, hostname: at } = new URL(url);
+  return protocol === 'https:' || !at.includes('.') || /\.internal$/.test(at) || /^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}$/.test(at);
 }
 
 export function sfuTicket(app: SfuApp, session: string, account: string): string {
@@ -63,18 +75,20 @@ async function ask(app: SfuApp, method: 'POST' | 'PUT', path: string, body?: unk
     });
   } catch { throw new Refused(502, 'unreachable'); }
   const data = await res.json().catch(() => null);
-  // Only the code goes on: what Cloudflare says at length may quote what it was sent.
+  // Only the code goes on: what it says at length may quote what it was sent.
   if (!res.ok || !data || data.errorCode) throw new Refused(res.status === 410 ? 410 : res.status === 429 ? 429 : 502, String(data?.errorCode ?? `http_${res.status}`).slice(0, 60));
   return data;
 }
 
 /** One request of the browser. `account` comes from the session of the app, never from the request. */
 export async function handleSfu(app: SfuApp, account: string, body: any): Promise<SfuReply> {
+  // The screen says whose server the call goes through.
+  const whose = app.ours ? { ours: true } : {};
   try {
     if (body?.op === 'open') {
       if (body.sdp === undefined) {
         const { sessionId } = await ask(app, 'POST', '/sessions/new');
-        return SESSION.test(String(sessionId)) ? { status: 200, body: { session: sessionId, ticket: sfuTicket(app, sessionId, account) } } : bad('no_session', 502);
+        return SESSION.test(String(sessionId)) ? { status: 200, body: { session: sessionId, ticket: sfuTicket(app, sessionId, account), ...whose } } : bad('no_session', 502);
       }
       const tracks = list(body.tracks, (t) => (NAMES.includes(t?.name) && MID.test(String(t?.mid)) ? { location: 'local', mid: String(t.mid), trackName: t.name } : null));
       if (!isSdp(body.sdp) || !tracks) return bad('invalid');
@@ -82,7 +96,7 @@ export async function handleSfu(app: SfuApp, account: string, body: any): Promis
       if (!SESSION.test(String(sessionId))) return bad('no_session', 502);
       const made = await ask(app, 'POST', `/sessions/${sessionId}/tracks/new`, { sessionDescription: { type: 'offer', sdp: body.sdp }, tracks });
       if (!isSdp(made.sessionDescription?.sdp) || made.tracks?.some((t: any) => t?.errorCode)) return bad('not_published', 502);
-      return { status: 200, body: { session: sessionId, ticket: sfuTicket(app, sessionId, account), sdp: made.sessionDescription.sdp } };
+      return { status: 200, body: { session: sessionId, ticket: sfuTicket(app, sessionId, account), sdp: made.sessionDescription.sdp, ...whose } };
     }
     if (!owns(app, body?.session, account, body?.ticket)) return bad('not_yours', 403);
     const at = `/sessions/${body.session}`;

@@ -1,0 +1,18 @@
+{
+  "name": "@ledgerchatapp/ledger-sfu",
+  "version": "0.1.0",
+  "description": "The server of the group calls of Ledger Chat: it hands each voice and picture on to the others, closed as it came. It has no key, keeps nothing and writes no account and no address.",
+  "license": "MIT OR Apache-2.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.mjs",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "mediasoup": "3.40.0",
+    "sdp-transform": "3.0.0"
+  }
+}

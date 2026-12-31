@@ -20,12 +20,12 @@ const SECRETS = {
   PG_PASSWORD: hex, APP_DB_PASSWORD: hex, WIRE_DB_PASSWORD: hex, REDIS_PASSWORD: hex,
   JWT_SECRET: () => hex(48), NEXTAUTH_SECRET: () => hex(48), ENCRYPTION_KEY: hex, PII_ENCRYPTION_KEY: hex,
   ENCLAVE_PIN_PEPPER: hex, ENCLAVE_PIN_SECRET: hex, PERSONHOOD_ID_SECRET: hex, AGENT_KEY_PEPPER: hex,
-  SELF_HOST_INVITE_KEY: hex, TURN_SECRET: hex, VAULT_KEY: hex,
+  SELF_HOST_INVITE_KEY: hex, TURN_SECRET: hex, SFU_TOKEN: hex, VAULT_KEY: hex,
 };
 /** What can change without losing anything, and what happens then. The rest open what is stored, or are the password of a database. */
 export const CHANGE = {
   JWT_SECRET: 'everybody signs in again', NEXTAUTH_SECRET: 'nobody notices', ENCRYPTION_KEY: 'nobody notices',
-  SELF_HOST_INVITE_KEY: 'the invitations that are out end', TURN_SECRET: 'calls under way through the relay are cut', WIRE: 'nobody reaches the messages for a moment',
+  SELF_HOST_INVITE_KEY: 'the invitations that are out end', TURN_SECRET: 'calls under way through the relay are cut', SFU_TOKEN: 'group calls are set up again by themselves', WIRE: 'nobody reaches the messages for a moment',
 };
 
 /** The key of the alerts: P-256, in the form that browsers ask for (RFC 8292). */
@@ -79,6 +79,7 @@ export function settings(said) {
     ACCESS: access, HUMAN_GATE: access === 'open' ? '1' : '', TELL: tell, OPERATOR: line(said.operator, 80), CONTACT: contact,
     CALLS: calls ? 'yes' : 'no',
     TURN_URLS: calls ? `stun:${host}:3478,turn:${host}:3478?transport=udp,turn:${host}:3478?transport=tcp` : '',
+    CALL_SFU_URL: calls ? 'http://sfu:8090' : '',
     VAPID_SUBJECT: EMAIL.test(contact) ? `mailto:${contact}` : `https://${host}`, KEEP_DAYS: String(days),
   };
 }

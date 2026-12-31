@@ -45,8 +45,8 @@ export const SERVER_CANNOT_READ: readonly ServerSeesRow[] = [
   },
   {
     label: 'Group calls',
-    note: 'They can go through Cloudflare, encrypted by your app before they leave. Our server sees that your account opens one and which connections it asks to receive; Cloudflare sees addresses, timing and how much each one sends.',
-    evidence: ['app/api/calls/sfu/route.ts', 'lib/calls/sfu/server.ts', 'lib/calls/sfu/frames.worker.ts'],
+    note: "They can go through a media server, ours or Cloudflare's, encrypted by your app before they leave. The app's server sees that your account opens one and which connections it asks to receive; the media server sees addresses, timing and how much each one sends.",
+    evidence: ['app/api/calls/sfu/route.ts', 'lib/calls/sfu/server.ts', 'lib/calls/sfu/frames.worker.ts', 'relay/sfu/src/sfu.mjs'],
   },
 ];
 

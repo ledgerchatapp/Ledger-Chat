@@ -330,6 +330,7 @@ export const GroupCallHost = forwardRef<GroupCallHostHandle, Props>(function Gro
           output={output}
           onOutput={choose}
           cloud={view.cloud}
+          ours={view.ours}
           onSizes={view.cloud ? setSizes : undefined}
           onScreen={canShare ? share : undefined}
           onMic={() => s?.setMic(!view.me.mic)}
