@@ -29,7 +29,9 @@ Tres personas por nuestro servidor, cuatro veces (`Sealed calls`, ejecuciones 53
 
 Otro fallo era del propio laboratorio: al añadir la hora a cada petición, una de las comprobaciones dejó de reconocerlas. Arreglado.
 
-**Pendiente:** saber por qué el servidor no manda imagen a Firefox. Lo que se ve es que le llegan 64 kbps, que son las voces y nada más.
+**Por qué Firefox se quedaba sin imagen, y está arreglado.** El servidor mide cuánto cabe en la línea de cada persona con paquetes que no son de nadie. Nuestra oferta no los anunciaba, y Firefox los tira sin decir que llegaron. El servidor creía que se perdía todo y bajaba la línea a 30 kbps: solo las voces. En la medida, a una persona con la línea bien le daba 53 kbps, y a las otras dos 1.431 y 1.461. Ahora se anuncian, como hace el cliente oficial de mediasoup. Prueba en `relay/sfu/test/server.test.mjs`. **Falta verlo en Firefox varias veces seguidas.**
+
+**Lo que queda en Safari** es de la máquina: la persona que manda baja sola su imagen grande porque no le da tiempo a comprimirla.
 
 ## Un tope del relay que dejaba a alguien dentro sin oír nada
 

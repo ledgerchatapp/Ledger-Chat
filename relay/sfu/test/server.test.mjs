@@ -64,6 +64,17 @@ test('what comes changed on purpose is refused, nothing of it is written in the 
   assert.equal((await ask('GET', '/health')).status, 200); assert.ok(!said.includes('died')); assert.ok(said.every((x) => !/[0-9a-f]{32}|\d+\.\d+\.\d+\.\d+/.test(x)), said.join(' | '));
 });
 
+test('says of the packets with which it measures the road what they are, once, and in a place that does not move', async () => {
+  const { offerOf } = await import('../src/sdp.mjs');
+  const t = { iceParameters: { usernameFragment: 'u', password: 'p' }, dtlsParameters: { fingerprints: [{ algorithm: 'sha-256', value: 'AA' }] }, iceCandidates: [] }, ext = [{ id: 4, uri: 'http://www.webrtc.org/experiments/rtp-hdrext/abs-send-time' }, { id: 5, uri: 'http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01' }];
+  const l = (mid, kind, open = true) => ({ mid, kind, open, rtpParameters: { codecs: [{ mimeType: kind === 'audio' ? 'audio/opus' : 'video/VP8', payloadType: kind === 'audio' ? 100 : 101, clockRate: kind === 'audio' ? 48_000 : 90_000, parameters: {}, rtcpFeedback: [{ type: 'transport-cc' }] }], headerExtensions: ext, encodings: [{ ssrc: 7 + Number(mid) }] } });
+  const mids = (lines) => [...offerOf(t, lines).matchAll(/a=mid:(\S+)/g)].map((m) => m[1]);
+  assert.deepEqual(mids([l('0', 'audio')]), ['0']); assert.deepEqual(mids([l('0', 'audio'), l('1', 'video')]), ['0', '1', 'probator']);
+  const later = [l('0', 'audio'), l('1', 'video', false), l('2', 'audio'), l('3', 'video')]; assert.deepEqual(mids(later), ['0', '1', 'probator', '2', '3']);
+  const sdp = offerOf(t, later), part = sdp.split('m=').find((x) => x.includes('a=mid:probator')); assert.match(sdp, /a=group:BUNDLE 0 1 probator 2 3\r/);
+  // The numbers are of mediasoup: RtpProbationGenerator.
+  assert.match(part, /^video 9 UDP\/TLS\/RTP\/SAVPF 127\r/); assert.match(part, /a=ssrc:1234 /); assert.match(part, /a=rtpmap:127 VP8\/90000/); assert.match(part, /a=rtcp-fb:127 transport-cc/); assert.match(part, /transport-wide-cc/); assert.match(part, /a=sendonly/);
+});
 test('there is a number of sessions that it does not go beyond, shared between its processes', async () => {
   for (const id of [...it.sfu.sessions.keys()]) it.sfu.shut(id); const { id: inIt } = await publish(), first = await open();
   // Whoever asks without end only pushes out what asked and never came: there is always a place for somebody else, and nobody who is in a call loses theirs.
