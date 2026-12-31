@@ -10,10 +10,10 @@ import { readFileSync } from 'node:fs';
 import { PushRegistry } from '../../../../relay/src/push.mjs';
 import { isWakeSignal, packOffer, randomId, readOffer, wakeKind, WAKE_SIGNAL } from '@/lib/push/wake/signal';
 import { wakerId, wakeRelay } from '@/lib/push/wake/relay';
-import { AGAIN, endRing, hearWake, wakeAfter } from '@/lib/push/wake/theirs';
+import { AGAIN, WAKE_MET, endRing, hearWake, wakeAfter } from '@/lib/push/wake/theirs';
 import { answerWasTapped, callServer, heardLately, noteCall } from '@/lib/push/wake/book';
 import { callNumber } from '@/lib/push/wake/signal';
-import { alertsSay, give, leaveWake, refresh, tryAlert, tryAnswer, turnOff, turnOn, untold, wakeIsOn } from '@/lib/push/wake/mine';
+import { alertsSay, give, leaveWake, refresh, tellAgain, tryAlert, tryAnswer, turnOff, turnOn, untold, wakeIsOn } from '@/lib/push/wake/mine';
 import { CONTROL_PREFIXES } from '@/lib/communities/media-index';
 import { pushDeviceText, PUSH_DEVICE_COPY } from '@/lib/push/pushStatus';
 
@@ -376,5 +376,48 @@ describe('the words between them', () => {
     expect(wakeRelay({ NEXT_PUBLIC_WAKE_RELAY: 'https://w.example', NEXT_PUBLIC_PEERJS_HOST: 'relay.example.org' })).toBe('https://w.example');
     expect(wakeRelay({ NEXT_PUBLIC_WAKE_RELAY: 'off', NEXT_PUBLIC_PEERJS_HOST: 'relay.example.org' })).toBeNull();
     expect(wakeRelay({})).toBeNull();
+  });
+});
+
+/** 31 Dec 2026: a phone that was changed, or the web put on the Home Screen, had no token of anybody and could wake nobody for a month. */
+describe('somebody has a new device', () => {
+  const met: { inbox: string; at: number }[] = [];
+  const hear = (e: Event) => { met.push((e as CustomEvent).detail); };
+  beforeEach(() => { met.length = 0; window.addEventListener(WAKE_MET, hear); });
+  afterEach(() => window.removeEventListener(WAKE_MET, hear));
+  const offer = (d: string, atMs: number, g?: 1) => hearWake(ana, { content: packOffer({ d, t: randomId(), ...(g ? { g } : {}) }), senderInboxId: bea.inboxId, conversationId: 'dm1', sentAtNs: BigInt(atMs) * 1_000_000n });
+
+  it('its first word is told, once, and not in a group', () => {
+    phone.use();
+    const d = randomId(), now = Date.now();
+    offer(d, now); offer(d, now); offer(d, now + 1_000);
+    expect(met).toEqual([{ inbox: bea.inboxId, at: now }]);
+    offer(randomId(), now + 2_000);
+    expect(met).toHaveLength(2);
+    offer(randomId(), now + 3_000, 1);
+    expect(met).toHaveLength(2);
+  });
+  it('it is given the same token again, and then it can call', async () => {
+    const before = await anaIsTold([{ chat: BEA, group: false }]);
+    expect(tellAgain(ANA, BEA, Date.now() - 60_000)).toBe(false); // it was there when the token was given
+    expect(untold(ANA, [BEA])).toEqual([]);
+    expect(tellAgain(ANA, BEA.toUpperCase().replace('0X', '0x'), Date.now() + 1_000)).toBe(true);
+    expect(untold(ANA, [BEA])).toEqual([BEA]);
+    const again = await anaIsTold([{ chat: BEA, group: false }]);
+    expect(again.map((x) => readOffer(x.text)!.t)).toEqual(before.map((x) => readOffer(x.text)!.t));
+    hears(again[0].text); // the new phone, with nothing of before
+    await wakeAfter(bea, dmWithAna, '__CALL_OFFER__audio');
+    await relay.registry.idle();
+    expect(relay.pushes).toHaveLength(1);
+  });
+  it('whoever was never given one is not given it for this', async () => {
+    await anaIsTold([{ chat: BEA, group: false }]);
+    expect(tellAgain(ANA, CAT, Date.now() + 1_000)).toBe(false);
+    expect(tellAgain(BEA, ANA, Date.now() + 1_000)).toBe(false);
+  });
+  it('two people who only call each other give it too', () => {
+    const chat = readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8');
+    expect(chat).toContain("if (/^__CALL_(?:OFFER|ANSWER)__/.test(finalContent)) wakeRef.current.wrote(peerAtSend);");
+    expect(readFileSync('components/push/useWake.ts', 'utf8')).toMatch(/window\.addEventListener\(WAKE_MET, on\)/);
   });
 });

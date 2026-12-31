@@ -218,6 +218,7 @@ import { DirectWay } from '@/components/direct/DirectWay';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
 import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
+import { confirmOwner } from '@/lib/same-person/its-me';
 import { StoriesRow } from '@/components/chat/list/StoriesRow';
 import { SharedTextBanner } from '@/components/chat/SharedTextBanner';
 import { isTombstone, REVOKED_MARK, tombstoneOf } from '@/lib/chat/revoked-tombstone';
@@ -513,6 +514,8 @@ export const parseMessageText = (text: string, isMe: boolean) => {
 import { chatSound, keepSoundAwake, keySound, messageSoundsOn, ringVoice, type RingVoice } from '../../lib/utils/sounds';
 import { MessageBubble } from '../chat/MessageBubble';
 import { PinPrompt } from '@/components/chat/pin/PinPrompt';
+import { pinRecovery } from '@/lib/auth/pin-client';
+import { chatIsLocked, setChatLock } from '@/lib/chat/chat-lock';
 import { IncomingCallScreen, OutgoingCallScreen, AudioCallStage, CallClock } from '@/components/chat/call/CallScreens';
 import { CallFailedSheet } from '@/components/chat/call/CallFailedSheet';
 import { CallWaitingCard } from '@/components/chat/call/CallWaitingCard';
@@ -1761,6 +1764,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const [isLiveLocationActive, setIsLiveLocationActive] = useState(false); // whether live location is broadcasting
   // A conversation the user locked: opening it asks for the PIN first.
   const [lockedChatPeer, setLockedChatPeer] = useState<string | null>(null);
+  // Every way a person goes to a chat asks here first: from the list, an alert, a contact, the calls. The alert and the contact
+  // opened a locked chat with no PIN until 31 Dec 2026. A call is answered without it, as the phone does with its own lock.
+  /** A locked chat that a call opened behind it: it was not given its PIN, and it closes with the call. */
+  const openedByCallRef = useRef<string | null>(null);
+  const noteOpenedByCall = (peer: string) => { if (chatIsLocked(peer) && peer.toLowerCase() !== activePeerRef.current?.toLowerCase()) openedByCallRef.current = peer.toLowerCase(); };
+  const askPinFirst = (peer: string): boolean => {
+    const p = peer.toLowerCase();
+    if (!chatIsLocked(p) || (p === activePeerRef.current?.toLowerCase() && openedByCallRef.current !== p)) return false;
+    setLockedChatPeer(peer);
+    return true;
+  };
+  const askPinFirstRef = useRef(askPinFirst); askPinFirstRef.current = askPinFirst;
   // The overflow menu in the conversation header.
   const [showHeaderMenu, setShowHeaderMenu] = useState(false);
   const [showSidebarMore, setShowSidebarMore] = useState(false);
@@ -4996,6 +5011,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     
     // Ensure state updates if called from history list
     if (targetPeerOverride && activePeer?.toLowerCase() !== targetPeerOverride.toLowerCase()) {
+      noteOpenedByCall(targetPeerOverride);
       setActivePeer(targetPeerOverride);
     }
 
@@ -5267,6 +5283,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       setCallState('connecting');
       // The call is with the caller, whatever chat was open when it rang: open theirs.
       const caller = callPeerAddrRef.current;
+      if (caller) noteOpenedByCall(caller);
       if (caller && /^0x[0-9a-f]{40}$/i.test(caller) && caller !== activePeerRef.current?.toLowerCase()) setActivePeer(caller);
       // And bring that chat forward, so hanging up lands in it rather than in a list or a community.
       if (caller) { setSidebarTab('chats'); setShowList(false); }
@@ -5418,6 +5435,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   };
   const handleStartCall = async (type: 'audio' | 'video', targetPeerOverride?: string) => {
     if (targetPeerOverride && activePeer?.toLowerCase() !== targetPeerOverride.toLowerCase()) {
+      noteOpenedByCall(targetPeerOverride);
       setActivePeer(targetPeerOverride);
     }
     startCall(type, targetPeerOverride);
@@ -5909,9 +5927,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (callStateRef.current === 'ringing' && callNoRef.current === no) void answerCallRef.current();
   };
   useEffect(() => { if (callState === 'ringing') void answerIfTappedRef.current(); }, [callState]);
+  useEffect(() => {
+    const p = openedByCallRef.current;
+    if (callState !== 'idle' || callPreparing || !p) return; // a call that never began (no microphone) closes it too
+    openedByCallRef.current = null;
+    if (activePeerRef.current?.toLowerCase() === p) { setActivePeer(null); setShowList(true); }
+  }, [callState, callPreparing]);
   // A tapped alert opens its chat (lib/push/local-alert.ts), and the alerts of the chat being read go away.
   const openAlerted = (peer: string) => {
     if (!surfaceVisibleRef.current) onRequestVisibleRef.current?.();
+    if (askPinFirst(peer)) return;
     setActiveCommunity(null); setSidebarTab('chats'); setActivePeer(peer); setShowList(false);
   };
   const openAlertedRef = useRef(openAlerted); openAlertedRef.current = openAlerted;
@@ -5989,6 +6014,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       callBack: () => { void startCallLatestRef.current(media, peerAddrLc); },
       open: () => {
         if (!surfaceVisibleRef.current) onRequestVisibleRef.current?.();
+        if (askPinFirstRef.current(peerAddrLc)) return;
         setActiveCommunity(null); setSidebarTab('chats'); setActivePeer(peerAddrLc); setShowList(false);
       },
     });
@@ -8723,7 +8749,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   // The island names the sender only, never the message (lib/activities/types.ts).
                   notifyMessage(
                     (peerForIsland && getDisplayName(peerForIsland)) || formatAddress(peerForIsland) || 'Someone',
-                    peerForIsland ? () => { setActiveCommunity(null); setSidebarTab('chats'); setActivePeer(peerForIsland); setShowList(false); } : undefined,
+                    peerForIsland ? () => { if (askPinFirstRef.current(peerForIsland)) return; setActiveCommunity(null); setSidebarTab('chats'); setActivePeer(peerForIsland); setShowList(false); } : undefined,
                   );
                 }
               }
@@ -9530,6 +9556,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         const dmId = `dm-${peer.toLowerCase()}`;
         peerToConvId.current.set(peer.toLowerCase(), dmId);
         convIdToPeer.current.set(dmId, peer);
+        if (askPinFirst(peer)) { setPeerInput(''); setShowScanner(false); setShowNewChat(false); return; }
         activePeerDmIdRef.current = dmId;
 
         setActivePeer(peer);
@@ -9774,6 +9801,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // Our own call signal goes into the call log right away, without
         // waiting for the stream to echo it back.
         addCallSignalsRef.current(activePeer, [{ id: realId, content: finalContent, sentAtMs: signalAt, fromMe: true, here: true, senderInboxId: (client as any)?.inboxId }]);
+        // Whoever calls somebody, or answers them, lets them ring back with the app closed, as whoever writes does. Until 31 Dec 2026
+        // two people who only called each other never gave each other the token, and their phones never rang.
+        if (/^__CALL_(?:OFFER|ANSWER)__/.test(finalContent)) wakeRef.current.wrote(peerAtSend);
       }
 
       if (realId && !isReaction && !isSignal) {
@@ -10219,6 +10249,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         title={tr("Ledger Chat is locked")}
         subtitle={tr("Enter your PIN to open your conversations.")}
         onUnlock={() => setIsBiometricallyUnlocked(true)}
+        recover={pinRecovery(address)}
         // No PIN on this account: there is nothing to check, so the lock cannot protect it. Say
         // so instead of leaving the person on a lock screen they cannot pass.
         onNeedsSetup={() => {
@@ -10405,8 +10436,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // …and the group between one's own devices, if it was saved before its name was known.
     .filter(conv => !hasSyncGroupName({ name: profileNames[String(conv.peerAddress || '').toLowerCase()] }));
 
-  const chatIsLocked = (peer: string) => {
-    try { return typeof window !== 'undefined' && !!localStorage.getItem('ledger_locked_' + peer.toLowerCase()); } catch { return false; }
+  const openUnlocked = (peer: string) => {
+    setLockedChatPeer(null);
+    openedByCallRef.current = null;
+    setActiveCommunity(null); setSidebarTab('chats'); setActivePeer(peer); setShowList(false);
   };
 
   // Design 097: what a message link may open, by the same rules as the list and the thread.
@@ -10521,18 +10554,29 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       <PasskeyLock on={passkeyLockOn(ledgerSettings?.passkey_lock, passkeyLockAvailable(address))} ready={pxeLoaded} after={ledgerSettings?.app_lock_after} />
       {/* "Is this new device yours?" and "is it still them?" (docs/design/SAME_PERSON.md). */}
       <SamePersonLayer person={samePerson} nameOf={getDisplayName} asking={checkingPerson} onAsked={() => setCheckingPerson(null)} onCompare={() => setShowEncryptionInfo(true)}
+ claude/pin-llamadas-limpieza
         unlock={async (text) => { if (isPasskeySession(address)) await signWithPasskey(String(address), text); }} />
+      {/* Not over a call: whoever taps «Answer» on the alert of a locked chat has to see the call. It waits for it to end. */}
+      {lockedChatPeer && (callState === 'idle' || isCallMinimized) && (
+
+        unlock={() => confirmOwner(address)} />
       {lockedChatPeer && (
+ main
         <PinPrompt
           title={tr("This chat is locked")}
           subtitle={tr("Enter your PIN to open your conversation with {getDisplayName}.", { getDisplayName: getDisplayName(lockedChatPeer) })}
           onCancel={() => setLockedChatPeer(null)}
-          onUnlock={() => {
-            const peer = lockedChatPeer;
-            setLockedChatPeer(null);
-            setActiveCommunity(null);
-            setActivePeer(peer);
-            setShowList(false);
+          onUnlock={() => openUnlocked(lockedChatPeer)}
+          recover={pinRecovery(address)}
+          // The account has no PIN: the lock was put on without one (before 31 Dec 2026), or its owner has just removed it. The
+          // server says so, and never because it could not look. Nobody could open it, and its switch is inside: it is taken off.
+          onNeedsSetup={() => {
+            setChatLock(address, lockedChatPeer, false);
+            openUnlocked(lockedChatPeer);
+            toast.message(tr("This chat is not locked any more"), {
+              description: tr("Your account has no PIN, so nobody could open it. To lock it again, choose a PIN in the details of the chat."),
+              duration: 9000,
+            });
           }}
         />
       )}
@@ -10551,6 +10595,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             onClose={() => { setShowUserSearch(false); setUserSearchQuery(''); }}
             onAddContact={(addr) => {
               loadContacts();
+              if (askPinFirst(addr)) return;
               setActivePeer(addr);
               if (isMobile || !twoPanesNow()) setShowList(false);
             }}
@@ -10565,7 +10610,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         <NewChatSheet
           contacts={localContacts}
           starting={isStartingConversation}
-          onOpenContact={(peer) => { setShowNewChat(false); setActiveCommunity(null); setActivePeer(peer); setSidebarTab('chats'); setShowList(false); }}
+          onOpenContact={(peer) => { setShowNewChat(false); if (askPinFirst(peer)) return; setActiveCommunity(null); setActivePeer(peer); setSidebarTab('chats'); setShowList(false); }}
           onStart={(text) => { void handleStartConversationWithPeer(text); }}
           onSearchNetwork={(q) => { setShowNewChat(false); setUserSearchQuery(q); setShowUserSearch(true); }}
           onNewCommunity={() => { setShowNewChat(false); openCommunities(true); }}
@@ -10808,9 +10853,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               myAddress={address || ''}
               myName={ownName}
               contacts={localContacts.map(c => ({ peerAddress: c.peerAddress, name: c.name || profileNames[c.peerAddress.toLowerCase()] || '' }))}
-              onOpenChat={(addr) => { setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false); }}
+              onOpenChat={(addr) => { if (askPinFirst(addr)) return; setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false); }}
               onReplyToStory={(addr: string, story: { id: string; mediaType: string; contentUrl: string }) => {
                 // Design 151: the chat opens with the story quoted over the composer (lib/chat/story-reply.ts).
+                if (askPinFirst(addr)) return;
                 setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false);
                 setEditingMsg(null); setThreadParentId(null);
                 setReplyingTo(storyReplyContext(story));
@@ -10871,7 +10917,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   myName={ownName}
                   nameOf={getDisplayName}
                   sendViewReceipts={ledgerSettings?.show_read_receipts !== false}
-                  onReply={(addr) => { setActiveCommunity(null); setActivePeer(addr); setShowList(false); }}
+                  onReply={(addr) => { if (askPinFirst(addr)) return; setActiveCommunity(null); setActivePeer(addr); setShowList(false); }}
                   onOpenStories={() => { setSidebarTab('updates'); setActiveCommunity(null); }}
                   onNewStory={() => { setStoryComposeOnOpen(true); setSidebarTab('updates'); setActiveCommunity(null); }}
                 />
@@ -11001,10 +11047,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         onClick={() => {
                           // Design 056: while selecting, a tap marks the chat; it does not open it.
                           if (chatSelection) { setChatSelection(prev => toggleChatSelection(prev, conv.peerAddress)); return; }
-                          if (typeof window !== 'undefined' && localStorage.getItem('ledger_locked_' + conv.peerAddress.toLowerCase())) {
-                            setLockedChatPeer(conv.peerAddress);
-                            return;
-                          }
+                          if (askPinFirst(conv.peerAddress)) return;
                           setActiveCommunity(null); setActivePeer(conv.peerAddress); setShowList(false);
                         }}
                       />
@@ -11053,9 +11096,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               })()}
               upcoming={meetings}
               onJoinMeeting={(m) => { setActiveCommunity(null); setSidebarTab('chats'); setShowList(false); handleStartCall(m.invite.kind === 'video' ? 'video' : 'audio', m.peer); }}
-              onScheduleCall={(addr) => { setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false); setShowMeetingSheet(true); }}
+              onScheduleCall={(addr) => { if (askPinFirst(addr)) return; setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false); setShowMeetingSheet(true); }}
               onStartCall={(addr, type) => { setSidebarTab('chats'); setShowList(false); handleStartCall(type === 'video' ? 'video' : 'audio', addr); }}
-              onOpenChat={(addr) => { setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false); }}
+              onOpenChat={(addr) => { if (askPinFirst(addr)) return; setActiveCommunity(null); setActivePeer(addr); setSidebarTab('chats'); setShowList(false); }}
               onNew={() => {}}
               onSchedule={() => {}}
               onKeypad={() => {}}
@@ -11069,7 +11112,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           {sidebarTab === 'contacts' && (
             <ContactsList
               contacts={localContacts}
-              onOpen={(peer) => { setActiveCommunity(null); setActivePeer(peer); setSidebarTab('chats'); setShowList(false); }}
+              onOpen={(peer) => { if (askPinFirst(peer)) return; setActiveCommunity(null); setActivePeer(peer); setSidebarTab('chats'); setShowList(false); }}
             />
           )}
 
@@ -11127,6 +11170,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   setActiveCommunity(id);
                 }}
                 onMessage={(addr) => {
+                  if (askPinFirst(addr)) return;
                   setActiveCommunity(null);
                   setCommunityManage(false);
                   setSidebarTab('chats');
@@ -11135,6 +11179,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 }}
                 onPay={!money ? undefined : (addr) => {
                   // A member's profile → Pay: their private chat opens with the private payment sheet.
+                  if (askPinFirst(addr)) return;
                   setActiveCommunity(null);
                   setCommunityManage(false);
                   setSidebarTab('chats');
@@ -12175,6 +12220,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         onCallAgain={(f) => { void startCall(f.kind, f.peer); }}
         // «Write» opens that person's chat with the composer ready, as the incoming call's «Message» does.
         onWrite={(f) => {
+          if (askPinFirst(f.peer)) return;
           if (f.peer.toLowerCase() !== activePeerRef.current?.toLowerCase()) setActivePeer(f.peer);
           setSidebarTab('chats'); setShowList(false);
           setTimeout(() => (inputRef.current as any)?.focus?.(), 250);
@@ -12196,6 +12242,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             const caller = callPeerAddrRef.current;
             void declineCall();
             if (caller && /^0x[0-9a-f]{40}$/i.test(caller)) {
+              if (askPinFirst(caller)) return;
               if (caller.toLowerCase() !== activePeerRef.current?.toLowerCase()) setActivePeer(caller);
               setSidebarTab('chats'); setShowList(false);
               setTimeout(() => (inputRef.current as any)?.focus?.(), 250);
@@ -12470,6 +12517,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   { key: 'message', icon: <MessageSquare size={22} strokeWidth={1.9} />, title: tr("Send message"), sub: tr("The call keeps going"), onClick: () => {
                     setCallMoreOpen(false);
                     const peer = callPeerAddrRef.current;
+                    if (peer && askPinFirst(peer)) { setIsCallMinimized(true); return; }
                     if (peer && /^0x[0-9a-f]{40}$/i.test(peer) && peer !== activePeerRef.current?.toLowerCase()) setActivePeer(peer);
                     setSidebarTab('chats'); setShowList(false);
                     setIsCallMinimized(true);
@@ -13036,7 +13084,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             setForwardMsg(null);
             let sent = 0;
             for (const to of ids) {
-              if (typeof window !== 'undefined' && localStorage.getItem('ledger_locked_' + to.toLowerCase())) {
+              if (chatIsLocked(to)) {
                 toast.error(tr("{name} is locked. Open it and unlock it first.", { name: getDisplayName(to) }));
                 continue;
               }
@@ -13141,7 +13189,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
            setSelection(null);
            let sent = 0;
            for (const to of ids) {
-             if (typeof window !== 'undefined' && localStorage.getItem('ledger_locked_' + to.toLowerCase())) {
+             if (chatIsLocked(to)) {
                toast.error(tr("{name} is locked. Open it and unlock it first.", { name: getDisplayName(to) }));
                continue;
              }
@@ -13292,7 +13340,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
              <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); setChatSelection(startChatSelection(p)); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#141900] text-left">
                <CheckSquare size={16} strokeWidth={1.8} className="text-[#4b4f3b]" />{" "}{tr("Select")}
              </button>
-             <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); setActivePeer(p); setShowClearConfirm(true); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#c0362c] text-left">
+             <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); if (askPinFirst(p)) return; setActivePeer(p); setShowClearConfirm(true); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#c0362c] text-left">
                <Trash2 size={16} strokeWidth={1.8} />{" "}{tr("Clear chat")}
              </button>
              <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); setListConfirm({ kind: 'delete', peer: p }); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#c0362c] text-left">
@@ -13537,7 +13585,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           sendTo={async (text, ids) => {
             let sent = 0;
             for (const to of ids) {
-              if (localStorage.getItem('ledger_locked_' + to.toLowerCase())) {
+              if (chatIsLocked(to)) {
                 toast.error(tr("{name} is locked. Open it and unlock it first.", { name: getDisplayName(to) }));
                 continue;
               }

@@ -9,6 +9,9 @@ import { useLocale, useT } from '@/lib/i18n/client';
 import { LdSheet, LdToggleRow } from '@/components/ledger-ds';
 import { BETWEEN_MS, useSheetTurn } from '@/lib/chat/sheet-turn';
 import type { SamePerson } from '@/hooks/useSamePerson';
+import { crashText } from '@/lib/errors/report-crash';
+import { diag } from '@/lib/xmtp/diag';
+import { whyNotConfirmed } from '@/lib/same-person/its-me';
 import type { Status } from '@/lib/same-person/core';
 
 export function useMoment(): (ms: number) => string {
@@ -142,7 +145,7 @@ export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, un
   asking: string | null;
   onAsked: () => void;
   onCompare: () => void;
-  unlock: (text: string) => Promise<unknown>;
+  unlock: () => Promise<unknown>;
 }) {
   const t = useT();
   /** The device whose answer is on its way: the buttons of another one are not off because of it. */
@@ -160,12 +163,13 @@ export function SamePersonLayer({ person, nameOf, asking, onAsked, onCompare, un
     going.current.add(ask.id);
     setBusy(ask.id);
     try {
-      if (yes) await unlock(t('Confirm that the new device is mine'));
+      if (yes) await unlock();
       await person.answer(ask.id, yes);
       toast.success(yes ? t('Done. Your contacts will see that it is still you.') : t('Removed. Your contacts are told not to trust it.'));
     } catch (e) {
-      const cancelled = (e as Error)?.name === 'NotAllowedError' || /not allowed|cancel|abort|reject/i.test(String((e as Error)?.message));
-      toast.error(yes ? (cancelled ? t('Not confirmed.') : t('It could not be confirmed. Try again.')) : t('Your contacts are told not to trust it, but it is still in your account. Remove it again and sign.'));
+      // Seen on this device with /chat?debug=delivery, and sent to nobody: the photo of 31 Dec 2026 did not say what had failed.
+      diag('same_person_not_answered', { yes, why: crashText('', e) });
+      toast.error(yes ? whyNotConfirmed(t, e) : t('Your contacts are told not to trust it, but it is still in your account. Remove it again and sign.'));
     } finally { going.current.delete(ask.id); setBusy((b) => (b === ask.id ? null : b)); }
   };
 
