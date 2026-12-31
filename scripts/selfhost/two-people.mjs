@@ -10,6 +10,8 @@
  *
  * ENGINE=folder/of/wire-app-host is for a computer that cannot make WebAssembly: the app is the same, and its engine is the same code as a
  * program (scripts/wire/two-people.mjs does it too). It proves everything but the file that a browser downloads.
+ *
+ * SPEED=1 also measures how fast the chat feels (scripts/perf/chat-speed.mjs).
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -161,6 +163,14 @@ try {
   check('Ben opens the app again and everything is there', (await sees(ben, 'hello from Ana, on our own server')) && (await sees(ben, 'message number 4 on its way')));
   await write(ana, 'still here?');
   check('and it goes on', await sees(ben, 'still here?'));
+
+  // How fast it feels, only where it is asked for (.github/workflows/chat-speed.yml): it takes a few minutes.
+  if (process.env.SPEED) {
+    const { chatSpeed } = await import('../perf/chat-speed.mjs');
+    await chatSpeed({ ana, ben, base, box, send, check, out });
+    await Promise.all([chatWith(ana, ben), chatWith(ben, ana)]);
+    for (const p of people) await box(p).waitFor({ timeout: 120_000 });
+  }
   await ben.shot('3-again');
 
   // A file, sealed on Ana's computer and opened on Ben's phone.

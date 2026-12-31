@@ -1,0 +1,7 @@
+{
+ "note": "The most that each thing may take in the real chat, in milliseconds unless it says otherwise: the slowest of what scripts/perf/chat-speed.mjs measures on a machine of GitHub, and a margin. It only goes down. The goals are in Part 6.6 of docs/plan/soberania/PROMPT_2_UNIFICADO.md.",
+ "most": {
+  "computer": {},
+  "phone": {}
+ }
+}
