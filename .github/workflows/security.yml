@@ -154,6 +154,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Twice on 31 December 2026 main did not build because of a conflict resolved on GitHub's page. The build takes eleven minutes to say so.
+      - name: Nothing left by a conflict
+        run: node scripts/ops/merge-leftovers.mjs
       # The program, not its action: the action asks organizations for a paid licence and stops without scanning.
       - name: Gitleaks, on every file and on every commit of the pull request
         env:

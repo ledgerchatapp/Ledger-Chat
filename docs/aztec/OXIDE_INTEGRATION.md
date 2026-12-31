@@ -271,3 +271,22 @@ possible when Ledger Chat accepts no new value (exits-only mode).
 proved and found valid by a node (not sent); and for a withdrawal of someone else that Ethereum has already paid, our code rebuilds
 the same id, epoch and leaf, the signature that Ethereum accepted is of a registered enclave over our digest, and a live enclave
 reads our request up to the owner's signature, which we do not have. A real withdrawal of ours is in §5.
+
+## 11. Our own review of 7 December 2026, brought in on 31 December
+
+It was done that day by the same author as most of the code, on a branch that never had a pull request (`claude/oxide-self-review`), so
+main went on without it. It does not replace an outside review. Nothing found let someone take another person's money. What main had
+solved since by another way (deposits, sign-out, spare Ethereum servers: 30 December) is not here. What was still missing:
+
+| Found | What could happen | Now |
+| --- | --- | --- |
+| The card kept reading balances while a payment ran, which moves the private node to a newer block | The payment stopped with "Nothing was sent" | A payment waits for the reads that had begun, and what is read meanwhile waits for the payment |
+| "Confirmed" was final when a block reached Ethereum, before its proof | If Aztec undid that block, the payment still said "Confirmed" | It is looked up until its block is proved |
+| One enclave was asked; if it was down, the payment stopped | Failed payments when one enclave of several restarts | Up to three, each checked whole |
+| A wallet that lost its answer in the last step of a withdrawal was told that Ethereum did not accept it | A false sentence | "Your Ethereum wallet did not say whether it sent the last step" |
+| One deposit that could not be stored held back the others | A balance that looked too low | Each one on its own |
+| The public page did not name the account key that the enclave receives (the consent did) | People could think that it sees one payment only | /docs/bn254 says it, in the five languages |
+| The live check ran once a week | Oxide could change its enclaves and we would learn it days later | Every day |
+
+Still open, before more people use it: an outside review of `lib/aztec/oxide/`; a way out that does not depend on the pilot's list; and a
+payment that the network drops, which blocks the next one for up to 25 hours. Not verified: a real payment with this code.

@@ -31,4 +31,5 @@
 - El nombre del operador no va en documentos ni en código: se escribe «el operador». Solo está en `lib/constants/legalEntity.ts` (OD-8) y donde lo exige una suma de comprobación.
 - Antes de cada PR: PROTOCOLO_MAESTRO §8 (gates de MASTER_PROMPT_5_ESTRELLAS Parte VII, matriz de flujos §6, casos límite, extremo a extremo). Informe en docs/audit/VERIFICATION_<fecha>.md.
 - Pago entre dos personas: nivel 1 (cuentas distintas) demostrado; nivel 2 (personas independientes) pendiente. El README no lo afirma hasta cumplir PROTOCOLO_MAESTRO §12.
+- Qué plan manda hoy y cuál está cerrado: `docs/plan/README.md`. No sigas uno sin mirarlo ahí.
 - Fuentes de verdad: código y deployments/aztec-mainnet.json → docs/audit/START_HERE.md → docs/EVALUATION_DOSSIER.md → CHANGELOG/STATUS. docs/CLAUDE_OPUS_MASTER_PROMPT.md está obsoleto (dice que los pagos están simulados).

@@ -21,7 +21,7 @@ XMTP cierra su red el **1 de febrero de 2027**. El servidor de XMTP en fly.io se
 | ¿Está la base de datos en el plan Basic, con copias de diez días? | Sí |
 | ¿Se ha restaurado una copia de la base de datos de verdad? | Sí, con `infra/wire/restore-drill.sh` |
 | ¿Cuántas cuentas entran con una cartera que es un contrato? | Contadas, y avisadas. Hoy no pueden entrar |
-| ¿Se han intentado los 22 ataques de `ATAQUES.md`, sin ninguno crítico ni alto abierto? | Sí. Es la puerta de la Parte 10 del plan, y al 28 de diciembre no se cumple |
+| ¿Se han intentado los 22 ataques de `ATAQUES.md`, sin ninguno crítico ni alto abierto? | Sí. Es la puerta de la Parte 10 del plan. Al 31 de diciembre están los 22 intentados y tres a medias (W3, W7 y W19): el operador decide por escrito si bastan |
 | ¿Ha leído el cifrado alguien de fuera (decisión O6)? | Sí. Si no da tiempo, el operador lo decide por escrito y la app lo dice |
 
 Con un «no», el chat se queda en XMTP y se prepara el plan B: el servidor de XMTP en fly.io.

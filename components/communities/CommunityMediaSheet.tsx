@@ -125,7 +125,7 @@ export function CommunityMediaSheet({ posts, messages, title, onClose, initialTa
       <div className="w-full sm:max-w-[520px] h-[100dvh] lg-canvas flex flex-col shadow-[0_12px_40px_rgba(20,25,0,0.14)]" onClick={(e) => e.stopPropagation()}>
         <header className="lg-bar relative z-10 pt-[max(8px,env(safe-area-inset-top))]">
           <div className="flex items-center gap-1 px-2 h-14">
-            <button type="button" onClick={close} className="lg-orb w-11 h-11 grid place-items-center rounded-full" aria-label={t('Back')}><ArrowLeft size={20} /></button>
+            <button type="button" onClick={close} className="lg-orb tap-b w-11 h-11 grid place-items-center rounded-full" aria-label={t('Back')}><ArrowLeft size={20} /></button>
             <div className="min-w-0">
               <p className="text-[16px] font-semibold text-[#141900] truncate">{t('Shared media')}</p>
               <p className="text-[12.5px] text-[#626554] truncate">{title}</p>
@@ -199,7 +199,7 @@ export function CommunityMediaSheet({ posts, messages, title, onClose, initialTa
                         <p className="text-[14.5px] font-medium text-[#141900] truncate">{it.name}</p>
                         <p className="text-[12.5px] text-[#626554]">{[size(it.size), day(it.at)].filter(Boolean).join(' · ')}</p>
                       </div>
-                      {it.att && <button type="button" onClick={() => void downloadAttachment(it.att!)} className="lg-orb w-11 h-11 grid place-items-center rounded-full" aria-label={t('Download')}><Download size={19} /></button>}
+                      {it.att && <button type="button" onClick={() => void downloadAttachment(it.att!)} className="lg-orb tap-b w-11 h-11 grid place-items-center rounded-full" aria-label={t('Download')}><Download size={19} /></button>}
                     </div>
                   )}
                   {it.tab === 'links' && (

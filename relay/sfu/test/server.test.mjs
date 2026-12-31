@@ -55,15 +55,22 @@ test('what comes changed on purpose is refused, nothing of it is written in the 
     '', 'v=0', 'x'.repeat(5_000), o.replace(/m=audio[\s\S]*/, ''), o.replace(/a=fingerprint[^\r]*/g, 'a=fingerprint:sha-1 AA:BB'), o.replace(/a=fingerprint[^\r]*/g, ''), o.replace('opus/48000/2', 'PCMU/8000'),
     o.replaceAll('SAVPF 111', 'SAVPF 300').replaceAll(':111', ':300'), o.replace('a=simulcast:send c;b;a', 'a=simulcast:send c;b;a;d'), o.replace('a=simulcast:send c;b;a', 'a=simulcast:send x'), o.replaceAll('extmap:4 ', 'extmap:400 '), o.replace('a=ssrc:1234 cname:x\r\n', ''), o.replace('a=ssrc:1234', 'a=ssrc:99999999999'), o.replace('a=mid:0', 'a=mid:../../x'), o.replaceAll(/a=mid:\d/g, 'a=mid:0'),
   ];
+  const before = it.sfu.sessions.size;
   for (const [i, sdp] of bads.entries()) { const r = await publish(sdp); assert.ok([406, 410].includes(r.status), `${i}: ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`); assert.ok(Object.keys(r.body).join() === 'errorCode'); }
   for (const tracks of [null, [], TRACKS.slice(0, 2), [...TRACKS.slice(0, 2), { mid: '2', trackName: 'a' }], [...TRACKS.slice(0, 2), { mid: '2', trackName: 'x' }], [...TRACKS.slice(0, 2), null]]) assert.equal((await publish(o, tracks)).status, 406);
+  // What was refused has no place kept: an app that tries again and again would take those of the others.
+  assert.equal(it.sfu.sessions.size, before);
   const odd = await publish(o.replace('minptime=10;useinbandfec=1', 'minptime=10;useinbandfec=1;evil=<b>;stereo=x').replace('a=rtcp-fb:111 transport-cc', 'a=rtcp-fb:111 evil one').replace('urn:ietf:params:rtp-hdrext:sdes:mid', 'urn:evil:one')); assert.equal(odd.status, 200); assert.doesNotMatch(odd.body.sessionDescription.sdp, /evil|<b>|stereo/);
   assert.equal((await ask('GET', '/health')).status, 200); assert.ok(!said.includes('died')); assert.ok(said.every((x) => !/[0-9a-f]{32}|\d+\.\d+\.\d+\.\d+/.test(x)), said.join(' | '));
 });
 
 test('there is a number of sessions that it does not go beyond, shared between its processes', async () => {
-  const got = []; for (let i = 0; i < 60; i++) got.push((await ask('POST', '/v1/apps/x/sessions/new')).status);
-  assert.ok(got.includes(503)); assert.equal(it.sfu.sessions.size, plain.maxSessions);
+  for (const id of [...it.sfu.sessions.keys()]) it.sfu.shut(id); const { id: inIt } = await publish(), first = await open();
+  // Whoever asks without end only pushes out what asked and never came: there is always a place for somebody else, and nobody who is in a call loses theirs.
+  for (let i = 0; i < 60; i++) assert.equal((await ask('POST', '/v1/apps/x/sessions/new')).status, 201);
+  assert.equal(it.sfu.sessions.size, plain.maxSessions); assert.ok(it.sfu.sessions.has(inIt)); assert.ok(!it.sfu.sessions.has(first));
+  // Full of people who did come, it says so.
+  const got = []; for (let i = 0; i < plain.maxSessions + 5; i++) { const o = await ask('POST', '/v1/apps/x/sessions/new'); got.push(o.status); if (o.status === 201) await publish(undefined, undefined, o.body.sessionId); } assert.deepEqual([...new Set(got)], [201, 503]); assert.ok(it.sfu.sessions.size <= plain.maxSessions);
   const lanes = [...it.sfu.sessions.values()].map((s) => s.lane.i); assert.ok(Math.abs(lanes.filter((x) => x === 0).length - lanes.filter((x) => x === 1).length) <= 1);
   for (const id of [...it.sfu.sessions.keys()]) it.sfu.shut(id); assert.deepEqual(it.sfu.counts(), { sessions: 0, people: 0, handed: 0 });
 });

@@ -136,6 +136,19 @@ describe('settleCommitted', () => {
   it('a mined payment stays mined, even when a node has forgotten it', async () => {
     expect(await settleCommitted({ ...entry, state: 'mined' }, async () => 'unknown', memoryJournal(), () => 10 * TX_LIFETIME_MS)).toBe('mined');
   });
+  it('a block undone before its proof puts the payment back on its way; a proved one is never asked about again', async () => {
+    for (const seen of ['pending', 'unknown'] as const) {
+      const j = memoryJournal();
+      expect(await settleCommitted({ ...entry, state: 'mined' }, async () => seen, j, () => 2_000)).toBe('pending');
+      expect(j.entries.get('x')).toMatchObject({ state: 'sent', txHash: HASH, committedAt: 1_000 });
+    }
+    const j = memoryJournal();
+    expect(await settleCommitted({ ...entry, state: 'mined' }, async () => { throw new Error('offline'); }, j)).toBe('mined');
+    expect(j.entries.size).toBe(0);
+    expect(await settleCommitted({ ...entry, state: 'mined' }, async () => 'final', j)).toBe('mined');
+    expect(j.entries.get('x')).toMatchObject({ state: 'mined', final: true, updatedAt: 1_000 });
+    expect(await settleCommitted({ ...entry, state: 'mined', final: true }, async () => { throw new Error('asked'); }, j)).toBe('mined');
+  });
 });
 
 describe('storageJournal', () => {

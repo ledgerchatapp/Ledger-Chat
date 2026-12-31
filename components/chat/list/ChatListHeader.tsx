@@ -104,7 +104,7 @@ export function ChatListMobileBar(p: {
         <button
           type="button"
           onClick={p.onRequests}
-          className={`icon-btn relative w-10 h-10 rounded-full hover:bg-[#f2ede4] flex items-center justify-center text-[#141900] transition-colors ${FOCUS}`}
+          className={`icon-btn tap-b relative w-10 h-10 [@media(any-pointer:coarse)_and_(min-width:360px)]:w-[44px] rounded-full hover:bg-[#f2ede4] flex items-center justify-center text-[#141900] transition-colors ${FOCUS}`}
           title={tr("Contact requests")}
           aria-label={p.pendingRequestCount > 0 ? tr("Contact requests, {pendingRequestCount} new", { pendingRequestCount: p.pendingRequestCount }) : tr("Contact requests")}
         >
@@ -114,7 +114,7 @@ export function ChatListMobileBar(p: {
           <button
             type="button"
             onClick={p.onToggleMore}
-            className={`icon-btn w-10 h-10 rounded-full flex items-center justify-center text-[#141900] transition-colors ${FOCUS} ${p.moreOpen ? 'bg-[#f2ede4]' : 'hover:bg-[#f2ede4]'}`}
+            className={`icon-btn tap-b w-10 h-10 [@media(any-pointer:coarse)_and_(min-width:360px)]:w-[44px] rounded-full flex items-center justify-center text-[#141900] transition-colors ${FOCUS} ${p.moreOpen ? 'bg-[#f2ede4]' : 'hover:bg-[#f2ede4]'}`}
             title={tr("More")}
             aria-label={tr("More")}
             aria-haspopup="menu"
@@ -132,8 +132,9 @@ export function ChatListMobileBar(p: {
 /** Search this device (045), or start a chat with an @username, a link or an address (Enter). */
 export function ChatListSearch({ value, onChange, onEnter }: { value: string; onChange: (v: string) => void; onEnter: () => void }) {
   const tr = useT();
+  // A label, so that the 5 px above and below the field take the finger too.
   return (
-    <div className="relative">
+    <label className="relative block py-[5px] -my-[5px]">
       <div className="absolute inset-y-0 left-0 pl-3 flex items-center justify-center pointer-events-none">
         <Search size={16} strokeWidth={1.9} className="text-[#626554]" aria-hidden="true" />
       </div>
@@ -153,11 +154,11 @@ export function ChatListSearch({ value, onChange, onEnter }: { value: string; on
           type="button"
           onClick={() => { onChange(''); document.getElementById('ledger-new-chat-input')?.focus(); }}
           aria-label={tr("Clear search")}
-          className="icon-btn absolute inset-y-0 right-1 my-auto w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-[#f2ede4]"
+          className="icon-btn tap-b absolute inset-y-0 right-1 my-auto w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-[#f2ede4]"
         >
           <X size={16} strokeWidth={2} aria-hidden="true" />
         </button>
       ) : null}
-    </div>
+    </label>
   );
 }

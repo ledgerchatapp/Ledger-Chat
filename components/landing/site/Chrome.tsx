@@ -35,7 +35,7 @@ export async function SiteHeader({ home = true }: { home?: boolean }) {
   return (
     <header className={s.header}>
       <div className={`${s.wrap} ${s.headerInner}`}>
-        <Link href={to('/')} className={s.brand} aria-label={t("Ledger Chat home")}>
+        <Link href={to('/')} className={`${s.brand} tap`} aria-label={t("Ledger Chat home")}>
           <HLLogo variant="mark" size={28} label={t("Ledger Chat")} />
           <span>{t("Ledger Chat")}</span>
         </Link>
@@ -128,7 +128,7 @@ export async function SiteFooter() {
       <div className={s.wrap}>
         <div className={s.footTop}>
           <div>
-            <Link href={to('/')} className={s.brand} aria-label={t("Ledger Chat home")}>
+            <Link href={to('/')} className={`${s.brand} tap`} aria-label={t("Ledger Chat home")}>
               <HLLogo variant="mark" size={28} label={t("Ledger Chat")} />
               <span>{t("Ledger Chat")}</span>
             </Link>

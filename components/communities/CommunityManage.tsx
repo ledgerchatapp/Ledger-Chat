@@ -982,8 +982,9 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
       {members && (
         <LdNote>{t('Roles decide who moderates. No role, not even the owner, can read the private chats of members.')}</LdNote>
       )}
-      {/* Design 143: what each role can do. Roles are fixed, so this reads; it has nothing to save. */}
-      <section className={`${card} px-4 py-4 flex flex-col gap-3`} aria-labelledby="role-abilities-title" data-testid="role-abilities">
+      {/* Design 143: what each role can do. Roles are fixed, so this reads; it has nothing to save. Under the list, once there is one:
+          drawn before, the list pushed it off the screen when it came. */}
+      <section className={`${card} px-4 py-4 flex flex-col gap-3`} style={members === null && !error ? { visibility: 'hidden' } : undefined} aria-labelledby="role-abilities-title" data-testid="role-abilities">
         <h2 id="role-abilities-title" className="text-[19px] font-semibold" style={{ color: INK }}>{t('What each role can do')}</h2>
         <LdSegmented<CommunityRole>
           label={t('What each role can do')}
@@ -1012,7 +1013,7 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
         <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t('Roles are fixed: what each one can do cannot be changed.')}</p>
       </section>
       {isAdmin && (
-        <form className={`${card} px-4 py-4 flex flex-col gap-3`} onSubmit={(e) => { e.preventDefault(); if (validAdd) call('POST', { walletAddress: add.trim() }, 'add', 'The member was not added. Try again.', 'Added.').then(() => setAdd('')); }}>
+        <form className={`${card} px-4 py-4 flex flex-col gap-3`} style={members === null && !error ? { visibility: 'hidden' } : undefined} onSubmit={(e) => { e.preventDefault(); if (validAdd) call('POST', { walletAddress: add.trim() }, 'add', 'The member was not added. Try again.', 'Added.').then(() => setAdd('')); }}>
           <label htmlFor="manage-add-member" className="text-[18px] font-semibold" style={{ color: INK }}>{t("Add a member by wallet address")}</label>
           <p className="text-[16px] leading-snug -mt-1" style={{ color: INK_SOFT }}>{t(mls ? 'They join as a member and can read new posts as soon as the encrypted channel adds them (your app does it now).' : 'They join as a member.')}</p>
           <input id="manage-add-member" value={add} onChange={(e) => setAdd(e.target.value)} placeholder="0x…" className={input} style={{ color: INK }} autoComplete="off" spellCheck={false} />

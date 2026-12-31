@@ -38,7 +38,7 @@ describe('the server of group calls', () => {
   it('is ours before Cloudflare\'s, and with ours badly written there is none: a call never goes to another company in silence', async () => {
     const theirs = { CLOUDFLARE_SFU_APP_ID: 'abcdefgh12345678', CLOUDFLARE_SFU_APP_TOKEN: 't' }, key = 'k'.repeat(32);
     expect(sfuApp({ ...theirs, CALL_SFU_URL: ' http://sfu:8090 ', CALL_SFU_TOKEN: key })).toEqual({ appId: 'ledger-chat', token: key, base: 'http://sfu:8090/v1', ours: true });
-    for (const [CALL_SFU_URL, CALL_SFU_TOKEN] of [['http://sfu:8090', undefined], ['http://sfu:8090', 'short'], ['sfu:8090', key], ['http://sfu:8090/path', key], ['http://a:b@sfu:8090', key], ['ftp://sfu', key], ['http://calls.example.org', key], ['http://203.0.113.7:8090', key], ['http://172.32.0.1', key]])
+    for (const [CALL_SFU_URL, CALL_SFU_TOKEN] of [['http://sfu:8090', undefined], ['http://sfu:8090', 'short'], ['sfu:8090', key], ['http://sfu:8090/path', key], ['http://a:b@sfu:8090', key], ['ftp://sfu', key], ['http://calls.example.org', key], ['http://203.0.113.7:8090', key], ['http://3405803783:8090', key], ['http://0xcb007107', key], ['http://172.32.0.1', key]])
       expect(sfuApp({ ...theirs, CALL_SFU_URL, CALL_SFU_TOKEN }), String(CALL_SFU_URL)).toBeNull();
     // The key goes with every order: outside the network of the house, only sealed.
     for (const u of ['https://calls.example.org', 'http://sfu.railway.internal:8090', 'http://127.0.0.1:8084', 'http://10.0.0.2:8090', 'http://172.20.0.4:8090', 'http://192.168.1.9']) expect(sfuApp({ CALL_SFU_URL: u, CALL_SFU_TOKEN: key })?.base, u).toBe(`${u}/v1`);
@@ -94,7 +94,7 @@ describe('the server of group calls', () => {
 
   it('the route asks who it is before anything, and writes nothing down', () => {
     const route = readFileSync('app/api/calls/sfu/route.ts', 'utf8'); const post = route.slice(route.indexOf('export async function POST'));
-    expect(post.indexOf('requireWallet(req)')).toBeGreaterThan(0); expect(post.indexOf('requireWallet(req)')).toBeLessThan(post.indexOf('sfuApp()')); expect(post).toContain('checkRateLimit(auth.walletAddress');
+    expect(post.indexOf('requireWallet(req)')).toBeGreaterThan(0); expect(post.indexOf('requireWallet(req)')).toBeLessThan(post.indexOf('sfuApp()')); expect(post).toContain("prefix: 'rl:call-sfu-open'"); expect(post.indexOf('rl:call-sfu-open')).toBeLessThan(post.indexOf('handleSfu(app')); expect(post).toContain('checkRateLimit(auth.walletAddress');
     for (const f of [route, readFileSync('lib/calls/sfu/server.ts', 'utf8')]) { expect(f).not.toMatch(/console\.|logger|prisma/); }
     // What it does say in the log is how the keys are, and it is given nothing else (lib/calls/sfu/say.ts).
     expect(route.match(/saySfu\([^;]*/g)!.join(' ')).not.toMatch(/auth|wallet|session|ticket|body/);

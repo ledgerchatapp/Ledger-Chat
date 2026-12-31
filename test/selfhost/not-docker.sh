@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# A docker that is not one, to play what ./ledgerchat decides without building anything (test/unit/selfhost/program.test.ts). It keeps which image has
+# which tag in $FAKE/tags, writes what it was asked in $FAKE/log, and answers as if all were well. What is said of the probes is in $FAKE/probes.
+t() { echo "$FAKE/tags/$(tr '/:' '__' <<< "$1")"; }
+mkdir -p "$FAKE/tags"; echo "$*" | sed -E 's#--project-directory [^ ]* --env-file [^ ]* ##; s#-f [^ ]*\.yml ##g' >> "$FAKE/log"
+case $1 in
+  tag) [ -f "$(t "$2")" ] || { echo "No such image: $2" >&2; exit 1; }; cp "$(t "$2")" "$(t "$3")" ;;
+  rmi) rm "$(t "$2")" ;;
+  image) [ "$2" = inspect ] || exit 0; n=$3; [ "$3" != -f ] || n=$5; [ -f "$(t "$n")" ] || exit 1; case "$4" in *org.ledgerchat.of*) cat "$FAKE/of" ;; *) cat "$(t "$n")" ;; esac ;;
+  inspect) case $3 in *Status*Health*) echo 'running healthy' ;; *Health*) echo healthy ;; *RestartCount*) echo 0 ;; *) echo same ;; esac ;;
+  pull) exit 1 ;;
+  build) n=$(sed 's#.* -t \([^ ]*\).*#\1#' <<< "$*"); echo new > "$(t "$n")" ;;
+  compose) shift; [ "$1" != version ] || { echo 5.8.1; exit 0; }
+    # As compose does: a variable asked for with :? that is not there stops everything.
+    for v in $(grep -oE '\$\{[A-Z_]+:\?' "$KIT/docker-compose.yml" | tr -d '${:?' | sort -u); do grep -q "^$v='..*'" "$LEDGERCHAT_STATE/.env" || { echo "required variable $v is missing a value" >&2; exit 1; }; done
+    while [ $# -gt 0 ]; do case $1 in --project-directory | --env-file | -f | --profile) shift 2 ;; *) break ;; esac; done
+    case "$*" in ps*sfu) [ ! -f "$(t ledgerchat-selfhost/sfu:current)" ] || echo id1 ;; ps*) echo id1 ;; config*) echo 'x same' ;; *api/health*) echo '{"ok":true}' ;;
+      *probe.mjs*) part=$(sed 's/.*probe.mjs \([a-z]*\).*/\1/' <<< "$*"); why=$(sed -n "s/^$(cat "$(t ledgerchat-selfhost/app:current)") $part: //p" "$FAKE/probes" 2>/dev/null); [ -z "$why" ] || { echo "$why" >&2; exit 1; } ;; esac ;;
+esac

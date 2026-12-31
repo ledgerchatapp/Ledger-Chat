@@ -2,7 +2,9 @@
 
 Programa: `docs/plan/PROMPT_LIMPIEZA_Y_RENDIMIENTO.md`. Primera pasada: 31 de diciembre de 2026, sobre `9728542`. Informe: `docs/audit/VERIFICATION_2026-12-31_LIMPIEZA_A_FONDO.md`.
 
-**Ventana actual: A.** Nada de esto se fusiona hasta que el operador diga que la apertura del 1 de enero lleva 48 horas estable.
+**Fusionado por el operador el 31 de diciembre:** #1077 (limpieza) y #1078 (escáner). La comprobación de después del despliegue pasó sobre `e4e039dd`.
+
+**Ventana actual: A.** Lo que quede se fusiona cuando la apertura del 1 de enero lleve 48 horas estable, o va apagado detrás de una variable.
 
 | Lote | Qué | Antes | Después | Estado |
 |---|---|---|---|---|
@@ -15,9 +17,11 @@ Programa: `docs/plan/PROMPT_LIMPIEZA_Y_RENDIMIENTO.md`. Primera pasada: 31 de di
 | F1-G | Reglas de estilo sin uso | 673 KB | 660 KB | Hecho |
 | F2-1 | `deps-audit.mjs` contaba `pg` como prescindible | Sí | No, con una prueba | Hecho |
 | F2-3 | Paquetes que nadie importa | 2.193 en el lockfile | 2.095 | Hecho. Ninguna versión cambia |
-| F2-4 | Imagen de producción | Unos 6,5 GB | | Pendiente. Es la mejora más grande que queda sin tocar el chat |
+| F2-4 | Paquetes que viajan a producción | 3.051 MB | 733 MB | Hecho y **apagado**: `docs/runbooks/imagen-ligera.md`. Se enciende con `LEDGER_IMAGE=slim` |
 | F2-5 | `.railwayignore` y `.dockerignore` | 106 nombres de ficheros que no existen | 0 | Hecho |
-| F3-A | `/scan` | 228,5 KB | | En su propio PR |
+| F3-A | `/scan` | 228,5 KB | 127,4 KB | Hecho, #1078 |
+| F3-A | `/nearby` y `/direct` | 233 y 186 KB | Igual, y ya con tope | **No se parten.** Tienen que abrirse sin internet, y `public/sw.js` guarda los trozos que nombra la página: uno que llegara después no estaría |
+| F4-A | Consultas a la base de datos | 107 `findMany` y todos los `count`, `updateMany` y `deleteMany`, contra los índices | Sin cambios | Hecho. Las rutas de uso diario tienen índice y límite. Sin índice solo quedan las del operador, las de contar cuentas y las de borrar una cuenta |
 | F5-3 | `docs/cleanup` con cuatro páginas falsas | 4 | 0 | Hecho |
 | F5-4 | `docs/archive/legacy_*` y sus migraciones sueltas | 55 ficheros | 0 | Hecho. Siguen en la historia de git |
 | F5-6 | Ramas ya fusionadas | 765 de 991 | | Lista entregada al operador |

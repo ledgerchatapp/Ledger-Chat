@@ -12,6 +12,12 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 31-Dic-LLAMADAS-DE-GRUPO (Claude, asked by the operator: self-hosted whole, with no plan B) | claude/s2-llamadas-de-grupo
+  - Done: a server of our own for the calls of three or more (`relay/sfu`), in the kit of `selfhost/` with no new port, in the app with `CALL_SFU_URL` (before Cloudflare's, and never to Cloudflare in silence), and the screen says whose it is. A sealed piece is not heard twice.
+  - Pitfall: a new part of the kit has to be thought from the version before it: `start` after a `git pull`, going back, the watch and the copies all met a part that was not there.
+  - Pitfall: a limit for the whole server is a way to shut everybody out. What asked and never came gives its place.
+  - For the operator: a machine that takes UDP (Railway does not), and who may start a group call: since 11 December nobody can make a new private group.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_LLAMADAS_DE_GRUPO.md. Not verified: Safari, Firefox, more than four people, real phones.
 - [~] SESSION 31-Dic-MEJORAS (Claude, asked by the operator: find what fails and make it better, with what the self-hosted server taught) | claude/mejoras-31-dic
   - Done: the whole app built and used by two people in a laboratory; each fault seen there before and after. The timer is the chat's (`lib/chat/chat-timer.ts`), deleted means deleted (outbox and list of chats), the text field draws alone (`lib/chat/compose-box.ts`), a deploy keeps the pieces of the version before (`scripts/deploy/keep-before.mjs`).
   - Pitfall: two screens had a timer with the same name and only one was obeyed by what is not text. One value, one place, and read it where everything is sent.
@@ -1695,3 +1701,18 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: `res.pipe(gunzip)` does not pass on that the other side has hung up.
 - A reviewer without context found eleven faults in the two branches that our own tests did not. All are repaired, each with its test.
 - Not verified: real phones, production's variables, native readers of the German, Russian and Chinese texts.
+
+## 31 Dec 2026 — The three attacks that nobody had tried, and what they opened (claude/ataques-w16-w17-w22)
+- Asked for by the operator: integrate all that is missing, to show the project outside. The gate of 15 January asks for the 22 attacks; W16, W17 and W22 were left. Report: `docs/audit/VERIFICATION_2026-12-31_ATAQUES_PENDIENTES.md`.
+- `lib/chat/words.ts` says what is words. `mayEdit` takes the new text as well, and it is not optional: a new path that applies an edit has to say what it becomes.
+- What the network says of itself is recognised whole in `isControlContent` (`SDK_NOISE`), and nowhere else. A search for a few words inside a message throws away what people write.
+- `lib/wire/held-token.ts`: the web app is asked first and its "no" is obeyed; the permission in hand is only for when it does not answer.
+- Pitfall: a rule that asks who and when, and not what, is half a rule. Three paths applied it well, and all three let a card change.
+- Not verified: the whole app in a browser, a real phone, opening the app with the site down.
+
+## 31 Dec 2026 — Oxide: seven repairs that waited since 7 December in a branch without a pull request (claude/oxide-revision-del-7)
+- Found while looking at the 225 branches not merged: 166 were in by squash, and of the rest only `claude/oxide-self-review` had repairs that main lacked. The table: `docs/aztec/OXIDE_INTEGRATION.md` §11.
+- `OxideWallet.read` and `alone`: a payment and what the screen reads do not mix. The card is a protected surface and is not touched.
+- `JournalEntry.final`: mined and proved are not the same. A payment goes back to "on its way" if its block is undone.
+- Pitfall: a branch without a pull request is lost work. When a session ends, its branches have one, or its ledger entry says why not.
+- Not verified: a real payment. Oxide stays a pilot of two accounts of the operator.

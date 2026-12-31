@@ -7,6 +7,7 @@ import { type WireCallName, type WireCalls, type WireCore, type WireNote } from 
 import { fromHex } from './core';
 import { bringOld } from './import/bring';
 import { openOldFiles } from './import/files';
+import { askWeb, holdToken } from './held-token';
 import { databaseKey } from './key';
 import { Runner, type Socket } from './runner';
 
@@ -62,12 +63,6 @@ class WasmCore implements WireCore {
   call<N extends WireCallName>(name: N, args: WireCalls[N][0]) { return JSON.parse(this.w.call(name, JSON.stringify(args), Date.now())) as WireCalls[N][1]; }
 }
 
-async function token(): Promise<string> {
-  const res = await fetch('/api/wire/token', { method: 'POST', credentials: 'include', cache: 'no-store' });
-  if (!res.ok) throw new Error(`no token: ${res.status}`);
-  return ((await res.json()) as { token: string }).token;
-}
-
 let runner: Runner | null = null;
 let wire: EngineWire | null = null;
 let disk: EngineDisk | null = null;
@@ -90,7 +85,7 @@ async function open(o: OpenRequest): Promise<void> {
   runner = new Runner({
     core: new WasmCore(wire),
     connect: () => new WebSocket(o.url) as unknown as Socket,
-    token,
+    token: holdToken(askWeb),
     sign: (text) => new Promise((resolve, reject) => {
       answered = ({ signature, error }) => { answered = null; if (signature) resolve(signature); else reject(new Error(error || 'not signed')); };
       say({ is: 'sign', text });

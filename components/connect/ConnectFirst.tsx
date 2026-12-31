@@ -36,8 +36,8 @@ export function ConnectFirst({ signedIn = false }: { signedIn?: boolean }) {
     <div className={s.root} data-stage="first" data-testid="connect-first" aria-busy="true">
       <main id="main-content" className={s.panel}>
         <div className={s.panelTop}>
-          <Link href="/" aria-label={t('Ledger Chat home')} className={s.brand}><HLLogo size={30} label="Ledger Chat" /></Link>
-          <Link href="/docs/overview" className={s.help}>{t('Help')}</Link>
+          <Link href="/" aria-label={t('Ledger Chat home')} className={`${s.brand} tap`}><HLLogo size={30} label="Ledger Chat" /></Link>
+          <Link href="/docs/overview" className={`${s.help} tap`}>{t('Help')}</Link>
         </div>
         <div className={s.panelMain}>
           <div className={s.form} data-still="">

@@ -140,7 +140,8 @@ import { Search, Phone as PhoneIcon, Clock as ClockIcon } from 'lucide-react';
 const EncryptionInfoSheet = dynamic(() => import('@/components/chat/EncryptionInfoSheet').then(m => ({ default: m.EncryptionInfoSheet })), { ssr: false });
 import { alertShows, callNotification, hidesNotificationContent, messageNotification, pushRelayText } from '@/lib/privacy/defaults';
 import { chatAlwaysNotifies, quietForChat } from '@/lib/chat/notify-exceptions';
-import { editTimeLeft, mayEdit, mayRevoke, sentAtMs, withinEditWindow } from '@/lib/chat/message-authority';
+import { canEdit, editTimeLeft, mayEdit, mayRevoke, sentAtMs } from '@/lib/chat/message-authority';
+import { isWords } from '@/lib/chat/words';
 import { wasVerified } from '@/lib/chat/verified-contacts';
 import { parseArticle } from '@/lib/chat/article';
 
@@ -2822,7 +2823,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
   // Phase 4: Submit edited message — sends XMTP signal __EDIT__id__::newContent
   const submitEditMessage = async () => {
-    if (!editingMsg || !editingMsg.content.trim()) return;
+    if (!editingMsg || !isWords(editingMsg.content)) return;
     const signal = `__EDIT__${editingMsg.id}__::${editingMsg.content.trim()}`;
     // Optimistic local update
     if (activePeer) void lineChangesRef.current(activePeer, editingMsg.id, editingMsg.content.trim());
@@ -7577,7 +7578,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                        const editNewContent = parts.slice(1).join('__::');
                        const target = messagesRef.current.find((x: any) => x.id === editTargetId) || rawById.get(editTargetId);
                        const editAt = sentAtMs(m.sentAtNs ?? m.sentAt ?? m.sent) ?? Date.now();
-                       if (mayEdit(target, m.senderInboxId, editAt)) {
+                       if (mayEdit(target, m.senderInboxId, editAt, editNewContent)) {
                          pollEdits.set(editTargetId, editNewContent);
                          void lineChangesRef.current(peerNowAtStart, editTargetId, editNewContent);
                        }
@@ -8434,7 +8435,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const editAt = sentAtMs(msg.sentAtNs ?? msg.sentAt) ?? Date.now();
                 // Only the author, within 24 hours (lib/chat/message-authority.ts).
                 if (targetMsg) {
-                  if (mayEdit(targetMsg, msg.senderInboxId, editAt)) {
+                  if (mayEdit(targetMsg, msg.senderInboxId, editAt, editNewContent)) {
                     const updatedMsg = { ...targetMsg, content: editNewContent, edited: true };
                     void lineChangesRef.current(msgConvPeer, editTargetId, editNewContent);
                     setMessages(prev => prev.map(m =>
@@ -8445,7 +8446,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 } else {
                   // Background chat: check chatDB for the target message
                   chatDB.getMessage(editTargetId).then(dbMsg => {
-                    if (dbMsg && mayEdit(dbMsg, msg.senderInboxId, editAt)) {
+                    if (dbMsg && mayEdit(dbMsg, msg.senderInboxId, editAt, editNewContent)) {
                       void lineChangesRef.current(msgConvPeer, editTargetId, editNewContent);
                       chatDB.saveMessages([{ ...dbMsg, content: editNewContent, edited: true }]).catch(() => {});
                     }
@@ -9134,16 +9135,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               conversationId: `dm-${activePeer.toLowerCase()}`
             };
           })
-          .filter((m: any) => {
-             if (typeof m.content === 'string') {
-                 const lc = m.content.toLowerCase();
-                 if (lc.includes('initiatedbyinboxid')) return false;
-                 if (lc.includes('from cursor')) return false;
-                 if (lc.includes('group is inactive') || lc.includes('groupinactive')) return false;
-                 if (lc.includes('originator_id') || lc.includes('sequence_id')) return false;
-             }
-             return true;
-          });
+          .filter((m: any) => !isControlContent(m.content));
 
         let combined = [...rawMappedMsgs, ...pendingServer].sort((a, b) => a.sentAtNs - b.sentAtNs);
         if (clearTsMs > 0) {
@@ -9224,7 +9216,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               const editTargetId = editParts[0];
               const editNewContent = editParts.slice(1).join('__::');
               const editAt = sentAtMs(m.sentAtNs) ?? Date.now();
-              if (mayEdit(historyById.get(editTargetId), m.senderInboxId, editAt)) {
+              if (mayEdit(historyById.get(editTargetId), m.senderInboxId, editAt, editNewContent)) {
                 historicalEdits[editTargetId] = editNewContent;
               }
             }
@@ -12991,7 +12983,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                  <button role="menuitem" type="button" onClick={() => { setSelection(new Set([String(contextMenu.id)])); setContextMenu(null); }} className={item}>
                    <ListChecks size={16} strokeWidth={1.8} className="text-[var(--ld-text-2)]" />{" "}{tr("Select")}
                  </button>
-                 {mine && targetMsg && !isOptimisticId(targetMsg.id) && withinEditWindow(targetMsg as any) && (
+                 {mine && targetMsg && !isOptimisticId(targetMsg.id) && canEdit(targetMsg) && (
                    <>
                      <button role="menuitem" type="button" onClick={() => { setEditingMsg({ id: contextMenu.id, content: contextMenu.content }); setContextMenu(null); }} className={item}>
                        <Pencil size={16} strokeWidth={1.8} className="text-[var(--ld-text-2)]" />{" "}{tr("Edit")}

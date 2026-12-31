@@ -20,7 +20,9 @@ const NAMES = ['a', 'v', 's'], RID = /^[a-c]$/, MID = /^[A-Za-z0-9_-]{1,32}$/;
 /** A connection that was agreed and that nobody ever came by. */
 const COMES_MS = 30_000;
 /** What was asked for and has nothing yet: somebody alone in a call. The app asks for another when this one is gone. */
-const IDLE_MS = 30 * 60_000;
+const IDLE_MS = 5 * 60_000;
+/** Of the same track to the same connection: the one that is there and another that takes its place. */
+const MOST_SAME = 2;
 /** Of one person: a camera in three sizes, a screen in two and the voice are some 4 Mbit/s. */
 const MOST_IN = 8_000_000;
 /** A line never goes away, only closes. The app opens another connection long before. */
@@ -44,13 +46,14 @@ export async function createSfu(o, { say = () => {}, onDied = () => {}, now = Da
   const later = (s, ms) => { clearTimeout(s.timer); s.timer = setTimeout(() => shut(s), ms); s.timer.unref?.(); };
 
   function open() {
-    if (sessions.size >= o.maxSessions) throw new Refused(503, 'full');
-    const lane = lanes.reduce((x, y) => (y.load < x.load ? y : x)), s = { id: randomBytes(16).toString('hex'), lane, transport: null, local: new Map(), lines: [], pending: false, connected: false, gone: false, turn: Promise.resolve(), made: now() };
+    // Full, the oldest that asked and never came leaves its place. Nobody who is in a call loses theirs, and asking without end shuts nobody out.
+    if (sessions.size >= o.maxSessions) { const idle = [...sessions.values()].find((s) => !s.transport && !s.coming); if (!idle) throw new Refused(503, 'full'); shut(idle); }
+    const lane = lanes.reduce((x, y) => (y.load < x.load ? y : x)), s = { id: randomBytes(16).toString('hex'), lane, transport: null, coming: false, local: new Map(), lines: [], pending: false, connected: false, gone: false, turn: Promise.resolve(), made: now() };
     lane.load++; sessions.set(s.id, s); later(s, times.idle);
     return { sessionId: s.id };
   }
   /** One thing at a time in each session. */
-  const inTurn = (s, work) => { const r = s.turn.then(() => { if (s.gone) throw new Refused(410, 'session_error'); return work(); }); s.turn = r.catch(() => {}); return r; };
+  const inTurn = (s, work) => { const r = s.turn.then(async () => { if (s.gone) throw new Refused(410, 'session_error'); s.coming = true; try { return await work(); } finally { s.coming = false; } }); s.turn = r.catch(() => {}); return r; };
 
   async function connection(s) {
     const t = await s.lane.router.createWebRtcTransport({ webRtcServer: s.lane.listen, enableUdp: true, enableTcp: true, preferUdp: true, initialAvailableOutgoingBitrate: 1_000_000, iceConsentTimeout: 20 });
@@ -64,12 +67,12 @@ export async function createSfu(o, { say = () => {}, onDied = () => {}, now = Da
 
   async function publish(s, text, tracks) {
     if (s.transport) throw new Refused(406, 'already_connected');
-    const sdp = read(text), names = new Map();
-    if (!Array.isArray(tracks) || tracks.length !== sdp.media.length || tracks.length > NAMES.length) throw new Refused(406, 'invalid_params');
-    for (const t of tracks) { if (!NAMES.includes(t?.trackName) || [...names.values()].includes(t.trackName)) throw new Refused(406, 'invalid_params'); names.set(String(t.mid), t.trackName); }
-    const all = sdp.media.map((m) => ({ ...incoming(m, s.id, known), name: names.get(String(m.mid)) ?? (() => { throw new Refused(406, 'invalid_params'); })() }));
-    // All or nothing: half of a person is nobody.
+    // All or nothing: half of a person is nobody, and what is refused leaves its place.
     try {
+      const sdp = read(text), names = new Map();
+      if (!Array.isArray(tracks) || tracks.length !== sdp.media.length || tracks.length > NAMES.length) throw new Refused(406, 'invalid_params');
+      for (const t of tracks) { if (!NAMES.includes(t?.trackName) || [...names.values()].includes(t.trackName)) throw new Refused(406, 'invalid_params'); names.set(String(t.mid), t.trackName); }
+      const all = sdp.media.map((m) => ({ ...incoming(m, s.id, known), name: names.get(String(m.mid)) ?? (() => { throw new Refused(406, 'invalid_params'); })() }));
       const t = await connection(s); await t.setMaxIncomingBitrate(MOST_IN);
       await t.connect({ dtlsParameters: { role: 'client', fingerprints: fingerprint(sdp, sdp.media[0]) } });
       for (const x of all) s.local.set(x.name, { producer: await t.produce({ kind: x.kind, rtpParameters: x.rtpParameters }), rids: x.rids && [...x.rids].reverse(), there: new Map() });
@@ -108,6 +111,7 @@ export async function createSfu(o, { say = () => {}, onDied = () => {}, now = Da
       const mid = String(s.lines.length); let consumer;
       try { consumer = await s.transport.consume({ producerId: await near(src, from.lane, s.lane), rtpCapabilities: s.lane.router.rtpCapabilities, paused: true, mid }); } catch (e) { if (s.gone) throw new Refused(410, 'session_error'); out.push({ ...said, errorCode: 'empty_track_error' }); continue; }
       const line = { mid, kind: consumer.kind, rtpParameters: consumer.rtpParameters, consumer, src, open: true }; s.lines.push(line); some = true;
+      const same = s.lines.filter((x) => x.open && x.src === src); if (same.length > MOST_SAME) { same[0].open = false; same[0].consumer.close(); }
       const over = () => { line.open = false; }; consumer.on('transportclose', over); consumer.on('producerclose', over);
       await prefer(line, t.simulcast); out.push({ ...said, mid });
     }

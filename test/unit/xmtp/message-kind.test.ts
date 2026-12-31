@@ -42,7 +42,7 @@ describe('XMTP control messages across SDK versions', () => {
   it('the app uses this recognizer, and the chat screen lists the same type ids', () => {
     for (const f of ['lib/xmtp/client.ts', 'lib/xmtp/groups.ts']) {
       const src = fs.readFileSync(f, 'utf8');
-      expect(src, f).toContain('isControlKindOrType(');
+      expect(src, f).toMatch(/isControl(?:KindOrType|Message)\(/);
       expect(src, f).not.toMatch(/typeId === 'group_membership_change'/);
     }
     // Since 597a9d15 the chat screen asks the same recognizer instead of listing the type ids.

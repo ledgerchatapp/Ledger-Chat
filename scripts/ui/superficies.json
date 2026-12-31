@@ -1,0 +1,25 @@
+{
+ "note": "Screens that no measure opens (scripts/ui/superficies.mjs). This list only gets shorter.",
+ "pages": [
+  "/server"
+ ],
+ "surfaces": [
+  "components/chat/AgreementComposer.tsx",
+  "components/chat/ContactRequestsPanel.tsx",
+  "components/chat/KeyboardShortcutsModal.tsx",
+  "components/chat/LedgerChatUserSearch.tsx",
+  "components/chat/MessageDetailsSheet.tsx",
+  "components/chat/NativeCryptoSendModal.tsx",
+  "components/chat/PollComposerSheet.tsx",
+  "components/chat/SaveContactSheet.tsx",
+  "components/chat/SendTipModal.tsx",
+  "components/chat/ZkMoneyModal.tsx",
+  "components/personhood/AccessEnded.tsx",
+  "components/personhood/EthereumAccessNotice.tsx",
+  "components/personhood/IdentityWelcome.tsx",
+  "components/status/MaintenanceGate.tsx",
+  "components/terminal/LedgerChatV2.tsx",
+  "components/ui/ClientFortress.tsx",
+  "components/ui/glass/GlassRuntime.tsx"
+ ]
+}
