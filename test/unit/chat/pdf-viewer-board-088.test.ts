@@ -4,6 +4,7 @@
  * chat on 26-12-2026 (docs/plan/DECISIONES_2026-12-26.md). The CSP does not change; the reader is
  * loaded only when a PDF is opened; links in the PDF do nothing.
  */
+import { buildCsp } from '@/middleware';
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { fixturePdf } from '@/components/chat/e2e/pdfFixture';
@@ -120,7 +121,9 @@ describe('the viewer, the reader and the bubble (source)', () => {
   });
 
   it('the CSP does not change: no frames or objects of blob:', () => {
-    const csp = read('middleware.ts');
+    // The policy as it goes out, on ledgerchat.org and on a server of one's own (lib/security/doors.ts).
+    const csp = buildCsp('n', false, null);
+    expect(buildCsp('n', false, 'https://chat.example.test')).toMatch(/frame-src 'self';.*object-src 'none'/);
     expect(csp).toMatch(/frame-src 'self' https:;/);
     expect(csp).toMatch(/object-src 'none'/);
     expect(sheet).not.toMatch(/<iframe|<object|<embed/);

@@ -15,7 +15,7 @@ N3: 4 · N2: 1 · N1: 7 · N0: 6
 
 | Quién | Para qué | Quién le pregunta | Nivel | En su lugar | Dónde |
 |---|---|---|---|---|---|
-| Ledger Chat | Nuestra web y nuestro relay | Sola, con el chat abierto | Nuestro |  | `app/api/bridge/generate/route.ts`, `app/api/gifts/meta/[id]/route.ts`, `app/api/link-preview/route.ts` y 35 más |
+| Ledger Chat | Nuestra web y nuestro relay | Sola, con el chat abierto | Nuestro |  | `app/api/bridge/generate/route.ts`, `app/api/gifts/meta/[id]/route.ts`, `app/api/link-preview/picture/route.ts` y 36 más |
 | Cloudflare | La dirección de red de un dispositivo antes de una llamada, las llamadas que no pueden ir directas y las de grupo | Al usar esa función | N1 | relay/coturn, con NEXT_PUBLIC_STUN_URLS y TURN_URLS; un servidor propio para las de grupo (B2-04) | `app/api/calls/ice/route.ts`, `lib/calls/media.ts`, `lib/calls/sfu/server.ts` |
 | Cloudflare R2 | Los archivos cifrados que la gente se manda | Al usar esa función | N3 | Cualquier almacén que hable S3 (B3-01 y B3-02) | `lib/storage/r2.ts` |
 | Railway | La puerta de la base de datos desde fuera de su red | Nuestro servidor | N3 | selfhost/, con su propia base de datos. Sin ensayar con una copia de producción (B7-01) | `lib/prisma.ts` |

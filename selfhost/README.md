@@ -99,6 +99,8 @@ It says so itself, to everybody, at `/server`. In short: which accounts and devi
 
 Others learn a little: Apple, Google, Mozilla or Microsoft, that there is an alert for a device; and the site of a link sent in a chat, that this server asked for its preview.
 
+The pages of your server can only talk to your server. The browser itself stops anything else, by mistake or on purpose. The connection of a call is the exception: browsers have no such rule for it.
+
 ## What there is not
 
 - Payments, and the check of the passport or ID card.
