@@ -16,6 +16,7 @@ import { SiteFooter } from "@/components/landing/site/Chrome";
 import { GoldSeal } from "@/components/personhood/IdentityCard";
 import site from "@/components/landing/site/site.module.css";
 import { inLanguage, linksInLanguage } from "@/lib/seo/languages";
+import { article, breadcrumbs, graph } from "@/lib/seo/structured";
 import { urlLanguage } from "@/lib/seo/url-language";
 import { getServerLocale, getT } from "@/lib/i18n/server";
 import { translatePage } from "@/lib/docs/i18n";
@@ -125,6 +126,10 @@ export async function DocsLayout({ current, page: original, group, before, after
 
   return (
     <div className={s.root} data-docs-root>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(
+        breadcrumbs([{ name: 'Ledger Chat', path: to('/') }, { name: t("Documentation"), path: to('/docs/overview') }, ...(page.slug === 'overview' ? [] : [{ name: label(original.title ?? original.label), path: to(page.href) }])]),
+        article({ headline: label(original.title ?? original.label), description: label(original.summary), path: to(page.href), updated: page.updated, language: HTML_LANG[locale] }),
+      ) }} />
       <AmbientField />
       <CampaignBeacon />
       <DocsHeader current={current} />

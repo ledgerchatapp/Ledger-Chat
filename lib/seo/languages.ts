@@ -20,8 +20,12 @@ export const PAGE_HEADER = 'x-hl-page';
 /** Of the documentation, not the texts that bind, published in English only: ENGLISH_ONLY_SLUGS of lib/docs/i18n.ts. /play, /brief, /child-safety and /account/delete have no translation yet. */
 const TRANSLATED = /^\/(?:everything|how-it-works|security|trust|record|protocol|status|guess|docs\/(?!(?:legal-notice|terms|privacy|cookies|content-policy|disclaimer)$)[^/]+)?$/;
 
-/** Whether this page (its address with no language) is written in the five languages. */
-export const isTranslated = (path: string): boolean => TRANSLATED.test(path);
+/** The pages that answer a search, written in English and in Spanish only (lib/seo/pages/types.ts). */
+const READING = /^\/(?:compare|guides)(?:\/[^/.]+)?$/;
+export const isReading = (path: string): boolean => READING.test(path);
+
+/** Whether this page (its address with no language) is written in that language; with none, whether it is in any besides English. */
+export const isTranslated = (path: string, locale?: Locale): boolean => TRANSLATED.test(path) || (READING.test(path) && (!locale || locale === 'en' || locale === 'es'));
 
 export const splitLanguage = (pathname: string): { locale: Locale; path: string } | null => {
   const [, first = '', ...rest] = pathname.split('/');
@@ -31,7 +35,7 @@ export const splitLanguage = (pathname: string): { locale: Locale; path: string 
 /** /es/docs/overview → { locale: 'es', path: '/docs/overview' }. Null for any address that is not a page in another language. */
 export function pageInLanguage(pathname: string): { locale: Locale; path: string } | null {
   const at = splitLanguage(pathname);
-  return at && at.locale !== DEFAULT_LOCALE && isTranslated(at.path) ? at : null;
+  return at && at.locale !== DEFAULT_LOCALE && isTranslated(at.path, at.locale) ? at : null;
 }
 
 /** The address with no language: what the app compares with its lists. The browser says /es/trust where the server says /trust. */
@@ -41,13 +45,13 @@ export const withoutLanguage = (pathname: string): string => pageInLanguage(path
 export function inLanguage(locale: Locale | null | undefined, href: string): string {
   if (!locale || locale === DEFAULT_LOCALE || !href.startsWith('/') || href.startsWith('//')) return href;
   const end = href.search(/[?#]/), path = end < 0 ? href : href.slice(0, end);
-  return isTranslated(path) ? `/${locale}${path === '/' ? '' : path}${end < 0 ? '' : href.slice(end)}` : href;
+  return isTranslated(path, locale) ? `/${locale}${path === '/' ? '' : path}${end < 0 ? '' : href.slice(end)}` : href;
 }
 
 /** Every address of a page, for hreflang and the sitemap. Undefined when it has only one. */
 export function languagesFor(path: string): Record<string, string> | undefined {
   if (!isTranslated(path)) return undefined;
-  return { ...Object.fromEntries(LOCALES.map((l) => [HTML_LANG[l], inLanguage(l, path)])), 'x-default': path };
+  return { ...Object.fromEntries(LOCALES.filter((l) => isTranslated(path, l)).map((l) => [HTML_LANG[l], inLanguage(l, path)])), 'x-default': path };
 }
 
 /** The links of a page made of data: `href` values, and the ones written inside a text as [words](/address). */

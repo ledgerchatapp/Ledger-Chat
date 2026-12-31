@@ -36,6 +36,21 @@ This file summarises the public documentation at https://ledgerchat.org/docs. Wh
 - On 6 December 2026 the Ethereum Foundation advised treating the BN254 curve as insecure. Messages do not use it; Aztec's proofs and ZKPassport's do. See https://ledgerchat.org/docs/bn254.
 - XMTP Labs has announced that its hosted network closes in early 2027. Our own backend is in preparation.
 
+## Compared with other messengers
+
+Each page says what the other app does better, and each fact has its source and the day it was read. In English, and in Spanish under /es.
+
+- [Private messengers, side by side](https://ledgerchat.org/compare): seven apps on five questions. The same table as [CSV](https://ledgerchat.org/compare/data.csv) and [JSON](https://ledgerchat.org/compare/data.json).
+- [WhatsApp](https://ledgerchat.org/compare/whatsapp), [Telegram](https://ledgerchat.org/compare/telegram), [Signal](https://ledgerchat.org/compare/signal), [Discord](https://ledgerchat.org/compare/discord), [Session](https://ledgerchat.org/compare/session), [SimpleX](https://ledgerchat.org/compare/simplex)
+
+## Guides
+
+- [A private messenger without a phone number](https://ledgerchat.org/guides/private-messenger-without-phone-number)
+- [Encrypted chat in the browser, and its weak points](https://ledgerchat.org/guides/encrypted-chat-in-the-browser)
+- [Send files of up to 32 GB encrypted](https://ledgerchat.org/guides/send-large-files-encrypted)
+- [What a messenger can see about you, and what our server sees](https://ledgerchat.org/guides/what-a-messenger-can-see)
+- [Move a group to a private app](https://ledgerchat.org/guides/move-a-group-to-a-private-app)
+
 ## Key pages
 
 - [Overview](https://ledgerchat.org/docs/overview): what works today and what does not.

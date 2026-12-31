@@ -11,6 +11,7 @@
 import React from 'react';
 import * as HRaw from '@/lib/landing/home';
 import { CAPABILITIES, EVERYTHING as ERaw, GROUPS, labelFor } from '@/lib/landing/capabilities';
+import { getHref } from '@/lib/seo/url-language';
 import { CLOSING, DEVICES, DUO, FAQ, HERO_THREAD } from '@/lib/landing/chapters';
 import { LABELS, labelOf } from '@/lib/landing/claims';
 import { BRAND_FILES } from '@/lib/landing/content';
@@ -43,7 +44,7 @@ function Seen({ mark, children }: { mark: string; children: React.ReactNode }) {
 }
 
 export async function HomeLanding() {
-  const t = await getT();
+  const t = await getT(); const to = await getHref();
   // The words of the claims register stay in English: StatusLabel takes its colour from them and translates them itself.
   const tx = (x: string) => (words.has(x) ? x : t(x));
   const H = translateDeep({ ...HRaw }, tx) as typeof HRaw;
@@ -245,7 +246,7 @@ export async function HomeLanding() {
                 </div>
               ))}
             </dl>
-            <a className={`${s.btn} ${s.btnPrimary} ${h.btnWide}`} href="/everything">{EVERYTHING.cta}<Arrow /></a>
+            <a className={`${s.btn} ${s.btnPrimary} ${h.btnWide}`} href={to('/everything')}>{EVERYTHING.cta}<Arrow /></a>
           </div>
         </section>
 
@@ -256,7 +257,8 @@ export async function HomeLanding() {
             <div className={s.faq}>
               {K.FAQ.slice(0, QUESTIONS).map((f) => <details key={f.q} className={s.faqItem}><summary>{f.q}</summary><p>{f.a}</p></details>)}
             </div>
-            <p className={h.more}><a className={s.textLink} href="/how-it-works#questions">{t('All questions')}<Arrow /></a></p>
+            <p className={h.more}><a className={s.textLink} href={to('/how-it-works#questions')}>{t('All questions')}<Arrow /></a></p>
+            <p className={h.more}><a className={s.textLink} href={to('/compare')}>{t('Compare it with WhatsApp, Telegram, Signal and Discord')}<Arrow /></a></p>
           </div>
         </section>
 

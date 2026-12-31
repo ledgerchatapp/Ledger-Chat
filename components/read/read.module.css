@@ -1,0 +1,92 @@
+/* The pages that answer a search: /compare and /guides (31 Dec 2026). One column to read, and tables that use the whole width. The colours are the tokens of site.module.css. */
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 28px; font-size: 14px; color: var(--ink-3); }
+.crumbs a { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c9c9c2; }
+.crumbs a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.head { padding: clamp(36px, 5vw, 64px) 0 clamp(28px, 4vw, 48px); background: radial-gradient(70% 90% at 90% 0%, #faffe6 0%, rgba(250, 255, 230, 0) 70%); }
+.h1 { margin: 0; max-width: 18ch; font-family: var(--display); font-weight: 400; font-size: clamp(38px, 5.4vw, 68px); line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: break-word; }
+.answer { margin-top: 28px; max-width: 42em; display: grid; gap: 14px; }
+.answer p { margin: 0; font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.58; color: var(--ink-2); }
+.answer strong { color: var(--ink); font-weight: 650; }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 30px; }
+.checked { margin: 26px 0 0; max-width: 46em; font-size: 14px; line-height: 1.6; color: var(--ink-3); }
+.section { padding: clamp(30px, 4vw, 52px) 0; border-top: 1px solid var(--line); }
+.section h2 { margin: 0 0 18px; max-width: 24ch; font-family: var(--display); font-weight: 400; font-size: clamp(27px, 3vw, 38px); line-height: 1.16; letter-spacing: -0.02em; text-wrap: balance; }
+.text { max-width: 42em; }
+.text > p, .text li, .text dd { font-size: 17.5px; line-height: 1.66; color: var(--ink-2); }
+.text > p { margin: 0 0 16px; }
+.text strong { color: var(--ink); font-weight: 650; }
+.link, .text a { text-decoration: underline !important; text-decoration-thickness: 1px; text-underline-offset: 4px; color: var(--ink) !important; overflow-wrap: anywhere; }
+.list { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 12px; }
+.list li { position: relative; padding-left: 26px; }
+.list li::before { content: ''; position: absolute; left: 4px; top: 0.66em; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.steps { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 18px; }
+.steps li { counter-increment: step; position: relative; padding-left: 50px; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff9f2; font-size: 15px; font-weight: 650; }
+.steps b { display: block; font-size: 18px; line-height: 1.75; font-weight: 650; color: var(--ink); }
+.quote { margin: 0 0 18px; padding: 24px 26px; border-radius: 22px; background: #faffe6; border: 1px solid #e4efb0; font-size: 17.5px; line-height: 1.66; color: var(--ink); }
+
+/* Tables: a row is a card on a phone, with the name of each column over its value. */
+.table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.5; }
+.even { table-layout: fixed; }
+.even th:first-child { width: 20%; }
+.table caption { caption-side: bottom; padding-top: 14px; text-align: left; font-size: 14px; color: var(--ink-3); }
+.table th, .table td { padding: 16px 20px 16px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.table thead th { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.table tbody th { font-weight: 650; min-width: 8em; }
+.table td { color: var(--ink-2); }
+.table tr[data-ours] th, .table tr[data-ours] td { background: #faffe6; }
+.table tr[data-ours] th { padding-left: 14px; }
+.table tbody th a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.card { border: 1px solid var(--line); border-radius: 24px; background: #fff9f2; padding: 8px 26px; }
+.mark { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; border: 1.5px solid var(--ink-3); vertical-align: -0.5px; flex: none; }
+.mark[data-is='yes'] { background: var(--green); border-color: var(--green); }
+.mark[data-is='partly'] { background: linear-gradient(90deg, var(--green) 50%, transparent 50%); border-color: var(--green); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; font-size: 14px; color: var(--ink-3); }
+.src { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--ink-3); text-decoration: underline !important; text-decoration-color: #c9c9c2 !important; text-underline-offset: 3px; }
+.src:hover { color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 860px) {
+  .card { padding: 4px 18px; }
+  .table thead { display: none; }
+  .table tr { display: grid; gap: 10px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .table tbody tr:last-child { border-bottom: 0; }
+  .table th, .table td { padding: 0; border: 0; min-width: 0; width: auto; }
+  .even th:first-child { width: auto; }
+  .table td[data-k]::before { content: attr(data-k); display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+  .table tr[data-ours] { background: #faffe6; margin: 8px -10px; padding: 16px 10px; border-radius: 16px; border-bottom: 0; }
+  .table tr[data-ours] th { padding-left: 0; }
+}
+
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+.two h3 { margin: 0 0 12px; font-size: 18px; font-weight: 650; }
+.two dl { margin: 0; display: grid; gap: 14px; }
+.two dt { font-weight: 600; font-size: 16px; line-height: 1.5; }
+.two dd { margin: 2px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+@media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
+
+.wash { padding: clamp(24px, 3vw, 36px) clamp(20px, 3vw, 38px); border-radius: 28px; background: var(--wash); }
+.wash h2 { margin-bottom: 16px; }
+.wash .list { margin-bottom: 0; }
+.faq h3 { margin: 0 0 6px; font-size: 18.5px; line-height: 1.4; font-weight: 650; }
+.faq { display: grid; gap: 26px; max-width: 42em; }
+.faq p { margin: 0; font-size: 17px; line-height: 1.64; color: var(--ink-2); }
+.faq a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; color: var(--ink); }
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.cards a { display: block; height: 100%; padding: 24px; border-radius: 22px; border: 1px solid var(--line); background: #fff9f2; transition: border-color 0.2s ease; }
+.cards a:hover { border-color: #b6b8b0; }
+.cards b { display: block; font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -0.01em; }
+.cards span { display: block; margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+@media (max-width: 960px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* The question «which one fits me» of /compare. */
+.wishes { margin: 0 0 24px; padding: 0; border: 0; display: grid; gap: 10px; max-width: 46em; }
+.wish { display: flex; gap: 14px; align-items: center; min-height: 52px; padding: 12px 18px; border-radius: 16px; border: 1px solid var(--line); background: #fff9f2; font-size: 17px; line-height: 1.4; cursor: pointer; }
+.wish:has(input:checked) { border-color: var(--ink); background: #faffe6; }
+.wish:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+.wish input { width: 20px; height: 20px; margin: 0; accent-color: #141900; flex: none; }
+.fits { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; max-width: 46em; border-top: 1px solid var(--line); }
+.fits li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.fits b { font-weight: 650; }
+.fits span { color: var(--ink-3); font-size: 15px; }

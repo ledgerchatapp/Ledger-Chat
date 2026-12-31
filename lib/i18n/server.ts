@@ -7,14 +7,16 @@ import { DEFAULT_LOCALE, FIXED_LOCALE_HEADER, LOCALE_COOKIE, localeFromAcceptLan
 import { translateWith, type Messages, type Translate } from './runtime';
 import { mergeMessages, readFragments, type FragmentLocale } from './fragments';
 import { onOurNetwork } from './network';
+import { isReading, isTranslated, PAGE_HEADER } from '@/lib/seo/languages';
 
 /** The language of a page that has only one, else the cookie set by the language picker, else the browser's languages, else English. */
 export const getServerLocale = cache(async (): Promise<Locale> => {
   const fixed = normalizeLocale((await headers()).get(FIXED_LOCALE_HEADER));
   if (fixed) return fixed;
-  const fromCookie = normalizeLocale((await cookies()).get(LOCALE_COOKIE)?.value);
-  if (fromCookie) return fromCookie;
-  return localeFromAcceptLanguage((await headers()).get('accept-language')) ?? DEFAULT_LOCALE;
+  const wanted = normalizeLocale((await cookies()).get(LOCALE_COOKIE)?.value) ?? localeFromAcceptLanguage((await headers()).get('accept-language')) ?? DEFAULT_LOCALE;
+  // A page written in two languages is not dressed in a third: its frame would say «de» around a text in English (31 Dec 2026).
+  const page = (await headers()).get(PAGE_HEADER) ?? '';
+  return isReading(page) && !isTranslated(page, wanted) ? DEFAULT_LOCALE : wanted;
 });
 
 async function baseMessages(locale: Locale): Promise<Messages | null> {

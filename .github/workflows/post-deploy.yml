@@ -27,3 +27,11 @@ jobs:
         run: |
           sleep 60
           node scripts/ops/smoke.mjs "$SITE" "$COMMIT" || { sleep 60; node scripts/ops/smoke.mjs "$SITE" "$COMMIT"; }
+      # Bing, Yandex and the others of IndexNow, told of the pages that the sitemap says changed (scripts/seo/indexnow.mjs). Only when a
+      # version goes live by itself, and without turning this red: a search engine that does not answer is not a fault of the version.
+      - name: Tell the search engines what changed
+        if: github.event_name == 'deployment_status'
+        continue-on-error: true
+        env:
+          SITE: ${{ vars.SITE_URL || 'https://ledgerchat.org' }}
+        run: node scripts/seo/indexnow.mjs "$SITE"

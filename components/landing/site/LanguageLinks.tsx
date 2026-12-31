@@ -10,7 +10,7 @@ export async function LanguageLinks({ label, className }: { label: string; class
   const page = (await headers()).get(PAGE_HEADER) ?? '/', path = isTranslated(page) ? page : '/';
   return (
     <nav aria-label={label} className={className}>
-      {LOCALES.filter((l) => l !== 'en').map((l) => <a key={l} href={inLanguage(l, path)} hrefLang={HTML_LANG[l]} lang={HTML_LANG[l]}>{LOCALE_NAMES[l]}</a>)}
+      {LOCALES.filter((l) => l !== 'en' && isTranslated(path, l)).map((l) => <a key={l} href={inLanguage(l, path)} hrefLang={HTML_LANG[l]} lang={HTML_LANG[l]}>{LOCALE_NAMES[l]}</a>)}
     </nav>
   );
 }

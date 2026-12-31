@@ -14,7 +14,8 @@ function isExternal(href: string) {
   return /^(https?:)?\/\//.test(href) || href.startsWith("mailto:");
 }
 
-export function Inline({ text, linkClass, codeClass }: { text: string; linkClass?: string; codeClass?: string }) {
+/** `reload`: the links are full page loads, for a page drawn without the app's shell (app/layout.tsx), which the next one may need. */
+export function Inline({ text, linkClass, codeClass, reload }: { text: string; linkClass?: string; codeClass?: string; reload?: boolean }) {
   const parts = text.split(TOKEN).filter(Boolean);
   return (
     <>
@@ -45,6 +46,7 @@ export function Inline({ text, linkClass, codeClass }: { text: string; linkClass
               </a>
             );
           }
+          if (reload) return <a key={i} href={href} className={linkClass}>{label}</a>;
           return (
             <Link key={i} href={href} className={linkClass}>
               {label}

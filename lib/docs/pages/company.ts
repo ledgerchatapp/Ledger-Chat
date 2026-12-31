@@ -218,7 +218,7 @@ const encryptionPost: DocPage = {
   label: "What encryption covers in Ledger Chat today",
   summary: "An honest map of what is encrypted end to end, what is not yet, and how the app tells you.",
   keywords: ["blog", "encryption", "e2ee", "fallback", "communities", "attachments", "honesty"],
-  updated: "2026-11-25",
+  updated: "2026-12-31",
   blocks: [
     {
       t: "p",
@@ -242,8 +242,8 @@ const encryptionPost: DocPage = {
     {
       t: "ul",
       items: [
-        "**Fallback messages.** When XMTP cannot deliver a message, the app can send it through our server instead. Those messages carry a label in the conversation.",
-        "**Communities created before 24 November 2026.** Their posts and channel messages are stored on our server.",
+        "The posts of a public community, and the old posts of one created before 24 November 2026, can be read by a server operator. For anything private, use a private community or a direct message.",
+        "Status is stored on our server for 24 hours and is not end to end encrypted.",
       ],
     },
     { t: "h2", text: "Why say this out loud" },
