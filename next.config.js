@@ -311,7 +311,11 @@ const nextConfig = {
 
         // Three.js: prevent server-side import issues
         if (isServer) {
-            config.externals = [...(config.externals || []),
+            // 31 Dec 2026: ZKPassport was down from the early morning. Left to Next, `import('@zkpassport/sdk')` is a native import() of
+            // its ESM build, which Node cannot load. Next runs every module of every page when it starts and says nothing of what fails, and
+            // that import() leaves @noble/curves half loaded for the whole process: the require() of lib/personhood/verify.ts then
+            // fails until the next restart, and after it too. On the server, the CommonJS build. Before Next's own rule: the first one wins.
+            config.externals = [{ '@zkpassport/sdk': 'commonjs @zkpassport/sdk' }, ...(config.externals || []),
                 'three', '@react-three/fiber', '@react-three/drei',
                 '@react-three/postprocessing', 'postprocessing',
                 'pino-pretty', 'lokijs', 'encoding'
