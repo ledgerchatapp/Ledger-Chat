@@ -75,10 +75,10 @@ describe('"Skip to main content"', () => {
 
 describe('waits', () => {
   it('"no chats" is said only when somebody has looked', () => {
-    const client = {}, p = { opening: false, client: null as object | null, lookedFor: null as object | null, willOpen: true };
+    const client = {}, p = { opening: false, client: null as object | null, lookedFor: null as object | null };
     expect(chatsUnknown({ ...p, opening: true })).toBe(true); expect(chatsUnknown(p)).toBe(true); expect(chatsUnknown({ ...p, client })).toBe(true);
     expect(chatsUnknown({ ...p, client, lookedFor: {} })).toBe(true); // that was the account of before
-    expect(chatsUnknown({ ...p, client, lookedFor: client })).toBe(false); expect(chatsUnknown({ ...p, willOpen: false })).toBe(false);
+    expect(chatsUnknown({ ...p, client, lookedFor: client })).toBe(false); expect(chatsUnknown({ ...p, client, lookedFor: client, opening: true })).toBe(true);
     expect(chat).toMatch(/conversations\.length === 0 && chatsUnknown\(/); expect(chat).toContain('if (!cancelled) setLookedFor(client);');
   });
   it('sealing a note empties the field before it goes out, and gives the text back when it does not', () => {
