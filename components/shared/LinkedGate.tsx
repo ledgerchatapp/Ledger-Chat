@@ -1,73 +1,16 @@
 "use client";
 
 import { signInAndReturn } from '@/lib/auth/session-check';
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePagePath } from '@/lib/routing/usePagePath';
-import {
-  Shield,
-  Smartphone,
-  Wallet,
-  ChevronRight,
-  Fingerprint,
-  Activity,
-  RefreshCw,
-  Cpu,
-  Globe,
-  X,
-  CheckCircle2,
-  Zap,
-  ArrowRight,
-  Database,
-} from 'lucide-react';
 import { useUIStore } from '@/lib/store/ui-store';
 
-import { useAccount, useConnect, useSignMessage, useReconnect, useChainId, useSwitchChain, useDisconnect } from 'wagmi';
-import { toast } from 'sonner';
-import dynamic from 'next/dynamic';
-import { useT } from '@/lib/i18n/client';
+import { useAccount, useDisconnect } from 'wagmi';
 
-const UniversalEliteWallpaper = dynamic(
-  () => import('@/components/shared/UniversalEliteWallpaper').then(m => ({ default: m.UniversalEliteWallpaper })),
-  { ssr: false }
-);
 
-const QR_TTL = 300;
 
 //  HUGE ANIMATED LEDGER 
-function HugeAnimatedLedger() {
-  const t = useT();
-  const [splashes, setSplashes] = useState<{ id: number; x: number; y: number }[]>([]);
-
-  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    setSplashes((prev) => [...prev, { id: Date.now(), x, y }]);
-  };
-
-  const removeSplash = (id: number) => {
-    setSplashes((prev) => prev.filter((s) => s.id !== id));
-  };
-
-  return (
-    <div 
-      className="relative cursor-pointer flex justify-center items-center w-56 h-56 md:w-[300px] md:h-[300px] lg:w-[340px] lg:h-[340px] select-none group shrink-0" 
-      onClick={handleClick}
-    >
-      <motion.img
-        src="/brand/ledger-chat/logo/ledger-chat-icon.svg"
-        className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_40px_rgba(20,25,0,0.15)] group-hover:drop-shadow-[0_40px_80px_rgba(20,25,0,0.30)] transition duration-500"
-        alt={t("Ledger Chat")}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        animate={{ y: [0, -20, 0] }}
-        transition={{ y: { duration: 6, repeat: Infinity, ease: "easeInOut" } }}
-      />
-    </div>
-  );
-}
 
 //  WALLET DEFINITIONS 
 

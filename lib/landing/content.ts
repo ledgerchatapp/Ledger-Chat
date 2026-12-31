@@ -65,54 +65,12 @@ export const WAVE1_CLASSES = classes.map((id) => {
 
 /* ── Copy ─────────────────────────────────────────────────────────────── */
 
-export const ONE_LINE = 'A messenger where your wallet is your account, with private payments on Aztec Network.';
-export const EYEBROW = 'Private messaging and payments on Aztec Network';
-
-export const NAV = [
-  { id: 'messages', label: 'Messages' },
-  { id: 'payments', label: 'Payments' },
-  { id: 'network', label: 'Network' },
-  { id: 'live', label: 'Live' },
-  { id: 'how', label: 'How it works' },
-  { id: 'devices', label: 'Devices' },
-] as const;
-
-/**
- * The anatomy every scene and chapter shares: an index, an eyebrow, a title with one emphasis,
- * a lead of one or two lines, the visual, and one line of proof that links to the code, the
- * record or the documentation.
- */
-export const EYEBROWS = {
-  hero: 'Ledger Chat',
-  hi: 'Messages',
-  enc: 'Encryption',
-  name: 'Usernames',
-  pay: 'Payments',
-  record: 'On chain',
-  eth: 'Settlement',
-  calls: 'Calls',
-  live: 'Live',
-  features: 'Today',
-  how: 'How it works',
-  protects: 'Security',
-  open: 'In the open',
-  faq: 'Questions',
-  devices: 'Every screen',
-} as const;
-
-export const HERO = { title: ['Your wallet is ', 'your account', '.'], line: 'Messages, calls and private payments. One app.' };
-export const SAY_HI = { typed: 'Hi how are you', title: ['Say hi. ', 'To anyone', ' with a wallet.'] };
 export const ENCRYPTION = {
   layers: ['Ledger Chat', 'XMTP with MLS', 'Network'],
   title: ['Read by the ', 'two of you', '.'],
   line: NEW_COMMUNITIES_MLS
     ? 'Direct messages are end-to-end encrypted with MLS, through XMTP, and so are the posts of private communities created since 24 November 2026. Posts in public and older communities are stored on our server, and we say so.'
     : 'Direct messages are end-to-end encrypted with MLS, through XMTP. Community posts are stored on our server, and we say so.',
-};
-export const NAME = {
-  handle: 'yourname',
-  title: ['One name. ', 'Yours', '.'],
-  line: 'Each @username exists once. Your code opens a chat without showing your wallet address.',
 };
 export const PAYMENTS = {
   title: ['Private payments on ', 'Aztec Network', '.'],
@@ -130,14 +88,6 @@ export const ETHEREUM = {
   small: PORTAL_DEPLOYED
     ? 'Deposits from Ethereum go through our portal, with L1 → L2 messages.'
     : 'Deposits from Ethereum through our portal are next: written and tested, not yet deployed.',
-};
-export const CALLS = {
-  title: ['Voice and video, ', 'device to device', '.'],
-  line: 'Calls connect peer to peer over WebRTC, with media encrypted in transit (DTLS-SRTP). When a network blocks a direct path, a relay passes the encrypted stream.',
-};
-export const LIVE = {
-  title: ['People on Ledger Chat. ', 'Right now', '.'],
-  method: 'Visits are counted by time zone, one per page load. Nothing is stored in your browser and no IP address is kept beyond a one-minute rate limit. Counting started on 18 November 2026.',
 };
 
 /**
@@ -239,14 +189,6 @@ export const FAQ = [
   { q: 'How do I report a security issue?', a: 'Privately first, as the Report a vulnerability page explains.' },
 ];
 
-export const OPEN = [
-  { label: 'Source code', href: REPO },
-  { label: 'Public CI', href: `${REPO}/actions` },
-  { label: 'Changelog', href: '/docs/changelog' },
-  { label: 'Network status', href: '/docs/status' },
-  { label: 'Report a vulnerability', href: '/docs/bug-bounty' },
-];
-
 export const FACT_SOURCES = {
   messages: blob('lib/xmtp/client.ts'),
   payments: blob('deployments/aztec-mainnet.json'),
@@ -273,8 +215,6 @@ export const FEE_PRIVACY = {
   /** What an observer of the chain sees for one payment. */
   onChain: 'That a transaction happened, its fee and the account that paid it. Not the amount or the recipient.',
 } as const;
-
-export const SETTLES = 'Private payments on Aztec Network. Aztec settles on Ethereum.';
 
 /**
  * Official marks. Each stays null until the file from the official kit is committed under

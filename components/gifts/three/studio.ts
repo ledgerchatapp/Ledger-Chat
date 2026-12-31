@@ -92,16 +92,6 @@ export function solid(shape: THREE.Shape | THREE.Shape[], depth: number, bevel: 
 }
 /** A profile turned around its axis. It must go up for its faces to look outwards. */
 export const turned = (points: readonly V2[], segments = 72): THREE.LatheGeometry => new THREE.LatheGeometry((points[0][1] > points[points.length - 1][1] ? [...points].reverse() : points).map(([x, y]) => new THREE.Vector2(x, y)), segments);
-/** A shape blown up like a cushion, front and back: light runs over it instead of lying flat. */
-export function cushion(shape: THREE.Shape, depth: number, o: { center?: V2; round?: number; full?: number; n?: number } = {}): THREE.BufferGeometry {
-  const n = o.n ?? 260, rings = 26, pts = shape.getSpacedPoints(n).slice(0, n), [cx, cy] = o.center ?? [0, 0], p = o.full ?? 3.2, q = o.round ?? 2.1;
-  const v: number[] = [], index: number[] = [];
-  for (const side of [1, -1]) { v.push(cx, cy, side * depth / 2); for (let k = 1; k <= rings; k++) { const u = Math.sin((k / rings) * Math.PI / 2), z = (side * depth * (1 - u ** p) ** (1 / q)) / 2; for (const a of pts) v.push(cx + (a.x - cx) * u, cy + (a.y - cy) * u, k === rings ? 0 : z); } }
-  const at = (s: number, k: number, i: number): number => s * (1 + rings * n) + 1 + (k - 1) * n + (i % n); let area = 0; pts.forEach((a, i) => { const b = pts[(i + 1) % n]; area += a.x * b.y - b.x * a.y; });
-  const face = (a: number, b: number, c: number, flip: boolean): void => { if (flip) index.push(a, c, b); else index.push(a, b, c); };
-  for (const s of [0, 1]) { const flip = (area < 0) !== (s === 1), mid = s * (1 + rings * n); for (let i = 0; i < n; i++) { face(mid, at(s, 1, i), at(s, 1, i + 1), flip); for (let k = 1; k < rings; k++) { const own = (r: number, j: number): number => (r === rings ? at(0, r, j) : at(s, r, j)); face(own(k, i), own(k + 1, i), own(k + 1, i + 1), flip); face(own(k, i), own(k + 1, i + 1), own(k, i + 1), flip); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
-}
 /** A body swept along an arc, with its own width and depth at each point: a crescent. */
 export function crescent(r: number, from: number, to: number, half: (u: number) => number, deep: number, n = 150, sides = 32): THREE.BufferGeometry {
   const v: number[] = [], index: number[] = [];

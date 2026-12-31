@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { Alchemy, Network } from 'alchemy-sdk';
 import { getRealTimePrice } from '@/lib/priceHelper';
 
-import { safeToFixed, safeToLocaleString } from '@/lib/utils/number-format';
+import { safeToFixed } from '@/lib/utils/number-format';
 // Configure Alchemy
 const config = {
   apiKey: process.env.ALCHEMY_API_KEY,

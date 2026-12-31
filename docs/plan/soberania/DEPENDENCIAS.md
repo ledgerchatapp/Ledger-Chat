@@ -15,22 +15,22 @@ N3: 4 · N2: 1 · N1: 7 · N0: 6
 
 | Quién | Para qué | Quién le pregunta | Nivel | En su lugar | Dónde |
 |---|---|---|---|---|---|
-| Ledger Chat | Nuestra web y nuestro relay | Sola, con el chat abierto | Nuestro |  | `app/api/bridge/generate/route.ts`, `app/api/gifts/meta/[id]/route.ts`, `app/api/link-preview/picture/route.ts` y 36 más |
+| Ledger Chat | Nuestra web y nuestro relay | Sola, con el chat abierto | Nuestro |  | `app/api/bridge/generate/route.ts`, `app/api/gifts/meta/[id]/route.ts`, `app/api/link-preview/picture/route.ts` y 35 más |
 | Cloudflare | La dirección de red de un dispositivo antes de una llamada, las llamadas que no pueden ir directas y las de grupo | Al usar esa función | N1 | relay/coturn, con NEXT_PUBLIC_STUN_URLS y TURN_URLS; un servidor propio para las de grupo (B2-04) | `app/api/calls/ice/route.ts`, `lib/calls/media.ts`, `lib/calls/sfu/server.ts` |
 | Cloudflare R2 | Los archivos cifrados que la gente se manda | Al usar esa función | N3 | Cualquier almacén que hable S3 (B3-01 y B3-02) | `lib/storage/r2.ts` |
 | Railway | La puerta de la base de datos desde fuera de su red | Nuestro servidor | N3 | selfhost/, con su propia base de datos. Sin ensayar con una copia de producción (B7-01) | `lib/prisma.ts` |
 | XMTP Labs | Un enlace. Su red, que hoy lleva los mensajes, está en la otra tabla | Si la persona abre el enlace | N0 |  | `lib/constants/links.ts`, `lib/wire/client.ts`, `lib/wire/import/old.ts` |
 | GIPHY | Buscar un GIF. Las imágenes se cargan de media*.giphy.com en el navegador de quien ve el mensaje | Sola, con el chat abierto | N1 | Nadie: GIPHY prohíbe pasar sus imágenes por un servidor propio | `app/api/gifs/route.ts` |
 | Anthropic | Ledger Chat Agent, con la clave de quien lo usa | Al usar esa función | N1 |  | `lib/assistant/config.ts` |
-| GitHub | Enlaces al código y las cifras de la página pública | Nuestro servidor | N1 |  | `app/api/stats/live/route.ts`, `app/layout.tsx`, `components/chat/settings/AboutPanel.tsx` y 8 más |
-| Aztec | Los pagos privados | Al usar esa función | N3 | Nadie: un pago en Aztec necesita Aztec. El chat no | `app/record/page.tsx`, `components/zk/NemiDexPanel.tsx`, `components/zk/ZkPrivacyScore.tsx` y 5 más |
-| Ethereum, por servidores públicos | Añadir dinero a la wallet privada, y cuentas antiguas de wallet | Al usar esa función | N2 | Otro servidor de la misma red, o uno propio (B9-03) | `app/api/internal/etherscan/route.ts`, `app/api/webhooks/ledger-transfers/route.ts`, `components/chat/LedgerSettingsFull.tsx` y 12 más |
+| GitHub | Enlaces al código y las cifras de la página pública | Nuestro servidor | N1 |  | `app/api/stats/live/route.ts`, `app/layout.tsx`, `components/chat/settings/AboutPanel.tsx` y 7 más |
+| Aztec | Los pagos privados | Al usar esa función | N3 | Nadie: un pago en Aztec necesita Aztec. El chat no | `app/record/page.tsx`, `components/zk/NemiDexPanel.tsx`, `lib/aztec/client.ts` y 4 más |
+| Ethereum, por servidores públicos | Añadir dinero a la wallet privada, y cuentas antiguas de wallet | Al usar esa función | N2 | Otro servidor de la misma red, o uno propio (B9-03) | `app/api/internal/etherscan/route.ts`, `app/api/webhooks/ledger-transfers/route.ts`, `config/appkit.tsx` y 6 más |
 | ZKPassport | El sello de persona verificada | Al usar esa función | N3 | docs/ADR/008-documento-propio.md, escrito y apagado. El chat no lo necesita | `components/connect/PersonhoodVerify.tsx` |
 | Wallets de otros | Abrir la wallet que la persona ya tiene | Si la persona abre el enlace | N1 | Una llave de acceso | `components/landing/ConnectPage.tsx`, `lib/auth/wallet-links.ts`, `lib/aztec/fund-links.ts` y 1 más |
 | Sumsub | Verificación de un producto anterior. Su ruta solo contesta a una llamada firmada por ellos | Nuestro servidor | N0 |  | `lib/identity/sumsub-provider.ts` |
-| Servidores de otras cadenas | Cadenas de productos anteriores. El chat no pregunta a ninguna, y a casi todo ese código no lo llama nadie (B9-02) | Nuestro servidor | N0 |  | `config/appkit.tsx`, `lib/blockchain/ResilientProvider.ts`, `lib/blockchain/getblock-registry.ts` y 8 más |
+| Servidores de otras cadenas | Cadenas de productos anteriores. El chat no pregunta a ninguna, y a casi todo ese código no lo llama nadie (B9-02) | Nuestro servidor | N0 |  | `config/appkit.tsx`, `lib/blockchain/rpc-relayer.ts`, `lib/gifts/config.ts` y 3 más |
 | MoonPay | Firmar una compra con tarjeta de un producto anterior. Ninguna pantalla llama a esa ruta | Nuestro servidor | N0 |  | `app/api/internal/moonpay/sign/route.ts` |
-| Precios | Cuánto vale un saldo en una moneda | Nuestro servidor | N1 |  | `lib/blockchain/PriceService.ts`, `lib/priceHelper.ts`, `lib/store/wallet-store.ts` y 1 más |
+| Precios | Cuánto vale un saldo en una moneda | Nuestro servidor | N1 |  | `lib/blockchain/PriceService.ts`, `lib/priceHelper.ts`, `lib/wallet/tokens.ts` |
 | Sitios donde compartir | Compartir un enlace cuando la persona lo pide | Si la persona abre el enlace | N1 |  | `lib/constants/links.ts`, `lib/guess/share.ts` |
 | Fuentes y autoridades | Enlaces en lo que la app explica | Si la persona abre el enlace | N0 |  | `lib/constants/legalEntity.ts`, `lib/security/bn254.ts` |
 

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Lock, Download, Trash2, Folder, Image as ImageIcon, FileText, Music, FileArchive } from 'lucide-react';
 import { vault } from '@/lib/core/SecureVault';

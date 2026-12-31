@@ -138,11 +138,5 @@ export const trackCallAnswered = (type: 'audio' | 'video', durationSeconds?: num
 export const trackAttachmentSent = (mimeType: string) =>
   ledgerAnalytics.track('attachment_sent', { mime: mimeType.split('/')[0] });
 
-export const trackContactAdded = () =>
-  ledgerAnalytics.track('contact_added');
-
-export const trackStatusPosted = () =>
-  ledgerAnalytics.track('status_posted');
-
 export const trackFeatureUsed = (feature: string) =>
   ledgerAnalytics.track('feature_used', { feature });

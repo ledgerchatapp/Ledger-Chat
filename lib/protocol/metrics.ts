@@ -11,7 +11,6 @@
  *  - What the protocol cannot see by design (private notes) is "not-measurable".
  *  - Token amounts stay bigint until formatted with formatUnits.
  */
-import { formatUnits } from '@/lib/aztec/wallet/amounts';
 
 export type MetricStatus = 'live' | 'mismatch' | 'unavailable' | 'not-deployed' | 'not-measurable';
 
@@ -57,8 +56,6 @@ export function parseSafeInt(v: unknown): number | undefined {
   return undefined;
 }
 
-export const fieldHex = (n: bigint): string => `0x${n.toString(16).padStart(64, '0')}`;
-
 /**
  * Storage slot of `field` in a Noir contract artifact. Accepts the raw nargo output (the
  * STORAGE_LAYOUT_<Contract> global, as in contracts/aztec/<name>/target/*.json) and the parsed
@@ -96,8 +93,6 @@ export interface RecordedToken {
   deployTx: string;
   deployBlock: number;
 }
-
-export const FEE_JUICE_DECIMALS = 18;
 
 export interface Snapshot {
   /** Host of the node that was read, for the "source" lines. */

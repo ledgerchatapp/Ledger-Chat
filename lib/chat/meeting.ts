@@ -91,8 +91,6 @@ export function parseMeeting(content: unknown): MeetingInvite | null {
   }
 }
 
-export const isMeetingMessage = (content: unknown): boolean => parseMeeting(content) !== null;
-
 export function meetingEndsAt(m: MeetingInvite): number {
   return m.startsAt + m.durationMin * 60_000;
 }
@@ -223,17 +221,6 @@ export function rememberMeeting(owner: string, peer: string, invite: MeetingInvi
   syncLocal(owner, { [`meeting:${invite.id}`]: JSON.stringify({ invite, peer: p, fromMe }) });
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(MEETINGS_EVENT, { detail: { owner: owner.toLowerCase() } }));
   return true;
-}
-
-export function forgetMeeting(owner: string, id: string) {
-  const next = loadMeetings(owner).filter((x) => x.invite.id !== id);
-  try {
-    localStorage.setItem(storeKey(owner), JSON.stringify(next));
-  } catch {
-    /* ignore */
-  }
-  syncLocal(owner, { [`meeting:${id}`]: null });
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(MEETINGS_EVENT, { detail: { owner: owner.toLowerCase() } }));
 }
 
 /** Calls that have not ended yet, soonest first. */

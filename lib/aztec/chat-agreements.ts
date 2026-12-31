@@ -24,7 +24,7 @@ import { personalLimitProblem } from '../payments/personal-limits';
 import { UNCONFIRMED_MESSAGE } from './wallet/client';
 import { stillUnknown } from './wallet/after-sending';
 import { assertClosedAlphaAllows } from '../alpha/gate-client';
-import type { AgreementInvite, EscrowInvite, StreamInvite } from './agreement-invite';
+import type { AgreementInvite } from './agreement-invite';
 import type { EscrowView, StreamView } from './agreements';
 import { getPrivateWallet } from './wallet/client';
 import { parseAmountText } from './wallet/amounts';

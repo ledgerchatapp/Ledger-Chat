@@ -37,7 +37,7 @@ describe('the sign-in message', () => {
   it('no page brings `siwe`, nor `ethers` before it is needed', () => {
     const files = (what: string) => execFileSync('git', ['grep', '-l', '-E', what, '--', 'app', 'components', 'hooks', 'lib', 'config', ':!app/api'], { encoding: 'utf8' }).trim().split('\n');
     expect(() => files(`from ['"]siwe['"]`)).toThrow(); // git grep finds none
-    // Servers' files, and one that the store of old wallets downloads when somebody uses theirs.
-    expect(files(`^import \\{[^}]*\\} from ['"]ethers['"]`)).toEqual(['lib/blockchain/ResilientProvider.ts', 'lib/tx-manager.ts']);
+    // One that the store of old wallets downloads when somebody uses theirs.
+    expect(files(`^import \\{[^}]*\\} from ['"]ethers['"]`)).toEqual(['lib/tx-manager.ts']);
   });
 });

@@ -1,7 +1,6 @@
 // lib/communities/in-memory-communities.ts
 // Resilient in-memory communities registry for standalone / zero-DB production
 
-import crypto from 'crypto';
 
 export interface InMemoryChannel {
   id: string;
@@ -89,68 +88,6 @@ const globalCommunities: InMemoryCommunity[] = globalOwner
     ]
   : [];
 
-export function createInMemoryCommunity(data: {
-  name: string;
-  description: string;
-  isPrivate: boolean;
-  ownerAddress: string;
-}): InMemoryCommunity {
-  const id = `comm_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
-  const joinCode = crypto.randomBytes(4).toString('hex').toUpperCase();
-  const ownerLower = data.ownerAddress.toLowerCase();
-
-  const channels: InMemoryChannel[] = [
-    {
-      id: `chan_${Date.now()}_0`,
-      communityId: id,
-      name: 'general',
-      description: 'General discussion',
-      isPaid: false,
-      position: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-    {
-      id: `chan_${Date.now()}_1`,
-      communityId: id,
-      name: 'announcements',
-      description: 'Server announcements',
-      isPaid: false,
-      position: 1,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-  ];
-
-  const members: InMemoryMember[] = [
-    {
-      communityId: id,
-      walletAddress: ownerLower,
-      role: 'ADMIN',
-      joinedAt: new Date().toISOString(),
-    },
-  ];
-
-  const comm: InMemoryCommunity = {
-    id,
-    name: data.name.trim(),
-    description: (data.description || '').trim(),
-    isPrivate: data.isPrivate,
-    ownerAddress: ownerLower,
-    joinCode,
-    slug: joinCode,
-    membersCount: 1,
-    channelsCount: 2,
-    channels,
-    members,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-
-  globalCommunities.unshift(comm);
-  return comm;
-}
-
 export function listInMemoryCommunities(options: {
   walletAddress?: string;
   isDiscover?: boolean;
@@ -182,22 +119,3 @@ export function getInMemoryCommunityBySlugOrId(idOrSlug: string): InMemoryCommun
   );
 }
 
-export function joinInMemoryCommunity(
-  communityIdOrSlug: string,
-  walletAddress: string,
-  role: 'MEMBER' | 'ADMIN' = 'MEMBER'
-): boolean {
-  const comm = getInMemoryCommunityBySlugOrId(communityIdOrSlug);
-  if (!comm) return false;
-  const userLower = walletAddress.toLowerCase();
-  if (!comm.members.some((m) => m.walletAddress === userLower)) {
-    comm.members.push({
-      communityId: comm.id,
-      walletAddress: userLower,
-      role,
-      joinedAt: new Date().toISOString(),
-    });
-    comm.membersCount = comm.members.length;
-  }
-  return true;
-}

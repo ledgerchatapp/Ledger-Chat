@@ -30,20 +30,3 @@ export const APP_STORES = {
   ios: null as string | null,
   android: null as string | null,
 } as const;
-
-export const INTERNAL_LINKS = {
-  chat: "/chat",
-  connect: "/connect",
-  docs: "/docs/overview",
-  whitepaper: "/docs/whitepaper",
-  audits: "/docs/audits",
-  developers: "/docs/developers",
-  privacy: "/docs/privacy",
-  terms: "/docs/terms",
-  support: "/docs/contact",
-  status: "/docs/status",
-  blog: "/docs/blog",
-  company: "/docs/about",
-  changelog: "/docs/changelog",
-  contact: "/docs/contact",
-} as const;

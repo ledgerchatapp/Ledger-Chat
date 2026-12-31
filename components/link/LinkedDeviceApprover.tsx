@@ -17,7 +17,7 @@ import { useAccount, useSignMessage, useSignTypedData } from 'wagmi';
 import { useWalletWindow } from '@/lib/wallet/walletWindow';
 import { ExternalLink, Laptop, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { getPeers, getSelfLink, hasPeers, open as openSealed, PEERS_CHANGED_EVENT, removePeer, seal, SIGN_PURPOSE, type SignPayload } from '@/lib/link/channel';
+import { getPeers, getSelfLink, hasPeers, open as openSealed, PEERS_CHANGED_EVENT, seal, SIGN_PURPOSE, type SignPayload } from '@/lib/link/channel';
 import { knownAsk, type KnownAsk } from '@/lib/link/known-asks';
 import { walletTypedData } from '@/lib/aztec/wallet/config';
 import { registerApprover, tellApproval } from '@/lib/link/approval-flow';
@@ -311,5 +311,3 @@ export function LinkedDeviceApprover({ wallet }: { wallet?: string | null }) {
   );
 }
 
-/** Forget a computer on this phone after unlinking it. */
-export function forgetPeer(deviceId: string) { removePeer(deviceId); }

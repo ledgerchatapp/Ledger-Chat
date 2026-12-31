@@ -10,7 +10,6 @@ import { buildMediaIndex, type IndexInput, type MediaItem } from '@/lib/communit
 import { toMs } from '@/lib/chat/cleared-chats';
 
 export type ChatFilesTab = 'media' | 'files' | 'links';
-export const CHAT_FILES_TABS: readonly ChatFilesTab[] = ['media', 'files', 'links'];
 export type ChatFilesIndex = Record<ChatFilesTab, MediaItem[]>;
 
 /** Who sent an item: you, or the other side of the chat. */

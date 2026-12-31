@@ -1,5 +1,5 @@
 import React from "react";
-import { Blocks, Fuel, KeyRound, Laptop, MessageSquare, Server, Smartphone, type LucideIcon } from "lucide-react";
+import { Blocks, KeyRound, Laptop, MessageSquare, Server, Smartphone, type LucideIcon } from "lucide-react";
 import type { FeatureState, FigureKind } from "@/lib/docs/types";
 import s from "./Docs.module.css";
 

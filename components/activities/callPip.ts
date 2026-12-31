@@ -86,8 +86,6 @@ interface Session {
 }
 let session: Session | null = null;
 
-export const callPipOpen = () => session !== null;
-
 /** Inset geometry shared by both modes: bottom-right, 30 % of the width, 4:3 or the camera's ratio. */
 export const INSET = { widthShare: 0.3, margin: 12, radius: 12 } as const;
 

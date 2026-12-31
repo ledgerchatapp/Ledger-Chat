@@ -7,22 +7,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-let TESTS: number | null = null;
-export function countTests(): number {
-  if (TESTS !== null) return TESTS;
-  let n = 0;
-  const walk = (dir: string) => {
-    let entries: fs.Dirent[] = [];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      if (e.isDirectory()) walk(path.join(dir, e.name));
-      else if (/\.test\.(ts|tsx)$/.test(e.name)) n++;
-    }
-  };
-  walk(path.join(process.cwd(), 'test'));
-  TESTS = n;
-  return n;
-}
 
 let VERSIONS: { xmtp: string; aztecNr: string } | null = null;
 export function versions(): { xmtp: string; aztecNr: string } {

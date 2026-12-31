@@ -77,12 +77,6 @@ interface PadlockLoaderProps {
   signText?: string | null;
 }
 
-/** The app session exists but no usable wallet signer: offer reconnect or sign out, never a local wipe. */
-/** Kept for callers outside the chat: true for an error whose remedy is the wallet (lib/chat/init-errors.ts). */
-export function isWalletInitError(initError: string, translate?: (s: string) => string): boolean {
-  return initErrorKind(initError, translate) === 'wallet';
-}
-
 type Step = 'done' | 'active' | 'todo';
 
 /** The lockup: the Ledger Chat logo (Dialogue, 3 Dec 2026), small, beside the product name. */

@@ -8,7 +8,7 @@
  * Nothing here decides anything about a conversation. That is the point: no input of any function in this file depends
  * on what anybody said, and the laboratory shows the cost of that choice with the same numbers the research used.
  */
-import { BOX, BOXES_PER_PERSON, KEEP_ROUNDS } from './params';
+import { KEEP_ROUNDS } from './params';
 import { ANSWER_SIZE, readSize } from './wire';
 
 /** Minutes between wake-ups. Twenty is three an hour, the most Apple's documentation allows; fewer arrive (appleShare). */
@@ -36,7 +36,6 @@ export const wakesPerDay = (periodMin: number) => Math.round(1440 / periodMin);
  * is the same length whatever it asks for, so this does not depend on the traffic either.
  */
 export const bytesPerWake = (bits: number) => 2 * (readSize(bits) + ANSWER_SIZE);
-export const bytesPerMessage = () => 2 * (8 + 4 + 32 + BOX * BOXES_PER_PERSON);
 export const kbPerDay = (periodMin: number, bits: number) => (wakesPerDay(periodMin) * bytesPerWake(bits)) / 1024;
 
 /**

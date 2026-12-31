@@ -1,7 +1,6 @@
 import { getSession } from '@/lib/session';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { cookies } from 'next/headers';
 import { isAdmin } from '@/lib/admin';
 import { requireAdmin } from '@/lib/admin-guard';
 

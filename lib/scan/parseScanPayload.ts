@@ -150,7 +150,3 @@ export function parseScanPayload(decodedText: string): ScanRoute {
   return { type: 'unknown', raw };
 }
 
-export function passportPublicUrl(slug: string, origin?: string): string {
-  const base = origin || (typeof window !== 'undefined' ? window.location.origin : 'https://www.ledgerchat.org');
-  return `${base.replace(/\/$/, '')}/passport/${slug}`;
-}

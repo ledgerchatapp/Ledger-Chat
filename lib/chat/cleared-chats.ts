@@ -268,22 +268,6 @@ export function unmarkDeleted(
 }
 
 /**
- * Removes the clear mark for a peer on this device.
- */
-export function unmarkCleared(
-  peer: string,
-  owners: ReadonlyArray<string | null | undefined>,
-  s: Storage | undefined = storage(),
-): void {
-  if (!s || !peer) return;
-  for (const k of keysFor(peer, owners, false)) {
-    try {
-      s.removeItem(k);
-    } catch { /* ignored */ }
-  }
-}
-
-/**
  * D11 (18 Dec 2026): one key per owner. The rescue used to be written and read under the first
  * owner only, and callers pass [effectiveAddress, address] or just [address]: a message rescued
  * under one was not found under the other after a reload, and was hidden again. It is now

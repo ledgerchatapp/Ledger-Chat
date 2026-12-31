@@ -201,12 +201,3 @@ export function shouldHonourRevoke(
   return verifyRevoke(target, revokerId) === 'honour';
 }
 
-export const DELETED_PREVIEW_SENTINEL = '__HL_DELETED_PREVIEW__';
-
-export function isDeletedPreview(content: unknown): boolean {
-  return typeof content === 'string' && content.includes(DELETED_PREVIEW_SENTINEL);
-}
-
-export function markDeletedPreview(): string {
-  return DELETED_PREVIEW_SENTINEL;
-}

@@ -26,8 +26,6 @@ export function requestState(row: RequestRow | null): RequestState {
   return 'pending';
 }
 
-export const REQUEST_SENT = 'Request sent. If a place is approved for this wallet, open ledgerchat.org/beta with it again: you will join without a code.';
-
 export type RequestAnswer = { status: 200; body: { request: RequestState; requestedAt: string } } | { status: 403 | 409 | 503; body: { error: string } };
 
 /**

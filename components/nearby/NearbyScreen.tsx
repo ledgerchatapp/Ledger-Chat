@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { LdBar, LdButton, LdCard, LdHeader, LdNote, LdRow, LdSection, LdStatus, LdWarn } from '@/components/ledger-ds';
+import { LdBar, LdButton, LdCard, LdHeader, LdNote, LdRow, LdSection, LdWarn } from '@/components/ledger-ds';
 import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
 import { useT } from '@/lib/i18n/client';
 import type { Translate } from '@/lib/i18n/runtime';

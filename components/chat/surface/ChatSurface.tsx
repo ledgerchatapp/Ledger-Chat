@@ -3,7 +3,6 @@ import dynamic from 'next/dynamic';
 import { retryImport } from '@/lib/errors/retry-import';
 import { TuringShieldGate } from '@/components/auth/TuringShieldGate';
 import { useVisitBeacon } from '@/lib/stats/useVisitBeacon';
-import { ChatEngineProvider } from '@/context/ChatEngineProvider';
 import { KeyboardViewport } from '@/components/layout/KeyboardViewport';
 import { BootWait } from '@/components/layout/BootWait';
 import { useEffect, useState } from 'react';
@@ -91,21 +90,19 @@ export function ChatSurface({ visible, onRequestVisible }: { visible: boolean; o
       {/* Only the chat on screen follows the keyboard; hidden, it must not resize other pages. */}
       {visible && <KeyboardViewport />}
       {debugDelivery && <DeliveryDebugPanel />}
-      <ChatEngineProvider>
-        {/* Ledger Chat is a workspace: it fills the window on every screen, edge to edge, with
-            hairlines between its columns (21 November 2026). The floating rounded card on a grey
-            field (18 November 2026) read as a consumer app; a full-bleed frame is what people who
-            work in a messenger all day expect, and it gives the conversation the width. */}
-        <div
-          data-chat-page="true"
-          className="relative flex flex-col w-full h-full flex-1 min-h-0 overflow-hidden bg-white"
-          style={{ height: '100%', minHeight: '100%', flex: '1 1 0%' }}
-        >
-          <div data-glyph-anchor className="relative z-[1] flex flex-col w-full h-full flex-1 min-h-0">
-            <LedgerChat forceAutoInit={true} surfaceVisible={visible} onRequestVisible={onRequestVisible} />
-          </div>
+      {/* Ledger Chat is a workspace: it fills the window on every screen, edge to edge, with
+          hairlines between its columns (21 November 2026). The floating rounded card on a grey
+          field (18 November 2026) read as a consumer app; a full-bleed frame is what people who
+          work in a messenger all day expect, and it gives the conversation the width. */}
+      <div
+        data-chat-page="true"
+        className="relative flex flex-col w-full h-full flex-1 min-h-0 overflow-hidden bg-white"
+        style={{ height: '100%', minHeight: '100%', flex: '1 1 0%' }}
+      >
+        <div data-glyph-anchor className="relative z-[1] flex flex-col w-full h-full flex-1 min-h-0">
+          <LedgerChat forceAutoInit={true} surfaceVisible={visible} onRequestVisible={onRequestVisible} />
         </div>
-      </ChatEngineProvider>
+      </div>
     </TuringShieldGate>
     </DeviceChecks>
   );

@@ -5,7 +5,6 @@
  */
 
 export type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-export const CORNERS: readonly Corner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
 export interface Box { width: number; height: number }
 

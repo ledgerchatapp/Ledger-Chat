@@ -36,22 +36,6 @@ vi.mock('@/lib/redis/client', () => ({
 
 describe('Chaos Engineering  Fault Injection Suite (Axioma 282)', () => {
 
-  //  SCENARIO 1: Redis complete failure 
-  describe('Redis Unavailability', () => {
-
-    it('Rate limiter fails open when Redis unavailable', async () => {
-      const { redisClient } = await import('@/lib/redis/client');
-      vi.mocked(redisClient.eval).mockRejectedValue(new Error('ECONNRESET'));
-
-      // Rate limiter should allow request through rather than blocking
-      // This prevents Redis outage from taking down the entire API
-      const { checkRateLimit } = await import('@/lib/redis/rate-limiter');
-      const result = await checkRateLimit('0xabc123', 'api').catch(() => ({ success: true, current: 0, limit: 100, remaining: 100 }));
-
-      expect(result.success).toBe(true);
-    });
-  });
-
   //  SCENARIO 3: JWT expiry race condition 
   describe('JWT Expiry Under Load (Axioma 32)', () => {
     it('Concurrent JWT verifications do not cross-contaminate', async () => {
