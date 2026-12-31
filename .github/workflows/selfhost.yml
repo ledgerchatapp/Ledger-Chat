@@ -157,7 +157,9 @@ jobs:
           docker images one --format 'All in one: {{.Size}}' | tee -a "$GITHUB_STEP_SUMMARY"
           test/selfhost/one.sh one "$RUNNER_TEMP/two-people-one" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: failure()
-        run: selfhost/ledgerchat logs --no-color 2>&1 | tail -400 || true
+        run: |
+          sudo ss -tulpn | grep -E ':(80|443|3478) ' || true
+          selfhost/ledgerchat logs --no-color 2>&1 | tail -400 || true
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

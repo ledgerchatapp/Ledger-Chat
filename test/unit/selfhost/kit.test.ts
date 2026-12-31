@@ -121,6 +121,9 @@ describe('what it starts', () => {
     expect([settings({ domain: 'chat.example.org' }).DOOR_PACE, settings({ domain: 'chat.example.org', pace: 'bbr' }).DOOR_PACE]).toEqual(['system', 'bbr']);
     await write(file, { domain: 'chat.example.org', pace: 'bbr' }); await write(file, { operator: 'Casa' }); expect(read(file).DOOR_PACE).toBe('bbr');
   });
+  it('looks whether its ports are taken before it starts, and says by whom', () => {
+    expect(tool).toMatch(/if running; then renew; else ports_free; up; fi/); expect(tool).toContain('ports=(80 443); [ "$MODE" = behind ] && ports=("$DOOR_PORT")');
+  });
   it('a new version learns the new settings, and its door changes at once (31 Dec 2026: from the version before it was closed 12 seconds)', () => {
     expect(tool).toMatch(/local copy before; same_machine; images_here; stamp\n/);
     expect(tool).toMatch(/dc up -d --no-deps -t 1 door/); expect(tool).toMatch(/^renew\(\) \{ roll app && roll wire && new_door && up && /m);

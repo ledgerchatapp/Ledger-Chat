@@ -252,8 +252,20 @@ install() {
 start() {
   need_docker; load
   same_machine; images_ready
-  { if running; then renew; else up; fi; } || { note "Something has not started:" "Algo no ha arrancado:"; dc ps -a >&2; exit 1; }
+  { if running; then renew; else ports_free; up; fi; } || { note "Something has not started:" "Algo no ha arrancado:"; dc ps -a >&2; exit 1; }
   alive || exit 1
+}
+# What stops most first installations: a web server that was there before. It waits a moment, for one that is closing, and says who it is.
+listens() { (exec 3<> "/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+ports_free() {
+  local p i who ports=(80 443); [ "$MODE" = behind ] && ports=("$DOOR_PORT"); [ "$CALLS" = yes ] && ports+=(3478)
+  [ -z "$(dc ps -q door turn 2>/dev/null)" ] || return 0
+  for p in "${ports[@]}"; do
+    for i in $(seq 1 15); do listens "$p" || break; [ "$i" = 15 ] || sleep 1; done
+    listens "$p" || continue
+    who=$(ss -Hltnp "sport = :$p" 2>/dev/null | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | head -1)
+    stop "Port $p of this machine is taken${who:+ by $who}. Stop it, or leave it in front of this server: --mode behind" "El puerto $p de esta máquina está ocupado${who:+ por $who}. Para ese programa, o déjalo delante de este servidor: --mode behind"
+  done
 }
 # Its memory may be another one: a bigger server, or this one put back on another machine.
 same_machine() {

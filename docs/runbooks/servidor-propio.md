@@ -42,6 +42,7 @@ Haz una llamada con un móvil usando datos y otro con wifi. Es lo único que `do
 | Pasa esto | Haz esto |
 |---|---|
 | No abre | `./ledgerchat doctor` y, si no basta, `./ledgerchat logs` |
+| Dice que un puerto está ocupado | Había otro servidor web en la máquina. Páralo, o déjalo delante: `./ledgerchat install --mode behind` |
 | Alguien no debe seguir | `./ledgerchat members remove @nombre`. Sale al momento. Sácalo de los grupos desde la app |
 | Sale una versión nueva | `./ledgerchat upgrade --pull`. Arranca al lado de la de ahora y nadie lo nota. Si no funciona, se queda la de ahora |
 | Se pierde la máquina | En otra: `LEDGERCHAT_BACKUP_KEY=llave ./ledgerchat restore copia`, y cambia el DNS |
