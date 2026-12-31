@@ -330,7 +330,7 @@ export default function BetaGateView() {
     <main id="main-content" className={s.root}>
       <section className={s.panel}>
         <header className={s.panelTop}>
-          <Link href="/" aria-label={t("Ledger Chat")} className="rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-[#141900]">
+          <Link href="/" aria-label={t("Ledger Chat")} className="tap rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-[#141900]">
             <HLLogo variant="full" theme="dark" size={24} label={t("Ledger Chat")} />
           </Link>
           <CapacityPill capacity={capacity} remaining={remaining} />

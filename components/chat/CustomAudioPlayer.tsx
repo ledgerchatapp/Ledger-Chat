@@ -234,7 +234,7 @@ export const CustomAudioPlayer = ({ src: rawSrc, isMe }: { src: string, isMe: bo
           type="button"
           onClick={togglePlay}
           aria-label={isPlaying ? t("Pause voice message") : t("Play voice message")}
-          className="icon-btn w-9 h-9 rounded-full bg-[#141900] lg-ink hover:bg-[#292e17] text-white flex items-center justify-center shrink-0 transition active:scale-95"
+          className="icon-btn tap-b w-9 h-9 rounded-full bg-[#141900] lg-ink hover:bg-[#292e17] text-white flex items-center justify-center shrink-0 transition active:scale-95"
         >
           {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
         </button>
@@ -280,7 +280,7 @@ export const CustomAudioPlayer = ({ src: rawSrc, isMe }: { src: string, isMe: bo
           type="button"
           onClick={togglePlaybackRate}
           aria-label={`${t("Playback speed")}: ${playbackRate}×`}
-          className="icon-btn lg-pill px-2 h-9 min-w-9 rounded-full text-[12px] font-semibold tabular-nums text-[#4b4f3b] shrink-0"
+          className="icon-btn tap-b lg-pill px-2 h-9 min-w-9 rounded-full text-[12px] font-semibold tabular-nums text-[#4b4f3b] shrink-0"
         >
           {playbackRate}×
         </button>

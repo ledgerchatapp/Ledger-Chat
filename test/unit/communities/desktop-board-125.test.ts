@@ -89,7 +89,7 @@ describe('the columns (125)', () => {
 describe('in the reader (125)', () => {
   it('the channel column sits beside the open channel; the tabs stay below 1280 px', () => {
     expect(reader).toContain('{channels.length > 1 && <ChannelColumn channels={channels} activeId={activeChannel?.id ?? null} onPick={setActiveChannelId} />}');
-    expect(reader).toContain('<nav className="lg-bar relative z-10 shrink-0 min-[1280px]:hidden" aria-label={tr("Channels")}>');
+    expect(reader).toContain('<nav className={`${room.channels} lg-bar relative z-10 shrink-0 min-[1280px]:hidden`} aria-label={tr("Channels")}>');
   });
   it('who runs it comes from the member list members already see, and opens the existing profile', () => {
     expect(reader).toContain('{memberRows && memberRows.length > 0 && <StaffColumn people={{ ownerAddress, members: memberRows }} me={me} nameFor={memberName} onOpen={setOpenMember} />}');
