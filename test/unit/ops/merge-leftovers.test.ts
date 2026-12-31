@@ -19,6 +19,7 @@ describe('what a conflict leaves behind', () => {
     ].join('\n');
     expect(leftovers(summary, 'summary.ts').map(([n]) => n)).toEqual([2, 4, 6, 7, 9, 10]);
     expect(leftovers('## Title\n claude/pin-llamadas-limpieza\ntext\n main\r\n', 'CHANGELOG.md').map(([n]) => n)).toEqual([2, 4]);
+    expect(leftovers('- Not tried on real phones yet. main', 'CHANGELOG.md')).toHaveLength(1);
   });
 
   it('leaves alone what is only like it', () => {
