@@ -139,8 +139,8 @@ export function SupportCenter() {
 
   const unseen = useMemo(() => (tickets ?? []).filter((x) => x.unseen).length, [tickets]);
   const back = view === 'list'
-    ? <Link href="/chat?settings=1" className="ld-btn ld-btn--text min-h-[44px]">{t('Back')}</Link>
-    : <button type="button" className="ld-btn ld-btn--text min-h-[44px]" onClick={() => { setView('list'); setOpen(null); setError(null); setSent(null); }}>{t('Back')}</button>;
+    ? <Link href="/chat?settings=1" className="ld-btn ld-btn--text tap-b min-h-[44px]">{t('Back')}</Link>
+    : <button type="button" className="ld-btn ld-btn--text tap-b min-h-[44px]" onClick={() => { setView('list'); setOpen(null); setError(null); setSent(null); }}>{t('Back')}</button>;
   const title = view === 'new' ? t('New ticket') : view === 'problem' || view === 'sent' ? t('Report a problem') : view === 'ticket' && open ? open.ref : t('Support and reports');
 
   return (

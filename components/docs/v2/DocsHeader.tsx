@@ -56,27 +56,27 @@ export function DocsHeader({ links, current }: { links: NavLinks[]; current: str
           <div className={s.brandRow}>
             <button
               type="button"
-              className={`${s.iconButton} ${s.menuButton}`}
+              className={`${s.iconButton} ${s.menuButton} tap`}
               onClick={() => setDrawerOpen(true)}
               aria-label={t("Open navigation")}
               aria-expanded={drawerOpen}
             >
               <Menu size={19} strokeWidth={1.9} aria-hidden="true" />
             </button>
-            <Link href={to("/")} className={s.brand} aria-label={t("Ledger Chat home")}>
+            <Link href={to("/")} className={`${s.brand} tap`} aria-label={t("Ledger Chat home")}>
               <HLMark size={26} label="Ledger Chat" />
               <span className={s.brandName}>Ledger Chat</span>
             </Link>
             <span className={s.brandDivider} aria-hidden="true" />
             <WebOnly>
-              <Link href={to("/docs/overview")} className={s.brandSection}>
+              <Link href={to("/docs/overview")} className={`${s.brandSection} tap`}>
                 {t("Docs")}
               </Link>
             </WebOnly>
           </div>
 
           <div className={s.searchSlot}>
-            <button type="button" className={s.searchTrigger} onClick={() => setSearchOpen(true)} aria-label={t("Search documentation")}>
+            <button type="button" className={`${s.searchTrigger} tap`} onClick={() => setSearchOpen(true)} aria-label={t("Search documentation")}>
               <Search size={16} strokeWidth={1.9} aria-hidden="true" />
               <span>{t("Search")}</span>
               <span className={s.kbd} aria-hidden="true">
@@ -88,14 +88,14 @@ export function DocsHeader({ links, current }: { links: NavLinks[]; current: str
           <div className={s.actions}>
             <button
               type="button"
-              className={`${s.iconButton} ${s.searchIconButton}`}
+              className={`${s.iconButton} ${s.searchIconButton} tap`}
               onClick={() => setSearchOpen(true)}
               aria-label={t("Search documentation")}
             >
               <Search size={18} strokeWidth={1.9} aria-hidden="true" />
             </button>
             <WebOnly>
-              <Link href={to("/docs/developers")} className={`${s.headerLink} ${s.hideMedium}`}>
+              <Link href={to("/docs/developers")} className={`${s.headerLink} ${s.hideMedium} tap`}>
                 {t("Developers")}
               </Link>
             </WebOnly>
@@ -103,12 +103,12 @@ export function DocsHeader({ links, current }: { links: NavLinks[]; current: str
               href={EXTERNAL_LINKS.github.repo}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${s.iconButton} ${s.hideTiny}`}
+              className={`${s.iconButton} ${s.hideTiny} tap`}
               aria-label={t("Ledger Chat on GitHub")}
             >
               <Github size={18} strokeWidth={1.75} aria-hidden="true" />
             </a>
-            <Link href="/chat" className={s.primaryButton}>
+            <Link href="/chat" className={`${s.primaryButton} tap`}>
               <span className={s.hideNarrow}>{t("Open Ledger Chat")}</span>
               <span className={s.showNarrow}>{t("Open app")}</span>
             </Link>
@@ -121,11 +121,11 @@ export function DocsHeader({ links, current }: { links: NavLinks[]; current: str
           <div className={s.overlay} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
           <div className={s.drawer} role="dialog" aria-modal="true" aria-label={t("Documentation navigation")}>
             <div className={s.drawerHead}>
-              <Link href={to("/")} className={s.brand} aria-label={t("Ledger Chat home")}>
+              <Link href={to("/")} className={`${s.brand} tap`} aria-label={t("Ledger Chat home")}>
                 <HLMark size={24} label="Ledger Chat" />
                 <span className={s.brandName}>Ledger Chat</span>
               </Link>
-              <button type="button" className={s.iconButton} onClick={() => setDrawerOpen(false)} aria-label={t("Close navigation")}>
+              <button type="button" className={`${s.iconButton} tap`} onClick={() => setDrawerOpen(false)} aria-label={t("Close navigation")}>
                 <X size={19} strokeWidth={1.9} aria-hidden="true" />
               </button>
             </div>

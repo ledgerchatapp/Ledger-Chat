@@ -21,6 +21,8 @@ import { unwrap } from './interactions';
 import { ARTICLE_PREFIX } from '@/lib/chat/article';
 
 export const OPEN_VISIBILITY_SENTENCE = 'Public and not end-to-end encrypted: anyone on Ledger Chat can read this, and so can our server.';
+/** The same in one line, for when the keyboard leaves little room. */
+export const OPEN_VISIBILITY_LINE = 'Public: anyone can read this, and so can our server';
 export const OPEN_CODE = 'OPEN_COMMUNITY';
 export const OPEN_STAYS_OPEN = 'This community is public and its posts could already be read by anyone, so it cannot be made private. Create a private community for encrypted posts.';
 

@@ -280,7 +280,7 @@ export const LedgerUpdatesTab: React.FC<LedgerUpdatesTabProps> = ({ myAddress, m
               type="button"
               onClick={() => setComposer(true)}
               aria-label={t("New status")}
-              className="icon-btn absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#141900] lg-ink text-white ring-2 ring-white flex items-center justify-center"
+              className="icon-btn tap-b absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#141900] lg-ink text-white ring-2 ring-white flex items-center justify-center"
             >
               {G.plus}
             </button>

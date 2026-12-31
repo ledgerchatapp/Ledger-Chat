@@ -713,6 +713,11 @@
 .btnDanger:hover { background: #a82e25; }
 .btnOn, .btnOn:hover { background: #fff9f2; color: var(--ink); }
 .btn.btn { min-height: 40px; }
+/* 44 px for a finger without making the key bigger: four of 44 with «Back to the call» would go to a second row. */
+@media (any-pointer: coarse) {
+  .btn { position: relative; }
+  .btn::before { content: ""; position: absolute; inset: -2px; }
+}
 
 .voice {
   background-color: rgba(255, 249, 242, 0.84);

@@ -20,7 +20,7 @@ export const CHAT_FILTERS: ReadonlyArray<readonly [ChatFilter, string]> = [
 
 /**
  * Design 042: the chips scroll sideways on one line (never wrap under the search), each 36 px high
- * inside a 44 px touch row, and Unread says how many chats have something new.
+ * inside a 44 px touch row (its padding is what lets them take the finger there), and Unread says how many chats have something new.
  */
 export function ChatListFilters({ value, onChange, unreadChats = 0, folders, onFolders }: {
   value: ListFilter;
@@ -33,16 +33,16 @@ export function ChatListFilters({ value, onChange, unreadChats = 0, folders, onF
 }) {
   const tr = useT();
   const money = useMoneyInApp();
-  const chip = (on: boolean) => `icon-btn shrink-0 h-9 px-3.5 rounded-full text-[13px] whitespace-nowrap transition-colors ${on ? 'bg-[#141900] lg-ink text-white font-semibold' : 'lg-card text-[#141900] font-medium hover:bg-[#f9f3ea]'}`;
+  const chip = (on: boolean) => `icon-btn tap-b shrink-0 h-9 px-3.5 rounded-full text-[13px] whitespace-nowrap transition-colors ${on ? 'bg-[#141900] lg-ink text-white font-semibold' : 'lg-card text-[#141900] font-medium hover:bg-[#f9f3ea]'}`;
   return (
-    <GlassTabs tone="ink" drag={false} items="button" role="group" aria-label={tr("Filter chats")} className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:-mx-5 md:px-5 py-1" data-chat-filters="">
+    <GlassTabs tone="ink" drag={false} items="button" role="group" aria-label={tr("Filter chats")} className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:-mx-5 md:px-5 py-[7px] -my-[3px]" data-chat-filters="">
       {CHAT_FILTERS.filter(([id]) => money || id !== 'payments').map(([id, label]) => (
         <button
           key={id}
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className={`icon-btn shrink-0 h-9 px-3.5 rounded-full text-[13px] whitespace-nowrap transition-colors ${value === id ? 'bg-[#141900] lg-ink text-white font-semibold' : 'lg-card text-[#141900] font-medium hover:bg-[#f9f3ea]'}`}
+          className={`icon-btn tap-b shrink-0 h-9 px-3.5 rounded-full text-[13px] whitespace-nowrap transition-colors ${value === id ? 'bg-[#141900] lg-ink text-white font-semibold' : 'lg-card text-[#141900] font-medium hover:bg-[#f9f3ea]'}`}
         >
           {tr(label)}
           {id === 'unread' && unreadChats > 0 ? <span className="tabular-nums">{' · '}{unreadChats > 99 ? '99+' : unreadChats}</span> : null}

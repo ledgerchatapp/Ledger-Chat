@@ -80,7 +80,7 @@ export function MeetingCard({ invite, isMe, peerName }: { invite: MeetingInvite;
             onClick={addToCalendar}
             aria-label={tr("Add to calendar")}
             title={tr("Add to calendar")}
-            className={`icon-btn w-9 h-9 rounded-full flex items-center justify-center transition-colors ${isMe ? 'hover:bg-white/10 text-white' : 'hover:bg-[#e8e8e6] text-[#141900]'}`}
+            className={`icon-btn tap-b w-9 h-9 rounded-full flex items-center justify-center transition-colors ${isMe ? 'hover:bg-white/10 text-white' : 'hover:bg-[#e8e8e6] text-[#141900]'}`}
           >
             <CalendarPlus size={17} strokeWidth={1.8} aria-hidden="true" />
           </button>
@@ -92,7 +92,7 @@ export function MeetingCard({ invite, isMe, peerName }: { invite: MeetingInvite;
             disabled={!canJoin}
             title={canJoin ? tr("Join the call") : tr("Join opens ten minutes before the start")}
             data-testid="meeting-join"
-            className={`icon-btn h-9 px-4 rounded-full text-[13.5px] font-semibold transition-colors ${
+            className={`icon-btn tap-b h-9 px-4 rounded-full text-[13.5px] font-semibold transition-colors ${
               canJoin
                 ? isMe ? 'bg-white text-[#141900]' : 'bg-[#141900] lg-ink text-white'
                 : isMe

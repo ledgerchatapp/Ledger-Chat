@@ -44,7 +44,7 @@ import { startClient, type Start } from './start-client';
 import { groupsWaiting, isHere, isOut, NotPublishedError, publishWaiting, settle, whereNow, withoutMoved } from './settle';
 import { findSent } from '@/lib/chat/outbox';
 import { isCallSignalText } from '@/lib/calls/signals';
-import { isControlKindOrType } from './message-kind';
+import { isControlMessage } from './message-kind';
 import { reportSyncCode } from '@/lib/sync/telemetry-report';
 import { wireConfig } from '@/lib/wire/config';
 import { askToKeep } from '@/lib/storage/keep';
@@ -2227,33 +2227,11 @@ export async function discoverNewPeers(
  * use `for await (const msg of streamMessages(...))` unchanged.
  */
 function _isXmtpSystemMsg(msg: any): boolean {
-  if (!msg) return true;
-  if (isControlKindOrType(msg)) return true;
+  if (!msg || isControlMessage(msg)) return true;
   const c = msg.content;
-  if (c && typeof c === 'object') {
-    if (
-      'initiatedByInboxId' in c ||
-      'addedInboxes' in c ||
-      'removedInboxes' in c ||
-      'groupUpdated' in c ||
-      'metadataFieldChanges' in c ||
-      'metadataFieldChanged' in c ||
-      'addedAdminInboxes' in c ||
-      'removedAdminInboxes' in c
-    ) return true;
-  }
-  const s = typeof c === 'string' ? c : (c && typeof c === 'object' ? JSON.stringify(c) : '');
-  if (
-    s.includes('initiatedByInboxId') ||
-    s.includes('addedInboxes') ||
-    s.includes('removedInboxes') ||
-    s.includes('groupUpdated') ||
-    s.includes('metadataFieldChanges') ||
-    s.includes('group is inactive') ||
-    s === '{}' ||
-    s === ''
-  ) return true;
-  return false;
+  // An object that is not text: the control keys may be further in. In words they are only words.
+  if (c && typeof c === 'object') return /"(?:initiatedByInboxId|(?:added|removed)(?:Admin)?Inboxes|groupUpdated|metadataFieldChange[sd])"/.test(JSON.stringify(c)) || JSON.stringify(c) === '{}';
+  return typeof c !== 'string' || c === '' || c === '{}';
 }
 
 export async function* streamMessages(client: Client, signal?: AbortSignal) {

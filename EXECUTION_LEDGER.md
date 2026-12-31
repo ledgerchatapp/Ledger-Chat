@@ -1696,6 +1696,14 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - A reviewer without context found eleven faults in the two branches that our own tests did not. All are repaired, each with its test.
 - Not verified: real phones, production's variables, native readers of the German, Russian and Chinese texts.
 
+## 31 Dec 2026 — The three attacks that nobody had tried, and what they opened (claude/ataques-w16-w17-w22)
+- Asked for by the operator: integrate all that is missing, to show the project outside. The gate of 15 January asks for the 22 attacks; W16, W17 and W22 were left. Report: `docs/audit/VERIFICATION_2026-12-31_ATAQUES_PENDIENTES.md`.
+- `lib/chat/words.ts` says what is words. `mayEdit` takes the new text as well, and it is not optional: a new path that applies an edit has to say what it becomes.
+- What the network says of itself is recognised whole in `isControlContent` (`SDK_NOISE`), and nowhere else. A search for a few words inside a message throws away what people write.
+- `lib/wire/held-token.ts`: the web app is asked first and its "no" is obeyed; the permission in hand is only for when it does not answer.
+- Pitfall: a rule that asks who and when, and not what, is half a rule. Three paths applied it well, and all three let a card change.
+- Not verified: the whole app in a browser, a real phone, opening the app with the site down.
+
 ## 31 Dec 2026 — Oxide: seven repairs that waited since 7 December in a branch without a pull request (claude/oxide-revision-del-7)
 - Found while looking at the 225 branches not merged: 166 were in by squash, and of the rest only `claude/oxide-self-review` had repairs that main lacked. The table: `docs/aztec/OXIDE_INTEGRATION.md` §11.
 - `OxideWallet.read` and `alone`: a payment and what the screen reads do not mix. The card is a protected surface and is not touched.

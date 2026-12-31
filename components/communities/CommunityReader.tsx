@@ -41,7 +41,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ModerationBanner } from './ModerationBanner';
 import { isControlContent, isControlMessage as isXmtpControlMessage } from '@/lib/xmtp/message-kind';
 import { toast } from 'sonner';
-import { Archive, ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Flag, Forward, Images, Lock, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
+import { Archive, ArrowDown, AtSign, BarChart3, BookOpen, Copy, CornerUpRight, Eye, Flag, Forward, Images, Lock, MessageCircle, Mic, Paperclip, Pin, Search, SmilePlus, Square, Trash2, Users, Wallet, X, Settings2 } from 'lucide-react';
 import { ReportMessageSheet } from '@/components/chat/ReportMessageSheet';
 import { postReportKey } from '@/lib/moderation/community-queue';
 import { QUICK_REACTIONS, encodeReaction, encodeReply, encodeUnreact, plainSnippet, searchPosts, tallyReactions, unwrap } from '@/lib/communities/interactions';
@@ -65,7 +65,9 @@ import { followSuccessor, recreateOnMls } from '@/lib/communities/recreate';
 import { resolveInboxIdToAddress, streamGroupCreations } from '@/lib/xmtp/client';
 import { reportSyncCode } from '@/lib/sync/telemetry-report';
 import { syncBucket } from '@/lib/sync/telemetry-codes';
-import { isOpenCommunity, OPEN_VISIBILITY_SENTENCE } from '@/lib/communities/open';
+import { isOpenCommunity, OPEN_VISIBILITY_LINE, OPEN_VISIBILITY_SENTENCE } from '@/lib/communities/open';
+import { useRoom } from '@/lib/ui/room';
+import room from './reader-room.module.css';
 import { userEvents } from '@/lib/events/client';
 import { checkChannelAccess } from '@/lib/communities/access-check';
 import { alreadySent, loadQueuedPosts, saveQueuedPosts } from '@/lib/communities/queued-posts';
@@ -86,6 +88,10 @@ export const VISIBILITY_SENTENCE = 'People in this community can read what you w
 /** For a read-only legacy community (lib/communities/legacy.ts): nothing new is written here. */
 export const LEGACY_VISIBILITY_SENTENCE = 'Our server can read the posts in this community. That is why it no longer takes new ones.';
 export const MLS_VISIBILITY_SENTENCE = 'Only members can read what you write here. Posts are end-to-end encrypted and our server does not store them. Who is a member is still known to our server.';
+/** The same three in one line, for when the keyboard is open and the posts need the room (reader-room.module.css). A tap opens the whole. */
+export const VISIBILITY_LINE = 'Everybody in this community can read this';
+export const LEGACY_VISIBILITY_LINE = 'Our server can read these posts';
+export const MLS_VISIBILITY_LINE = 'End-to-end encrypted: only members can read this';
 
 /** Text colours on white used here, with their contrast ratio. All are at least 7:1. */
 const INK = '#141900'; // 17.9:1
@@ -1006,6 +1012,9 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   // is brought into view: its error must be seen.
   const chanKey = channelKey(communityId, activeChannelId);
   const scroller = useRef<HTMLDivElement>(null);
+  const pane = useRef<HTMLDivElement>(null);
+  useRoom(pane);
+  const [wholeNotice, setWholeNotice] = useState(false);
   const atBottomRef = useRef(true);
   const [atBottom, setAtBottom] = useState(true);
   const [newBelow, setNewBelow] = useState(0);
@@ -1698,6 +1707,8 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   const shownPosts = useMemo(() => (query.trim() ? searchPosts(posts, query, nameFor) : posts), [posts, query, nameFor]);
 
   const title = name || 'Community';
+  /** Nothing is known yet: its channels and its pinned post would push down what is under them. Never once there is a post, nor when it failed. */
+  const arriving = load === 'loading' && posts.length === 0 && !communityLoaded;
   // Design 124: with several channels, the open one is the title and the community the line under it.
   const channelTitle = channels.length > 1 && activeChannel ? `#${activeChannel.name}` : null;
   const btn = 'min-h-[48px] min-w-[48px] px-4 rounded-2xl text-[18px] font-semibold flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25';
@@ -1706,28 +1717,30 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
     <section className="lg-canvas flex-1 flex h-full min-h-0 min-w-0" aria-label={title}>
       {/* Design 125: on a wide screen the channels are a column beside the open one, not tabs. */}
       {channels.length > 1 && <ChannelColumn channels={channels} activeId={activeChannel?.id ?? null} onPick={setActiveChannelId} />}
-      <div className="flex-1 flex flex-col h-full min-h-0 min-w-0">
-      <header className="lg-bar relative z-20 shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 sm:px-5 py-3">
+      <div ref={pane} className={`${room.pane} relative flex-1 flex flex-col h-full min-h-0 min-w-0`} data-arriving={arriving || undefined} data-testid="community-pane">
+      {/* In the middle of the pane and not of the list, which gets shorter when the channels come. */}
+      {arriving && <p className="absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 px-4 text-center text-[18px] pointer-events-none" style={{ color: INK_SOFT }} role="status">{tr("Loading the posts…")}</p>}
+      <header className={`${room.head} lg-bar relative z-20 shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 sm:px-5 py-3`}>
         <button type="button" onClick={onBack} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Back to your communities")}>
           <span aria-hidden="true" className="text-[22px] leading-none">‹</span>
           <span className="hidden sm:inline">{tr("Back")}</span>
         </button>
         {/* On a phone the name has its own line, under the buttons: beside them there was room for six letters. */}
-        <div className="flex-1 basis-full order-last sm:basis-0 sm:order-none min-w-0">
+        <div className={`${room.name} flex-1 basis-full order-last sm:basis-0 sm:order-none min-w-0`}>
           <h1 className="text-[21px] sm:text-[22px] font-semibold leading-tight line-clamp-2 sm:line-clamp-1 [overflow-wrap:anywhere]" style={{ color: INK }}>{channelTitle ?? title}</h1>
           {channelTitle ? (
-            <p className="text-[16px] leading-snug truncate" style={{ color: INK_SOFT }}>{members !== null ? `${title} · ${members === 1 ? tr("1 member") : tr("{members} members", { members })}` : title}</p>
+            <p className={`${room.people} text-[16px] leading-snug truncate`} style={{ color: INK_SOFT }}>{members !== null ? `${title} · ${members === 1 ? tr("1 member") : tr("{members} members", { members })}` : title}</p>
           ) : members !== null && (
-            <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{members === 1 ? tr("1 member") : tr("{members} members", { members })}</p>
+            <p className={`${room.people} text-[16px] leading-snug`} style={{ color: INK_SOFT }}>{members === 1 ? tr("1 member") : tr("{members} members", { members })}</p>
           )}
         </div>
-        <button type="button" onClick={() => { setSearchOpen((o) => !o); setQuery(''); }} className={`${btn} lg-pill px-3 rounded-full ml-auto sm:ml-0`} style={{ color: INK }} aria-label={tr("Search in this community")} aria-pressed={searchOpen} title={tr("Search in this community")}>
+        <button type="button" onClick={() => { setSearchOpen((o) => !o); setQuery(''); }} className={`${btn} ${room.extra} lg-pill px-3 rounded-full ml-auto sm:ml-0`} style={{ color: INK }} aria-label={tr("Search in this community")} aria-pressed={searchOpen} title={tr("Search in this community")}>
           <Search size={21} strokeWidth={1.9} aria-hidden="true" />
         </button>
-        <button type="button" onClick={() => setPanel('media')} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Shared media")} title={tr("Shared media")}>
+        <button type="button" onClick={() => setPanel('media')} className={`${btn} ${room.extra} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Shared media")} title={tr("Shared media")}>
           <Images size={21} strokeWidth={1.9} aria-hidden="true" />
         </button>
-        <button type="button" onClick={() => setPanel('members')} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Members")} title={tr("Members")}>
+        <button type="button" onClick={() => setPanel('members')} className={`${btn} ${room.extra} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Members")} title={tr("Members")}>
           <Users size={21} strokeWidth={1.9} aria-hidden="true" />
         </button>
         {/* On a phone Manage is its icon, so the channel's name fits beside the four buttons (design 124). */}
@@ -1737,7 +1750,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         </button>
       </header>
       {channels.length > 1 && (
-        <nav className="lg-bar relative z-10 shrink-0 min-[1280px]:hidden" aria-label={tr("Channels")}>
+        <nav className={`${room.channels} lg-bar relative z-10 shrink-0 min-[1280px]:hidden`} aria-label={tr("Channels")}>
           <ScrollRow rowClassName="items-center gap-2 px-3 sm:px-5 py-2">
           {channels.map((ch) => {
             const on = ch.id === activeChannel?.id;
@@ -1768,7 +1781,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
       )}
       {pinShown && !query.trim() && (
         <button type="button" onClick={openPin} data-testid="pinned-bar"
-          className="lg-bar relative z-10 shrink-0 w-full flex items-center gap-3 px-3 sm:px-5 py-2 text-left hover:bg-black/[0.03]"
+          className={`${room.pinned} lg-bar relative z-10 shrink-0 w-full flex items-center gap-3 px-3 sm:px-5 py-2 text-left hover:bg-black/[0.03]`}
           aria-label={pins.length > 1 ? tr("Pinned post {n} of {count}. Go to it", { n: (pinAt % pins.length) + 1, count: pins.length }) : tr("Pinned post. Go to it")}>
           <span className="flex flex-col gap-0.5 self-stretch py-0.5" aria-hidden="true">
             {(pins.length > 1 ? pins.slice(0, 4) : [pinShown]).map((p, i) => (
@@ -1810,14 +1823,21 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         <PollComposer onClose={() => setPollOpen(false)} onSend={(encoded) => { setPollOpen(false); void submit(encoded); }} />
       )}
 
-      {moderation && <div className="shrink-0 px-4 sm:px-6 pt-3"><ModerationBanner community={moderation} isAdmin={isAdmin} /></div>}
-      <p className="shrink-0 px-4 sm:px-6 py-3 text-[18px] leading-snug lg-card" style={{ color: INK }} role="note">
+      {/* Empty when there is nothing to say: then it takes no room. */}
+      {moderation && <div className="shrink-0 px-4 sm:px-6 pt-3 empty:hidden"><ModerationBanner community={moderation} isAdmin={isAdmin} /></div>}
+      <p id={`who-reads-${communityId}`} data-open={wholeNotice || undefined} className={`${room.whole} shrink-0 px-4 sm:px-6 py-3 text-[18px] leading-snug lg-card`} style={{ color: INK, visibility: arriving ? 'hidden' : undefined }} role="note">
         {tr(mlsGroup ? MLS_VISIBILITY_SENTENCE : openOn ? OPEN_VISIBILITY_SENTENCE : readOnly ? LEGACY_VISIBILITY_SENTENCE : VISIBILITY_SENTENCE)}
       </p>
+      {/* The keyboard is not closed by reading it: the press does not take the focus from the box. */}
+      <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => setWholeNotice((o) => !o)} aria-expanded={wholeNotice} aria-controls={`who-reads-${communityId}`}
+        className={`${room.line} lg-card shrink-0 w-full items-center gap-1.5 px-4 sm:px-6 py-1 text-left text-[13px] leading-tight font-medium`} style={{ color: INK, visibility: arriving ? 'hidden' : undefined }} data-testid="who-reads-line">
+        {mlsGroup ? <Lock size={13} strokeWidth={2.2} className="shrink-0" aria-hidden="true" /> : <Eye size={13} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />}
+        <span>{tr(mlsGroup ? MLS_VISIBILITY_LINE : openOn ? OPEN_VISIBILITY_LINE : readOnly ? LEGACY_VISIBILITY_LINE : VISIBILITY_LINE)}</span>
+      </button>
 
-      <div className="relative flex-1 min-h-0 flex flex-col">
+      <div className="relative flex-1 min-h-0 flex flex-col" style={{ visibility: arriving ? 'hidden' : undefined }}>
       <div ref={scroller} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-4 sm:px-6 py-4" data-testid="community-posts">
-        {load === 'loading' && posts.length === 0 && (
+        {load === 'loading' && posts.length === 0 && !arriving && (
           <p className="text-[18px] py-10 text-center" style={{ color: INK_SOFT }} role="status">{tr("Loading the posts…")}</p>
         )}
         {load === 'waiting' && posts.length === 0 && (
@@ -1886,7 +1906,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   {isWalletAddress(p.authorAddress) ? (
-                    <button type="button" onClick={() => setOpenMember(p.authorAddress!.toLowerCase())} className="shrink-0 flex items-center justify-center leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#141900]" style={{ borderRadius: AVATAR_RADIUS }} aria-label={tr("Profile of {name}", { name: author.name })}>
+                    <button type="button" onClick={() => setOpenMember(p.authorAddress!.toLowerCase())} className="tap relative shrink-0 flex items-center justify-center leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#141900]" style={{ borderRadius: AVATAR_RADIUS }} aria-label={tr("Profile of {name}", { name: author.name })}>
                       <UserAvatar address={p.authorAddress} size={36} />
                     </button>
                   ) : (
@@ -2064,10 +2084,10 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         </div>
       ) : (
       <form
-        className="lg-composer-row shrink-0 px-3 sm:px-6 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]"
+        className={`${room.write} lg-composer-row shrink-0 px-3 sm:px-6 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]`}
         onSubmit={(e) => { e.preventDefault(); submit(draft); }}
       >
-        <div className="max-w-[720px] mx-auto">
+        <div className={`${room.rows} max-w-[720px] mx-auto`}>
           {awaitingAccess && (
             <div className="lg-card mb-2 rounded-2xl px-3.5 py-3" role="status" aria-live="polite" data-testid="mls-access-card">
               <div className="flex items-start gap-3">
@@ -2109,7 +2129,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
               )}
             </div>
           )}
-          <label htmlFor={`community-write-${communityId}`} className="block text-[15px] font-semibold mb-1.5 px-1" style={{ color: INK_SOFT }}>
+          <label htmlFor={`community-write-${communityId}`} className={`${room.label} block text-[15px] font-semibold mb-1.5 px-1`} style={{ color: INK_SOFT }}>
             {tr("Write a post")}
           </label>
           {replyTo && (
@@ -2133,7 +2153,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
             ) :
             <p className="mb-2 text-[15px] leading-snug" style={{ color: INK_SOFT }}>{tr("Slow mode: one post every {time}.", { time: rules.slowModeSeconds >= 3600 ? tr('1 hour') : rules.slowModeSeconds >= 60 ? tr('{n} min', { n: rules.slowModeSeconds / 60 }) : tr('{n} s', { n: rules.slowModeSeconds }) })}</p>
           )}
-          <div className="relative">
+          <div className={`${room.field} relative`}>
           {mention && mentionList.length > 0 && (
             <ul id={`mention-list-${communityId}`} role="listbox" aria-label={tr("Mention a member")} data-testid="mention-list"
               className="absolute bottom-full left-0 right-0 mb-2 z-30 lg-sheet rounded-2xl p-1.5 max-h-[280px] overflow-y-auto overscroll-contain list-none m-0 shadow-[0_12px_32px_rgba(20,25,0,0.16)]">
@@ -2168,13 +2188,13 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
             aria-autocomplete="list"
             aria-activedescendant={mention && mentionList.length ? `mention-${communityId}-${mentionRow}` : undefined}
             placeholder={slowLeft > 0 ? tr("Wait {time}", { time: formatWait(slowLeft) }) : channelTitle ? tr("Message in {channel}", { channel: channelTitle }) : tr("Write your message here")}
-            className="lg-composer w-full rounded-[24px] outline-none px-5 py-3 text-[18px] leading-relaxed resize-none placeholder:text-[#626554]"
+            className={`${room.box} lg-composer w-full rounded-[24px] outline-none px-5 py-3 text-[18px] leading-relaxed resize-none placeholder:text-[#626554]`}
             style={{ color: INK }}
           />
           </div>
           {/* Attach (same pipeline as private chats) and Poll exist in encrypted and in open communities,
               not in the old read-only ones; Send is always last. */}
-          <div className="flex items-center gap-2 mt-2">
+          <div className={`${room.tools} flex items-center gap-2 mt-2 min-h-[48px]`}>
             {live && (
               <>
                 <input ref={filePick} type="file" className="hidden" multiple onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; void attachFiles(fs); }} />

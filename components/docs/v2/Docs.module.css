@@ -218,6 +218,12 @@
   background: var(--hl-bg-hover);
 }
 
+/* With a finger, 44 px for each: between two of 36 there have to be 8. */
+@media (any-pointer: coarse) {
+  .brandRow { gap: 12px; }
+  .actions { gap: 8px; }
+}
+
 .iconButton {
   width: 36px;
   height: 36px;
