@@ -39,7 +39,7 @@ describe('a phone without a session that reads the code of a computer', () => {
     for (const f of ['components/layout/TitaniumGate.tsx', 'components/shared/LinkedGate.tsx']) { const src = readFileSync(f, 'utf8'); expect(src.match(/router\.(push|replace)\(signInAndReturn\(pathname\)\)/g), f).toHaveLength(2); expect(src, f).not.toMatch(/router\.(push|replace)\('\/connect/); }
   });
   it('is sent to sign in, never to connect a wallet: a wallet has not opened an account since 29 Nov 2026', () => {
-    const scan = readFileSync('app/scan/page.tsx', 'utf8');
+    const scan = readFileSync('components/scan/ScanScreen.tsx', 'utf8');
     expect(scan).not.toMatch(/useWalletWindow|useAppKit|Connect Wallet/); expect(scan).toContain('<a href={signInAt}');
     for (const f of ['lib/scan/sessionHandshake.ts', 'app/api/auth/qr-mobile-link/route.ts']) expect(readFileSync(f, 'utf8')).toContain("'Sign in on this phone first, then scan the code again.'");
   });

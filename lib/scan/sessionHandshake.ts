@@ -67,10 +67,7 @@ export type SessionHandshakeResult =
 
 export async function completeSessionHandshake(
   decodedText: string,
-  getAddress: () => string | null,
-  signMessageAsync?: (args: { message: string }) => Promise<string>,
-  connector?: any,
-  visualPin?: string
+  getAddress: () => string | null
 ): Promise<SessionHandshakeResult> {
   // One format: /connect?s=<uuid>&p=<SHA-256 of the computer's public key>&pin=…  (lib/link/pairing.ts).
   // Codes that carry a bare P-256 key are refused: answering them would send the channel key under it alone.
@@ -141,81 +138,9 @@ export async function completeSessionHandshake(
     console.warn('[QR:Handshake] Error verifying session with server:', e);
   }
 
-  // If we have a wagmi address but no valid session on the server, mint a fresh one via SIWE
-  if (!hasValidSession && resolvedAddress) {
-    if (!signMessageAsync) {
-      console.error('[QR:Handshake] Missing signMessageAsync function for secure SIWE verification.');
-    } else {
-      try {
-        // [QUANTUM AEGIS] Real SIWE Signature Generation
-        const nonceRes = await fetch('/api/auth/nonce', { cache: 'no-store' });
-        if (nonceRes.ok) {
-          const { nonce } = await nonceRes.json();
-          const message = `Authenticate to Ledger Chat.\n\nNonce: ${nonce}`;
-          
-          let signature = '';
-          try {
-            signature = await signMessageAsync({ message });
-          } catch (signErr: any) {
-            const errMsg = signErr?.message?.toLowerCase() || '';
-            if (errMsg.includes('connector not connected') || errMsg.includes('not connected')) {
-              console.warn('[QR:Handshake] Wagmi signMessage failed. Bypassing via raw EIP-1193 provider...');
-              try {
-                const provider = (await connector?.getProvider()) as any;
-                if (!provider?.request) throw new Error("No provider request method");
-                const hexMessage = '0x' + Array.from(new TextEncoder().encode(message)).map(b => b.toString(16).padStart(2, '0')).join('');
-                signature = await provider.request({
-                  method: 'personal_sign',
-                  params: [hexMessage, resolvedAddress]
-                });
-              } catch (fallbackErr) {
-                 throw signErr;
-              }
-            } else {
-              throw signErr;
-            }
-          }
-
-          const sigRes = await fetch('/api/auth/system-verify', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ address: resolvedAddress, message, signature, nonce, _qrHandshake: true }),
-            credentials: 'include',
-          });
-          
-          if (sigRes.ok) {
-            const data = await sigRes.json();
-            jwt = data.jwt ?? null;
-            hasValidSession = true;
-          } else {
-            return { ok: false, message: 'Server rejected cryptographic signature.' };
-          }
-        } else {
-          return { ok: false, message: 'Failed to retrieve nonce from server.' };
-        }
-      } catch (err) {
-        console.error('[QR:Handshake] SIWE verification failed during handshake recovery:', err);
-        return { ok: false, message: 'Failed to verify wallet signature. Please try again.' };
-      }
-    }
-  }
-
-  if (!hasValidSession && !resolvedAddress) {
-    return {
-      ok: false,
-      message: SIGN_IN_FIRST,
-      needsWallet: true,
-    };
-  }
-
-  // ATOMIC SECURITY: If we still don't have a valid session after the SIWE attempt, abort the handshake.
-  if (!hasValidSession) {
-    return {
-      ok: false,
-      message: SIGN_IN_FIRST,
-      needsWallet: true,
-    };
-  }
+  // No session on this phone: sign in first. Until 31 Dec 2026 a connected wallet was asked to sign here and the signature went to
+  // /api/auth/system-verify, which answers 410 to everybody: the person signed and was always refused.
+  if (!hasValidSession) return { ok: false, message: SIGN_IN_FIRST, needsWallet: true };
 
   // ────────────────────────────────────────────────────────────────
   // STEP 2: the computer's key, checked against the QR, then the sealed answer
@@ -224,7 +149,7 @@ export async function completeSessionHandshake(
   const asked = await fetch(`/api/auth/link?uuid=${encodeURIComponent(uuid)}&v=2`, { credentials: 'include', cache: 'no-store' }).catch(() => null);
   const asking = asked?.ok ? await asked.json().catch(() => null) : null;
   if (typeof asking?.pub !== 'string') return { ok: false, message: 'This QR code has expired. Refresh it on the computer.' };
-  if (!visualPin) visualPin = qr.get('pin') || undefined;
+  const visualPin = qr.get('pin') || undefined;
 
   // A one-time claim code, readable only by the computer that shows this QR
   // code and its PIN. The server keeps the new session until the computer

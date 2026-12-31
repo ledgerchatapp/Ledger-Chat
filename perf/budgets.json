@@ -39,7 +39,13 @@
       "brotli": 169354
     },
     "/scan": {
-      "brotli": 653671
+      "brotli": 130501
+    },
+    "/nearby": {
+      "brotli": 238713
+    },
+    "/direct": {
+      "brotli": 190666
     }
   }
 }

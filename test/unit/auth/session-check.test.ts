@@ -31,7 +31,7 @@ describe('serverSession', () => {
   it('the code of a computer, opened by the camera of the phone, leaves the sign-in alone', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../../../components/landing/ConnectPage.tsx'), 'utf8');
     expect(src).toMatch(/if \(leaving\.has\("s"\) && leaving\.has\("p"\)\) return;\s*const hasCookie/);
-    const scan = fs.readFileSync(path.resolve(__dirname, '../../../app/scan/page.tsx'), 'utf8');
+    const scan = fs.readFileSync(path.resolve(__dirname, '../../../components/scan/ScanScreen.tsx'), 'utf8');
     expect(scan.match(/openedWithCode\.current = true;/g)).toHaveLength(2); expect(scan).toContain('if (!mounted || openedWithCode.current) return;');
   });
 });
