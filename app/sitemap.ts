@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { NAV } from "@/lib/docs/registry";
 import { BLOG_POSTS } from "@/lib/docs/pages/company";
-import { LOCALES } from "@/lib/i18n/locales";
-import { inLanguage, languagesFor } from "@/lib/seo/languages";
+import { languagesFor } from "@/lib/seo/languages";
+import { COMPARE_PAGES, GUIDES, newest, READING_PAGES } from "@/lib/seo/pages";
 
 /**
  * The sitemap lists only pages that exist and that describe the product as it
@@ -48,6 +48,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/brief`, changeFrequency: "monthly", priority: 0.4 },
     { url: `${BASE}/child-safety`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/account/delete`, changeFrequency: "yearly", priority: 0.3 },
+    // The day is the one on which a person last read each against its sources, so it means something to whoever crawls it.
+    { url: `${BASE}/compare`, lastModified: newest(COMPARE_PAGES), changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE}/guides`, lastModified: newest(GUIDES), changeFrequency: "monthly", priority: 0.8 },
+    ...READING_PAGES.map((p) => ({ url: BASE + p.path, lastModified: p.updated, changeFrequency: "monthly" as const, priority: 0.8 })),
     ...docs,
     ...posts,
   ];
@@ -57,6 +61,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const path = entry.url.slice(BASE.length), languages = languagesFor(path);
     if (!languages) return [entry];
     const alternates = { languages: Object.fromEntries(Object.entries(languages).map(([l, p]) => [l, BASE + p])) };
-    return LOCALES.map((l) => ({ ...entry, url: BASE + inLanguage(l, path), alternates }));
+    return Object.entries(languages).filter(([l]) => l !== "x-default").map(([, at]) => ({ ...entry, url: BASE + at, alternates }));
   });
 }

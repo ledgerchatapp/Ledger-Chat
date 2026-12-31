@@ -17,3 +17,6 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/ops/expiries.mjs ledgerchat.org
+      # What /compare says of other apps, not read again in 90 days (scripts/seo/facts-age.mjs).
+      - if: always()
+        run: node scripts/seo/facts-age.mjs https://ledgerchat.org

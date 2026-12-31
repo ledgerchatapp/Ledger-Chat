@@ -47,7 +47,8 @@ import { backupDomain, backupSiteOpen, isBackupHost, onPrimary, relatedOrigins, 
 
 import { FIXED_LOCALE_HEADER, fixedLocale, type Locale } from './lib/i18n/locales';
 import { isMissingPage, keepOutOfSearch, NOINDEX, pageWithoutLanguage } from './lib/seo/routes';
-import { PAGE_HEADER, pageInLanguage, URL_LANGUAGE_HEADER } from './lib/seo/languages';
+import { isReading, PAGE_HEADER, pageInLanguage, URL_LANGUAGE_HEADER } from './lib/seo/languages';
+import { INDEXNOW_KEY_PATH } from './lib/seo/indexnow';
 import { selfHost } from './lib/site/self-host';
 import { selfHostRoute } from './lib/site/self-host-routes';
 import { isPhoneRequest, LANDING_ACCEPT_CH, LANDING_TREE_HEADER, LANDING_VARY } from './lib/landing/device';
@@ -116,6 +117,8 @@ const PUBLIC_PATHS = new Set([
   '/wake-sw.js',           // the same for the one of the alerts with the app closed (lib/push/wake)
   '/ledger-sw.js',
   '/llms.txt',
+  '/feed.xml',   // What is new in the blog, the guides and the comparisons (app/feed.xml)
+  INDEXNOW_KEY_PATH, // It proves to the search engines that this site is the one that tells them what changed (lib/seo/indexnow.ts)
   '/humans.txt',
   '/favicon.ico',
   '/robots.txt',
@@ -124,6 +127,8 @@ const PUBLIC_PATHS = new Set([
 ]);
 
 const PUBLIC_PREFIXES = [
+  '/compare/', // Ledger Chat next to other messengers, and the same table as data (app/compare)
+  '/guides/', // Answers to what people look for (app/guides)
   '/api/auth/',
   '/api/academy/',
   // Sign-in entry point. The nonce is issued before any session exists,
@@ -497,8 +502,9 @@ function openToAll(req: NextRequest, pathname: string, spoken: Locale | null = n
   // reads which one, and every cache keys / on the headers that decide it.
   sanitizedHeaders.delete(LANDING_TREE_HEADER);
   const landing = pathname === '/' ? (isPhoneRequest(req.headers) ? 'mobile' : 'desktop') : null;
-  // /play and /lab are drawn without the app's shell on every device, like the phone landing: it must open at once.
-  const tree = landing ?? (pathname === '/play' || pathname === '/guess' || pathname === '/lab' ? 'bare' : pathname === AGENT_CHAT_PATH ? 'agent' : null);
+  // /play and /lab are drawn without the app's shell on every device, like the phone landing: it must open at once. 'read' is /compare
+  // and /guides, the same, whose words are all drawn on the server (scripts/page-strings.mjs).
+  const tree = landing ?? (isReading(pathname) ? 'read' : pathname === '/play' || pathname === '/guess' || pathname === '/lab' ? 'bare' : pathname === AGENT_CHAT_PATH ? 'agent' : null);
   if (tree) sanitizedHeaders.set(LANDING_TREE_HEADER, tree);
   // /lab has one language for everybody. Never the visitor's own header.
   sanitizedHeaders.delete(FIXED_LOCALE_HEADER);

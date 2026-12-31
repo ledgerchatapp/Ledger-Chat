@@ -524,5 +524,20 @@
   "{name} is hard to guess",
   "{name} knows how you think",
   "{n} of 5"
+ ],
+ "read": [
+  "Code for support",
+  "English",
+  "Go to Ledger Chat",
+  "Home",
+  "Language",
+  "Ledger Chat",
+  "Service status",
+  "Something went wrong",
+  "The link may be mistyped, or the invitation may have expired.",
+  "This page does not exist.",
+  "This page hit an unexpected error. Your wallet, keys and messages are not affected.",
+  "Try again",
+  "ledgerchat.org"
  ]
 }

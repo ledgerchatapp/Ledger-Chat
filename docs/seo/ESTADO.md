@@ -2,7 +2,14 @@
 
 Orden completa: `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`. Este archivo dice por dónde va. Se actualiza una vez, al cerrar cada sesión.
 
-**Hechas en código:** fases 1 y 2 (`claude/seo-f01-indexacion`) y 3 (`claude/seo-f03-idiomas`). **Siguiente:** fase 4 (velocidad de las páginas de lectura) y fase 6 (mapa de demanda) antes de escribir ninguna página nueva.
+**Hechas en código:** fases 1 y 2 (`claude/seo-f01-indexacion`), 3 (`claude/seo-f03-idiomas`), 6, 7 y parte de la 4, la 5 y la 8 (`claude/seo-f07-paginas`, 31 dic 2026). **Siguiente:** el resto de la fase 4 (la documentación en el armazón ligero: pesa 251 KB y estas páginas 145), y la fase 9.
+
+## Las páginas que responden a una búsqueda (31 dic 2026)
+
+- `/compare` y seis comparativas; `/guides` y cinco guías. En inglés y en español: 26 direcciones. No están en alemán, ruso ni chino a propósito: una página de consejos que nadie de esa lengua ha leído vale menos que ninguna.
+- Los datos de las otras apps viven en `lib/seo/compare.ts`, cada uno con su fuente y el día en que se leyó. Los textos, en `lib/seo/pages/`. Para añadir una página basta con añadirla ahí: el sitemap, el feed, los idiomas y las rutas salen solos, y el test pide además su línea en `public/llms.txt`.
+- **Releer los datos cada 90 días.** `scripts/seo/facts-age.mjs` lo recuerda los lunes (`expiries.yml`). Lo que más se mueve: el alta sin teléfono de Signal (en Android desde otoño; en iPhone, anunciada), los nombres de usuario de WhatsApp y la comprobación de edad de Discord.
+- Una página nueva sobre otra app lleva siempre en qué es mejor la otra y en qué va por detrás Ledger Chat. Cuando haya auditoría externa o app publicada, se cambia `BEHIND`.
 
 | Hallazgo | Estado al 30 dic 2026 |
 |---|---|
@@ -31,3 +38,5 @@ Orden completa: `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`. Este archivo dice por
 **Solo puede hacerlo el operador:** alta de la propiedad de dominio en Search Console (por DNS) y en Bing, envío de `https://ledgerchat.org/sitemap.xml` en las dos, y comprobar en Cloudflare que no están bloqueados los bots de IA.
 
 **Comprobar lo publicado:** `node scripts/seo/crawl.mjs https://ledgerchat.org`
+
+**Avisar a los buscadores de IndexNow** (Bing, Yandex, Naver, Seznam, Yep): sale solo después de cada despliegue, con las páginas cuyo `lastmod` es de los últimos tres días. La primera vez, y una sola, a mano y con todas: `node scripts/seo/indexnow.mjs https://ledgerchat.org --all`. Google no participa: lee el sitemap.

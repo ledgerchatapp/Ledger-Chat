@@ -17,7 +17,7 @@ import { AZTEC_WALLET_CONFIG } from '@/lib/aztec/wallet/config';
 import { NAV } from '@/lib/landing/chapters';
 import s from './site.module.css';
 import { getServerLocale, getT } from '@/lib/i18n/server';
-import { getHref } from '@/lib/seo/url-language';
+import { getHref, pageLanguages } from '@/lib/seo/url-language';
 import { LanguageLinks } from './LanguageLinks';
 import type { Translate } from '@/lib/i18n/runtime';
 
@@ -45,7 +45,7 @@ export async function SiteHeader({ home = true }: { home?: boolean }) {
           ))}
         </nav>
         <div className={s.headerEnd}>
-          <LanguageSelect />
+          <LanguageSelect only={await pageLanguages()} />
           <a className={`${s.btn} ${s.btnPrimary} ${s.btnSmall} ${s.headerCta}`} href="/chat">{t("Open Ledger Chat")}</a>
           <details className={s.menu}>
             <summary aria-label={t("Menu")}>
@@ -73,7 +73,9 @@ const COLUMNS: { title: string; links: L[] }[] = [
     { label: 'Protocol metrics', href: '/protocol' },
     { label: 'Ledger Record', href: '/record' },
     { label: 'One-page brief', href: '/brief' },
-    { label: 'Large files', href: '/#files' },
+    { label: 'Large files', href: '/guides/send-large-files-encrypted' },
+    { label: 'Compare messengers', href: '/compare' },
+    { label: 'Guides', href: '/guides' },
   ] },
   { title: 'Developers', links: [
     { label: 'Documentation', href: '/docs/overview' },

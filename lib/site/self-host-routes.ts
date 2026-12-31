@@ -21,6 +21,6 @@ export function selfHostRoute(address: string): 'gone' | string | null {
   if (api) return null;
   if (pathname === '/') return '/chat';
   if (STAYS.has(pathname)) return null;
-  const ofTheSite = pageKind(pathname) === 'index' || ['/docs', '/legal', '/privacy', '/terms'].some((p) => under(pathname, p));
+  const ofTheSite = pageKind(pathname) === 'index' || ['/docs', '/legal', '/privacy', '/terms', '/compare', '/guides', '/feed.xml'].some((p) => under(pathname, p));
   return ofTheSite ? SERVER_PAGE : null;
 }

@@ -234,9 +234,9 @@ export default async function RootLayout({
   // which it does not use. Its links into the app are full page loads, so the app arrives with
   // this whole shell. Every other request gets the shell below, unchanged.
   // 'mobile' is the phone landing and 'bare' is /play, /guess and /lab: none of them draws the app's shell.
-  // 'agent' is /agent/chat, the same.
+  // 'agent' is /agent/chat, and 'read' /compare and /guides, the same.
   const tree = headersList.get(LANDING_TREE_HEADER) ?? '';
-  const withoutShell = ['mobile', 'bare', 'agent'].includes(tree);
+  const withoutShell = ['mobile', 'bare', 'read', 'agent'].includes(tree);
   // A light page carries its own texts, which are few (scripts/page-strings.mjs). The app names the file with all of them
   // (lib/i18n/dictionary-file.ts): the browser downloads it once, instead of 720 KB or more inside every page.
   const few = withoutShell ? pickMessages(dictionary, PAGE_STRINGS[tree as keyof typeof PAGE_STRINGS] ?? []) : undefined;

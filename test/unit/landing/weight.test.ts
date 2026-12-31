@@ -44,7 +44,7 @@ describe('the scripts of the landing', () => {
 
   it('the header of the site uses the plain select', () => {
     const chrome = read(`${site}/Chrome.tsx`);
-    expect(chrome).toContain('<LanguageSelect />');
+    expect(chrome).toContain('<LanguageSelect ');
     expect(chrome).not.toContain('LanguagePicker');
   });
 });
