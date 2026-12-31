@@ -6,7 +6,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
- claude/ataques-w16-w17-w22
 ### What you saw is what stays: only words are edited (31 December 2026)
 
 - A payment request, a poll, a voice note or a file can no longer be changed with «Edit». Until today, whoever asked for 10 could turn the same card
@@ -25,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reown (WalletConnect) is not asked for anything until somebody uses a wallet here. Whoever visited some pages without an account was heard.
 - `scripts/ui/alcance.mjs` looks for controls that are covered, outside or too small, lists with no room and pages that jump, in seven sizes.
   `scripts/ui/superficies.mjs` counts the screens: 17 of 76 sheets and menus are still looked at by nobody.
-- `docs/audit/VERIFICATION_2026-12-31_PANTALLAS.md`. Chromium only, and not tried on real phones yet. main
+- `docs/audit/VERIFICATION_2026-12-31_PANTALLAS.md`. Chromium only, and not tried on real phones yet.
 
 ## [0.127.0] - 2026-12-31
 

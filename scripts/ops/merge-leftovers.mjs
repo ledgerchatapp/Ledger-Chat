@@ -16,8 +16,9 @@ const MARK = /^(?:<{7}|>{7}|\|{7})(?: |$)/;
 const BRANCH = /^ ?(?:claude|wip|feat|feature|fix|chore|dependabot)\/[\w./-]+$/;
 /** `import … from 'x'; main` and a lone ` main`. In a list of YAML it is `- main`, which is neither. */
 const MAIN = /(?:[;{}()[\],>'"`*.] (?:origin\/)?main$)|^ (?:(?:origin\/)?main|HEAD)$/;
-const ALONE = /^ (?:(?:origin\/)?main|HEAD)$/;
-/** Words may end in "main", and so may an order to git. There it counts only when it is alone. */
+const ALONE = /^ (?:(?:origin\/)?main|HEAD)$|\. main$/;
+/** Words may end in "main", and so may an order to git. There it counts only when it is alone, or after the end of a sentence
+ * (the changelog of #1084, put right on GitHub's page). */
 const LOOSE = /\.(?:md|txt|sh|ya?ml|toml)$|(?:^|\/)[^.]+$/;
 
 /** The leftovers of a text: `[line number, text]`. */
