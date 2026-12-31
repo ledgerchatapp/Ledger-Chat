@@ -1,6 +1,6 @@
 # Ledger Chat on a server of your own
 
-`Status: built and tried on one Linux machine, 31 December 2026. Not yet installed on a rented server, nor used on a real phone. No external audit.`
+`Status: built, installed and tried whole on GitHub, on amd64 and arm64, 31 December 2026. Not yet installed on a rented server, nor used on a real phone. No external audit.`
 
 One program puts the whole of Ledger Chat on a machine of yours: messages, files, voice notes, groups, communities and calls, at your address. Nothing goes through ledgerchat.org. Accounts are by invitation, and there are no payments. En español: [`docs/runbooks/servidor-propio.md`](../docs/runbooks/servidor-propio.md).
 

@@ -12,15 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   people, with our own message engine. Nothing goes through ledgerchat.org, and accounts are by invitation. No payments there.
 - It looks after itself with one program, in English and Spanish: what is wrong and how to put it right, sealed copies that are tried, putting
   them back on another machine, new versions that go back by themselves if they do not work, and closing an account at once.
-- One build is for every server, and the address of each is written in it when it is installed: with the images at hand, 26 seconds and 2 GB of
-  memory, and not 11 minutes and 8 GB. The app takes a sixth of the disk that it took.
+- One build is for every server, and the address of each is written in it when it is installed: with the images at hand, 35 seconds and
+  2 GB of memory, and not 11 minutes and 8 GB. The app takes an eighth of the disk that it took.
 - A new version starts beside the one that is there, and this one goes when the other answers. Nobody is turned away, not even by one that is broken.
 - `watch` raises what falls or hangs, and tells its owner once of what it cannot put right.
 - The page `/server` tells everybody who runs it, what it can see and what it cannot.
 - `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_OPTIMO.md`: before and after, and what has not been measured.
 - On ledgerchat.org one thing changes: after the site starts again, a session that was closed is good for one second at most, and not for fifteen.
-- `selfhost/README.md`, `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO.md`. Not tried yet on a rented server or a real phone, and the
-  workflow that builds it from the public images has not run.
+- `selfhost/README.md`, `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO.md`. Built from the public images and tried whole on
+  GitHub, on both kinds of processor. Not tried yet on a rented server or a real phone.
 
 ### Our server is no longer told which chat you have open (30 December 2026)
 

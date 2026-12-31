@@ -2,15 +2,16 @@
 
 Pedido por el operador: «optimiza absolutamente todo nuestro self host». Sigue `docs/plan/PROMPT_SERVIDOR_PROPIO_OPTIMO.md`. Continúa `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO.md`. Revisión interna.
 
-**En una frase:** ya no se compila en casa de nadie, la app pesa una sexta parte, y se puede cambiar de versión, reiniciar o romper sin que nadie se quede fuera.
+**En una frase:** ya no se compila en casa de nadie, la app pesa una octava parte, y se puede cambiar de versión, reiniciar o romper sin que nadie se quede fuera.
 
 ## Antes y ahora
 
 | | Antes | Ahora | Meta |
 |---|---|---|---|
-| Instalar, con las imágenes a mano | 34 s, y antes 11 min de compilar en cada servidor | **26 s, y no se compila** | Menos de 2 min |
+| Instalar, en GitHub | 11 min 3 s, compilando en cada servidor | **35 s, con las imágenes a mano** | Menos de 2 min |
+| Lo mismo, en la máquina de pruebas | 34 s, sin contar compilar | **26 s** | |
 | Memoria para instalar | 8 GB | 2 GB, si hay imágenes publicadas | 2 GB |
-| Imagen de la app, en la máquina de pruebas | 6,5 GB | **1,1 GB**, de los que 0,7 son de la base de esta prueba | Menos de 1 GB |
+| Imagen de la app | 6,5 GB, en la máquina de pruebas | **724 MB** en GitHub (775 en `arm64`) | Menos de 1 GB |
 | Rechazados al reiniciar la app | 106 de 288 | **0** | 0 |
 | Rechazados con una versión rota que cambia las tablas | Sin medir | **0 de 323**. La espera más larga, 5,4 s | 0 |
 | Lo que baja la primera visita | 972 KB | **794 KB** | Menos de 800 |
@@ -21,7 +22,7 @@ Pedido por el operador: «optimiza absolutamente todo nuestro self host». Sigue
 | Imágenes viejas tras actualizar | Se quedan todas | 0 | No crece |
 | Páginas por segundo (`/connect`) | 55 | 53 | |
 
-Todo en la misma máquina, de 2 procesadores y 8 GB, con `scripts/selfhost/measure.mjs`. La última fila no mejoró: el tiempo se va en Next.js y no hay un sitio que quitar.
+Lo que no dice otra cosa, en la misma máquina de 2 procesadores y 8 GB, con `scripts/selfhost/measure.mjs`. La última fila no mejoró: el tiempo se va en Next.js y no hay un sitio que quitar.
 
 ## Cómo
 
@@ -45,13 +46,12 @@ Todo en la misma máquina, de 2 procesadores y 8 GB, con `scripts/selfhost/measu
 ## Comprobado con el código nuevo
 
 - `test/selfhost/live.test.ts`: 11 de 11. `scripts/selfhost/two-people.mjs`: 13 de 13, con archivo y llamada. `test/unit/selfhost`: 41 de 41.
-- El flujo anterior pasó entero en GitHub el mismo día (#1053), con las imágenes públicas, el motor en WebAssembly y coturn de verdad.
+- **En GitHub, desde las imágenes públicas, con el motor en WebAssembly y coturn de verdad, en `amd64` y en `arm64`:** el flujo entero, sobre `431455a` (ejecución 52925617735). Incluye las metas como condición, una versión rota con 0 rechazados de 370, y una parte colgada que se levanta sola. Compilar las imágenes, que se hace una vez, tardó 16 y 13 minutos.
 
 ## Sin verificar
 
 - **Las imágenes ya hechas.** El flujo que las publica (`selfhost-images.yml`) está escrito y no se ha lanzado: es decisión del operador. Hasta entonces, instalar compila una vez.
 - Una máquina de 2 GB de verdad. En uso, todo junto ocupa unos 900 MB, y durante un cambio de versión hay dos apps a la vez: si no cabe, cambia una por otra, como antes.
-- `arm64`: el flujo lo prueba cada lunes y a mano, y no ha corrido.
 - Muchas personas a la vez, un servidor en internet y un móvil de verdad.
 - La procedencia de las imágenes va con ellas, y no lleva firma aparte.
 

@@ -1,6 +1,6 @@
 # Ledger Chat en un servidor tuyo
 
-Estado: construido y probado en una máquina Linux el 31-12-2026. Sin instalar aún en un servidor alquilado ni usar en un móvil real. La referencia completa, en inglés: [`selfhost/README.md`](../../selfhost/README.md).
+Estado: construido, instalado y probado entero en GitHub, en `amd64` y `arm64`, el 31-12-2026. Sin instalar aún en un servidor alquilado ni usar en un móvil real. La referencia completa, en inglés: [`selfhost/README.md`](../../selfhost/README.md).
 
 ## 1. Prepara la máquina
 
