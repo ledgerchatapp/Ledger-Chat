@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### A chat locked with a PIN opens again, and a phone rings for more calls (31 December 2026)
+
+- Locking a chat asks for your PIN first, or for a new one if your account has none. It could be locked with no PIN, and then nobody could
+  open it: there was nowhere to create one, and the switch was inside. A chat that was left like that opens by itself, without its lock.
+- «Forgot your PIN?»: your passkey takes it away, and you choose another one.
+- A wrong PIN says that it is wrong. It said that your session had ended.
+- A locked chat asks for its PIN from an alert, a contact or the calls too, and not only from the list. A call of a locked chat can be answered.
+- With the app closed, a phone now rings for somebody you have only called and never written to, and for a contact with a new phone or with
+  the web just put on the Home Screen. That one could take up to a month.
+- 719 files that nothing used are gone, 68 MB of them logos of other coins. What every deploy carries in `public/` goes from 126 to 37 MB.
+- `docs/audit/VERIFICATION_2026-12-31_PIN_LLAMADAS_LIMPIEZA.md`. Not tried on real phones yet.
+
 ### Ledger Chat on a server of your own (31 December 2026)
 
 - `selfhost/ledgerchat install` puts all of it on a machine of yours: messages, files, voice notes, groups, communities and calls between two

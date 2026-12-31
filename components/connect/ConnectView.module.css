@@ -173,13 +173,6 @@
   color: var(--hl-ink-3);
 }
 
-.eyebrow {
-  margin: 0 0 12px;
-  font-size: 15px;
-  font-weight: 550;
-  color: var(--hl-ink-3);
-}
-
 .title {
   margin: 0 0 10px;
   /* The corporate display serif, as on the landing and in the documentation. */
@@ -653,27 +646,6 @@
   text-align: center;
 }
 
-.code {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.codeLabel {
-  font-size: 13px;
-  color: var(--hl-ink-3);
-}
-
-.codeValue {
-  font-family: var(--hl-font-mono);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--hl-ink);
-  font-variant-numeric: tabular-nums;
-}
-
 .qrSteps {
   margin: 22px 0 0;
   padding: 0;
@@ -975,18 +947,6 @@
   }
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* ── Phones and tablets: one centred column ─────────────────────
    On a narrow screen the sign-in card reads as a single column, so its
    headings, notes and status sit on the centre line, the same as the
@@ -1071,7 +1031,6 @@
 .walletMore[open] > summary { margin-bottom: 8px; }
 
 /* ZKPassport-first sign-in (29 Nov 2026). */
-.zkActions { display: grid; gap: 10px; margin: 2px 0 6px; }
 .zkPrimary { composes: kit-ink from global; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 20px; border-radius: 16px; border: 0; background: #141900; color: #fff9f2; font-size: 16px; font-weight: 640; cursor: pointer; }
 .zkPrimary:hover { background: #292e17; }
 .zkSecondary { composes: kit-pearl from global; min-height: 50px; padding: 0 20px; border-radius: 16px; border: 1px solid #e8e8e6; background: #fff9f2; color: #141900; font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -1100,7 +1059,6 @@
 .zkSigninSub { font-size: 13.5px; line-height: 1.45; color: #626554; }
 .zkSigninArrow { flex: none; color: #93958a; }
 @media (prefers-reduced-motion: reduce) { .zkSignin { transition: none; } .zkSignin:hover { transform: none; } }
-
 
 /* ── 1 December 2026: the ZKPassport material, on both cards ─────────────────────────────
    The brand's language (docs/design/BRAND.md): paper, ink, one lime plate behind the phone, the cipher texture,
@@ -1229,7 +1187,6 @@
   .zkPrimary, .option { transition: none; }
 }
 
-
 /* ── 18 December 2026: chat first, in three blocks ─────────────────────────────────────────
    1. One way in: a passkey (the dark button) or the account you already have.
    2. ZKPassport, optional: a compact card; its long introduction stays on /verify.
@@ -1272,14 +1229,8 @@
 .phoneWay { margin-top: 16px; }
 .wayNote { margin-top: 14px; }
 
-.section { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
 .sectionLabel { margin: 0; font-size: 12px; font-weight: 560; letter-spacing: 0.1em; text-transform: uppercase; color: var(--hl-ink-2); }
 .sectionText { margin: 6px 0 14px; font-size: 13.5px; line-height: 1.5; color: var(--hl-ink-3); text-wrap: pretty; }
-.section > .options { margin-top: 14px; }
-.section .walletMore { margin: 10px 0 0; }
-.section .walletMore > summary { color: var(--hl-ink-3); font-weight: 600; }
-.section .walletMore > summary::after { content: " ›"; }
-.section .walletMore[open] > summary::after { content: " ⌄"; }
 
 /* The embedded ZKPassport panel, compact: the card only, on a hairline. */
 .zkSlot [data-embedded='true'] section[aria-labelledby='ph-title'] { display: none; }
