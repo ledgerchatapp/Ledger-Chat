@@ -32,6 +32,8 @@ A device you knew can also say **"it is not mine"**. That wins over everything e
 
 Only a device that holds the account asks and answers (30 December 2026). A computer linked from the phone does not: it has no passkey to ask for, and a tap by whoever sat at it was enough. If its own passkey for the account is on it, it asks, with Face ID.
 
+Face ID here answers one question, whether it is the owner (31 December 2026): only the passkeys of the account known on that device are asked for, and nothing is asked of our server. With none known, the passkey that answers has to open the account.
+
 The answer does not wait for the chats (30 December 2026). It is signed and kept, a device that is not yours is removed, and then every chat is told, behind; what is left goes on when the application opens again. A device that could not be removed is asked about again each time.
 
 Until then the chat says so, and paying, giving a gift or opening an agreement **from the chat** first asks you to check who it is. Writing and calling go on as always: calling is how you find out.
@@ -91,6 +93,7 @@ It could serve to find friends without giving us the address book, and to make m
 | `lib/same-person/service.ts` | What this device remembers, reads and sends |
 | `lib/same-person/passport.ts`, `components/link/PassportLink.tsx` | The same passport: the request, the file and the check |
 | `lib/same-person/document.ts`, `document-check.ts` | The document, on the server and on the contact's phone |
+| `lib/same-person/its-me.ts` | Who is holding the phone: Face ID before a yes, and why it did not get through |
 | `hooks/useSamePerson.ts`, `components/chat/same-person/` | The chat |
 | `components/link/SamePersonCard.tsx` | Settings, Linked devices |
 | `test/unit/same-person/` | Several people and their phones, and the thieves of section 4 |

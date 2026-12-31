@@ -218,6 +218,7 @@ import { DirectWay } from '@/components/direct/DirectWay';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
 import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
+import { confirmOwner } from '@/lib/same-person/its-me';
 import { StoriesRow } from '@/components/chat/list/StoriesRow';
 import { SharedTextBanner } from '@/components/chat/SharedTextBanner';
 import { isTombstone, REVOKED_MARK, tombstoneOf } from '@/lib/chat/revoked-tombstone';
@@ -10553,9 +10554,14 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       <PasskeyLock on={passkeyLockOn(ledgerSettings?.passkey_lock, passkeyLockAvailable(address))} ready={pxeLoaded} after={ledgerSettings?.app_lock_after} />
       {/* "Is this new device yours?" and "is it still them?" (docs/design/SAME_PERSON.md). */}
       <SamePersonLayer person={samePerson} nameOf={getDisplayName} asking={checkingPerson} onAsked={() => setCheckingPerson(null)} onCompare={() => setShowEncryptionInfo(true)}
+ claude/pin-llamadas-limpieza
         unlock={async (text) => { if (isPasskeySession(address)) await signWithPasskey(String(address), text); }} />
       {/* Not over a call: whoever taps «Answer» on the alert of a locked chat has to see the call. It waits for it to end. */}
       {lockedChatPeer && (callState === 'idle' || isCallMinimized) && (
+
+        unlock={() => confirmOwner(address)} />
+      {lockedChatPeer && (
+ main
         <PinPrompt
           title={tr("This chat is locked")}
           subtitle={tr("Enter your PIN to open your conversation with {getDisplayName}.", { getDisplayName: getDisplayName(lockedChatPeer) })}
