@@ -27,9 +27,13 @@ afterEach(() => { vi.useRealTimers(); });
 
 describe('the wallet library', () => {
   const needed = async (path: string) => (await import('@/lib/wallet/walletWindow')).walletLibraryNeeded(path);
-  it('starts by itself for whoever may bring a wallet, and not on pages that are only read', async () => {
-    expect(await needed('/chat')).toBe(true); expect(await needed('/')).toBe(false); expect(await needed('/docs/privacy')).toBe(false);
-    signIn('siwe'); expect(await needed('/chat')).toBe(true);
+  it('starts by itself for an account that opens with a wallet, and not on pages that are only read', async () => {
+    signIn('siwe'); expect(await needed('/chat')).toBe(true); expect(await needed('/')).toBe(false); expect(await needed('/docs/privacy')).toBe(false);
+  });
+  it('not for somebody who is not signed in and never used a wallet here, on any page; nor once that sign-in ends', async () => {
+    for (const page of ['/chat', '/wallet', '/scan', '/beta', '/alpha', '/account/delete', '/nothing-here']) expect(await needed(page), page).toBe(false);
+    localStorage.setItem('system_session_v2', JSON.stringify({ wallet: ME, exp: Date.now() - 1, source: 'siwe' })); expect(await needed('/chat')).toBe(false);
+    localStorage.clear(); localStorage.setItem('@appkit/connection_status', 'connected'); expect(await needed('/chat')).toBe(true);
   });
   it('on the sign-in page, only for a browser where a wallet was used, or that comes back from one', async () => {
     expect(await needed('/connect')).toBe(false);

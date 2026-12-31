@@ -164,7 +164,8 @@ export function StatusBoard({ initial = null }: { initial?: StatusSummary | null
   const t = useT();
   const [data, setData] = useState<StatusSummary | null>(initial);
   const [failed, setFailed] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  // The same second on the server and in the browser until the page is alive.
+  const [now, setNow] = useState(() => (initial ? Date.parse(initial.checkedAt) : Date.now()));
 
   const load = useCallback(() => {
     fetch('/api/status/summary', { cache: 'no-store' })
@@ -181,6 +182,10 @@ export function StatusBoard({ initial = null }: { initial?: StatusSummary | null
     document.addEventListener('visibilitychange', onVis);
     return () => { clearInterval(tick); clearInterval(poll); document.removeEventListener('visibilitychange', onVis); };
   }, [load, initial]);
+
+  /** Nothing measured yet: what goes under it keeps its place unseen, so it never jumps once it is known (0.52 on a phone, 31 Dec 2026). */
+  const waiting = !data && !failed;
+  const later = waiting ? { visibility: 'hidden' as const } : undefined;
 
   const kind: Kind | null = data ? (data.maintenance.on ? 'maintenance' : data.overall) : null;
 
@@ -250,7 +255,7 @@ export function StatusBoard({ initial = null }: { initial?: StatusSummary | null
       )}
 
       {STATUS_NOTICES.length > 0 && (
-        <section className={s.group} aria-labelledby="grp-notices" data-testid="status-notices">
+        <section className={s.group} style={later} aria-labelledby="grp-notices" data-testid="status-notices">
           <div className={s.groupHead}><h2 id="grp-notices" className={s.groupTitle}>{t('Notices')}</h2></div>
           <ul className={`${s.panel} ${s.notices}`}>
             {STATUS_NOTICES.map((n) => (
@@ -268,7 +273,7 @@ export function StatusBoard({ initial = null }: { initial?: StatusSummary | null
         <section className={s.stats} aria-label={t('Summary')}>
           <Stat label={t('Components operational')} value={<>{green}<span className={s.statOf}> / {measured.length}</span></>} sub={list.length === measured.length ? t('All of them measured now') : t('{n} with nothing to measure', { n: list.length - measured.length })} />
           <Stat label={t('Availability, 90 days')} value={overallPct === null ? '—' : `${overallPct} %`} sub={t('Share of checks that answered')} />
-          <Stat label={t('Latest Aztec block')} value={az?.block != null ? az.block.toLocaleString() : '—'} sub={az?.secondsSinceNewBlock != null ? t('Changed {s} s ago', { s: az.secondsSinceNewBlock }) : t('Not read')} />
+          <Stat label={t('Latest Aztec block')} value={az?.block != null ? az.block.toLocaleString(lang) : '—'} sub={az?.secondsSinceNewBlock != null ? t('Changed {s} s ago', { s: az.secondsSinceNewBlock }) : t('Not read')} />
           <Stat label={t('Server running for')} value={t('{minutes} min', { minutes: data.build.uptimeMinutes })} sub={t('Since the last deploy or restart')} />
         </section>
       )}
@@ -310,7 +315,7 @@ export function StatusBoard({ initial = null }: { initial?: StatusSummary | null
         </section>
       )}
 
-      <section className={s.group} aria-labelledby="grp-legend">
+      <section className={s.group} style={later} aria-labelledby="grp-legend">
         <div className={s.groupHead}><h2 id="grp-legend" className={s.groupTitle}>{t('What the colours mean')}</h2></div>
         <ul className={s.legend}>
           {LEGEND.map((l) => (
@@ -319,7 +324,7 @@ export function StatusBoard({ initial = null }: { initial?: StatusSummary | null
         </ul>
       </section>
 
-      <section className={s.how}>
+      <section className={s.how} style={later}>
         <h2 className={s.groupTitle}>{t('How this is measured')}</h2>
         <p>{t('Every 20 seconds at most, each server queries the database and the cache, checks its own configuration, loads the ZKPassport verifier and reads the pinned Aztec Alpha node. Message and payment rows come from the reports that open Ledger Chat pages send. A day bar is red when more than 2 % of that day’s checks found an outage.')}</p>
         <p>{t('Ledger Chat closes for maintenance only when the database or sign in is down in two checks in a row. Problems in Aztec, XMTP or ZKPassport turn their bars red but never close the chat.')}</p>

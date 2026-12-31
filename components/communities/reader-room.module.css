@@ -1,0 +1,47 @@
+/* What gives way in a channel when there is little height, so that its posts can always be read (31 Dec 2026).
+   With the keyboard open on a phone of 390 × 844 the posts had 29 px of 508. `data-room` is of lib/ui/room.ts.
+   Who can read what is written never goes: it stays in one line, and a tap opens it whole. */
+
+.line { display: none; }
+
+/* Until the channel is here nobody knows how many lines its name, its notice and the box to write take, nor whether the channels have
+   a column of their own. What would move is not painted yet. The way back always is. */
+.pane[data-arriving] .write, .pane[data-arriving] .people { visibility: hidden; }
+@media (min-width: 1280px) {
+  .pane[data-arriving] { visibility: hidden; }
+  .pane[data-arriving] .head > button:first-child, .pane[data-arriving] > [role='status'] { visibility: visible; }
+}
+
+.pane[data-room]:not([data-room='ample']) .whole:not([data-open]) { display: none; }
+.pane[data-room]:not([data-room='ample']) .line { display: flex; min-height: 30px; }
+
+.pane[data-room]:not([data-room='ample']) .head { padding-block: 6px; row-gap: 2px; }
+.pane[data-room]:not([data-room='ample']) .head button { min-height: 44px; min-width: 44px; padding-inline: 10px; }
+.pane[data-room]:not([data-room='ample']) .head h1 { font-size: 18px; -webkit-line-clamp: 1; }
+.pane[data-room]:not([data-room='ample']) .people { display: none; }
+.pane[data-room]:not([data-room='ample']) .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pane[data-room]:not([data-room='ample']) .tools { margin-top: 6px; min-height: 44px; }
+.pane[data-room]:not([data-room='ample']) .tools button { min-height: 44px; min-width: 44px; }
+.pane[data-room]:not([data-room='ample']) .box { height: 48px; padding-block: 9px; }
+.pane[data-room]:not([data-room='ample']) .write { padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+/* What is being written may need its lines: it grows up to three, and then scrolls. */
+.pane[data-room]:not([data-room='ample']) .box:not(:placeholder-shown) { height: auto; field-sizing: content; min-height: 48px; max-height: 104px; }
+
+/* While somebody writes and the keyboard is open, only where one is, who reads it, the posts and the box. */
+.pane[data-room='tight'] .pinned, .pane[data-room='least'] .pinned { display: none; }
+.pane[data-room='tight']:has(.write:focus-within) .channels, .pane[data-room='least']:has(.write:focus-within) .channels,
+.pane[data-room='tight']:has(.write:focus-within) .extra, .pane[data-room='least']:has(.write:focus-within) .extra { display: none; }
+.pane[data-room='tight']:has(.write:focus-within) .head, .pane[data-room='least'] .head { flex-wrap: nowrap; }
+.pane[data-room='tight']:has(.write:focus-within) .name, .pane[data-room='least'] .name { order: 0; flex-basis: 0; }
+.pane[data-room='least'][data-room]:has(.write:focus-within) .head { padding-block: 2px; }
+.pane[data-room='least'][data-room][data-wide] .box { height: 44px; min-height: 44px; padding-block: 7px; }
+.pane[data-room='least'][data-room][data-wide] .tools { margin-top: 4px; }
+.pane[data-room='least'][data-room][data-wide] .write { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+
+/* A phone held sideways: the box and its buttons share the line. */
+.pane[data-room='tight'][data-wide='true'] .rows, .pane[data-room='least'][data-wide='true'] .rows { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 8px; max-width: none; }
+.pane[data-room='tight'][data-wide='true'] .rows > *, .pane[data-room='least'][data-wide='true'] .rows > * { flex: 0 0 100%; }
+.pane[data-room='tight'][data-wide='true'] .rows > .field, .pane[data-room='least'][data-wide='true'] .rows > .field { flex: 1 1 0; min-width: 0; }
+.pane[data-room='tight'][data-room][data-wide='true'] .rows > .tools, .pane[data-room='least'][data-room][data-wide='true'] .rows > .tools { flex: 0 0 auto; margin-top: 0; }
+/* Sideways with the keyboard open there are some 190 px for everything: closing the keyboard brings the name back. */
+.pane[data-room='least'][data-wide='true']:has(.write:focus-within) .head { display: none; }

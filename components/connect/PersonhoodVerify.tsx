@@ -405,7 +405,7 @@ export default function PersonhoodVerify({ embedded = false, onConfirm, confirmB
   return (
     <div className={s.root} data-embedded={embedded ? 'true' : undefined}>
       {embedded ? null : <header className={s.top}>
-        <Link href="/" className={s.brand} aria-label={t('Ledger Chat home')}>
+        <Link href="/" className={`${s.brand} tap`} aria-label={t('Ledger Chat home')}>
           <ShieldCheck size={22} strokeWidth={1.8} aria-hidden="true" />
           <span>Ledger Chat</span>
         </Link>
