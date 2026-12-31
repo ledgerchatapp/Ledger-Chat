@@ -1,5 +1,7 @@
 # PROMPT 2 · Infraestructura soberana: que Ledger Chat siga en pie aunque desaparezca cualquier empresa
 
+> **Sustituido el 31 de diciembre de 2026 por `PROMPT_2_UNIFICADO.md`,** que tiene todas estas filas con el mismo número y 39 más. Este se queda porque otros documentos lo citan.
+
 > Cuenta 2. Versión 2 · 31-dic-2026 · escrito sobre `main` en `0f62099`.
 > Pareja: `PROMPT_1_MENSAJES_SOBERANOS.md`, que lleva la Cuenta 1. La Parte 1 es igual en los dos.
 > `CLAUDE.md` y `docs/plan/PROTOCOLO_MAESTRO.md` mandan sobre este documento.

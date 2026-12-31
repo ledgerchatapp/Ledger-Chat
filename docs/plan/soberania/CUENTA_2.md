@@ -1,6 +1,6 @@
 # Cuaderno de la Cuenta 2: todo lo que no es el motor de mensajes
 
-Solo escribe aquí la Cuenta 2. La Cuenta 1 tiene el suyo en `claude/s1-cuaderno`. Lo que hay que hacer está en `PROMPT_2_INFRAESTRUCTURA_SOBERANA.md`, versión 2.
+Solo escribe aquí la Cuenta 2. La Cuenta 1 tiene el suyo en `claude/s1-cuaderno`. Lo que hay que hacer está en `PROMPT_2_UNIFICADO.md`, que sustituye a `PROMPT_2_INFRAESTRUCTURA_SOBERANA.md`: las mismas filas con los mismos números, y 39 más.
 
 ## 31 de diciembre de 2026, primera sesión
 
@@ -46,3 +46,37 @@ Solo escribe aquí la Cuenta 2. La Cuenta 1 tiene el suyo en `claude/s1-cuaderno
 - El operador fusiona en cuanto ve una rama en GitHub. Se sube solo lo que se podría fusionar.
 
 **Por decidir (operador):** D1 (plan B), D2, D3, D4, D5 y D7. Sin respuesta todavía.
+
+## 31 de diciembre de 2026, segunda sesión: ZKPassport, pantallas y velocidad (carril B)
+
+A la vez que la primera, con otros archivos.
+
+| Fila | Dónde | Qué ha pasado |
+|---|---|---|
+| ZK-01, ZK-02 | #1069, en `main` | ZKPassport no cargaba desde #1049. Una línea en `next.config.js`, y una prueba que cae sin ella |
+| ZK-04, ZK-05, ZK-07 | #1070, en `main` | La CI arranca lo que construye. La alarma, `/api/health` y el control tras cada despliegue miran el verificador. En producción, bien a las 18:51 UTC |
+| ZK-03 | operador | Una verificación con un documento de verdad. **Nadie la ha hecho** |
+| ZK-06 | | Sin empezar |
+| UI-01, UI-03 | #1082, en `main` | El censo (54 páginas, 76 hojas y menús) y `alcance.mjs`. Los dos corren en GitHub |
+| UI-05 | #1082 | De 29 px para leer un canal con el teclado abierto, a un 35 % del alto o más |
+| UI-04, UI-06, UI-07 | #1082 | A medias: Chromium. Falta mirar `/status` en producción, el selector de emojis salta 0,32 la primera vez, y quedan mandos de 34 a 40 px en la cartera y los stickers |
+| UI-02 | | 17 superficies sin escena: `scripts/ui/superficies.json` |
+| VEL-01 | #1076, en `main` | `chat-speed.yml`, cuatro medidas. Falta la cuenta de 500 chats y 10.000 mensajes |
+| VEL-02 | #1097 | La lista se ve sin esperar al motor, y no responde hasta que está. La primera versión respondía, y un revisor sin contexto encontró que perdía una foto y decía «enviado»: se cerró sin llegar a `main` |
+| VEL-08 | #1078 y #1095, en `main` | `/scan` a 130 KB, y 124 KB menos antes de ver el chat |
+
+**Lo que cambia respecto a lo que decía el prompt:** está en su parte 1.6. Dos cosas que afirmaba eran falsas (`/scan` y Reown), y las dos por leer un límite o un arnés en vez de medir.
+
+**Avisos para la Cuenta 1**
+
+- #1097 toca `LedgerChatV2.tsx`: la pantalla principal se dibuja también con `client` a `null` mientras el motor abre, dentro de un `inert`. Los efectos ya corrían así; lo nuevo es que se pinta. No quitéis el `inert` sin leer `docs/audit/VERIFICATION_2026-12-31_LA_LISTA_ANTES.md`.
+- Pedir una librería dentro de una lista de `import()` (`Promise.all`) la trae entera. `test/unit/perf/only-what-is-used.test.ts` lo para.
+
+**Lo que enseñó la sesión**
+
+- `main` dejó de compilar dos veces en tres horas, por fusionar sin esperar. Una fue un choque resuelto en la web de GitHub; la otra, una variable llamada `of`, que TypeScript acepta y el compilador de Next no.
+- Cuarta vez que un revisor sin contexto encuentra un fallo alto en algo que pasaba todas sus pruebas. No se salta.
+- Un móvil simulado en la misma máquina baila un 20 % de una vez a otra. Los dos cambios se miden seguidos, o no se comparan.
+- El laboratorio entero cabe en una máquina sin Docker: está contado en el Bloque VEL del prompt.
+
+**Por decidir (operador):** D8 y D11, además de las de arriba.

@@ -1,0 +1,10 @@
+2026-12-31 20:54:39 UTC
+$ npx vitest run test/unit/personhood/verifier-survives-the-start.test.ts
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+
+Control: la misma prueba sin la línea de next.config.js
+línea quitada: 1
+      Tests  1 failed | 1 passed (2)
+ FAIL  test/unit/personhood/verifier-survives-the-start.test.ts > the verifier loads after the server has run every page
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

@@ -1,0 +1,42 @@
+2026-12-31 20:54:39 UTC
+Cuatro ejecuciones de chat-speed.yml, el mismo chat en cuatro máquinas de GitHub
+
+== 53008052296
+| open the app and see the chats, ms | 971.3 · 1030.4 | 1719.3 · 1881.2 |
+| what jumps while it opens | 0 · 0 | 0 · 0 |
+| open a chat and see its messages, ms | 97.4 · 114.8 | 418.9 · 484.7 |
+| from the key to the letter, ms | 8 · 8 | 16 · 24 |
+| longest stop while typing, ms | 0 | 0 |
+| from «send» to one's own bubble, ms | 38.8 · 42 | 81.8 · 98 |
+| until the other person sees it, ms | 185 · 217 | 333 · 607 |
+| longest frame while scrolling, ms | 17.9 | 52.3 |
+
+== 53009725525
+| open the app and see the chats, ms | 1047.6 · 1194.7 | 1919 · 2050.3 |
+| what jumps while it opens | 0 · 0 | 0 · 0 |
+| open a chat and see its messages, ms | 117.7 · 150 | 475.2 · 532.5 |
+| from the key to the letter, ms | 8 · 16 | 16 · 24 |
+| longest stop while typing, ms | 0 | 0 |
+| from «send» to one's own bubble, ms | 21 · 35.5 | 73.7 · 103.4 |
+| until the other person sees it, ms | 244 · 275 | 394 · 829 |
+| longest frame while scrolling, ms | 19.8 | 50.5 |
+
+== 53012989120
+| open the app and see the chats, ms | 982.2 · 1098.1 | 1749.9 · 1761.3 |
+| what jumps while it opens | 0 · 0 | 0 · 0 |
+| open a chat and see its messages, ms | 100.3 · 117.1 | 442.3 · 603.2 |
+| from the key to the letter, ms | 8 · 16 | 16 · 24 |
+| longest stop while typing, ms | 0 | 0 |
+| from «send» to one's own bubble, ms | 38.9 · 49.7 | 71.4 · 89.2 |
+| until the other person sees it, ms | 190 · 310 | 305 · 374 |
+| longest frame while scrolling, ms | 24.7 | 60.1 |
+
+== 53012337964
+| open the app and see the chats, ms | 982.2 · 1020.7 | 1592.9 · 1782.2 |
+| what jumps while it opens | 0 · 0 | 0 · 0 |
+| open a chat and see its messages, ms | 92.3 · 147.4 | 383.5 · 435.1 |
+| from the key to the letter, ms | 8 · 8 | 16 · 24 |
+| longest stop while typing, ms | 0 | 0 |
+| from «send» to one's own bubble, ms | 38.9 · 43.6 | 55.1 · 63.4 |
+| until the other person sees it, ms | 171 · 319 | 290 · 301 |
+| longest frame while scrolling, ms | 22.4 | 50.4 |

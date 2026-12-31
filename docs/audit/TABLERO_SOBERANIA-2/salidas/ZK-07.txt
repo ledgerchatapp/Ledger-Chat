@@ -1,0 +1,19 @@
+2026-12-31 20:54:39 UTC
+El texto que lee quien no puede verificarse por un fallo nuestro (components/connect/PersonhoodVerify.tsx, SDK_MISSING)
+es:
+": "Las comprobaciones de ZKPassport no funcionan ahora mismo por nuestra parte. Tu documento está bien y no se ha guardado nada. La página de estado dice cuándo vuelven."
+de:
+": "Die ZKPassport-Prüfungen funktionieren gerade bei uns nicht. Mit deinem Dokument ist alles in Ordnung, und es wurde nichts gespeichert. Die Statusseite sagt, wann sie wieder gehen."
+ru:
+": "Проверки ZKPassport сейчас не работают на нашей стороне. С вашим документом всё в порядке, ничего не сохранено. Страница состояния сообщит, когда они заработают."
+zh:
+": "ZKPassport 验证目前在我们这边无法使用。你的证件没有问题，也没有保存任何内容。状态页面会说明何时恢复。"
+
+$ npx vitest run test/unit/personhood/verifier-check.test.ts test/unit/i18n
+      Tests  125 passed (125)
+
+Control: sin el fichero alemán
+      Tests  2 failed | 118 passed (120)
+ FAIL  test/unit/i18n/coverage.test.ts > every text has a translation > de: no t("…") text is missing
+ FAIL  test/unit/i18n/fragments.test.ts > the fragments in this repository > come in all four languages, with the same file names and the same keys
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯

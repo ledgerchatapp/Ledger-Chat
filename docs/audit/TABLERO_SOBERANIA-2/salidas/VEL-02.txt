@@ -1,0 +1,9 @@
+2026-12-31 21:40 UTC. El chat entero con su servidor, en una máquina sin Docker. Móvil simulado, CPU cuatro veces más lenta.
+Qué hay en pantalla y desde cuándo (ms). «lista quieta» se ve y no responde; «lista», responde.
+Motor frenado 6 s:            espera 132 -> lista quieta 1060 -> lista 7206 -> mensajes 7427 (el chat tocado antes se abre solo)
+Lo mismo, sin el cambio:      espera       -> lista 7099
+Motor frenado 15 s:           espera 120 -> lista quieta 866 -> espera 12671 -> lista 16077
+Segunda ventana, sin frenar:  espera 89 -> lista quieta 1558 -> lista 1814
+Con los ajustes abiertos:     espera
+Motor rápido, mitad de 7 (y la peor): 1696 (1912); con 120 ms de red, 1819 (1996). Antes, 1862 a 1997 y 1919 a 2115.
+La meta de 6.6 en el móvil es 1000. No se cumple.
