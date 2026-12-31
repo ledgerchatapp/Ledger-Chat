@@ -17,6 +17,17 @@
 | Las de la app | `npx vitest run test/unit/calls test/unit/selfhost test/unit/i18n test/unit/privacy` | 670 de 670 |
 | Cuánto aguanta un procesador | `node relay/sfu/bench/many.mjs` | 8 con cámara, 10 %; 50 con voz y 5 hablando, 14 %. Es el trabajo de repartir, sin personas de verdad: la tabla y sus límites, en `relay/sfu/README.md` |
 
+## En Safari y Firefox, en GitHub
+
+Tres personas por nuestro servidor, dos veces (`Sealed calls`, ejecuciones 53034035141 y 53040056737).
+
+| Motor | Primera | Segunda |
+|---|---|---|
+| Firefox 144 | Todas las historias bien | Todas menos una, que era un error del propio laboratorio |
+| Safari (WebKit 26) | Fallan tres: oírse y verse en los primeros segundos, y oírse con la pantalla cerrada. Lo demás, bien | Todas menos la misma del laboratorio. Las tres de antes, bien |
+
+El error del laboratorio: al añadir la hora a cada petición, una de las comprobaciones dejó de reconocerlas. Falló en los dos motores y con los dos servidores. Arreglado. **Por qué Safari falló la primera vez no se sabe:** la máquina de GitHub iba muy justa, y la prueba dice ahora qué vio cada persona si vuelve a pasar.
+
 ## Lo que encontró un revisor independiente, y se arregló
 
 Un subagente sin contexto atacó la rama. Nada crítico. Cada arreglo tiene una prueba que antes fallaba.
@@ -35,7 +46,7 @@ Aguantó: 19.938 ofertas alteradas en un minuto, la clave del servidor, las pist
 
 ## No verificado
 
-- En Safari y Firefox por nuestro servidor: se ejecuta en GitHub con esta rama (`Sealed calls`), y se apunta aquí lo que salga.
+- Safari en un iPhone. Lo de abajo es el motor de Safari en un Mac de GitHub.
 - Más de cuatro personas con navegadores de verdad. Teléfonos de verdad. Una máquina de internet.
 - Paquetes de sonido o imagen mal hechos a propósito, ya dentro de la conexión.
 - La actualización de una instalación real de antes: aquí, con un Docker que no lo es (`test/selfhost/not-docker.sh`).

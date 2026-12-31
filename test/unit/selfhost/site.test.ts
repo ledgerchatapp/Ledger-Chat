@@ -143,6 +143,21 @@ describe('from which country somebody comes in, without asking anybody', () => {
     const t = open(make([...lists, '# ip,country\n3.0.7.0/28,ES,ES-MD,Madrid,\n3.0.8.0/28,,,,\n3.0.0.0/8,RU,,\n2600:1:2:3::/64,RO,RO-B,Bucharest,\n2600::/12,RU,,\n5.8.0.0/99,ES,,']));
     expect(['3.0.7.0', '3.0.7.15', '3.0.7.16', '3.0.8.1', '3.9.9.9', '2600:1:2:3::9', '2600:1:2:4::9', '5.8.0.1'].map((ip) => t.of(ip))).toEqual(['ES', 'ES', 'US', 'US', 'US', 'RO', 'US', 'RU']);
   });
+  it('a registry that does not answer is asked for in the others, which keep a copy of its list, and then once more', async () => {
+    const { bring } = createRequire(import.meta.url)('../../../selfhost/site/countries.cjs') as { bring: (who: string, get: (url: string) => Promise<Response>, wait: (ms: number) => Promise<unknown>) => Promise<string> };
+    const slow = () => Promise.reject(Object.assign(new Error('fetch failed'), { cause: { code: 'ETIMEDOUT' } })), list = '2|afrinic|20270101|1|1|1|+0000\nafrinic|NG|ipv4|41.0.0.0|256|2000|allocated|h', asked: string[] = [], waits: number[] = [];
+    // The first list of 1 January 2027: its own registry and the first copy did not answer.
+    const got = await bring('afrinic', (u) => { asked.push(new URL(u).host); return asked.length < 3 ? slow() : Promise.resolve(new Response(list)); }, async (ms) => waits.push(ms));
+    expect(got).toBe(list); expect(asked.length).toBe(3); expect(new Set(asked).size).toBe(3); expect(asked[0]).toBe('ftp.afrinic.net'); expect(waits).toEqual([]);
+    // Nobody at first, and what comes is not a list, or is the one of another.
+    asked.length = 0; await expect(bring('afrinic', (u) => { asked.push(u); return Promise.resolve(new Response(asked.length % 2 ? '<html>' : list.replaceAll('afrinic', 'arin'))); }, async (ms) => waits.push(ms))).rejects.toThrow('afrinic'); expect(waits.length).toBe(2); expect(asked.length).toBe(3 * new Set(asked).size);
+    let n = 0; expect(await bring('ripencc', () => (++n <= new Set(asked).size ? slow() : Promise.resolve(new Response('2|ripencc|1'))), async () => {})).toBe('2|ripencc|1');
+    expect(asked.some((u) => u.includes('/ripe-ncc/') || u.includes('/ripencc/'))).toBe(false);
+  });
+  it('the program itself asks for the five, and makes one table of them', () => {
+    const net = path.join(dir, 'net.cjs'); fs.writeFileSync(net, `let n = 0; globalThis.fetch = async (u) => { const who = /delegated-([a-z]+)-/.exec(u)?.[1]; if (who === 'afrinic' && n++ === 0) throw Object.assign(new Error('x'), { cause: { code: 'ETIMEDOUT' } }); return new Response(who ? '2|' + who + '|1\\n' + who + '|US|ipv4|3.0.0.0|256|2|allocated|h' : ''); };`);
+    const r = spawnSync(process.execPath, ['--require', net, 'selfhost/site/countries.cjs', 'make', path.join(dir, 'new.bin')], { encoding: 'utf8', timeout: 20_000 }); expect(r.stderr).toMatch(/the new table is strange \(only \d countries\)/);
+  });
   it('a table that is not whole does not open, and one without the world in it does not take the place of the one of before', () => {
     const b = fs.readFileSync(file); expect(() => open(b.subarray(0, b.length - 1))).toThrow('not whole'); expect(() => open(Buffer.from('hello there, this is something else'))).toThrow('not a table');
     expect(strange(table)).toMatch(/only \d+ countries/);

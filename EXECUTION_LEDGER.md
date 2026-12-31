@@ -16,6 +16,7 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
   - Done: ledgerchat.org whole on a machine of our own with one order (`selfhost/ledgerchat bring`), its files on the disk (`files-home`), its settings (`set`, `unset`) and its own table of countries (`selfhost/site/countries.cjs`).
   - Pitfall: two databases with the same tables, and the wrong one looks right. It is told by the user and password with which the app comes in, not by its name; and the screen says how many accounts there are and when the last one came.
   - Pitfall: the country came from Cloudflare without anybody having decided it. On a machine of our own, with no table, everybody would have come in.
+  - Pitfall: what comes from outside is asked for in several places and more than once. The list of one registry did not come in time, and the whole move stopped before it began.
   - Pitfall: a draft that says «do not merge» gets merged. What cannot go in stays out of GitHub.
   - For the operator: a machine, and the day.
   - Evidence: docs/audit/VERIFICATION_2026-12-31_LA_MUDANZA.md. Not verified: real data, a machine on the internet, the real R2.
@@ -24,7 +25,7 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
   - Pitfall: a new part of the kit has to be thought from the version before it: `start` after a `git pull`, going back, the watch and the copies all met a part that was not there.
   - Pitfall: a limit for the whole server is a way to shut everybody out. What asked and never came gives its place.
   - For the operator: a machine that takes UDP (Railway does not), and who may start a group call: since 11 December nobody can make a new private group.
-  - Evidence: docs/audit/VERIFICATION_2026-12-31_LLAMADAS_DE_GRUPO.md. Not verified: Safari, Firefox, more than four people, real phones.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_LLAMADAS_DE_GRUPO.md, with Firefox and the engine of Safari at GitHub. Not verified: more than four people, real phones.
 - [~] SESSION 31-Dic-MEJORAS (Claude, asked by the operator: find what fails and make it better, with what the self-hosted server taught) | claude/mejoras-31-dic
   - Done: the whole app built and used by two people in a laboratory; each fault seen there before and after. The timer is the chat's (`lib/chat/chat-timer.ts`), deleted means deleted (outbox and list of chats), the text field draws alone (`lib/chat/compose-box.ts`), a deploy keeps the pieces of the version before (`scripts/deploy/keep-before.mjs`).
   - Pitfall: two screens had a timer with the same name and only one was obeyed by what is not text. One value, one place, and read it where everything is sent.

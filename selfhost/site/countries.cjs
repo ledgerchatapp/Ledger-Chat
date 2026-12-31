@@ -24,8 +24,8 @@ const LISTS = {
   arin: 'https://ftp.arin.net/pub/stats/arin/', ripencc: 'https://ftp.ripe.net/pub/stats/ripencc/', apnic: 'https://ftp.apnic.net/stats/apnic/',
   lacnic: 'https://ftp.lacnic.net/pub/stats/lacnic/', afrinic: 'https://ftp.afrinic.net/stats/afrinic/',
 };
-/** Each registry keeps a copy of the lists of the others. */
-const MIRROR = (who) => `https://ftp.ripe.net/pub/stats/${who}/`;
+/** Each registry keeps a copy of the lists of the others. On 1 January 2027 one of the five and the only copy that was asked for did not answer at once, and a move stopped there. */
+const COPIES = [(who) => `https://ftp.ripe.net/pub/stats/${who}/`, (who) => `https://ftp.apnic.net/stats/${who === 'ripencc' ? 'ripe-ncc' : who}/`, (who) => `https://ftp.arin.net/pub/stats/${who}/`, (who) => `https://ftp.lacnic.net/pub/stats/${who}/`];
 /**
  * And what three companies say of their own addresses, because they give in every country the ones that they have registered in one: without them,
  * somebody in Spain with an iPhone that hides its address, or with Starlink, would be in the United States. Each line: block,country,region,city. If one does
@@ -104,15 +104,17 @@ function strange(t, before) {
   return '';
 }
 
-async function bring(who) {
-  let why;
-  for (const base of [LISTS[who], MIRROR(who)]) try {
-    const r = await fetch(`${base}delegated-${who}-extended-latest`, { signal: AbortSignal.timeout(120_000) });
-    const text = r.ok ? await r.text() : '';
-    if (new RegExp(`^2(?:\\.\\d)?\\|${who}\\|`, 'm').test(text)) return text;
-    why = `${base}: ${r.status}`;
-  } catch (e) { why = `${base}: ${e.cause?.code ?? e.message}`; }
-  throw new Error(why);
+async function bring(who, get = (url) => fetch(url, { signal: AbortSignal.timeout(120_000) }), wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  const why = [], from = [...new Set([LISTS[who], ...COPIES.map((c) => c(who))])];
+  for (const pause of [0, 10_000, 30_000]) {
+    if (pause) await wait(pause);
+    for (const base of from) try {
+      const r = await get(`${base}delegated-${who}-extended-latest`), text = r.ok ? await r.text() : '';
+      if (new RegExp(`^2(?:\\.\\d)?\\|${who}\\|`, 'm').test(text)) return text;
+      why.push(`${base}: ${r.ok ? 'it is not its list' : r.status}`);
+    } catch (e) { why.push(`${base}: ${e.cause?.code ?? e.message}`); }
+  }
+  throw new Error(`nobody gives the list of ${who}. ${[...new Set(why)].join('; ')}`);
 }
 async function feed(who) {
   try {
@@ -125,7 +127,7 @@ async function feed(who) {
 async function main([what, file, ...rest]) {
   if (what === 'say' && file) { const t = open(fs.readFileSync(file)); for (const ip of rest) console.log(`${ip} ${t.of(ip) || '--'}`); return; }
   if (what !== 'make' || !file) throw new Error('see the top of selfhost/site/countries.cjs');
-  const texts = rest.length ? rest.map((f) => fs.readFileSync(f, 'utf8')) : (await Promise.all([...Object.keys(LISTS).map(bring), ...Object.keys(FEEDS).map(feed)])).filter(Boolean);
+  const texts = rest.length ? rest.map((f) => fs.readFileSync(f, 'utf8')) : (await Promise.all([...Object.keys(LISTS).map((who) => bring(who)), ...Object.keys(FEEDS).map(feed)])).filter(Boolean);
   const b = make(texts), t = open(b), before = fs.existsSync(file) ? (() => { try { return open(fs.readFileSync(file)); } catch { return null; } })() : null, why = strange(t, before);
   if (why) throw new Error(`the new table is strange (${why})${before ? ', and the one of before stays' : ''}`);
   // Whole or not at all: the app reads it again when it changes.
@@ -147,7 +149,7 @@ function inTheApp(file) {
   };
 }
 
-module.exports = { numberOf, blocksOf, make, open, strange, inTheApp };
+module.exports = { numberOf, blocksOf, make, open, strange, bring, inTheApp };
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(`countries: ${e.message}`); process.exitCode = 1; });
 // Asked for before anything else (NODE_OPTIONS), and not by a program that wants its pieces.
 else if (module.parent?.id === 'internal/preload') {
