@@ -8,7 +8,7 @@ import { useSystemAccount } from '@/hooks/useSystemAccount';
 export function MobileEnforcer({ children }: { children: React.ReactNode }) {
     const [mounted, setMounted] = useState(false);
     const [, setIsMobile] = useState(false); // drives the body classes below; no route decisions
-    const { isConnected, address, isZkVerified } = useSystemAccount();
+    const { isConnected, address } = useSystemAccount();
 
     // Track previous connection state to detect NEW wallet connections
     const prevConnected = useRef<boolean>(false);
