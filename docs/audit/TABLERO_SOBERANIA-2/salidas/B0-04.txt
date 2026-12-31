@@ -1,0 +1,19 @@
+Ejecución 53008488627, trabajo 164132245949, versión cad7d7cde (31-dic-2026, 17:28 a 18:06 UTC). Paso «The day with nobody outside»: todo correcto.
+Shut: no container begins anything through eth0.
+ok   each one opens an invitation, makes a passkey and is in the chat
+ok   Ben sees what Ana writes
+ok   Ana sees what Ben answers
+ok   five in a row arrive while they are looked at  (half in less than 333 ms, the slowest 350 ms, both on this computer)
+ok   Ben opens the app again and everything is there
+ok   and it goes on
+ok   a file that Ana sends reaches Ben
+ok   Ana calls, Ben answers, and the sound goes both ways  (86 packets, 82 packets)
+ok   the call only knows the relays of this server  (stun:chat.example.test:3478 turn:chat.example.test:3478?transport=udp turn:chat.example.test:3478?transport=tcp)
+ok   /wallet leads to what this server has  (/chat)
+ok   /docs/terms leads to what this server has  (/server)
+ok   nothing was asked of any other server
+ok   no error in the pages
+ok   the browser lets the page talk to this server alone  (connect-src, frame-src, img-src)
+ok   and so do the programs that it leaves running  (38473.fb10bc1679.js true, 68229.d20d4f3612.js true)
+Tries towards the outside: 0
+And one made on purpose was stopped and seen.
