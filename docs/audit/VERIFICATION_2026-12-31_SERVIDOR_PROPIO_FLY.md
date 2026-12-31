@@ -32,7 +32,9 @@ HTTP/3 no usa el envío del sistema y sigue como estaba: es mejor para lo peque�
 
 ## El contenedor único
 
-`test/selfhost/one.sh`, 26 de 26: contesta desde cero (8,4 s), da el enlace de la primera cuenta, mueren siete piezas de una en una y vuelven en 2 s o menos, se cuelgan cuatro a la vez y se cambian en 121 s, la copia va donde se le dijo, la segunda ocupa lo nuevo, se pierde la máquina con su disco y otra sigue desde las copias en 10 s con la misma gente y los mismos archivos, con otra llave no se abre nada, y al parar para en orden. Dos personas en el navegador: 13 de 13, con llamada. Memoria: 427 MiB.
+`test/selfhost/one.sh`, 23 de 23 en esta máquina: contesta desde cero (8,4 s), da el enlace de la primera cuenta, mueren siete piezas de una en una y vuelven en 2 s o menos, se cuelgan cuatro a la vez y se cambian en 121 s, la copia va donde se le dijo, la segunda ocupa lo nuevo, se pierde la máquina con su disco y otra sigue desde las copias en 10 s con la misma gente y los mismos archivos, con otra llave no se abre nada, y al parar para en orden. Dos personas en el navegador: 13 de 13, con llamada. Memoria: 427 MiB.
+
+Con las imágenes públicas, en GitHub: 1,35 GB, y dos personas 13 de 13, con llamada (88 y 84 paquetes). Una vez arrancó en 14,0 s y otra en 20,3 s.
 
 ## Fallos encontrados y corregidos
 

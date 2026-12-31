@@ -9,7 +9,8 @@ well() { [[ $(curl -sk --noproxy "$HOST" -m 3 "$at/api/health") == *'"ok":true'*
 soon() { local i; for i in $(seq 1 "$1"); do well && { echo "ok   $2 (${i} s at most)"; return; }; sleep 1; done; echo "FAIL $2"; docker logs --tail 80 $box; exit 1; }
 is() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3: «$1» and not «$2»"; docker logs --tail 60 $box 2>&1 | sed 's/#invite=.*/#invite=…/' || true; exit 1; fi; }
 start() { docker run -d --name $box --restart unless-stopped -p 80:80 -p 443:443 -p 3478:3478 -p 3478:3478/udp -v $box:/data -v $vault:/vault -e VAULT=/vault -e DOMAIN="$HOST" -e MODE=lan -e OPERATOR='A trial' -e CONTACT=trial@example.test "$@" "$image" >/dev/null; }
-of() { docker top $box -eo pid,args | awk -v p="$1" 'index($0, p) && !/ sh -c/ { print $1; exit }'; }
+# Each of these reads to the end: one that leaves early cuts the program before it, and with pipefail that is a failure.
+of() { docker top $box -eo pid,args | awk -v p="$1" 'index($0, p) && !/ sh -c/ && !n++ { print $1 }'; }
 gone() { docker rm -f $box >/dev/null 2>&1 || true; docker volume rm $box >/dev/null 2>&1 || true; }
 gone; docker volume rm $vault >/dev/null 2>&1 || true; trap 'gone; docker volume rm $vault >/dev/null 2>&1 || true' EXIT
 
@@ -19,7 +20,7 @@ for _ in $(seq 1 30); do docker logs $box 2>&1 | grep -o 'ready in [0-9.]* s' &&
 for _ in $(seq 1 30); do links=$(docker logs $box 2>&1 | grep -c 'invite=' || true); [ "$links" = 0 ] || break; sleep 1; done
 is "$links" 1 'it says the link of the first account, once'
 if [ -n "$people" ]; then
-  link() { docker exec $box ledgerchat invite | grep -o 'https://[^ ]*' | head -1; }
+  link() { docker exec $box ledgerchat invite | awk 'match($0, /https:[^ ]*/) && !n++ { print substr($0, RSTART, RLENGTH) }'; }
   node "$here/scripts/selfhost/two-people.mjs" "$at" "$(link)" "$(link)" "$people"
 fi
 sudo=$([ "$(id -u)" = 0 ] || echo sudo)
