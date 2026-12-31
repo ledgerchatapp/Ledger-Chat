@@ -659,6 +659,17 @@ html.hide-balances [data-balance]:active {
    - Full 3-column grid, sticky headers
 ============================================================ */
 
+/* What a finger can press is 44 × 44 (docs/design/NORMA.md), however small it is painted. For the marks and links of a header, whose
+   drawing does not change: the area grows around them. Not on something that is already placed (absolute, fixed), nor that cuts what leaves it. */
+@media (any-pointer: coarse) {
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  /* The same with ::before, for what is made of glass: there ::after is its light. Neither goes on a pill of a row that scrolls sideways: what
+     leaves the pill would let the row be moved up and down. */
+  :where(.tap-b) { position: relative; }
+  .tap-b::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+}
+
 /* Minimum touch target size for buttons on mobile */
 @media (max-width: 1023px) {
   /* WCAG 2.5.5 minimum touch target  applied only to non-icon buttons/links.
@@ -1126,7 +1137,9 @@ w3m-modal, appkit-modal { --apkt-fontFamily-mono: var(--font-text); }
    67% ZOOM-OUT SYSTEM FOR LANDING PAGE AND /CONNECT
    Renders at 67% scale at 100% default Chrome zoom on desktop
    ============================================================ */
-@media screen and (min-width: 640px) {
+/* The same condition as components/layout/ZoomWrapper.tsx: a computer with a wide window. Since 26 Dec 2026 it also reached a phone held sideways,
+   a tablet and a narrow window, and the page to sign in was read there with letters of 8 to 10 px. */
+@media screen and (min-width: 980px) and (pointer: fine) {
   html:has(.hl-zoom-67-target),
   html.hl-zoom-67 {
     zoom: 0.67;

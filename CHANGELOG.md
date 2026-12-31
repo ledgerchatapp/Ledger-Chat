@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ claude/ataques-w16-w17-w22
 ### What you saw is what stays: only words are edited (31 December 2026)
 
 - A payment request, a poll, a voice note or a file can no longer be changed with «Edit». Until today, whoever asked for 10 could turn the same card
@@ -13,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Messages that mention «group is inactive», «from cursor» or a few words of the network are shown. They were thrown away.
 - Our own message engine (off): a phone that changes network while our site is down comes back, for as long as its permission lasts.
 - All 22 attacks of the plan have been tried against it: `docs/wire/ATAQUES.md`. `docs/audit/VERIFICATION_2026-12-31_ATAQUES_PENDIENTES.md`.
+
+### A channel can be read with the keyboard open (31 December 2026)
+
+- With the keyboard of a phone open, 29 pixels of 508 were left for the posts of a community. They have a third of the screen or more now, in
+  every size. Who can read a public channel stays in one line that never goes away, and a tap opens the whole notice.
+- Nothing jumps while `/status`, a channel, its members or the dashboard open. The status page moved half of the screen.
+- The keys to call, go back, search, filter and close answer to a whole finger, 44 pixels, and look the same.
+- Signing in on a phone held sideways, a tablet or a narrow window is drawn at its size, and not at two thirds.
+- Reown (WalletConnect) is not asked for anything until somebody uses a wallet here. Whoever visited some pages without an account was heard.
+- `scripts/ui/alcance.mjs` looks for controls that are covered, outside or too small, lists with no room and pages that jump, in seven sizes.
+  `scripts/ui/superficies.mjs` counts the screens: 17 of 76 sheets and menus are still looked at by nobody.
+- `docs/audit/VERIFICATION_2026-12-31_PANTALLAS.md`. Chromium only, and not tried on real phones yet. main
 
 ## [0.127.0] - 2026-12-31
 

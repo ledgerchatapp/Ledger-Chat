@@ -77,7 +77,7 @@ export function ProblemReportForm({ diagnostics, busy, onSubmit, initialAttach =
           </div>
           <LdSwitch checked={attach} onChange={setAttach} label={t('Add technical data')} />
         </div>
-        <button type="button" className="ld-btn ld-btn--text min-h-[44px] -ml-2 mt-1 !w-auto" aria-expanded={show} aria-controls="problem-what-is-sent" onClick={() => setShow((v) => !v)}>
+        <button type="button" className="ld-btn ld-btn--text tap-b min-h-[44px] -ml-2 mt-1 !w-auto" aria-expanded={show} aria-controls="problem-what-is-sent" onClick={() => setShow((v) => !v)}>
           {show ? t('Hide what is sent') : t('See what is sent')}
         </button>
         {show && (
@@ -118,7 +118,7 @@ export function ProblemSent({ ticketRef, withData, onOpen, onDone }: { ticketRef
           : t('We answer in your ticket {ref}. No technical data was added.', { ref: ticketRef })}
       </p>
       <button type="button" className="ld-btn ld-btn--primary min-h-[48px] w-full" onClick={onOpen}>{t('Open the ticket')}</button>
-      <button type="button" className="ld-btn ld-btn--text min-h-[44px]" onClick={onDone}>{t('Back to Support')}</button>
+      <button type="button" className="ld-btn ld-btn--text tap-b min-h-[44px]" onClick={onDone}>{t('Back to Support')}</button>
     </section>
   );
 }
