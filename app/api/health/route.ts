@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkRedisHealth, isRedisRequiredInCluster } from '@/lib/redis/client';
 import { isR2Enabled } from '@/lib/storage/chat-attachment-store';
+import { storeProblem } from '@/lib/storage/r2';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { healthVerdict, latestMigrationName, migrationProgress, type HealthCheck as Check, type MigrationCheck } from '@/lib/health';
@@ -94,8 +95,13 @@ let inFlightHealth: Promise<any> | null = null;
 async function computeHealthPayload() {
   const [database, redis, migrations] = await Promise.all([checkDatabase(), checkRedis(), checkMigrations()]);
   const redisRequired = isRedisRequiredInCluster();
-  const { ok, degraded } = healthVerdict(database, redis, migrations, { requireRedis: redisRequired });
+  const { ok: rest, degraded } = healthVerdict(database, redis, migrations, { requireRedis: redisRequired });
   const r2Configured = isR2Enabled();
+  // Written badly, the files go to the disk of this server and the ones of before do not open: it has to be seen (lib/storage/r2.ts).
+  const wrongStore = storeProblem();
+  if (wrongStore) degraded.push('storage');
+
+  const ok = rest && !wrongStore;
 
   return {
     ok,
@@ -116,7 +122,7 @@ async function computeHealthPayload() {
       database,
       redis,
       migrations,
-      storage: { ok: true, status: 'OK', mode: r2Configured ? 'r2' : 'local' },
+      storage: { ok: !wrongStore, status: wrongStore ?? 'OK', mode: r2Configured ? 'r2' : 'local' },
     },
   };
 }

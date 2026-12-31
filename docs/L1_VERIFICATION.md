@@ -23,7 +23,7 @@ All contracts compile with solc 0.8.24 (optimizer, 200 runs).
 | `LedgerDeadmanSwitch` | [`contracts/security/LedgerDeadmanSwitch.sol`](../contracts/security/LedgerDeadmanSwitch.sol) | Not deployed; out of `scripts/deploy-system.ts` (decision B-3c, 18 Nov 2026) |
 | `HumanTimeLock` | [`contracts/civilization/HumanTimeLock.sol`](../contracts/civilization/HumanTimeLock.sol) | Not deployed |
 | `ZKIdentityRegistry` | [`contracts/ZKIdentityRegistry.sol`](../contracts/ZKIdentityRegistry.sol) | Not deployed; verification disabled (reverts) |
-| `ZKVerificationKeyRegistry` | [`contracts/ZKVerificationKeyRegistry.sol`](../contracts/ZKVerificationKeyRegistry.sol) | Not deployed |
+| `ZKVerificationKeyRegistry` | [`contracts/ZKVerificationKeyRegistry.sol`](../archive/standalone-circuits/contracts/ZKVerificationKeyRegistry.sol) | Not deployed |
 | `HLPortal`, `HLReceiver` | [`contracts/portal/`](../contracts/portal/) | Not deployed; wave 2 of the alpha, after an external review (OD-1) |
 | `HumanityIdentityRegistry`, `StudioProvenance` | removed | **Retired** 18 Nov 2026 (decisions B-3a, B-3b; IR-05, IR-06) |
 

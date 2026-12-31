@@ -4,6 +4,8 @@ Thank you for helping. Translations, accessibility, documentation and load testi
 
 **Found a vulnerability?** Do not open an issue. [`SECURITY.md`](SECURITY.md) says how to report it in private.
 
+Taking part means keeping to the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Set it up
 
 ```bash
