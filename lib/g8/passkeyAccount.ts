@@ -160,14 +160,13 @@ export async function unlockPasskeyAccount(api: WebAuthnApi, rpId: string, only?
   return (await unlockPasskeyAccountWithId(api, rpId, only)).root;
 }
 
-/** unlockPasskeyAccount, with the id of the passkey that answered (to remember which passkey opens which account). */
-export async function unlockPasskeyAccountWithId(api: WebAuthnApi, rpId: string, only?: ArrayBuffer[]): Promise<{ root: Uint8Array; credentialId: string }> {
-  return rootBehind(await unlockPasskeyPrf(api, rpId, only));
-}
-
-/** What a passkey that has just answered opens: the root it wraps, or its own output when it wraps none. */
-async function rootBehind({ prf, credentialId }: { prf: Uint8Array; credentialId: string }): Promise<{ root: Uint8Array; credentialId: string }> {
-  const rec = await deviceRecordFor(credentialId);
+/**
+ * unlockPasskeyAccount, with the id of the passkey that answered (to remember which passkey opens which account).
+ * `want`: the account, when it is known. A passkey that opens it by itself needs no record, so our server is not asked.
+ */
+export async function unlockPasskeyAccountWithId(api: WebAuthnApi, rpId: string, only?: ArrayBuffer[], want?: string): Promise<{ root: Uint8Array; credentialId: string }> {
+  const { prf, credentialId } = await unlockPasskeyPrf(api, rpId, only);
+  const rec = want && (await accountFromPrf(prf)).address.toLowerCase() === want ? null : await deviceRecordFor(credentialId);
   if (!rec) return { root: prf, credentialId };
   let root: Uint8Array;
   try { root = await unwrapRoot(prf, rec); } catch { throw new Error('DEVICE_RECORD'); }
@@ -182,8 +181,6 @@ export function knownPasskeysFor(address: string | null | undefined): ArrayBuffe
   try { return ids.map((id) => buf(fromB64u(id))); } catch { return undefined; }
 }
 
-const opens = async (root: Uint8Array, want: string): Promise<boolean> => (await accountFromPrf(root)).address.toLowerCase() === want;
-
 /**
  * The root of this account, from its own passkey (6 Dec 2026). With the passkey that opened the account
  * remembered on this device, only that one is asked for: on a phone shared by two people the other
@@ -191,22 +188,20 @@ const opens = async (root: Uint8Array, want: string): Promise<boolean> => (await
  * one that opens this account is remembered. A remembered passkey that no longer answers (deleted from
  * the keychain) is forgotten, so the next tap offers the full list instead of failing again.
  *
- * The account is known here, so a passkey that opens it by itself is recognised without asking our server for a
- * record. And a server that does not answer is no reason to forget a passkey that did (31 Dec 2026): the next
- * tap offered them all, and choosing another person's failed too.
+ * A server that does not answer is no reason to forget a passkey that did (31 Dec 2026): the next tap offered
+ * them all, and choosing another person's failed too.
  */
 export async function unlockPasskeyFor(api: WebAuthnApi, rpId: string, address: string): Promise<Uint8Array> {
   const want = address.toLowerCase();
   const only = knownPasskeysFor(want);
   let got: { root: Uint8Array; credentialId: string };
   try {
-    const said = await unlockPasskeyPrf(api, rpId, only);
-    got = (await opens(said.prf, want)) ? { root: said.prf, credentialId: said.credentialId } : await rootBehind(said);
+    got = await unlockPasskeyAccountWithId(api, rpId, only, want);
   } catch (e) {
-    if (only && (e as Error)?.message !== 'DEVICE_RECORD_UNAVAILABLE') forgetPasskeyCredentials(want);
+    if (only && (e as Error).message !== 'DEVICE_RECORD_UNAVAILABLE') forgetPasskeyCredentials(want);
     throw e;
   }
-  if (!(await opens(got.root, want))) {
+  if ((await accountFromPrf(got.root)).address.toLowerCase() !== want) {
     got.root.fill(0);
     throw new Error('That passkey belongs to a different Ledger Chat account.');
   }
