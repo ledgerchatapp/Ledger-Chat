@@ -17,16 +17,23 @@
 | Las de la app | `npx vitest run test/unit/calls test/unit/selfhost test/unit/i18n test/unit/privacy` | 670 de 670 |
 | Cuánto aguanta un procesador | `node relay/sfu/bench/many.mjs` | 8 con cámara, 10 %; 50 con voz y 5 hablando, 14 %. Es el trabajo de repartir, sin personas de verdad: la tabla y sus límites, en `relay/sfu/README.md` |
 
-## En Safari y Firefox, en GitHub
+## En Safari y Firefox, en GitHub: aún no va siempre
 
-Tres personas por nuestro servidor, dos veces (`Sealed calls`, ejecuciones 53034035141 y 53040056737).
+Tres personas por nuestro servidor, cuatro veces (`Sealed calls`, ejecuciones 53034035141, 53040056737, 53051104570 y 53051096730).
 
-| Motor | Primera | Segunda |
-|---|---|---|
-| Firefox 144 | Todas las historias bien | Todas menos una, que era un error del propio laboratorio |
-| Safari (WebKit 26) | Fallan tres: oírse y verse en los primeros segundos, y oírse con la pantalla cerrada. Lo demás, bien | Todas menos la misma del laboratorio. Las tres de antes, bien |
+| Motor | Qué se ve |
+|---|---|
+| Chrome 143 | Las cuatro, todo bien |
+| Firefox 144 | La voz, siempre. **La imagen, no:** en una de las cuatro, dos personas de tres no vieron a nadie hasta que alguien compartió pantalla. En otra, la cámara no volvió al encenderla. Pasa igual con el servidor que imita al de Cloudflare, así que no es solo del nuestro |
+| Safari (WebKit 26, en un Mac de GitHub) | Dos veces todo bien. Dos veces, los primeros segundos entrecortados o sin imagen, y después bien. La máquina va muy justa y no se sabe si es eso |
 
-El error del laboratorio: al añadir la hora a cada petición, una de las comprobaciones dejó de reconocerlas. Falló en los dos motores y con los dos servidores. Arreglado. **Por qué Safari falló la primera vez no se sabe:** la máquina de GitHub iba muy justa, y la prueba dice ahora qué vio cada persona si vuelve a pasar.
+Otro fallo era del propio laboratorio: al añadir la hora a cada petición, una de las comprobaciones dejó de reconocerlas. Arreglado.
+
+**Pendiente:** saber por qué el servidor no manda imagen a Firefox. Lo que se ve es que le llegan 64 kbps, que son las voces y nada más.
+
+## Un tope del relay que dejaba a alguien dentro sin oír nada
+
+`relay/coturn` daba 12 pasos por persona. Un aparato pide uno por cada red que tiene, por UDP y por TCP, y una llamada de grupo son dos conexiones. En la máquina de GitHub, con varias redes, la tercera persona entraba y no recibía nada. Repetido aquí con siete redes y el tope puesto: «Allocation Quota Reached». Ahora son 64 por persona y 4.000 en total. Solo afecta a quien use nuestro relay; ledgerchat.org usa hoy el de Cloudflare.
 
 ## Lo que encontró un revisor independiente, y se arregló
 
@@ -46,7 +53,7 @@ Aguantó: 19.938 ofertas alteradas en un minuto, la clave del servidor, las pist
 
 ## No verificado
 
-- Safari en un iPhone. Lo de abajo es el motor de Safari en un Mac de GitHub.
+- Safari en un iPhone de verdad.
 - Más de cuatro personas con navegadores de verdad. Teléfonos de verdad. Una máquina de internet.
 - Paquetes de sonido o imagen mal hechos a propósito, ya dentro de la conexión.
 - La actualización de una instalación real de antes: aquí, con un Docker que no lo es (`test/selfhost/not-docker.sh`).

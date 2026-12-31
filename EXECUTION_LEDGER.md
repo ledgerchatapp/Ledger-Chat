@@ -25,7 +25,7 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
   - Pitfall: a new part of the kit has to be thought from the version before it: `start` after a `git pull`, going back, the watch and the copies all met a part that was not there.
   - Pitfall: a limit for the whole server is a way to shut everybody out. What asked and never came gives its place.
   - For the operator: a machine that takes UDP (Railway does not), and who may start a group call: since 11 December nobody can make a new private group.
-  - Evidence: docs/audit/VERIFICATION_2026-12-31_LLAMADAS_DE_GRUPO.md, with Firefox and the engine of Safari at GitHub. Not verified: more than four people, real phones.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_LLAMADAS_DE_GRUPO.md, Firefox does not always get the picture (open). Not verified: more than four people, real phones.
 - [~] SESSION 31-Dic-MEJORAS (Claude, asked by the operator: find what fails and make it better, with what the self-hosted server taught) | claude/mejoras-31-dic
   - Done: the whole app built and used by two people in a laboratory; each fault seen there before and after. The timer is the chat's (`lib/chat/chat-timer.ts`), deleted means deleted (outbox and list of chats), the text field draws alone (`lib/chat/compose-box.ts`), a deploy keeps the pieces of the version before (`scripts/deploy/keep-before.mjs`).
   - Pitfall: two screens had a timer with the same name and only one was obeyed by what is not text. One value, one place, and read it where everything is sent.
