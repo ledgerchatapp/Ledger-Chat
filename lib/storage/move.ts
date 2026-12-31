@@ -7,7 +7,7 @@
  * is already there and is the same is not sent twice. Everything here is ciphertext: neither store, nor this, can open it.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { r2Delete, r2GetTyped, r2Has, r2List, r2Put, type R2Config } from './r2';
 
@@ -38,9 +38,15 @@ export function onDisk(dir: string): Place {
   const at = (key: string) => { const [scope, id] = key.split('/'); return path.join(dir, scope === 'chat-attachments' ? '' : scope, `${id}.bin`); };
   return {
     get: async (k) => { const bytes = await readFile(at(k)).catch(none); return bytes && { bytes }; },
-    put: async (k, b) => { const f = at(k); await mkdir(path.dirname(f), { recursive: true }); await writeFile(`${f}.new`, b); await rename(`${f}.new`, f); },
+    put: async (k, b) => { const f = at(k); await mkdir(path.dirname(f), { recursive: true }); try { await writeFile(`${f}.new`, b); await rename(`${f}.new`, f); } catch (e) { await rm(`${f}.new`, { force: true }); throw e; } },
     delete: (k) => rm(at(k), { force: true }),
   };
+}
+/** What of ours is on a disk already, in bytes. */
+export async function bytesOn(dir: string): Promise<number> {
+  let all = 0;
+  for (const d of [dir, ...PREFIXES.map((p) => path.join(dir, p))]) for (const n of await readdir(d).catch(() => [] as string[])) if (/^[0-9a-f]{32}\.bin$/.test(n)) all += (await stat(path.join(d, n)).catch(() => ({ size: 0 }))).size;
+  return all;
 }
 
 const OURS = new RegExp(`^(?:${PREFIXES.join('|')})[0-9a-f]{32}$`);
@@ -97,4 +103,19 @@ export async function moveStore(from: R2Config, place: R2Config | Place, o: { pr
     } while (next);
   }
   return out;
+}
+
+/**
+ * Over and over until nothing new comes, and for as long as somebody may still be sending to the old one: the address that a phone was given to send a file is
+ * good for a while after the app stopped giving them. Only then can the old one be left. `still`: that is so.
+ */
+export async function moveUntilStill(once: () => Promise<Moved>, o: { settleMs: number; now?: () => number; wait?: (ms: number) => Promise<void>; passes?: number }): Promise<{ still: boolean; last: Moved }> {
+  const now = o.now ?? Date.now, wait = o.wait ?? ((ms: number) => new Promise((r) => setTimeout(r, ms))), begun = now(); let last: Moved;
+  for (let i = 0; ; i++) {
+    const at = now(); last = await once();
+    // It began when nobody could be sending any more, and it found nothing.
+    if (!last.bad.length && !last.copied && at - begun >= o.settleMs) return { still: true, last };
+    if (i + 1 >= (o.passes ?? 40)) return { still: false, last };
+    const left = o.settleMs - (now() - begun); await wait(last.copied || left <= 0 ? 5_000 : Math.min(left, 60_000));
+  }
 }

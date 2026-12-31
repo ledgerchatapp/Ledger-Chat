@@ -131,6 +131,12 @@ function getWritableStoreDir(): string {
   throw new Error('No writable directory available for attachment storage');
 }
 
+/** Whole or not at all: half of one, or an empty one, would be given to whoever asks, and would hide a good one that is in the next folder. */
+async function writeWhole(file: string, bytes: Buffer): Promise<void> {
+  const half = `${file}.${process.pid}.new`;
+  try { await fs.promises.writeFile(half, bytes); await fs.promises.rename(half, file); } catch (e) { await fs.promises.rm(half, { force: true }).catch(() => {}); throw e; }
+}
+
 /**
  * Reclaims disk space on ENOSPC by removing the oldest pieces. Only where the disk is what is used while the store fails: when the disk is
  * the store, those are the only copy of what people sent, and a new file that does not go in is better than an old one that is gone.
@@ -177,14 +183,14 @@ async function putScopedObject(scope: StorageScope, subDir: string, id: string, 
     try {
       if (!fs.existsSync(dir)) await fs.promises.mkdir(dir, { recursive: true });
       const filePath = path.join(dir, `${id}.bin`);
-      await fs.promises.writeFile(filePath, buf);
+      await writeWhole(filePath, buf);
       return;
     } catch (err: any) {
       lastErr = err;
       if (err?.code === 'ENOSPC' && r2) {
         await reclaimOldFiles(dir);
         try {
-          await fs.promises.writeFile(path.join(dir, `${id}.bin`), buf);
+          await writeWhole(path.join(dir, `${id}.bin`), buf);
           return;
         } catch (retryErr) {
           lastErr = retryErr;

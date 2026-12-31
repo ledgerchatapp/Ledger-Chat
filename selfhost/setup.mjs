@@ -7,6 +7,7 @@
  *   node setup.mjs rotate <state/.env> NAME …        new secrets, only the ones that lose nothing (CHANGE)
  *   node setup.mjs build-args <any>                  what the images for every server are built with
  *   node setup.mjs site <state/.env> <open folder> …  ledgerchat.org itself, moved here (site/bring.mjs). site-args <state/.env>, what it is built with
+ *   node setup.mjs site-set <state/.env> <NAME>     one value of what that app is told, from what is written to it. site-unset, site-names
  *
  * It prints no secret, except the ones that `get` is asked for.
  */
@@ -15,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BUILD } from '../scripts/selfhost/stamp.mjs';
 import { newKey } from '../scripts/wire/new-key.mjs';
-import { buildArgs, databaseOutside, filesHome, openKey, pack, RELAY_HOST, services, SITE_HOST, SITE_NAMES, siteFrom, unpack } from './site/bring.mjs';
+import { buildArgs, change, databaseOutside, filesHome, openKey, pack, RELAY_HOST, said as saidOf, services, SITE_HOST, SITE_NAMES, siteFrom, unpack } from './site/bring.mjs';
 
 const hex = (n = 32) => randomBytes(n).toString('hex');
 const SECRETS = {
@@ -66,7 +67,7 @@ export function settings(said) {
   const site = said.profile === 'site';
   // Only with the secrets of ledgerchat.org in hand (bring).
   if (site ? host !== SITE_HOST : host === SITE_HOST || host.endsWith(`.${SITE_HOST}`)) throw new Error('ledgerchat.org is not yours');
-  const mode = said.mode || 'public', access = said.access || 'invite', contact = line(said.contact, 200), email = String(said.email ?? '').trim();
+  const mode = said.mode || 'public', access = said.access || (site ? 'open' : 'invite'), contact = line(said.contact, 200), email = String(said.email ?? '').trim();
   if (!['public', 'lan', 'behind'].includes(mode)) throw new Error(`mode: public, lan or behind, not ${mode}`);
   if (!['invite', 'open'].includes(access)) throw new Error(`access: invite or open, not ${access}`);
   if (email && !EMAIL.test(email)) throw new Error(`That is not an email address: ${email}`);
@@ -109,9 +110,10 @@ export async function write(file, said, moved = null) {
   for (const [k, make] of Object.entries(SECRETS)) now[k] = was[k] || make();
   Object.assign(now, was.VAPID_PRIVATE_KEY ? { VAPID_PUBLIC_KEY: was.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: was.VAPID_PRIVATE_KEY } : vapid());
   Object.assign(now, was.WIRE_JWT_PRIVATE_JWK ? { WIRE_JWT_PRIVATE_JWK: was.WIRE_JWT_PRIVATE_JWK, WIRE_TOKEN_KEYS: was.WIRE_TOKEN_KEYS } : await wire());
-  for (const k of ['SITE', 'RELAY_VAPID_PUBLIC_KEY', 'RELAY_VAPID_PRIVATE_KEY']) if (was[k]) now[k] = was[k];
+  for (const k of ['SITE', 'REHEARSAL', 'RELAY_VAPID_PUBLIC_KEY', 'RELAY_VAPID_PRIVATE_KEY', 'RELAY_PUSH', 'RELAY_ACCESS_TOKENS', 'RELAY_ALLOWED_ORIGINS']) if (was[k]) now[k] = was[k];
   if (moved) {
-    now.SITE = pack(moved.site);
+    now.SITE = pack(moved.site); if (moved.rehearsal) now.REHEARSAL = 'yes'; Object.assign(now, moved.relayTold);
+    if (now.RELAY_ALLOWED_ORIGINS) now.RELAY_ALLOWED_ORIGINS = [...new Set([...now.ORIGINS.split(','), ...now.RELAY_ALLOWED_ORIGINS.split(',')])].filter(Boolean).join(',');
     if (moved.alerts) [now.VAPID_PUBLIC_KEY, now.VAPID_PRIVATE_KEY] = moved.alerts;
     if (moved.relayAlerts) [now.RELAY_VAPID_PUBLIC_KEY, now.RELAY_VAPID_PRIVATE_KEY] = moved.relayAlerts;
     if (moved.wire) Object.assign(now, { WIRE_JWT_PRIVATE_JWK: JSON.stringify(moved.wire), WIRE_TOKEN_KEYS: JSON.stringify(openKey(moved.wire)) });
@@ -129,14 +131,22 @@ async function main([what, file, ...rest]) {
     const v = read(file);
     for (const k of rest) console.log(v[k] ?? '');
   } else if (what === 'site') {
-    const { short, ...said } = Object.fromEntries(rest.slice(1).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])), all = services(rest[0]), moved = siteFrom(all, { short: short === 'yes' });
-    await write(file, { operator: moved.site.NEXT_PUBLIC_OPERATOR || 'Ledger Chat', contact: 'https://ledgerchat.org/contact', ...said, domain: SITE_HOST, profile: 'site' }, moved);
-    console.log(`${Object.keys(moved.site).length} values of «${moved.app}»`);
-    for (const [why, names] of [['of the place where it was, said here by this kit', moved.left.place], ['with nothing in them', moved.left.unsaid], ['that lead inside Railway, where nobody answers from here. LOOK AT THEM', moved.left.inside]]) if (names.length) console.log(`  left out, ${why}: ${names.join(', ')}`);
+    const { short, rehearsal, wire, ...told } = Object.fromEntries(rest.slice(1).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+    const moved = { ...siteFrom(services(rest[0]), { short: short === 'yes', rehearsal: rehearsal === 'yes' }), rehearsal: rehearsal === 'yes' };
+    if (moved.engine && !wire) throw new Error('This ledgerchat.org talks through our own message engine, and I was given no copy of its messages: --wire copy. If they have to stay behind: --no-wire');
+    await write(file, { operator: moved.site.NEXT_PUBLIC_OPERATOR || 'Ledger Chat', contact: 'https://ledgerchat.org/contact', ...told, domain: SITE_HOST, profile: 'site' }, moved);
+    console.log(saidOf(moved));
   } else if (what === 'site-files') {
     const v = read(file); v.SITE = pack(filesHome(unpack(v.SITE), rest[0])); save(file, v);
+  } else if (what === 'site-set' || what === 'site-unset') {
+    const v = read(file); if (!v.SITE) throw new Error('this is for ledgerchat.org. On another server: ./ledgerchat install');
+    const got = change(unpack(v.SITE), rest[0] ?? '', what === 'site-unset' ? null : fs.readFileSync(0, 'utf8').replace(/\r?\n$/, ''), fs.readFileSync(path.join(import.meta.dirname, '../Dockerfile'), 'utf8'));
+    v.SITE = pack(got.site); save(file, v); console.log(got.build ? 'build' : 'same');
+  } else if (what === 'site-names') {
+    const v = read(file); if (v.SITE) console.log(Object.keys(unpack(v.SITE)).sort().join('\n'));
   } else if (what === 'outside') {
-    console.log(databaseOutside(services(file)));
+    // Into a file that only its owner reads, and not on the screen nor in the words of a program, which any other can see.
+    const { service, env } = databaseOutside(services(file)); fs.writeFileSync(rest[0], `${Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n')}\n`, { mode: 0o600 }); console.log(service);
   } else if (what === 'site-args') {
     const { SITE } = read(file); for (const a of buildArgs(unpack(SITE), fs.readFileSync(path.join(import.meta.dirname, '../Dockerfile'), 'utf8'))) console.log(a);
   } else if (what === 'build-args') {
@@ -146,6 +156,8 @@ async function main([what, file, ...rest]) {
     for (const k of rest) {
       if (!(k in CHANGE)) throw new Error(`${k} cannot be changed without losing something. The ones that can: ${Object.keys(CHANGE).join(', ')}`);
       if (k === 'WIRE') Object.assign(v, await wire()); else v[k] = SECRETS[k]();
+      // The app of ledgerchat.org takes the ones that it came with from SITE (site/run.cjs): changing the other copy would change nothing.
+      if (v.SITE && k !== 'WIRE') { const site = unpack(v.SITE); if (k in site) { site[k] = v[k]; v.SITE = pack(site); } }
       console.log(`${k}: ${CHANGE[k]}`);
     }
     save(file, v);

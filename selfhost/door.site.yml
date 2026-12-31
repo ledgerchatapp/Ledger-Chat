@@ -1,0 +1,6 @@
+# The door of ledgerchat.org (site.yml), on the internet. With the address written, only IPv4 comes in: without it Docker also takes the IPv6 of the machine,
+# and there it gives the door its own address instead of the one of the visitor. Nobody could say from which country they come, and all of them
+# would share one limit. So these names have no AAAA record.
+services:
+  door:
+    ports: ["0.0.0.0:80:80", "0.0.0.0:443:443", "0.0.0.0:443:443/udp"]

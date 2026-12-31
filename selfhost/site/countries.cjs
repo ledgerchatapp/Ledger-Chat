@@ -14,7 +14,8 @@
  * (selfhost/door/site.Caddyfile, lib/security/clientAddress.ts).
  *
  * What it knows is where the company that has the address is registered. For who connects from home or from a phone it is almost always the country
- * where they are. It is not for a VPN, for a satellite, or for a company that gives in one country the addresses of another: nor was it before.
+ * where they are. It is not for a VPN, nor for a company that gives in one country the addresses of another and is not in FEEDS. An address that is
+ * nobody's is XX, and passes, as with Cloudflare.
  */
 'use strict';
 const fs = require('node:fs'), http = require('node:http'), net = require('node:net');
@@ -25,6 +26,12 @@ const LISTS = {
 };
 /** Each registry keeps a copy of the lists of the others. */
 const MIRROR = (who) => `https://ftp.ripe.net/pub/stats/${who}/`;
+/**
+ * And what three companies say of their own addresses, because they give in every country the ones that they have registered in one: without them,
+ * somebody in Spain with an iPhone that hides its address, or with Starlink, would be in the United States. Each line: block,country,region,city. If one does
+ * not come the table is made without it, and it is said.
+ */
+const FEEDS = { 'Apple (Private Relay)': 'https://mask-api.icloud.com/egress-ip-ranges.csv', 'Cloudflare (WARP)': 'https://api.cloudflare.com/local-ip-ranges.csv', Starlink: 'https://geoip.starlinkisp.net/feed.csv' };
 const MAGIC = Buffer.from('LCC1'), HEAD = 4 + 8 + 2 + 4 + 4;
 
 /** An address as a number: of four bytes, or the first eight of sixteen. Null when it is not one. */
@@ -43,6 +50,14 @@ function numberOf(ip) {
 /** The blocks of one list: registry|country|ipv4|first address|how many|date|state, and with ipv6 the length of the prefix instead of how many. */
 function* blocksOf(text) {
   for (const line of text.split('\n')) {
+    // Of a company, about itself. Never of a large block: nobody says from there where half of the world is.
+    const own = /^\s*([0-9a-fA-F.:]+)\/(\d{1,3})\s*,\s*([A-Z]{2})\b/.exec(line);
+    if (own) {
+      const at = numberOf(own[1]), bits = Number(own[2]);
+      if (at?.v === 4 && bits >= 16 && bits <= 32) yield { v: 4, cc: own[3], from: at.n, to: at.n + 2 ** (32 - bits) };
+      if (at?.v === 6 && bits >= 28 && bits <= 64) yield { v: 6, cc: own[3], from: at.n, to: at.n + (1n << BigInt(64 - bits)) };
+      continue;
+    }
     const [, cc, type, first, much, , state] = line.trim().split('|');
     if ((type !== 'ipv4' && type !== 'ipv6') || !/^[A-Z]{2}$/.test(cc ?? '') || cc === 'ZZ' || !/^(?:allocated|assigned)$/.test(state ?? '')) continue;
     const at = numberOf(first), n = Number(much);
@@ -99,10 +114,18 @@ async function bring(who) {
   } catch (e) { why = `${base}: ${e.cause?.code ?? e.message}`; }
   throw new Error(why);
 }
+async function feed(who) {
+  try {
+    const r = await fetch(FEEDS[who], { signal: AbortSignal.timeout(60_000) }), text = r.ok ? await r.text() : ''; let n = 0;
+    for (const _ of blocksOf(text)) n++;
+    if (n < 100) throw new Error(r.ok ? `${n} blocks` : String(r.status));
+    return text;
+  } catch (e) { console.error(`countries: without ${who} (${e.cause?.code ?? e.message}). Some of its people will seem to be in another country`); return ''; }
+}
 async function main([what, file, ...rest]) {
   if (what === 'say' && file) { const t = open(fs.readFileSync(file)); for (const ip of rest) console.log(`${ip} ${t.of(ip) || '--'}`); return; }
   if (what !== 'make' || !file) throw new Error('see the top of selfhost/site/countries.cjs');
-  const texts = rest.length ? rest.map((f) => fs.readFileSync(f, 'utf8')) : await Promise.all(Object.keys(LISTS).map(bring));
+  const texts = rest.length ? rest.map((f) => fs.readFileSync(f, 'utf8')) : (await Promise.all([...Object.keys(LISTS).map(bring), ...Object.keys(FEEDS).map(feed)])).filter(Boolean);
   const b = make(texts), t = open(b), before = fs.existsSync(file) ? (() => { try { return open(fs.readFileSync(file)); } catch { return null; } })() : null, why = strange(t, before);
   if (why) throw new Error(`the new table is strange (${why})${before ? ', and the one of before stays' : ''}`);
   // Whole or not at all: the app reads it again when it changes.
