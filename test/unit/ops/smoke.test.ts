@@ -12,6 +12,7 @@ const SITE: Record<string, Page> = {
   '/': { body: 'home' },
   '/api/health': { body: JSON.stringify({ ok: true, version: { commit: 'abc' } }) },
   '/api/status/alpha': { body: JSON.stringify({ alerts: [] }) },
+  '/api/status/summary': { body: JSON.stringify({ components: [{ id: 'zkpassport', state: 'operational', detail: 'Verifier ready' }] }) },
   '/connect': { status: 451, body: 'Unavailable in US. '.repeat(20) },
   '/child-safety': { body: '<h1>Child safety standards</h1>' },
   '/account/delete': { body: '<h1>Delete your Ledger Chat account</h1>' },
@@ -28,7 +29,7 @@ async function smoke(changes: Record<string, Page> = {}) {
   await new Promise<void>((ok) => { server.listen(0, '127.0.0.1', ok); });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const out = await new Promise<{ code: number; text: string }>((ok) => {
-    execFile(process.execPath, ['scripts/ops/smoke.mjs', url], (e, stdout) => ok({ code: e ? Number(e.code) : 0, text: stdout }));
+    execFile(process.execPath, ['scripts/ops/smoke.mjs', url], { env: { ...process.env, SMOKE_WAIT_MS: '5' } }, (e, stdout) => ok({ code: e ? Number(e.code) : 0, text: stdout }));
   });
   server.close();
   return out;
@@ -58,6 +59,12 @@ describe('after each deploy', () => {
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(body.indexOf('{children}'));
     expect(src).not.toContain('/email_off');
+  });
+  const verifier = (state: string) => ({ '/api/status/summary': { body: JSON.stringify({ components: [{ id: 'zkpassport', state, detail: 'as it is' }] }) } });
+  it.each([['outage', 1], ['info', 1], ['limited', 0], ['operational', 0]])('a ZKPassport verifier that says «%s» ends with %i', async (state, ends) => {
+    const { code, text } = await smoke(verifier(state));
+    expect(code, text).toBe(ends);
+    expect(text).toContain(`${ends ? 'FAIL' : 'ok  '} ZKPassport verifier: ${state}`);
   });
   it('says which app the domain names', async () => {
     const { code, text } = await smoke({ '/.well-known/assetlinks.json': { body: JSON.stringify([{ target: { package_name: 'org.ledgerchat.app' } }]) } });

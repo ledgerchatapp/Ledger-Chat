@@ -1,0 +1,40 @@
+# The encrypted files can live in any store that speaks S3, and move from one to another (lib/storage, docs/runbooks/mudar-almacen.md).
+# Against a real store that is not ours, s3s-fs, which checks each signature by itself. Invented files, no secrets.
+name: Any store
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lib/storage/**'
+      - 'test/storage/**'
+      - 'scripts/soberania/mudar-almacen.ts'
+      - '.github/workflows/store.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real:
+    name: Kept, read and moved in a real store
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: The store
+        run: cargo install s3s-fs --version 0.17.0 --locked --features binary --root "$RUNNER_TEMP/s3s"
+      - name: What we sign, a real store takes
+        run: S3S="$RUNNER_TEMP/s3s/bin/s3s-fs" npx vitest run test/storage --retry=0
+      - name: The order that the operator gives
+        run: bash test/storage/order.sh "$RUNNER_TEMP/s3s/bin/s3s-fs"

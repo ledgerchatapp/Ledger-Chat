@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkRedisHealth, isRedisRequiredInCluster } from '@/lib/redis/client';
 import { isR2Enabled } from '@/lib/storage/chat-attachment-store';
+import { storeProblem } from '@/lib/storage/r2';
+import { verifierState } from '@/lib/personhood/verifier-check';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { healthVerdict, latestMigrationName, migrationProgress, type HealthCheck as Check, type MigrationCheck } from '@/lib/health';
@@ -94,8 +96,17 @@ let inFlightHealth: Promise<any> | null = null;
 async function computeHealthPayload() {
   const [database, redis, migrations] = await Promise.all([checkDatabase(), checkRedis(), checkMigrations()]);
   const redisRequired = isRedisRequiredInCluster();
-  const { ok, degraded } = healthVerdict(database, redis, migrations, { requireRedis: redisRequired });
+  const { ok: rest, degraded } = healthVerdict(database, redis, migrations, { requireRedis: redisRequired });
   const r2Configured = isR2Enabled();
+  // Written badly, the files go to the disk of this server and the ones of before do not open: it has to be seen (lib/storage/r2.ts).
+  const wrongStore = storeProblem();
+  if (wrongStore) degraded.push('storage');
+
+  // 31 Dec 2026: nobody could verify for half a day and this said that all was well. Still loading is not broken.
+  const verifier = verifierState();
+  if (verifier === 'broken') degraded.push('zkpassport');
+
+  const ok = rest && !wrongStore && verifier !== 'broken';
 
   return {
     ok,
@@ -116,7 +127,8 @@ async function computeHealthPayload() {
       database,
       redis,
       migrations,
-      storage: { ok: true, status: 'OK', mode: r2Configured ? 'r2' : 'local' },
+      storage: { ok: !wrongStore, status: wrongStore ?? 'OK', mode: r2Configured ? 'r2' : 'local' },
+      zkpassport: { ok: verifier !== 'broken', status: verifier.toUpperCase() },
     },
   };
 }

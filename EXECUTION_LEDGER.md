@@ -1689,5 +1689,9 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `scripts/soberania/sin-nadie.sh` shuts the way out of the servers in the trial of «A server of one's own», and counts who tries.
 - Its runs: 13 checks of 13 for the two people with the way out shut, and the app's container trying to leave 55 times, then 11. Binance (a connection open from the start), a public node of Aztec (the watch asked it where there is no wallet) and Prisma (told of each start). None is left that we know of; the third run says.
 - Pitfall: Next.js loads every route when the server starts, so a `setTimeout` outside a function runs in every server, for ever.
+- Second part (claude/s2-puerta, report `docs/audit/VERIFICATION_2026-12-31_PUERTA.md`): the picture of a link is brought by our server, and on a server of one's own the browser lets the pages and their workers talk to that server alone.
+- Pitfall: a worker takes its policy from the answer that brought its file, and not from the page. `middleware.ts` does not see `/_next/static`.
+- Pitfall: Next.js answers a HEAD with the GET of the route, and changes 127.0.0.1 for localhost inside a question.
+- Pitfall: `res.pipe(gunzip)` does not pass on that the other side has hung up.
 - A reviewer without context found eleven faults in the two branches that our own tests did not. All are repaired, each with its test.
 - Not verified: real phones, production's variables, native readers of the German, Russian and Chinese texts.

@@ -3,7 +3,8 @@
  *
  * Unified storage provider for encrypted chat attachments and chunked large files (up to 32 GB).
  *
- * Primary: Cloudflare R2 (when configured via R2_* env vars).
+ * Primary: a store that speaks S3, Cloudflare R2 in production (R2_* env vars, lib/storage/r2.ts). While the files are moved
+ * to another one, what is not there yet is read from where it was (R2_OLD_*, docs/runbooks/mudar-almacen.md).
  * Fallback: Local filesystem storage across writable candidate directories:
  *   1. process.env.CHAT_ATTACHMENTS_DIR
  *   2. <cwd>/.data/chat-attachments
@@ -14,7 +15,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { r2ConfigFromEnv, r2Delete, r2Put, r2Get, r2PresignPut, r2PresignGet } from './r2';
+import { oldStoreFromEnv, r2ConfigFromEnv, r2Delete, r2Has, r2Put, r2Get, r2PresignPut, r2PresignGet } from './r2';
 import { redisClient } from '@/lib/redis/client';
 
 const ID_RE = /^[0-9a-f]{32}$/;
@@ -54,6 +55,20 @@ export function presignObjectGet(scope: StorageScope, id: string, expiresSec = 3
   const r2 = r2ConfigFromEnv();
   if (!r2) return null;
   return r2PresignGet(r2, objectKeyForScope(scope, id), { expiresSec });
+}
+
+/**
+ * Where a browser downloads it from. While files are moved from one store to another, each is read from the one that has it:
+ * the new one first. It costs one question more for each download, only while that lasts.
+ */
+export async function readUrl(scope: StorageScope, id: string, expiresSec = 300): Promise<string | null> {
+  const url = presignObjectGet(scope, id, expiresSec);
+  const now = r2ConfigFromEnv(), old = oldStoreFromEnv();
+  if (!url || !now || !old) return url;
+  const key = objectKeyForScope(scope, id);
+  // If the new one does not answer, its address all the same: the person sees what they would without a move.
+  if (await r2Has(now, key, 5_000).catch(() => true)) return url;
+  return (await r2Has(old, key, 5_000).catch(() => false)) ? r2PresignGet(old, key, { expiresSec }) : url;
 }
 
 /**
@@ -186,7 +201,8 @@ async function getScopedObject(scope: StorageScope, subDir: string, id: string):
   const r2 = r2ConfigFromEnv();
   if (r2) {
     try {
-      const data = await r2Get(r2, objectKeyForScope(scope, id));
+      const key = objectKeyForScope(scope, id), old = oldStoreFromEnv();
+      const data = await r2Get(r2, key) ?? (old ? await r2Get(old, key) : null);
       if (data) return data;
     } catch (err) {
       console.warn(`[chat-attachment-store] R2 get (${scope}) failed, checking local storage:`, err instanceof Error ? err.message : err);
@@ -225,10 +241,14 @@ export async function putStatusMediaObject(id: string, body: Uint8Array): Promis
 /** The encrypted photo or video of a status that has ended or was taken down (lib/ops/clean.ts). */
 export async function deleteStatusMediaObject(id: string): Promise<void> {
   if (!ID_RE.test(id)) throw new Error('Invalid object ID format');
-  const r2 = r2ConfigFromEnv();
-  if (r2) await r2Delete(r2, objectKeyForScope('status', id));
+  const r2 = r2ConfigFromEnv(), old = oldStoreFromEnv();
+  // The old one first: whoever moves files looks there last, and does not leave in the new one what is gone from the old. If one of
+  // them does not answer, it goes from the other all the same, and whoever asked hears that it is not finished.
+  let failed: unknown;
+  for (const store of [old, r2]) if (store) await r2Delete(store, objectKeyForScope('status', id)).catch((e) => { failed ??= e; });
   // A file that went to the disk while R2 was failing.
   await Promise.all(candidateStoreDirs().map((dir) => fs.promises.rm(path.join(dir, 'status-media', `${id}.bin`), { force: true })));
+  if (failed) throw failed;
 }
 
 export async function getStatusMediaObject(id: string): Promise<Uint8Array | null> {

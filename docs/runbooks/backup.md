@@ -8,7 +8,7 @@ Comprobado el 24-12-2026 en local. Lo que depende de Railway lo confirma el oper
 |---|---|---|---|
 | Cuentas, contactos, comunidades, avisos | Postgres de Railway | Diarias, semanales y mensuales desde el 1-12-2026 (`docs/SCALABILITY_PLAN.md`). Que sigan activas, y cuánto duran, sin confirmar | Nadie encuentra a nadie |
 | **Secretos** (variables de Railway) | Railway | **Ninguna que se conozca** | Ver abajo: una copia de la base de datos sin ellos vale mucho menos |
-| Fotos y archivos cifrados | Almacén R2 | Sin confirmar | Los archivos viejos no se abren |
+| Fotos y archivos cifrados | Almacén R2, o cualquier otro que hable S3 (`mudar-almacen.md`) | Sin confirmar. `scripts/soberania/mudar-almacen.ts` sabe copiarlos a otro | Los archivos viejos no se abren |
 | Mensajes | Red de XMTP y los dispositivos de la gente | No dependen de nosotros hoy | — |
 | Servidor propio de XMTP | Su base de datos | Programa «XMTP propio» | Hoy, solo pruebas |
 | Límites, contadores, tareas | Redis | No hace falta | Se rehacen solos |
@@ -16,7 +16,7 @@ Comprobado el 24-12-2026 en local. Lo que depende de Railway lo confirma el oper
 
 ### Los secretos que no se pueden rehacer
 
-Guárdalos **fuera de Railway**, en un gestor de contraseñas. Con la base de datos restaurada pero sin ellos:
+Guárdalos **fuera de Railway**: `carpeta-de-emergencia.md` lo hace con una orden, y hacen falta dos personas para abrirla. Con la base de datos restaurada pero sin ellos:
 
 | Secreto | Qué deja de funcionar |
 |---|---|

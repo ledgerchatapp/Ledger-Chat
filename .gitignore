@@ -241,3 +241,7 @@ public/.well-known/ledgerchat-release.json
 /app/globals-compiled.css
 # What vitest leaves behind.
 /.vitest/
+
+# The emergency folder (scripts/soberania/carpeta.mjs). It refuses to be written here; this is for a copy made by hand.
+cerrada/
+parte-[123].txt

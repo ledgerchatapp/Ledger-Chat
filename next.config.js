@@ -3,7 +3,8 @@ const { EntryOrderPlugin } = require('./scripts/repro/entry-order.js');
 const isExtension = process.env.EXT_BUILD === 'true';
 const testCopy = require('./scripts/test-copy.js')(process.env.LEDGER_TEST_COPY);
 // The app on somebody else's server (lib/site/self-host.ts, selfhost/README.md). Its address wins over the one that the image is built with.
-const selfHost = require('./scripts/self-host.js')(process.env.LEDGER_SELF_HOST, testCopy);
+const selfHostAt = require('./scripts/self-host.js');
+const selfHost = selfHostAt(process.env.LEDGER_SELF_HOST, testCopy);
 if (selfHost) process.env.NEXT_PUBLIC_APP_URL = selfHost;
 require('./scripts/signal-host.js')(process.env);
 
@@ -312,7 +313,11 @@ const nextConfig = {
 
         // Three.js: prevent server-side import issues
         if (isServer) {
-            config.externals = [...(config.externals || []),
+            // 31 Dec 2026: ZKPassport was down from the early morning. Left to Next, `import('@zkpassport/sdk')` is a native import() of
+            // its ESM build, which Node cannot load. Next runs every module of every page when it starts and says nothing of what fails, and
+            // that import() leaves @noble/curves half loaded for the whole process: the require() of lib/personhood/verify.ts then
+            // fails until the next restart, and after it too. On the server, the CommonJS build. Before Next's own rule: the first one wins.
+            config.externals = [{ '@zkpassport/sdk': 'commonjs @zkpassport/sdk' }, ...(config.externals || []),
                 'three', '@react-three/fiber', '@react-three/drei',
                 '@react-three/postprocessing', 'postprocessing',
                 'pino-pretty', 'lokijs', 'encoding'
@@ -597,6 +602,8 @@ const nextConfig = {
                     ...(testCopy ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
                 ]
             },
+            // On a server of one's own, what a page leaves running talks to that server alone, like the page (scripts/self-host.js).
+            ...(selfHost ? ['/_next/static/:path*', '/:file(sw|wake-sw|ledger-sw).js'] : []).map((source) => ({ source, headers: [{ key: 'Content-Security-Policy', value: selfHostAt.workerPolicy(selfHost) }] })),
             // The texts of each language (app/i18n/[file]). Next.js 15.5 adds the Content-Type of a route in a way that its own compressor does
             // not read, so nothing a route answers is pressed. Given here it is: 239 KB instead of 767 KB in Spanish.
             {

@@ -1,0 +1,20 @@
+ ✓ test/unit/storage/any-store.test.ts > which store it is > Cloudflare with an account, any other with its address, and none when something is missing 4ms
+ ✓ test/unit/storage/any-store.test.ts > which store it is > an address that is wrong is no store: the files do not go to Cloudflare instead, nor in the clear 1ms
+ ✓ test/unit/storage/any-store.test.ts > which store it is > some panels give the address with the bucket behind: it is the same store 0ms
+ ✓ test/unit/storage/any-store.test.ts > which store it is > a wrong address is seen in /api/health, and an ordinary name that somebody may have put there before changes nothing 0ms
+ ✓ test/unit/storage/any-store.test.ts > which store it is > there is an old store only while there is a new one 0ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > all of them, page by page, with what the browser is told that they are; and again it sends nothing 278ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > is stopped halfway and goes on 175ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > a store that is slow to answer is asked again, and nothing is lost by it 47ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > a file that the new store spoils does not stay there, and is said 9ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > one with the same name and other bytes in the new store is put right 9ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > what somebody deletes while it is on its way does not come back 6ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > nor when a store does not answer just then, whichever of the two 12ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > nor when the program is killed in the middle: what it was writing is looked at first the next time 12ms
+ ✓ test/unit/storage/any-store.test.ts > moving the files > an answer that is not a list stops it, instead of passing for an empty store 11ms
+ ✓ test/unit/storage/any-store.test.ts > the app while files are being moved > each file is downloaded from the store that has it, the new one first 16ms
+ ✓ test/unit/storage/any-store.test.ts > the app while files are being moved > what is sent goes only to the new one, and what is deleted goes from both 4ms
+ ✓ test/unit/storage/any-store.test.ts > the app while files are being moved > what is deleted goes from the one that answers, and whoever asked hears that the other did not 4ms
+ ✓ test/unit/storage/any-store.test.ts > the app while files are being moved > a store that does not answer changes nothing: the person sees what they would without a move 3ms
+ ✓ test/unit/storage/any-store.test.ts > the app while files are being moved > when nothing is being moved, a download asks the stores nothing 0ms
+      Tests  19 passed (19)
