@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Delete, LoaderCircle, Lock } from 'lucide-react';
 import s from './PinPrompt.module.css';
 import { useT } from '@/lib/i18n/client';
+import { askRemoval, pinState, type PinRemoved, type RemovalAsk } from '@/lib/auth/pin-client';
 
 /**
  * PinPrompt — asks for the six digit PIN and checks it with the server.
@@ -17,9 +18,13 @@ import { useT } from '@/lib/i18n/client';
  * Session ended (design 023, 15 Dec 2026): when the server answers 401 there is no session to check
  * a PIN against, so the prompt becomes "Sign in again": what happened, that the chats are still in
  * the encrypted inbox, and one action. No keypad: digits typed then could only fail again.
+ *
+ * 31 Dec 2026, a lock with no way out. The server answers 401 to a wrong PIN too, and says how many attempts are left: one wrong
+ * digit read as an ended session. Whether there is a PIN is asked on opening, and not after six digits nobody has. And a forgotten
+ * PIN is taken away by the account itself, with its passkey (`recover`, lib/auth/pin-client.ts).
  */
 
-type Phase = 'idle' | 'checking' | 'wrong' | 'blocked' | 'nopin' | 'nosession' | 'error';
+type Phase = 'idle' | 'checking' | 'wrong' | 'blocked' | 'nopin' | 'nosession' | 'error' | 'forgot';
 
 export interface PinPromptProps {
   /** "screen" fills its container; "overlay" floats over the page. */
@@ -32,6 +37,8 @@ export interface PinPromptProps {
   onNeedsSetup?: () => void;
   /** Called by the "Create PIN" button shown when the account has no PIN and onNeedsSetup is not provided. */
   onCreatePin?: () => void;
+  /** Takes a forgotten PIN away, with the passkey of the account. Null: not on this device, and it says where. Left out: no such way here. */
+  recover?: ((ask: RemovalAsk) => Promise<PinRemoved>) | null;
 }
 
 const LENGTH = 6;
@@ -45,6 +52,7 @@ export function PinPrompt({
   onCancel,
   onNeedsSetup,
   onCreatePin,
+  recover,
 }: PinPromptProps) {
   const t = useT();
   const [digits, setDigits] = useState('');
@@ -62,6 +70,27 @@ export function PinPrompt({
     setDigits(value);
   }, []);
 
+  const noPinHere = useCallback(() => {
+    setPhase('nopin');
+    setMessage(t(NO_PIN_MESSAGE));
+    onNeedsSetup?.();
+  }, [t, onNeedsSetup]);
+  const sessionEnded = useCallback(() => {
+    setPhase('nosession');
+    setMessage(t("For your security, the session in this browser has ended. Your chats stay in your encrypted inbox."));
+  }, [t]);
+  // Asked once, on opening. If nobody answers, the keypad is there and the PIN will say.
+  const opening = useRef({ noPinHere, sessionEnded });
+  opening.current = { noPinHere, sessionEnded };
+  useEffect(() => {
+    let here = true;
+    void pinState().then((is) => {
+      if (!here) return;
+      if (is === 'none') opening.current.noPinHere();
+      else if (is === 'nosession') opening.current.sessionEnded();
+    });
+    return () => { here = false; };
+  }, []);
 
   const verify = useCallback(
     async (pin: string) => {
@@ -84,13 +113,10 @@ export function PinPrompt({
         digitsRef.current = '';
         setDigits('');
         setShakeKey((k) => k + 1);
-        if (res.status === 401) {
-          setPhase('nosession');
-          setMessage(t("For your security, the session in this browser has ended. Your chats stay in your encrypted inbox."));
-        } else if (res.status === 404 || data?.needsPinSetup) {
-          setPhase('nopin');
-          setMessage(t(NO_PIN_MESSAGE));
-          onNeedsSetup?.();
+        if (res.status === 401 && typeof data?.attemptsRemaining !== 'number') {
+          sessionEnded();
+        } else if (data?.needsPinSetup) {
+          noPinHere();
         } else if (res.status === 429 || data?.blocked) {
           setPhase('blocked');
           setMessage(t("Too many attempts. Try again in a few minutes."));
@@ -102,8 +128,9 @@ export function PinPrompt({
               : t("Incorrect PIN. {attemptsRemaining} attempts left.", { attemptsRemaining: data.attemptsRemaining }),
           );
         } else {
-          setPhase('wrong');
-          setMessage(t("Incorrect PIN."));
+          // The server could not look: it is not the person's mistake.
+          setPhase('error');
+          setMessage(t("Your PIN could not be checked. Try again in a minute."));
         }
       } catch {
         digitsRef.current = '';
@@ -112,12 +139,34 @@ export function PinPrompt({
         setMessage(t("Could not reach the server. Check your connection and try again."));
       }
     },
-    [onUnlock, onNeedsSetup],
+    [onUnlock, noPinHere, sessionEnded, t],
   );
+
+  // Forgotten: what is signed is asked for now, so that the passkey is asked for right after the tap.
+  const removal = useRef<RemovalAsk | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const forgot = useCallback(() => {
+    setBoth('');
+    setPhase('forgot');
+    setMessage('');
+    if (recover) void askRemoval().then((a) => { removal.current = a; });
+  }, [recover, setBoth]);
+  const takeAway = useCallback(async () => {
+    if (!recover || removing) return;
+    setRemoving(true);
+    setMessage('');
+    const ask = removal.current ?? (await askRemoval());
+    const done = ask ? await recover(ask).catch((): PinRemoved => 'failed') : 'failed';
+    setRemoving(false);
+    if (done === 'ok') { noPinHere(); return; }
+    setMessage(done === 'cancelled' ? t("Your PIN is still there. You can try again.") : t("Your PIN could not be removed. Check your connection and try again."));
+    void askRemoval().then((a) => { removal.current = a; }); // each one works once
+  }, [recover, removing, noPinHere, t]);
 
   const push = useCallback(
     (d: string) => {
       if (busy || phase === 'blocked' || phase === 'nopin' || phase === 'nosession') return;
+      if (phase === 'forgot') return;
       const prev = digitsRef.current;
       if (prev.length >= LENGTH) return;
       const next = (prev + d).slice(0, LENGTH);
@@ -160,15 +209,16 @@ export function PinPrompt({
   const noSession = phase === 'nosession';
   // An ended session is not the person's mistake: it reads in the normal text colour, not as an error.
   const isError = phase === 'wrong' || phase === 'blocked' || phase === 'error';
-  const keypad = !noPin && !noSession;
+  const lost = phase === 'forgot';
+  const keypad = !noPin && !noSession && !lost;
 
   const body = (
     <div className={s.card}>
       <span className={s.icon} aria-hidden="true">
         <Lock size={22} strokeWidth={1.9} />
       </span>
-      <h2 className={s.title}>{noSession ? t("Sign in again") : title}</h2>
-      {noSession ? null : <p className={s.subtitle}>{subtitle}</p>}
+      <h2 className={s.title}>{noSession ? t("Sign in again") : lost ? t("Forgot your PIN?") : title}</h2>
+      {noSession ? null : <p className={s.subtitle}>{!lost ? subtitle : recover ? t("Confirm it is you with your passkey and your PIN is removed. Then you can choose another one.") : t("Your PIN is removed with the passkey of your account. Open Ledger Chat on the device that has it, open a locked chat and choose «Forgot your PIN?».")}</p>}
 
       {keypad && (
         <div key={shakeKey} className={`${s.dots} ${shakeKey ? s.shake : ''}`} aria-hidden="true">
@@ -226,7 +276,7 @@ export function PinPrompt({
         </button>
       </div>}
 
-      <div className={`${s.footer} ${noSession ? s.footerStack : ''}`}>
+      <div className={`${s.footer} ${noSession || lost ? s.footerStack : ''}`}>
         {noSession && (
           <a className={`ld-btn ld-btn--primary ${s.primaryLink}`} href="/connect?redirect=%2Fchat" data-testid="pin-sign-in-again">
             {t("Sign in again")}
@@ -237,7 +287,22 @@ export function PinPrompt({
             {t("Create PIN")}
           </button>
         )}
-        {onCancel && (
+        {lost && recover && (
+          <button type="button" className={`ld-btn ld-btn--primary ${s.primaryLink}`} onClick={() => void takeAway()} disabled={removing} aria-busy={removing} data-testid="pin-remove">
+            {removing ? t("Waiting for your passkey") : t("Remove my PIN")}
+          </button>
+        )}
+        {lost && (
+          <button type="button" className={s.textButton} onClick={() => { setPhase('idle'); setMessage(''); }} disabled={removing}>
+            {t("Back")}
+          </button>
+        )}
+        {keypad && recover !== undefined && (
+          <button type="button" className={s.textButton} onClick={forgot} disabled={busy} data-testid="pin-forgot">
+            {t("Forgot your PIN?")}
+          </button>
+        )}
+        {onCancel && !lost && (
           <button type="button" className={s.textButton} onClick={onCancel}>
             {t("Cancel")}
           </button>

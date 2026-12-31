@@ -32,6 +32,10 @@ import { mayAct, permissionsView, type GroupPermissionsRead } from '@/lib/chat/g
 import { isPlaceholderName, publicName } from '@/lib/chat/public-name';
 import { GroupPermissionsView } from './group/GroupPermissionsView';
 import { AddPeopleView } from './group/AddPeopleView';
+import { PinPrompt } from './pin/PinPrompt';
+import { PinCreate } from './pin/PinCreate';
+import { pinRecovery, pinState } from '@/lib/auth/pin-client';
+import { chatIsLocked, setChatLock } from '@/lib/chat/chat-lock';
 
 /**
  * Contact info for one chat, in two places that share one body (ContactInfoSections):
@@ -247,6 +251,8 @@ export function ContactInfoSections({
   const compact = variant === 'column';
   const profile = usePeerProfile(peerAddress);
   const [lockChat, setLockChat] = useState(false);
+  // Locking asks for the PIN first, or for a new one: nobody closes a chat with a PIN they do not have (31 Dec 2026).
+  const [pinAsk, setPinAsk] = useState<'looking' | 'enter' | 'create' | null>(null);
   const [mutedLocal, setMutedLocal] = useState(false);
   const [isFav, setIsFav] = useState(false);
   const [disappearing, setDisappearing] = useState<'off' | '24h' | '7d' | '90d'>('off');
@@ -303,7 +309,7 @@ export function ContactInfoSections({
 
   const readLocalPrefs = () => {
     try {
-      setLockChat(!!localStorage.getItem('ledger_locked_' + key));
+      setLockChat(chatIsLocked(key));
       setMutedLocal(!!localStorage.getItem('ledger_muted_' + key));
       setDisappearing((localStorage.getItem('ledger_disappearing_' + key) as any) || 'off');
       let favs: string[] = [];
@@ -334,7 +340,7 @@ export function ContactInfoSections({
     return () => clearTimeout(t);
   }, [toast]);
 
-  const syncFlag = (ns: 'muted' | 'locked' | 'fav', on: boolean) => {
+  const syncFlag = (ns: 'muted' | 'fav', on: boolean) => {
     if (myAddress) setSynced(myAddress, { [`${ns}:${key}`]: on ? true : null });
   };
 
@@ -351,13 +357,23 @@ export function ContactInfoSections({
     setToast(v ? tr("Notifications muted") : tr("Notifications unmuted"));
   };
 
-  const toggleLock = () => {
-    const v = !lockChat;
-    setLockChat(v);
-    syncFlag('locked', v);
-    try { if (v) localStorage.setItem('ledger_locked_' + key, '1'); else localStorage.removeItem('ledger_locked_' + key); } catch {}
-    if (myAddress) { try { setSynced(myAddress, { [`locked:${key}`]: v ? true : null }); } catch {} }
-    setToast(v ? tr("Chat locked. Opening it asks for your PIN") : tr("Chat unlocked"));
+  const putLock = (on: boolean) => {
+    setPinAsk(null);
+    setLockChat(on);
+    setChatLock(myAddress, key, on);
+    setToast(on ? tr("Chat locked. Opening it asks for your PIN") : tr("Chat unlocked"));
+  };
+  const toggleLock = async () => {
+    if (pinAsk) return;
+    if (lockChat) { putLock(false); return; }
+    setPinAsk('looking');
+    const is = await pinState();
+    if (is === 'set') setPinAsk('enter');
+    else if (is === 'none') setPinAsk('create');
+    else {
+      setPinAsk(null);
+      setToast(is === 'nosession' ? tr("Your session has ended. Sign in again to lock this chat.") : tr("Could not reach the server, so the chat is not locked."));
+    }
   };
 
   const toggleFav = () => {
@@ -440,7 +456,7 @@ export function ContactInfoSections({
         <Group title={tr("Privacy")} footer={tr("Mute, timer and lock apply on every device signed in to this account.")} {...g}>
           <Row compact={compact} icon={<Bell {...ICON} />} label={tr("Mute notifications")} toggle={isMuted} onTap={toggleMute} />
           <Row compact={compact} icon={<Clock {...ICON} />} label={tr("Disappearing messages")} value={tr(TIMER_LABEL[disappearing])} onTap={() => setModal('disappearing')} />
-          <Row compact={compact} icon={<Lock {...ICON} />} label={tr("Lock chat with PIN")} toggle={lockChat} onTap={toggleLock} />
+          <Row compact={compact} icon={<Lock {...ICON} />} label={tr("Lock chat with PIN")} toggle={lockChat} onTap={() => void toggleLock()} />
           {near && <Row compact={compact} icon={<Bluetooth {...ICON} />} label={tr("Nearby messages")} sublabel={nearSublabel} toggle={near.with === 'turn-on' ? undefined : near.with === 'ready' || near.with === 'asked'} onTap={() => void tapNear()} />}
           {pq && <Row compact={compact} icon={<KeyRound {...ICON} />} label={tr("Post-quantum encryption")} sublabel={pqSublabel} toggle={pq.status?.state !== 'off'} onTap={pq.busy ? undefined : togglePq} />}
           {!group && <Row compact={compact} icon={<KeyRound {...ICON} />} label={tr("Verify encryption")} sublabel={wasVerified(peerAddress) ? tr("Verified on this device. Check the safety number again") : tr("Compare your safety number with them")} onTap={() => setModal('encryption')} />}
@@ -564,6 +580,29 @@ export function ContactInfoSections({
           </ContactInfoModal>
         )}
       </AnimatePresence>
+      {pinAsk === 'enter' && (
+        <BodyPortal>
+          <PinPrompt
+            title={tr("Enter your PIN")}
+            subtitle={tr("It is the one this chat will ask for.")}
+            onUnlock={() => putLock(true)}
+            onCancel={() => setPinAsk(null)}
+            onNeedsSetup={() => setPinAsk('create')}
+            recover={pinRecovery(myAddress)}
+          />
+        </BodyPortal>
+      )}
+      {pinAsk === 'create' && (
+        <BodyPortal>
+          <PinCreate
+            title={tr("Choose your PIN")}
+            subtitle={tr("Six digits, the same for every chat you lock.")}
+            onCreated={() => putLock(true)}
+            onExists={() => setPinAsk('enter')}
+            onCancel={() => setPinAsk(null)}
+          />
+        </BodyPortal>
+      )}
       <EncryptionInfoSheet
         open={modal === 'encryption'}
         onClose={() => setModal(null)}

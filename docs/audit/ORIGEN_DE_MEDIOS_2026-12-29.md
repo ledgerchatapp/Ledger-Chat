@@ -25,6 +25,8 @@
 
 ## Lo que nadie usa
 
+**31 de diciembre de 2026: borrado, por orden del operador.** También los dos vídeos de manos, las animaciones sueltas y los originales de las pegatinas. Lista y comprobación: `VERIFICATION_2026-12-31_PIN_LLAMADAS_LIMPIEZA.md`. Lo que sigue es como estaba.
+
 `public/system-shots/logostoken/` son 568 logotipos de otras monedas, 67 MB de los 123 de `public/`. Ningún código los nombra, no hay permiso escrito y viajan en cada publicación. Hay otras carpetas pequeñas en el mismo caso (`stickers2`, `stickers3`, imágenes sueltas en la raíz). No se han borrado: lo decide el operador, porque una dirección de `public/` puede estar enlazada desde fuera.
 
 **No verificado:** la licencia real de nada de la segunda tabla. Lo que se dice sale de los nombres de los archivos.

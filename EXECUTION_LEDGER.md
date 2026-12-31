@@ -12,10 +12,18 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+ claude/pin-llamadas-limpieza
+- [~] SESSION 31-Dic-PIN-Y-LLAMADAS (Claude, asked by the operator: a chat locked with a PIN could not be opened, calls with the app closed, and old pictures and files out) | claude/pin-llamadas-limpieza
+  - Done: a lock is put on only after a PIN that works, or a new one; a chat locked without one opens; «Forgot your PIN?» with the passkey; a wrong PIN is no longer «session ended»; every way to a chat asks for the PIN. The token that wakes a phone is given also on calling and answering, and again to a contact's new device. 719 unused files deleted (92 MB).
+  - Pitfall: a 401 meant two things in one route (no session, wrong PIN), and the screen heard only one. And a read of the database with `.catch(() => null)` said «there is none» when it was down.
+  - For the operator: two phones and docs/runbooks/avisos-app-cerrada.md §3; sign and upload Android 1.2.0.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_PIN_LLAMADAS_LIMPIEZA.md. Not verified: any real phone, a real passkey taking a PIN away.
+
 - [~] SESSION 31-Dic-ES-MIO-SE-QUEDA (Claude, asked by the operator with a photo of an iPhone: «Yes, it is mine» comes back again and again) | claude/es-mio-se-queda
   - Done: before a yes only the owner's Face ID is asked for (`lib/same-person/its-me.ts`); it needed our server, the PRF and a chunk that a deploy removes. The sheet says why it failed. `unlockPasskeyFor` knows the account's own passkey without our server, and does not forget it when the server fails. No derivation changes.
   - Pitfall: an error caught in a sheet never reaches the recovery of old chunks (`app/layout.tsx`): whatever a button downloads after a deploy fails at each press.
   - Evidence: docs/audit/VERIFICATION_2026-12-31_ES_MIO_SE_QUEDA.md (`npx vitest run test/unit/same-person/yes-with-the-real-passkey.dom.test.ts`). Not verified: which of the causes it was on that iPhone, and any real phone.
+ main
 - [~] SESSION 31-Dic-SERVIDOR-PROPIO (Claude, asked by the operator: integrate the master prompt, beginning with being self-hosted) | claude/selfhost
   - Done: the whole of Ledger Chat on somebody's own machine with one program (`selfhost/`), chat only, by invitation, over our own engine. The prompt against the code, phase by phase: docs/plan/MATRIZ_PROMPT_MAESTRO_2026-12-31.md.
   - For the operator: the name on other people's servers (TRADEMARKS.md), the foot of the identity card (protected), and a week of use on two phones before 15 January.
