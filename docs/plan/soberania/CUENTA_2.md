@@ -17,6 +17,24 @@ Solo escribe aquí la Cuenta 2. La Cuenta 1 tiene el suyo en `claude/s1-cuaderno
 | B6-01 | #1071, en `main` | Hecho en un servidor propio, la página y sus programas de fondo. En ledgerchat.org falta la lista por página |
 | B7-03 | #1067, en `main` | La carpeta de emergencia, contra un Railway inventado. La cierra el operador, nunca un chat |
 
+## 31 de diciembre de 2026, carril A, por la tarde y la noche
+
+El operador contesta a D1: **no hay plan B.** Todo sobre servidores nuestros. El Bloque 1 (B1-01 a B1-05) ya no aplica.
+
+| Fila | Dónde | Qué ha pasado |
+|---|---|---|
+| B2-04, B2-05, B2-06, B2-08 | #1089, en `main` | Las llamadas de tres o más, en un servidor nuestro. Dentro de `selfhost/`; ledgerchat.org sigue por Cloudflare hasta que haya una máquina con UDP (D4, D6) |
+| B7-01 | #1090 y #1096, en `main` | ledgerchat.org entera en una máquina vacía con una orden. **Solo vale la de #1096:** la primera, que entró como borrador, podía leer la base de datos de pruebas. Falta ver en verde «The move» |
+| B7-02 | #1098, en `main` | Una copia pequeña cada diez minutos en un servidor propio, y la medida dentro de «The move» |
+| B3-03 | #1096 | La tabla de países era de Cloudflare y nadie lo había decidido. Sin ella habría entrado todo el mundo. Ahora hay una nuestra |
+| B4-03, B6-01 | sin subir todavía | El GIF se carga al tocarlo, y el navegador cuenta a quién piden las páginas de ledgerchat.org. Se sube después de la comprobación del 1 de enero |
+
+**Lo que enseñó**
+
+- `for (const of of …)` compila en todas partes menos en el compilador de Next. `test/unit/ops/next-compiles.test.ts` lo ve en segundos.
+- Una versión sin revisar puede dar por buena la base de datos equivocada. Se reconoce por la clave con que entra la app, no por el nombre.
+- Un borrador también se fusiona. Lo que no pueda entrar no se sube.
+
 **Lo que cambia respecto a lo que decía el prompt**
 
 - PeerJS y Google ya no son una dependencia (2.1).
