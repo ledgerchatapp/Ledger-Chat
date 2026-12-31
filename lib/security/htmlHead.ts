@@ -10,9 +10,11 @@ export interface HtmlHead {
   /** By `property` or `name`, lower case. The first of each name counts. */
   meta: Map<string, string>;
   title?: string;
+  /** The first that is not an SVG, which a preview does not draw; an SVG if there is nothing else. */
   icon?: string;
 }
 
+const svg = (href: string): boolean => /\.svgz?(?:$|[?#])/i.test(href.slice(-256)) || href.startsWith('data:image/svg');
 const isSpace = (c: number): boolean => c === 32 || (c >= 9 && c <= 13);
 const isLetter = (c: number): boolean => (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
 
@@ -88,7 +90,10 @@ export function readHtmlHead(html: string): HtmlHead {
             const key = a.get(attr)?.trim().toLowerCase();
             if (key && content !== undefined && !head.meta.has(key)) head.meta.set(key, content);
           }
-        } else if (head.icon === undefined && /^(?:shortcut )?icon$/i.test((a.get('rel') ?? '').trim())) head.icon = a.get('href');
+        } else if ((head.icon === undefined || svg(head.icon)) && /^(?:shortcut )?icon$/i.test((a.get('rel') ?? '').trim())) {
+          const href = a.get('href');
+          if (href !== undefined && (head.icon === undefined || !svg(href))) head.icon = href;
+        }
         next = end + 1;
       }
     }

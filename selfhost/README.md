@@ -99,7 +99,7 @@ It says so itself, to everybody, at `/server`. In short: which accounts and devi
 
 Others learn a little: Apple, Google, Mozilla or Microsoft, that there is an alert for a device; and the site of a link sent in a chat, that this server asked for its preview.
 
-The pages of your server can only talk to your server. The browser itself stops anything else, by mistake or on purpose. The connection of a call is the exception: browsers have no such rule for it.
+The pages of your server, and the programs that they leave running, can only talk to your server: the browser itself stops the rest, by mistake or on purpose. It has no rule for two things: the connection of a call, and leaving for another page, which you see.
 
 ## What there is not
 

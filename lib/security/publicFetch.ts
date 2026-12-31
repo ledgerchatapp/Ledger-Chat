@@ -48,6 +48,8 @@ export interface PublicFetchOptions {
   body?: string;
   /** The bytes as they came, in `bytes`, and `body` empty: for what is not text. */
   binary?: boolean;
+  /** Whoever asked has gone: so does the request. */
+  signal?: AbortSignal;
 }
 
 export interface PublicFetchResult {
@@ -92,7 +94,7 @@ export function assertFetchableUrl(raw: string): URL {
 
 type ResolvedOptions = {
   timeoutMs: number; maxBytes: number; maxRedirects: number;
-  headers: Record<string, string>; stopAt?: string; method: 'GET' | 'POST'; body?: string; binary?: boolean;
+  headers: Record<string, string>; stopAt?: string; method: 'GET' | 'POST'; body?: string; binary?: boolean; signal?: AbortSignal;
 };
 
 function requestOnce(url: URL, opts: ResolvedOptions, deadline: number) {
@@ -112,14 +114,18 @@ function requestOnce(url: URL, opts: ResolvedOptions, deadline: number) {
     }, res => {
       const status = res.statusCode || 0;
       if (status >= 300 && status < 400) {
-        res.resume();
-        return resolve({ status, headers: res.headers, body: '', truncated: false });
+        // Only where it points matters. Reading what comes with it, thrown away, would let a site send us all it wants until the time is over.
+        resolve({ status, headers: res.headers, body: '', truncated: false });
+        req.destroy();
+        return;
       }
       const enc = String(res.headers['content-encoding'] || '').toLowerCase();
       let stream: NodeJS.ReadableStream = res;
       if (enc === 'gzip' || enc === 'x-gzip') stream = res.pipe(zlib.createGunzip());
       else if (enc === 'deflate') stream = res.pipe(zlib.createInflate());
       else if (enc === 'br') stream = res.pipe(zlib.createBrotliDecompress());
+      // pipe does not pass on that the other side has hung up, and a body cut halfway would never be answered.
+      if (stream !== res) res.on('close', () => { if (!res.complete) (stream as import('node:stream').Transform).destroy(new Error('The body was cut')); });
 
       const decoder = new TextDecoder();
       const kept: Buffer[] = [];
@@ -167,6 +173,9 @@ function requestOnce(url: URL, opts: ResolvedOptions, deadline: number) {
       if (e?.code === 'SSRF_BLOCKED') return reject(new PublicFetchError('BLOCKED', e.message));
       reject(new PublicFetchError('NETWORK', e?.message || 'Network error'));
     });
+    if (opts.signal?.aborted) req.destroy(new PublicFetchError('NETWORK', 'Nobody waits for it'));
+    const gone = () => req.destroy(new PublicFetchError('NETWORK', 'Nobody waits for it'));
+    opts.signal?.addEventListener('abort', gone, { once: true }); req.on('close', () => opts.signal?.removeEventListener('abort', gone));
     req.end(bodyBuf ?? undefined);
   });
 }
@@ -187,6 +196,7 @@ export async function fetchPublicUrl(raw: string, options: PublicFetchOptions = 
     method,
     body: options.body,
     binary: options.binary,
+    signal: options.signal,
   };
   const deadline = Date.now() + opts.timeoutMs;
   let url = assertFetchableUrl(raw);

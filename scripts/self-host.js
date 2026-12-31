@@ -15,3 +15,10 @@ module.exports = function selfHostAt(v, testCopy = '') {
   if (testCopy) throw new Error('LEDGER_SELF_HOST and LEDGER_TEST_COPY are two different things: set one of them');
   return u.origin;
 };
+
+/**
+ * What the programs that a page leaves running may do on that server: workers, and the worker of the alerts. A browser takes their policy from
+ * the file that they come in, and not from the page (lib/security/doors.ts), and one of them has the key of the messages. The door gives the
+ * same one with the files that it serves by itself (selfhost/door/Caddyfile).
+ */
+module.exports.workerPolicy = (at) => `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self' ${at.replace(/^http/, 'ws')} blob: data:; object-src 'none'; base-uri 'none'`;

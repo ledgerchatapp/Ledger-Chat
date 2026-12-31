@@ -3134,7 +3134,7 @@
  "Locations you share": "Standorte, die du teilst",
  "Only the people in the conversation. The app draws the place by itself and asks nobody. If somebody opens the map, OpenStreetMap sees that place and that person's IP address.": "Nur die Personen in der Unterhaltung. Die App zeichnet den Ort selbst und fragt niemanden. Öffnet jemand die Karte, sieht OpenStreetMap diesen Ort und die IP-Adresse dieser Person.",
  "Links you send or receive": "Links, die du sendest oder erhältst",
- "Our server, which reads the page to show its preview and brings its picture. The site does not see your IP address until you open the link. You can turn previews off in Settings.": "Unser Server, der die Seite für die Vorschau liest und ihr Bild holt. Die Website sieht deine IP-Adresse erst, wenn du den Link öffnest. Du kannst Vorschauen in den Einstellungen ausschalten.",
+ "Our server, which reads the page to show its preview and brings its picture. Until you open the link, the site sees that our server asks, and when: not who you are nor your IP address. You can turn previews off in Settings.": "Unser Server, der die Seite für die Vorschau liest und ihr Bild holt. Bis du den Link öffnest, sieht die Website, dass unser Server anfragt und wann: nicht, wer du bist, und nicht deine IP-Adresse. Du kannst Vorschauen in den Einstellungen ausschalten.",
  "GIFs": "GIFs",
  "Our server passes your search to GIPHY without your account or your IP address. The images load from GIPHY, which sees the IP address of whoever looks at them.": "Unser Server gibt deine Suche ohne dein Konto und ohne deine IP-Adresse an GIPHY weiter. Die Bilder laden von GIPHY, das die IP-Adresse der betrachtenden Person sieht.",
  "Support tickets and reports": "Support-Tickets und Meldungen",

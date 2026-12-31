@@ -112,7 +112,8 @@ export async function GET(req: NextRequest) {
   const title = getMeta('title') || head.title;
   const description = getMeta('description');
   const siteName = getMeta('site_name') || domain;
-  const image = httpUrl(getMeta('image'), finalUrl);
+  // What a page writes as `&amp;` is `&` in the address.
+  const image = httpUrl(getMeta('image')?.replace(/&amp;/g, '&'), finalUrl);
   // Of the page itself or none. Google's icon service filled the gap, and no screen drew it.
   const favicon = httpUrl(head.icon, finalUrl);
 
@@ -121,9 +122,9 @@ export async function GET(req: NextRequest) {
       url: urlParam,
       title: cleanText(title) || domain,
       description: cleanText(description),
-      image: image && pictureAddress(image),
+      image: pictureAddress(image),
       siteName: cleanText(siteName, 60),
-      favicon: favicon && pictureAddress(favicon),
+      favicon: pictureAddress(favicon),
     },
     {
       headers: {

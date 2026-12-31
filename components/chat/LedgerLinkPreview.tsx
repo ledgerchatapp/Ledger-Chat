@@ -186,7 +186,6 @@ export function useLinkPreview(rawUrl: string | null): {
       try {
         const res = await fetch(`/api/link-preview?url=${encodeURIComponent(url)}`, {
           signal: ctrl.signal,
-          cache: 'force-cache',
         });
         if (!res.ok) throw new Error('bad response');
         const data: LinkPreviewData = await res.json();

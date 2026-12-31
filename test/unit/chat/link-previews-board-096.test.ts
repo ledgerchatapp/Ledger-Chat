@@ -82,6 +82,8 @@ describe('nothing is asked with previews off (096)', () => {
     const src = read('components/terminal/LedgerChatV2.tsx');
     expect(src).toContain("if (!match || !linkPreviewsEnabled()) { setLinkPreview(null); return; }");
     expect(src).toContain("import { linkPreviewsEnabled } from '@/lib/chat/link-previews';");
+    // And what it draws comes from our server (test/unit/chat/preview-picture.test.ts).
+    expect(src).toContain('image: ownPicture(data.image)'); expect(src.match(/linkPreview\.image/g)).toHaveLength(2);
   });
   it('a change on another device reaches this one', () => {
     const src = read('lib/wallet/SettingsEnginePXE.ts');

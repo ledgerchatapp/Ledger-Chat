@@ -11780,7 +11780,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {/* Hito 4: Link Preview Card */}
               {linkPreview && !isRecording && (
                 <div className="flex items-start gap-3 mx-3 mt-2 p-2.5 rounded-xl lg-recessed border border-[var(--ld-line)]" data-ld-tone={chromeDark}>
-                  {linkPreview.image && <img src={linkPreview.image} alt="" className="w-14 h-14 object-cover rounded-lg shrink-0" />}
+                  {linkPreview.image && <img src={linkPreview.image} alt="" onError={() => setLinkPreview((p) => p && { ...p, image: undefined })} className="w-14 h-14 object-cover rounded-lg shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <p className="text-[13.5px] font-medium text-[var(--ld-ink)] truncate">{tr(linkPreview.title)}</p>
                     <p className="text-[12.5px] text-[var(--ld-text-3)] line-clamp-2">{tr(linkPreview.description)}</p>
