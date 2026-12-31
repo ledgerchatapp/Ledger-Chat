@@ -60,7 +60,7 @@ export function OperatorPanel() {
   }, [allowed, refresh]);
 
   const open = (a: Ask) => setAsk({ ...a, run: async (why) => { const r = await a.run(why); if (r.ok) setRefresh((n) => n + 1); return r; } });
-  const back = <Link href="/chat" className="ld-btn ld-btn--text min-h-[44px]">{t('Back')}</Link>;
+  const back = <Link href="/chat" className="ld-btn ld-btn--text tap-b min-h-[44px]">{t('Back')}</Link>;
 
   if (allowed === null) return <Frame title={t('Operator')} back={back}><Loading /></Frame>;
   if (!allowed) {

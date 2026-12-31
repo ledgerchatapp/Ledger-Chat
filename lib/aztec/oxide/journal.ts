@@ -37,6 +37,8 @@ export interface JournalEntry {
   committedAt?: number;
   error?: string;
   updatedAt: number;
+  /** Aztec has proved its block on Ethereum. Until then a block can still be undone, so a mined payment is looked up again. */
+  final?: true;
 }
 
 /** A payment that reached the network, or may have: it always has its hash. */

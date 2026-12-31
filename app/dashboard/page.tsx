@@ -22,7 +22,8 @@ export default async function DashboardPage() {
   return (
     <div className={s.site} data-site="public">
       <SiteHeader home={false} />
-      <main id="main-content">
+      {/* The numbers are worked out here, after the page: the foot waits for them below the screen, and does not jump away. */}
+      <main id="main-content" style={{ minHeight: '100svh' }}>
         <DashboardEntry />
       </main>
       <SiteFooter />

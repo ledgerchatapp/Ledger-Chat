@@ -29,8 +29,8 @@ describe('a message deleted for everyone', () => {
     expect(tombstoneOf(null).content).toBe(REVOKED_MARK);
   });
   it('cannot be edited back to life, not even by its author', () => {
-    expect(mayEdit(msg, 'inbox-sara', now)).toBe(true);
-    expect(mayEdit(tombstoneOf(msg) as never, 'inbox-sara', now)).toBe(false);
+    expect(mayEdit(msg, 'inbox-sara', now, 'hi')).toBe(true);
+    expect(mayEdit(tombstoneOf(msg) as never, 'inbox-sara', now, 'hi')).toBe(false);
     expect(mayRevoke(msg, 'inbox-marc')).toBe(false); // only the author deletes, as before
   });
   it('the marker is not a control prefix the chat already hides', () => {

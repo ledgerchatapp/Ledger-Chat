@@ -6,6 +6,9 @@
 
 # Our own message engine in this build: "on", or nothing (lib/wire/config.ts). Here too because it chooses a stage.
 ARG NEXT_PUBLIC_WIRE
+# "slim": the image of ledgerchat.org carries only what runs (scripts/deploy/slim.mjs). Nothing: the whole folder, as always. No other word is
+# known, and the build stops with it. Here because it chooses a stage.
+ARG LEDGER_IMAGE
 
 #  STAGE 1: RUNTIME BASE 
 # Updated to ubuntu:24.04 to satisfy @aztec/bb.js requirements (GLIBCXX_3.4.32 / GCC 13).
@@ -327,6 +330,14 @@ ENV DATA=/data HOME=/root
 EXPOSE 80 443 3478
 ENTRYPOINT ["node", "/app/selfhost/one/run.mjs"]
 
+# STAGE 4c: WHAT GOES TO PRODUCTION (docs/runbooks/imagen-ligera.md). LEDGER_IMAGE=slim in the variables of the service takes out the packages
+# that only build the app, and then checks that the code of every page and of every package that is asked for still loads. If one does not,
+# this version is not published and the one before goes on serving. Without the variable nothing changes.
+FROM builder AS built-whole
+FROM builder AS built-slim
+RUN node scripts/deploy/slim.mjs && node scripts/deploy/loads.mjs && node scripts/ops/starts.mjs --only-packages
+FROM built-${LEDGER_IMAGE:-whole} AS built
+
 # STAGE 5: PRODUCTION RUNNER 
 FROM runtime AS runner
 WORKDIR /app
@@ -341,7 +352,7 @@ ENV HOSTNAME="0.0.0.0"
 RUN id -u nextjs >/dev/null 2>&1 || (groupadd --system --gid 1001 nodejs 2>/dev/null || true; useradd --system --uid 1001 -g nodejs nextjs 2>/dev/null || useradd --system --uid 1001 nextjs 2>/dev/null || true)
 
 # Copy verified production build and necessary runtime assets
-COPY --from=builder /app ./
+COPY --from=built /app ./
 
 # Fast permission setup: only .next cache and local attachment fallback need write access at runtime, NEVER chown 200,000+ files in node_modules
 RUN mkdir -p /app/.next/cache /app/.data/chat-attachments && chown -R nextjs:nodejs /app/.next/cache /app/.data 2>/dev/null || true

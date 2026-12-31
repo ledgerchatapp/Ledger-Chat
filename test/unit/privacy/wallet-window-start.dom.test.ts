@@ -16,7 +16,9 @@ beforeEach(() => { vi.resetModules(); vi.clearAllMocks(); h.createWindow.mockRes
 afterEach(async () => { await act(async () => root?.unmount()); document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
 describe('the wallet window', () => {
-  it.each([['/connect', 0], ['/chat', 1], ['/docs/calls', 0]])('%s starts it %i times by itself', async (path, times) => {
+  // Since 31 Dec 2026 nobody who has no wallet starts it: in the chat, only an account that was opened with one.
+  it.each([['/connect', 'nobody', 0], ['/chat', 'nobody', 0], ['/chat', 'passkey', 0], ['/chat', 'siwe', 1], ['/docs/calls', 'siwe', 0]])('%s, signed in with %s, starts it %i times by itself', async (path, source, times) => {
+    if (source !== 'nobody') localStorage.setItem('system_session_v2', JSON.stringify({ wallet: `0x${'1'.repeat(40)}`, exp: Date.now() + 60_000, source }));
     h.path = path; window.history.replaceState(null, '', path); h.createWindow.mockReturnValue({ open: async () => {} });
     const { Web3ModalProvider } = await import('@/config/appkit');
     await draw(React.createElement(Web3ModalProvider, { cookies: null } as never, null));

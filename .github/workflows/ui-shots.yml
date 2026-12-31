@@ -58,7 +58,16 @@ jobs:
           npx next start -p 3100 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3100/ >/dev/null && break; sleep 2; done
           node scripts/ui/screenshots.mjs http://localhost:3100 "shots/${GITHUB_SHA::8}"
+      # 31 Dec 2026: with the keyboard open a channel had 29 px of 508 for its posts, and no picture of the ones above said it. What is
+      # covered, out of the screen, too small for a finger, without room to read, or moves by itself while it opens. Seven sizes.
+      - name: What can be read and pressed
+        env:
+          SESSION: test_secret_key_minimum_32_characters_long_for_ci
+        run: |
+          node scripts/ui/alcance.mjs --self
+          node scripts/ui/alcance.mjs http://localhost:3100 shots-reach h-open,h-reader,h-members,h-list,h-files,h-member,b-meeting,status,scan,docs,landing,dashboard-example
       - name: Publish to the ui-shots branch
+        if: ${{ !cancelled() }}
         run: |
           set -e
           dir="shots/${GITHUB_SHA::8}"

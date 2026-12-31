@@ -13,12 +13,12 @@ import type { DepositSearch } from '../deposits/search';
 import { FAILED_MS } from '../deposits/store';
 import { ago } from '../deposits/patience';
 import { depositSearch, depositStore, findDeposits, isOpen, runOxideDeposit, settleDeposit, storeDeposit, type DepositEntry, type DepositL1, type DepositStep, type DepositStore, type DepositWallet } from './deposit';
-import { connectEnclave } from './enclave';
+import { connectAnyEnclave } from './enclave';
 import { httpFleet } from './fleet';
 import { isCommitted, storageJournal, type JournalEntry, type JournalStore } from './journal';
 import { createOxidePipeline, type ExitOrder, type SpendKeys } from './pipeline';
 import type { OxideAsset, OxidePins } from './pins';
-import { runOxideSend, settleCommitted, type SendOutcome, type SendStep } from './send';
+import { runOxideSend, settleCommitted, type Lookup, type SendOutcome, type SendStep } from './send';
 import { planTransfers } from './split';
 import { oxideBalance, registerOxideToken } from './token';
 import { PENDING_MESSAGE } from './wallet-messages';
@@ -69,6 +69,9 @@ export class OxideWallet {
   private told = new Set<string>();
   private readonly store: Pick<Storage, 'getItem' | 'setItem'> | null;
   private searched = false;
+  /** The payment that runs now: it ends when the payment does, well or badly. */
+  private sending: Promise<void> | null = null;
+  private readonly reads = new Set<Promise<unknown>>();
   private search: Promise<DepositSearch> | null = null;
   /** Those that Ethereum had not confirmed. */
   private readonly follower: Follower<DepositEntry>;
@@ -103,24 +106,51 @@ export class OxideWallet {
     return this.contract;
   }
 
-  async balance(): Promise<bigint> {
-    return oxideBalance(await this.token(), this.host.me);
+  /**
+   * Reading the balance, deposits or withdrawals moves this device's private node to a newer block, and a payment must see one block
+   * from beginning to end. So a payment waits for the reads that had begun, and what is read meanwhile waits for the payment.
+   */
+  private async read<T>(fn: () => Promise<T>): Promise<T> {
+    while (this.sending) await this.sending;
+    const p = fn();
+    this.reads.add(p);
+    try {
+      return await p;
+    } finally {
+      this.reads.delete(p);
+    }
+  }
+  private async alone<T>(fn: () => Promise<T>): Promise<T> {
+    let over!: () => void;
+    this.sending = new Promise<void>((r) => { over = r; });
+    try {
+      await Promise.allSettled([...this.reads]);
+      return await fn();
+    } finally {
+      this.sending = null;
+      over();
+    }
+  }
+
+  balance(): Promise<bigint> {
+    return this.read(async () => oxideBalance(await this.token(), this.host.me));
   }
 
   /** Payments made on this device, newest first. Those on their way are looked up on Aztec first. */
   async payments(): Promise<JournalEntry[]> {
     for (const e of await this.journal.list()) {
-      if (isCommitted(e) && e.state !== 'mined') await settleCommitted(e, (h) => this.lookup(h), this.journal);
+      if (isCommitted(e) && !(e.state === 'mined' && e.final)) await settleCommitted(e, (h) => this.lookup(h), this.journal);
     }
     return this.journal.list();
   }
 
-  private async lookup(txHash: string): Promise<'mined' | 'pending' | 'unknown'> {
+  private async lookup(txHash: string): Promise<Lookup> {
     const { TxHash } = await import('@aztec-labs/aztec.js/tx');
     const r: any = await this.host.node.getTxReceipt(TxHash.fromString(txHash));
     if (r.isDropped()) return 'unknown';
     // "proposed" can still be undone before its block reaches Ethereum, so it counts as on its way.
-    return r.isMined() && String(r.status) !== 'proposed' ? 'mined' : 'pending';
+    if (!r.isMined() || String(r.status) === 'proposed') return 'pending';
+    return /^(proven|finalized)$/i.test(String(r.status)) ? 'final' : 'mined';
   }
 
   /**
@@ -189,7 +219,7 @@ export class OxideWallet {
       // The token on Aztec is checked before any money moves towards it.
       const balance = await this.balance();
       return runOxideDeposit(
-        { ...(await this.depositContext()), wallet: req.wallet, balance, onStep: req.onStep, checkEnclave: () => connectEnclave({ pins: host.pins, fleet: httpFleet(host.pins.enclaveUrl), chain: viemChainReads(this.l1) }) },
+        { ...(await this.depositContext()), wallet: req.wallet, balance, onStep: req.onStep, checkEnclave: () => connectAnyEnclave({ pins: host.pins, fleet: httpFleet(host.pins.enclaveUrl), chain: viemChainReads(this.l1) }) },
         units,
       );
     });
@@ -200,7 +230,11 @@ export class OxideWallet {
    * also looks for deposits that this device does not know, and tells the private node about every one again: its
    * store may have been deleted since.
    */
-  async deposits(): Promise<DepositEntry[]> {
+  deposits(): Promise<DepositEntry[]> {
+    return this.read(() => this.moveDeposits());
+  }
+
+  private async moveDeposits(): Promise<DepositEntry[]> {
     const ctx = await this.depositContext();
     const now = Date.now();
     let refused: unknown = null;
@@ -211,7 +245,12 @@ export class OxideWallet {
     for (const e of this.deposited.list()) {
       if (e.state === 'sent') await this.follower.look(ctx.l1, e, now, { searched: refused === null, blind: refused !== null });
       if ((e.state !== 'mined' && e.state !== 'stored') || this.told.has(e.id)) continue;
-      if ((await storeDeposit(await this.token(), this.host.node, this.host.me, this.host.depositSalts, e)) !== 'stored') continue;
+      try {
+        if ((await storeDeposit(await this.token(), this.host.node, this.host.me, this.host.depositSalts, e)) !== 'stored') continue;
+      } catch (x) {
+        refused ??= x ?? new Error('store'); // one that cannot be told now does not hold back the others
+        continue;
+      }
       this.told.add(e.id);
       this.deposited.move(e.id, ['mined'], { state: 'stored' });
     }
@@ -273,9 +312,9 @@ export class OxideWallet {
   }
 
   /** This account's withdrawals, from Aztec and Ethereum alone: any device that opens the account finds them. */
-  async exits(): Promise<{ exits: OxideExit[]; incomplete: boolean }> {
+  exits(): Promise<{ exits: OxideExit[]; incomplete: boolean }> {
     const { host, asset } = this;
-    return findExits({ l1: this.l1 as unknown as DepositL1, node: host.node, wallet: host.wallet, me: host.me, asset, pins: host.pins, contract: await this.token() });
+    return this.read(async () => findExits({ l1: this.l1 as unknown as DepositL1, node: host.node, wallet: host.wallet, me: host.me, asset, pins: host.pins, contract: await this.token() }));
   }
 
   /** The last step, paid with the gas of any Ethereum wallet. The money goes to the address fixed in the first step. */
@@ -283,7 +322,7 @@ export class OxideWallet {
     const { host, asset } = this;
     await host.assertCanExit();
     const fleet = httpFleet(host.pins.enclaveUrl);
-    return finishExit({ l1: this.l1 as unknown as DepositL1, node: host.node, asset, pins: host.pins, fleet, wallet, onStep, connect: () => connectEnclave({ pins: host.pins, fleet, chain: viemChainReads(this.l1) }) }, exit);
+    return finishExit({ l1: this.l1 as unknown as DepositL1, node: host.node, asset, pins: host.pins, fleet, wallet, onStep, connect: () => connectAnyEnclave({ pins: host.pins, fleet, chain: viemChainReads(this.l1) }) }, exit);
   }
 
   private async run(req: Omit<OxidePaymentRequest, 'amount'>, parts: bigint[], to: any, about: Pick<JournalEntry, 'to' | 'symbol' | 'exit'>, order?: ExitOrder): Promise<SendOutcome> {
@@ -292,14 +331,14 @@ export class OxideWallet {
     if (feeFallbackDecision({ privateFeesOffered: host.privateFeesOffered, privateFeeReady: false, publicFeePayerConfirmed: req.publicFeePayerConfirmed === true }) === 'stop') {
       throw new PrivateFeeUnavailableError('Oxide payments pay their fee from your own Fee Juice');
     }
-    return host.exclusive(async () => {
+    return host.exclusive(() => this.alone(async () => {
       if ((await this.payments()).some((e) => isCommitted(e) && e.state !== 'mined')) throw new Error(PENDING_MESSAGE);
       const fleet = httpFleet(host.pins.enclaveUrl);
       const pipeline = this.make(
         {
           wallet: host.wallet, node: host.node, me: host.me, keys: host.keys, pins: host.pins, asset, fleet,
           contract: await this.token(),
-          connect: () => connectEnclave({ pins: host.pins, fleet, chain: viemChainReads(this.l1) }),
+          connect: () => connectAnyEnclave({ pins: host.pins, fleet, chain: viemChainReads(this.l1) }),
           feeBalance: host.feeBalance,
         },
         to,
@@ -307,6 +346,6 @@ export class OxideWallet {
       );
       const id = `ox-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
       return runOxideSend(id, parts, pipeline, this.journal, Date.now, req.onStep, about);
-    });
+    }));
   }
 }

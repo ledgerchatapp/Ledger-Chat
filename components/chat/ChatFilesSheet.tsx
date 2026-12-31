@@ -74,11 +74,11 @@ export function ChatFilesSheet({ messages, self, title, peerLabel, initialTab = 
         <div className="w-full sm:max-w-[520px] h-[100dvh] flex flex-col pt-[env(safe-area-inset-top)]" style={{ background: 'var(--ld-canvas)' }} onClick={(e) => e.stopPropagation()}>
           <LdHeader title={<span id="chat-files-title">{t('Files and links')}</span>} subtitle={title} onBack={close} backLabel={t('Back')} />
           <div className="flex-none flex flex-col gap-3 px-4 py-3" style={{ background: 'var(--ld-surface)', borderBottom: '1px solid var(--ld-line)' }}>
-            <div className="flex items-center gap-2 h-11 px-3 rounded-[10px]" style={{ background: 'var(--ld-subtle)', color: 'var(--ld-text-3)' }}>
+            <label htmlFor="chat-files-q" className="flex items-center gap-2 h-[44px] px-3 rounded-[10px]" style={{ background: 'var(--ld-subtle)', color: 'var(--ld-text-3)' }}>
               <Search size={16} aria-hidden="true" />
-              <label htmlFor="chat-files-q" className="sr-only">{t('Search files and links')}</label>
+              <span className="sr-only">{t('Search files and links')}</span>
               <input id="chat-files-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search files and links')} className="flex-1 min-w-0 bg-transparent outline-none text-[15px]" style={{ color: 'var(--ld-ink)' }} />
-            </div>
+            </label>
             <LdSegmented<ChatFilesTab>
               label={t('Files and links')}
               value={tab}

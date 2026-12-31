@@ -6,10 +6,12 @@
  * so the other person in a chat could rewrite or delete *your* messages on your screen by naming
  * their ids. Now a change is applied only when the message it names is already on this device and
  * was sent by the same XMTP inbox as the change (lib/chat/deleted-messages.ts verifyRevoke). Edits
- * also have a window: 24 hours after sending, as in Signal.
+ * also have a window: 24 hours after sending, as in Signal. Since 31 December 2026 only words are edited, and only into
+ * words (lib/chat/words.ts): a payment request keeps the amount that the other person saw.
  */
 
 import { verifyRevoke, type RevocableTarget } from './deleted-messages';
+import { isWords } from './words';
 
 export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -47,8 +49,14 @@ export function mayRevoke(target: Target | undefined, senderInboxId: string | un
   return verifyRevoke(target, senderInboxId) === 'honour';
 }
 
-/** An edit counts only from the message's own author, within the edit window, and never on a deleted message (design 077). */
-export function mayEdit(target: Target | undefined, senderInboxId: string | undefined, now = Date.now()): boolean {
-  if (target && target.content === '__REVOKED__') return false;
-  return mayRevoke(target, senderInboxId) && !!target && withinEditWindow(target, now);
+/**
+ * An edit counts only from the message's own author, within the edit window, never on a deleted message (design 077), and only
+ * from words to words: `next` is what the message would say.
+ */
+export function mayEdit(target: Target | undefined, senderInboxId: string | undefined, now: number, next: unknown): boolean {
+  if (!target || !isWords(target.content) || !isWords(next)) return false;
+  return mayRevoke(target, senderInboxId) && withinEditWindow(target, now);
 }
+
+/** Whether the menu of a message of mine offers "Edit". */
+export const canEdit = (target: Target | undefined): boolean => !!target && isWords(target.content) && withinEditWindow(target);

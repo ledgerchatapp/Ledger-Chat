@@ -812,10 +812,10 @@ export function ConnectView(props: ConnectViewProps) {
     <div className={s.root} data-stage={stage}>
       <main id="main-content" className={s.panel}>
         <div className={s.panelTop}>
-          <Link href="/" aria-label={t("Ledger Chat home")} className={s.brand}>
+          <Link href="/" aria-label={t("Ledger Chat home")} className={`${s.brand} tap`}>
             <HLLogo size={30} label="Ledger Chat" />
           </Link>
-          <Link href="/docs/overview" className={s.help}>
+          <Link href="/docs/overview" className={`${s.help} tap`}>
             {t("Help")}
           </Link>
         </div>
@@ -844,7 +844,7 @@ export function ConnectView(props: ConnectViewProps) {
         {/* The brand's texture on ink (app/brand.css): what everybody else sees of a conversation. */}
         <div className={`${s.aboutField} brand-cipher-ink`} aria-hidden="true" />
         <div className={s.aboutTop}>
-          <Link href="/" aria-label={t("Ledger Chat home")} className={s.brand}>
+          <Link href="/" aria-label={t("Ledger Chat home")} className={`${s.brand} tap`}>
             <HLLogo size={32} label="Ledger Chat" />
           </Link>
           <Link href="/" className={s.home}>
