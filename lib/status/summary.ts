@@ -25,8 +25,13 @@ import { readCounters } from '@/lib/ops/counters';
 import { alphaAlerts } from '@/lib/ops/alerts';
 import { PAYMENT_STAGES } from '@/lib/aztec/wallet/payment-report';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
+ claude/s2-sin-terceros
+import { loadZkPassportSdk } from '@/lib/personhood/verify';
 import { selfHost } from '@/lib/site/self-host';
-import { verifierState } from '@/lib/personhood/verifier-check';
+import { applyPersonhoodQuery, personhoodDomain, personhoodRequired } from '@/lib/personhood/config';
+
+import { selfHost } from '@/lib/site/self-host';
+import { verifierState } from '@/lib/personhood/verifier-check'; main
 import { blockState, maintenanceDecision, overallOf, type DayCount, type Overall, type State } from './logic';
 
 export type { State, DayCount } from './logic';
@@ -310,7 +315,11 @@ async function maintenance(components: StatusComponent[]): Promise<StatusSummary
 export async function computeStatus(now = Date.now()): Promise<StatusSummary> {
   const [db, mig, redis, msg, pay, az] = await Promise.all([database(), migrations(), cache(), messaging(), payments(), aztec(now)]);
   // After the timed checks, so loading the SDK never inflates a measured latency.
+ claude/s2-sin-terceros
+  const zkp = await zkpassport();
+
   const zkp = zkpassport();
+ main
   const components: StatusComponent[] = [web(), signIn(), zkp, db, mig, redis, msg, push(), ...az.components, ...(selfHost() ? [] : [pay])];
   const [maint] = await Promise.all([maintenance(components), record(components, now)]);
   return {
