@@ -19,7 +19,6 @@
     { "who": "Precios", "hosts": ["api.binance.com", "api.coingecko.com", "assets.coingecko.com", "api.dexscreener.com", "api.1inch.dev", "cryptologos.cc"], "for": "Cuánto vale un saldo en una moneda", "asked": "server", "level": "N1" },
     { "who": "Sitios donde compartir", "hosts": ["wa.me", "x.com"], "for": "Compartir un enlace cuando la persona lo pide", "asked": "link", "level": "N1" },
     { "who": "Fuentes y autoridades", "hosts": ["blog.ethereum.org", "words.filippo.io", "www.aepd.es"], "for": "Enlaces en lo que la app explica", "asked": "link", "level": "N0" },
-    { "who": "Google", "hosts": ["www.google.com"], "for": "Una dirección de su servicio de iconos, que la app se niega a dibujar", "asked": "name", "level": "N0" },
     { "who": "Formatos, ejemplos y pruebas", "hosts": ["www.w3.org", "id.gs1.org", "relay.example.org", "catastro.gob.es"], "for": "Nombres a los que nadie pregunta", "asked": "name", "level": "N0" }
   ],
   "around": [

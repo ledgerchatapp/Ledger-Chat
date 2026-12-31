@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { pictureAddress } from '@/lib/chat/preview-picture-key';
 import { readHtmlHead } from '@/lib/security/htmlHead';
 import { fetchPublicUrl, PublicFetchError } from '@/lib/security/publicFetch';
 import { validateUrlForFetch } from '@/lib/security/ssrfGuard';
@@ -14,7 +15,7 @@ import { getVerifiedCaller } from '@/lib/security/verifiedCaller';
  *  - every hop goes through fetchPublicUrl (resolved IPs checked at connect
  *    time, redirects re-validated, ports 80/443, byte and time caps);
  *  - callers are limited, each account or else each address, in Redis, so the server is not an open proxy;
- *  - image and favicon URLs handed back to the browser must be http(s).
+ *  - the picture and the icon are given as an address of ours (./picture), so the site never learns who received the link.
  */
 
 export const dynamic = 'force-dynamic';
@@ -120,9 +121,9 @@ export async function GET(req: NextRequest) {
       url: urlParam,
       title: cleanText(title) || domain,
       description: cleanText(description),
-      image,
+      image: image && pictureAddress(image),
       siteName: cleanText(siteName, 60),
-      favicon,
+      favicon: favicon && pictureAddress(favicon),
     },
     {
       headers: {

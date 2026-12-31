@@ -3133,6 +3133,8 @@
  "The people you share them with and our server, for 24 hours: they are not end to end encrypted. You see who opened each one; that list is deleted after 48 hours.": "Те, с кем вы ими делитесь, и наш сервер, в течение 24 часов: они не защищены сквозным шифрованием. Вы видите, кто открыл каждую; этот список удаляется через 48 часов.",
  "Locations you share": "Местоположение, которым вы делитесь",
  "Only the people in the conversation. The app draws the place by itself and asks nobody. If somebody opens the map, OpenStreetMap sees that place and that person's IP address.": "Только участники переписки. Приложение само рисует место и никого не спрашивает. Если кто-то откроет карту, OpenStreetMap увидит это место и IP-адрес этого человека.",
+ "Links you send or receive": "Ссылки, которые вы отправляете или получаете",
+ "Our server, which reads the page to show its preview and brings its picture. The site does not see your IP address until you open the link. You can turn previews off in Settings.": "Наш сервер: он читает страницу, чтобы показать предпросмотр, и загружает её изображение. Сайт не видит ваш IP-адрес, пока вы не откроете ссылку. Предпросмотр можно отключить в настройках.",
  "GIFs": "GIF",
  "Our server passes your search to GIPHY without your account or your IP address. The images load from GIPHY, which sees the IP address of whoever looks at them.": "Наш сервер передаёт ваш запрос в GIPHY без вашего аккаунта и IP-адреса. Изображения загружаются с GIPHY, и он видит IP-адрес того, кто их смотрит.",
  "Support tickets and reports": "Обращения в поддержку и жалобы",

@@ -11,7 +11,7 @@ Lo escribe `node scripts/soberania/dependencias.mjs` leyendo el código. **No lo
 
 ## A quién nombra el código
 
-N3: 4 · N2: 1 · N1: 7 · N0: 7
+N3: 4 · N2: 1 · N1: 7 · N0: 6
 
 | Quién | Para qué | Quién le pregunta | Nivel | En su lugar | Dónde |
 |---|---|---|---|---|---|

@@ -46,6 +46,8 @@ export interface PublicFetchOptions {
   method?: 'GET' | 'POST';
   /** Request body for POST. */
   body?: string;
+  /** The bytes as they came, in `bytes`, and `body` empty: for what is not text. */
+  binary?: boolean;
 }
 
 export interface PublicFetchResult {
@@ -54,6 +56,7 @@ export interface PublicFetchResult {
   status: number;
   contentType: string;
   body: string;
+  bytes?: Buffer;
   truncated: boolean;
 }
 
@@ -89,11 +92,11 @@ export function assertFetchableUrl(raw: string): URL {
 
 type ResolvedOptions = {
   timeoutMs: number; maxBytes: number; maxRedirects: number;
-  headers: Record<string, string>; stopAt?: string; method: 'GET' | 'POST'; body?: string;
+  headers: Record<string, string>; stopAt?: string; method: 'GET' | 'POST'; body?: string; binary?: boolean;
 };
 
 function requestOnce(url: URL, opts: ResolvedOptions, deadline: number) {
-  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string; truncated: boolean }>((resolve, reject) => {
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string; bytes?: Buffer; truncated: boolean }>((resolve, reject) => {
     const lib = url.protocol === 'https:' ? https : http;
     const remaining = Math.max(1, deadline - Date.now());
     const bodyBuf = opts.method === 'POST' && opts.body != null ? Buffer.from(opts.body) : null;
@@ -119,6 +122,7 @@ function requestOnce(url: URL, opts: ResolvedOptions, deadline: number) {
       else if (enc === 'br') stream = res.pipe(zlib.createBrotliDecompress());
 
       const decoder = new TextDecoder();
+      const kept: Buffer[] = [];
       let body = '';
       let tail = '';
       let bytes = 0;
@@ -128,13 +132,18 @@ function requestOnce(url: URL, opts: ResolvedOptions, deadline: number) {
         done = true;
         body += decoder.decode();
         req.destroy();
-        resolve({ status, headers: res.headers, body, truncated });
+        resolve({ status, headers: res.headers, body, ...(opts.binary ? { bytes: Buffer.concat(kept) } : {}), truncated });
       };
       stream.on('data', (chunk: Buffer) => {
         if (done) return;
         const room = opts.maxBytes - bytes;
         const slice = chunk.length > room ? chunk.subarray(0, room) : chunk;
         bytes += slice.length;
+        if (opts.binary) {
+          kept.push(slice);
+          if (bytes >= opts.maxBytes) finish(true);
+          return;
+        }
         const fresh = decoder.decode(slice, { stream: true });
         body += fresh;
         if (bytes >= opts.maxBytes) return finish(true);
@@ -177,6 +186,7 @@ export async function fetchPublicUrl(raw: string, options: PublicFetchOptions = 
     stopAt: options.stopAt,
     method,
     body: options.body,
+    binary: options.binary,
   };
   const deadline = Date.now() + opts.timeoutMs;
   let url = assertFetchableUrl(raw);
@@ -195,6 +205,7 @@ export async function fetchPublicUrl(raw: string, options: PublicFetchOptions = 
       status: res.status,
       contentType: String(res.headers['content-type'] || ''),
       body: res.body,
+      ...(res.bytes ? { bytes: res.bytes } : {}),
       truncated: res.truncated,
     };
   }

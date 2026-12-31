@@ -3,8 +3,7 @@
  *
  * The synced setting is `link_previews` (lib/settings/schema.ts, on by default). This device keeps a
  * mirror so a bubble knows at once, before the settings load: `ledger_link_previews` = 'off' while it
- * is off, nothing while it is on. Off means no request to /api/link-preview, and so no picture or icon
- * loaded from the linked site, which would see the IP address of whoever receives the message.
+ * is off, nothing while it is on. Off means no request to /api/link-preview, so our server does not learn the address of the link.
  */
 export const LINK_PREVIEWS_STORAGE_KEY = 'ledger_link_previews';
 export const LINK_PREVIEWS_EVENT = 'ledger_link_previews_changed';

@@ -3133,6 +3133,8 @@
  "The people you share them with and our server, for 24 hours: they are not end to end encrypted. You see who opened each one; that list is deleted after 48 hours.": "你分享的对象以及我们的服务器，保留 24 小时：动态不是端到端加密的。你能看到谁打开过每条动态；该名单会在 48 小时后删除。",
  "Locations you share": "你分享的位置",
  "Only the people in the conversation. The app draws the place by itself and asks nobody. If somebody opens the map, OpenStreetMap sees that place and that person's IP address.": "仅对话中的人。应用自己绘制该地点，不向任何人请求。如果有人打开地图，OpenStreetMap 会看到该地点以及此人的 IP 地址。",
+ "Links you send or receive": "你发送或收到的链接",
+ "Our server, which reads the page to show its preview and brings its picture. The site does not see your IP address until you open the link. You can turn previews off in Settings.": "我们的服务器：它读取页面以显示预览，并取回其图片。在你打开链接之前，该网站看不到你的 IP 地址。你可以在设置中关闭预览。",
  "GIFs": "GIF",
  "Our server passes your search to GIPHY without your account or your IP address. The images load from GIPHY, which sees the IP address of whoever looks at them.": "我们的服务器会把你的搜索词转给 GIPHY，但不附带你的账户或 IP 地址。图片从 GIPHY 加载，GIPHY 会看到查看者的 IP 地址。",
  "Support tickets and reports": "支持工单和举报",

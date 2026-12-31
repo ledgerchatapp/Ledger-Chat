@@ -586,6 +586,7 @@ import { shortAddress as formatAddress } from '@/lib/ui/format';
 import { looksLikeUsername, parseProfileLink } from '@/lib/chat/usernames';
 import { lookupUsername, openProfileLink, useUsername } from '@/lib/chat/useUsername';
 import { linkPreviewsEnabled } from '@/lib/chat/link-previews';
+import { ownPicture } from '@/lib/chat/preview-picture';
 import { leaveOrTell, leaveWords } from '@/lib/chat/leave-group';
 import { holdWalletConnectAutoOpen, isIOSBrowser, peerWalletLinks, signRequestLink, watchSentSignRequest, type WalletOpenLink } from '@/lib/auth/wc-sign-request';
 import { relayDidNotTakeRequest } from '@/lib/auth/wallet-sign';
@@ -9956,7 +9957,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (res.ok) {
         const data = await res.json();
         // Sent or deleted while this was on its way: it would stay over the next message.
-        if (box.get().includes(url)) setLinkPreview({ url, title: data.title || url, description: data.description || '', image: data.image });
+        if (box.get().includes(url)) setLinkPreview({ url, title: data.title || url, description: data.description || '', image: ownPicture(data.image) });
       }
     } catch { /* silently ignore */ }
   }, [box]);

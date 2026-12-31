@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { DEFAULT_PXE_SETTINGS, SYNCED_SETTING_KEYS } from '@/lib/settings/schema';
 import { sanitizeSyncedSettings } from '@/lib/settings/sanitize';
 import { SETTING_EFFECTS } from '@/lib/settings/effects';
+import { readDictionary } from '@/lib/i18n/fragments';
 import { LINK_PREVIEWS_EVENT, LINK_PREVIEWS_STORAGE_KEY, linkPreviewsEnabled, setLinkPreviewsEnabled } from '@/lib/chat/link-previews';
 
 const read = (p: string) => fs.readFileSync(p, 'utf8');
@@ -95,10 +96,10 @@ describe('the Privacy row (096)', () => {
     expect(src).toContain("onToggle={v => { setLinkPreviewsEnabled(v); updateSetting('link_previews', v); }}");
   });
   it('says who reads what, in the four languages', () => {
-    const keys = ['Link previews', 'Our server reads the page. Its picture and icon load from that site, which sees your IP address.'];
+    const keys = ['Link previews', 'Our server reads the page and brings its picture. That site does not see your IP address.'];
     for (const k of keys) expect(src).toContain(`tr("${k}")`);
     for (const l of ['es', 'de', 'ru', 'zh']) {
-      const d = JSON.parse(read(`lib/i18n/messages/${l}.json`).replace(/^\uFEFF/, ''));
+      const d = readDictionary(l);
       for (const k of keys) expect(d[k], `${l}: ${k}`).toBeTruthy();
     }
   });
