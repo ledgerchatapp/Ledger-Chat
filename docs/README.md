@@ -14,6 +14,7 @@ says which one is the source. The words to use and to avoid are in [GLOSSARY.md]
 ## Runbooks
 
 - [ops/README.md](ops/README.md): **start here when something is wrong** (in Spanish): if this happens, open that.
+- [runbooks/servidor-propio.md](runbooks/servidor-propio.md): Ledger Chat on a server of your own (in Spanish; [in English](../selfhost/README.md)).
 - [alpha/DEPLOY_RUNBOOK.md](alpha/DEPLOY_RUNBOOK.md): deploying the closed alpha.
 - [alpha/INCIDENT.md](alpha/INCIDENT.md) and [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md).
 - [alpha/TESTER_MISSIONS.md](alpha/TESTER_MISSIONS.md): what testers do and what is measured.

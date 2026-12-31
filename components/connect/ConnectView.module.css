@@ -64,6 +64,11 @@
     gap: 16px;
     padding: 16px;
   }
+  /* Where there are no payments the panel about them is not drawn, and half of the window was empty. */
+  .root:not(:has(> .about)) {
+    grid-template-columns: minmax(460px, 760px);
+    justify-content: center;
+  }
 }
 
 .card {

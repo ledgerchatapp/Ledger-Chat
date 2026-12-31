@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Ledger Chat on a server of your own (31 December 2026)
+
+- `selfhost/ledgerchat install` puts all of it on a machine of yours: messages, files, voice notes, groups, communities and calls between two
+  people, with our own message engine. Nothing goes through ledgerchat.org, and accounts are by invitation. No payments there.
+- It looks after itself with one program, in English and Spanish: what is wrong and how to put it right, sealed copies that are tried, putting
+  them back on another machine, new versions that go back by themselves if they do not work, and closing an account at once.
+- The page `/server` tells everybody who runs it, what it can see and what it cannot.
+- On ledgerchat.org one thing changes: after the site starts again, a session that was closed is good for one second at most, and not for fifteen.
+- `selfhost/README.md`, `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO.md`. Not tried yet on a rented server or a real phone, and the
+  workflow that builds it from the public images has not run.
+
 ### Our server is no longer told which chat you have open (30 December 2026)
 
 - To say who is online, the app named the person whose chat was open, every 25 seconds and each time you changed chat. It asks for all your

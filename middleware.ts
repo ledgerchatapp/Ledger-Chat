@@ -48,6 +48,8 @@ import { backupDomain, backupSiteOpen, isBackupHost, onPrimary, relatedOrigins, 
 import { FIXED_LOCALE_HEADER, fixedLocale, type Locale } from './lib/i18n/locales';
 import { isMissingPage, keepOutOfSearch, NOINDEX, pageWithoutLanguage } from './lib/seo/routes';
 import { PAGE_HEADER, pageInLanguage, URL_LANGUAGE_HEADER } from './lib/seo/languages';
+import { selfHost } from './lib/site/self-host';
+import { selfHostRoute } from './lib/site/self-host-routes';
 import { isPhoneRequest, LANDING_ACCEPT_CH, LANDING_TREE_HEADER, LANDING_VARY } from './lib/landing/device';
 import { AGENT_CHAT_PATH, agentChatCsp } from '@/lib/assistant/config';
 
@@ -63,6 +65,7 @@ const PUBLIC_PATHS = new Set([
   '/login',
   '/auth',
   '/connect',
+  '/server',     // Who runs this server and what it can see; it exists only on one that is not ledgerchat.org (app/server)
   '/alpha',      // Joining the closed alpha: the page asks for sign-in itself; /api/alpha/* checks the session
   '/chat',       // LedgerChat handles its own auth internally (XMTP + MetaMask)
   '/direct',     // Two devices of the same network (app/direct): it needs no account and no server, and opens with no network
@@ -128,6 +131,7 @@ const PUBLIC_PREFIXES = [
   // session without a nonce. /api/siwe/verify is the other half and must
   // be reachable for the same reason.
   '/api/siwe/',
+  '/api/server/', // An invitation to a server that is not ledgerchat.org, brought before there is an account (app/api/server/invite)
   // G8 HumanGate runs before sign-in, so it cannot need a session (lib/g8/humanGate.ts). Only the
   // challenge and verify routes: every other /api/g8/* route requires a wallet session.
   '/api/g8/humangate/',
@@ -560,6 +564,13 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   if (!pathname.startsWith('/api/')) {
     const retired = retiredPageTarget(pathname);
     if (retired) return NextResponse.redirect(new URL(retired, req.url), 308);
+  }
+
+  // A server that is not ledgerchat.org has no money, and does not show the pages of ledgerchat.org as its own (lib/site/self-host.ts).
+  if (selfHost()) {
+    const to = selfHostRoute(pathname);
+    if (to === 'gone') return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+    if (to) return NextResponse.redirect(new URL(to, req.url), 307);
   }
 
   // A public page at the address of a language: /es/docs/overview. Only pages that are open from every country, so the check of the

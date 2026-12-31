@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next'
+import { selfHost } from '@/lib/site/self-host'
 import { testCopy } from '@/lib/site/test-copy'
 import { SITE } from '@/lib/seo/routes'
 
@@ -13,7 +14,7 @@ const NOT_PAGES = ['/api/']
 const AI = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'CCBot']
 
 export default function robots(): MetadataRoute.Robots {
-  if (testCopy()) return { rules: { userAgent: '*', disallow: '/' } };
+  if (testCopy() || selfHost()) return { rules: { userAgent: '*', disallow: '/' } };
   return {
     rules: [
       { userAgent: '*', allow: '/', disallow: NOT_PAGES },

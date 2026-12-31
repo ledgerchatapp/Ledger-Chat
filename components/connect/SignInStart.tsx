@@ -1,8 +1,8 @@
 'use client';
 import React from 'react';
-import Link from 'next/link';
 import { useT } from '@/lib/i18n/client';
 import { INDEPENDENCE_NOTICE } from '@/lib/brand/notice';
+import { AgreeLine } from './AgreeLine';
 import s from './ConnectView.module.css';
 
 export type SignInMode = 'create' | 'signin';
@@ -56,7 +56,7 @@ export function SignInLegal() {
   const t = useT();
   return (
     <div className={s.legalBlock}>
-      <p className={s.legal}>{t('By continuing you confirm you are at least 16 years old and agree to the{value}{0}, the {1} and the{value2}{2}.', { value: ' ', 0: <Link href="/docs/terms">{t('Terms of Service')}</Link>, 1: <Link href="/docs/community-guidelines">{t('Community Guidelines')}</Link>, value2: ' ', 2: <Link href="/docs/privacy">{t('Privacy Policy')}</Link> })}</p>
+      <AgreeLine className={s.legal} />
       <p className={s.legal}>{t(INDEPENDENCE_NOTICE)}</p>
     </div>
   );

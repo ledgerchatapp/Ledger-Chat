@@ -55,6 +55,7 @@
  "POST /api/provenance/log: sin límite propio",
  "POST /api/security/csp-report: escritura sin extractor de identidad",
  "POST /api/security/csp-report: sin límite propio",
+ "POST /api/server/invite: escritura sin extractor de identidad",
  "POST /api/settings: sin límite propio",
  "POST /api/siwe/logout: escritura sin extractor de identidad",
  "POST /api/siwe/logout: sin límite propio",

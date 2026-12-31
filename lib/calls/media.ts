@@ -23,6 +23,7 @@ import { inTurn } from '@/lib/calls/in-turn';
 import { hasStun, shapeIceServers } from './ice';
 import { organisationRelays, relayEnabled } from '@/lib/relay/relays';
 import { iceFromRelays } from '@/lib/relay/client';
+import { selfHost } from '@/lib/site/self-host';
 
 export const CALL_AUDIO: MediaTrackConstraints = {
   echoCancellation: true,
@@ -185,10 +186,11 @@ export async function tuneSenders(pc: { getSenders: () => SenderLike[] } | null 
  * used to be listed here; its shared credentials no longer allocate (checked from ledgerchat.org:
  * error 701 on every URL), so it only slowed candidate gathering. Without TURN, two people behind
  * strict NATs or mobile carriers cannot reach each other: /api/calls/ice says `source: 'none'` and
- * the call screen reports it instead of staying silent.
+ * the call screen reports it instead of staying silent. On somebody else's server (lib/site/self-host.ts) it is that server's
+ * own coturn: nobody outside is asked.
  */
 export const FALLBACK_ICE: RTCIceServer[] = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+  { urls: selfHost() ? [`stun:${new URL(selfHost()!).hostname}:3478`] : ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
 ];
 
 /**
@@ -300,6 +302,8 @@ export async function pickPeerServer(
   patientMs = 8000,
 ): Promise<{ host?: string; port?: number; path?: string; key?: string; secure?: boolean }> {
   if (!isRelayChoice(opts)) return opts; // not the relay
+  // On somebody else's server a call never goes out to a public one, also when its relay is down: the call waits for it.
+  if (selfHost()) return opts;
   const first = await relayHealth(healthUrl(opts), fetchImpl, timeoutMs);
   if (first === 'ok') return opts;
   if (first === 'wrong') return {};

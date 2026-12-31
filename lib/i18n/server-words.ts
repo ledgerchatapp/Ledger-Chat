@@ -103,6 +103,12 @@ export const SAID: Record<string, string> = {
   'Signature challenge expired.': 'It took too long, or the clock of this device is wrong. Try again.',
   'Nonce expired or already used.': 'It took too long. Try again.',
   'No nonce in session. Request a new nonce.': 'It took too long. Try again.',
+  // A server that is not ledgerchat.org (lib/selfhost/access.ts)
+  'This server is by invitation. Ask whoever runs it for a link and open it on this device.': 'This server is by invitation. Ask whoever runs it for a link and open it on this device.',
+  'This invitation has ended. Ask for a new one.': 'This invitation has ended. Ask for a new one.',
+  'This invitation was already used. Ask for a new one.': 'This invitation was already used. Ask for a new one.',
+  'Whoever runs this server has closed this account.': 'Whoever runs this server has closed this account.',
+  'This server cannot check invitations right now. Try again in a minute.': 'This server cannot check invitations right now. Try again in a minute.',
   // A community's reports (designs 123 and 141, app/api/chat/communities/[id]/reports)
   'Only the owner, admins and moderators see the reports of this community.': 'Only the owner, admins and moderators see the reports of this community.',
   'Ledger Chat reviews this report.': 'Ledger Chat reviews this report. The community cannot resolve it.',

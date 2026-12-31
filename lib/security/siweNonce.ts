@@ -97,8 +97,9 @@ export function resolveSiweDomainForVerification(messageDomain: string, hostHead
   const cleanMsg = rawMsgDomain.split(':')[0].toLowerCase();
   const cleanExpected = expected.split(':')[0].toLowerCase();
 
-  // Match exact clean domain or recognized canonical protocol domains during migration
-  if (cleanMsg === cleanExpected || KNOWN_VALID_DOMAINS.has(cleanMsg)) {
+  // Match exact clean domain or recognized canonical protocol domains during migration. On somebody else's server only its own
+  // name counts: a message signed for ledgerchat.org opens nothing there.
+  if (cleanMsg === cleanExpected || (!process.env.NEXT_PUBLIC_SELF_HOST && KNOWN_VALID_DOMAINS.has(cleanMsg))) {
     return rawMsgDomain; // Use message's exact representation (with/without port) so siwe validation matches
   }
 

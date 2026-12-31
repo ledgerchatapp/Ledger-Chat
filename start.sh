@@ -44,8 +44,9 @@ fi
 for v in $SECRETS; do
   secret_or_random "$v"
 done
-export NEXTAUTH_URL="${NEXTAUTH_URL:-${LEDGER_TEST_COPY:-https://ledgerchat.org}}"
-export NEXT_PUBLIC_APP_URL="${LEDGER_TEST_COPY:-${NEXT_PUBLIC_APP_URL:-https://ledgerchat.org}}"
+OWN_ADDRESS="${LEDGER_TEST_COPY:-${LEDGER_SELF_HOST:-}}"
+export NEXTAUTH_URL="${NEXTAUTH_URL:-${OWN_ADDRESS:-https://ledgerchat.org}}"
+export NEXT_PUBLIC_APP_URL="${OWN_ADDRESS:-${NEXT_PUBLIC_APP_URL:-https://ledgerchat.org}}"
 export DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/humanity_ledger?schema=public}"
 # prisma/schema.prisma uses DATABASE_URL_UNPOOLED as directUrl (migrations). Railway Postgres has no pooler,
 # so the same URL is correct when only DATABASE_URL is set; a localhost default here made migrations fail.

@@ -233,3 +233,6 @@ public/.well-known/ledgerchat-release.json
 # The message engine for browsers: built by the image of the app (scripts/wire/engine.mjs)
 /public/wire/
 /packages/ledgerchat-agent/engine/
+
+# A server of one's own: its secrets, its copies and its images (selfhost/README.md)
+/selfhost/state/

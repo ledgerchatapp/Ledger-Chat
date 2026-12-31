@@ -26,6 +26,8 @@ const PUBLIC_PAGES = [
     '/fees',
     // Google Play asks for both without signing in. The server let people in and this gate sent them to /connect (23 Dec 2026).
     '/child-safety', '/account/delete',
+    // Who runs a server that is not ledgerchat.org, and the way in with an invitation to it (app/server).
+    '/server',
     // An invitation opens before there is an account (app/join): the person has just been sent the link (30 Dec 2026).
     '/join',
     // They open with no network, when nobody can be asked who it is. This gate sent both to /connect (28 Dec 2026).

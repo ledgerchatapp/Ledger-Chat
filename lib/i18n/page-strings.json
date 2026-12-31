@@ -191,6 +191,7 @@
   "Your questions, and the photos, documents and messages you choose. They say they delete them within 30 days, with some exceptions. Their rules apply there, not ours.",
   "about {price} a question",
   "https://ledgerchat.org",
+  "ledgerchat.org",
   "offline",
   "with the {n} before it",
   "{spent} this month"
@@ -207,7 +208,8 @@
   "The link may be mistyped, or the invitation may have expired.",
   "This page does not exist.",
   "This page hit an unexpected error. Your wallet, keys and messages are not affected.",
-  "Try again"
+  "Try again",
+  "ledgerchat.org"
  ],
  "bare": [
   "@ledgerchatapp",
@@ -514,6 +516,7 @@
   "Your picks travel inside the link, covered but not encrypted: somebody who writes code could look. Who guesses whom stays on this device.",
   "Yours",
   "a friend",
+  "ledgerchat.org",
   "somebody",
   "the owner of this phone",
   "{name} could not guess you",

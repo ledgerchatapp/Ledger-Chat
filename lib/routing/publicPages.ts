@@ -33,6 +33,7 @@ export const PUBLIC_CONTENT_PAGES = [
   '/account/delete', // how to delete an account; it asks for sign-in itself (Google Play)
   // middleware.ts and TitaniumGate already let anyone in; LinkedGate then sent signed-out visitors to /connect (23 Dec 2026).
   '/join', // an invitation to a community, opened by somebody who has no account yet (app/join)
+  '/server', // who runs a server that is not ledgerchat.org, and the way in with an invitation (app/server)
   '/beta', '/alpha', '/fees', '/protocol', '/u',
   '/dashboard', // the page is public; every number on it is computed on the visitor's own device
 ] as const;
@@ -48,7 +49,7 @@ export function isPublicContentPage(pathname: string | null | undefined): boolea
  * started there (lib/wallet/walletWindow.ts). A page that comes to use `useWalletWindow` has to leave this list:
  * test/unit/privacy/wallet-library.test.ts follows its imports.
  */
-export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/everything', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u', '/join'] as const;
+export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/everything', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u', '/join', '/server'] as const;
 export function isPageWithoutWallet(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
   // /es/trust is /trust (30 Dec 2026). By hand and not with lib/seo/languages.ts, which the sign-in page would then download: the app has no address with a language.

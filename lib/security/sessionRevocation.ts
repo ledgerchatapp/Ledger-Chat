@@ -23,6 +23,7 @@ const PREFIX = 'jwt:revoked:';
 const WALLET_PREFIX = 'jwt:ended:';
 const DEFAULT_TTL_SEC = 7 * 24 * 60 * 60; // longest session lifetime we issue
 const NEGATIVE_CACHE_MS = 15_000;
+const UNKNOWN_CACHE_MS = 1_000; // Redis did not answer, as in the first moment after a start: asked again soon
 
 const revokedHere = new Map<string, number>();   // fingerprint -> expires at (ms)
 const notRevokedCache = new Map<string, number>(); // fingerprint -> checked at (ms)
@@ -107,8 +108,10 @@ export async function isSessionTokenRevoked(token: string): Promise<boolean> {
     endedHere.set(owner.wallet, Number(ended));
     return true;
   }
-  // 'TIMEOUT' (Redis down) fails open; the cookie is already gone from the browser.
-  notRevokedCache.set(fp, now);
+  // 'TIMEOUT' (Redis down) fails open; the cookie is already gone from the browser. It used to be remembered as long as a real answer:
+  // after a start, a session that was over went on for 15 seconds (31 Dec 2026).
+  const unknown = v === 'TIMEOUT' || ended === 'TIMEOUT';
+  notRevokedCache.set(fp, unknown ? now - NEGATIVE_CACHE_MS + UNKNOWN_CACHE_MS : now);
   prune();
   return false;
 }

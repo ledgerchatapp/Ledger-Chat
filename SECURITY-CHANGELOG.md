@@ -3,6 +3,15 @@
 Every change with security impact, one line each, newest first. A line names what changed, where,
 and what it protects. Fixes made before this file existed are in `CHANGELOG.md`.
 
+## 2026-12-31
+
+- A server of one's own (`selfhost/`, `lib/site/self-host.ts`): accounts by signed invitation, spent once (`lib/selfhost/access.ts`), and closed when
+  Redis or the database cannot answer. A sign-in made for ledgerchat.org is not accepted there (`lib/security/siweNonce.ts`). Protects a private server
+  from strangers, and accounts from a look-alike one.
+- When Redis does not answer, as in the first moment after a start, a session that was ended is taken as good for one second and not for 15
+  (`lib/security/sessionRevocation.ts`). Found by putting somebody out of a server. It also happened on ledgerchat.org after each deploy.
+- `POST /api/server/invite` is new and reads no identity: whoever opens an invitation has no account yet. 404 on ledgerchat.org.
+
 ## 2026-12-30
 
 - The presence request no longer names the person whose chat is open (`hooks/useLedgerChatPresence.ts`, `lib/chat/presence-people.ts`).

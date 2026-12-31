@@ -13,12 +13,17 @@
  * What does not change: the verified seal, the beta's list and caps, the country rules and the exits-only
  * mode. Texts that must change before it is switched on: docs/design/CHAT_WITHOUT_DOCUMENT.md.
  *
+ * On a server that is not ledgerchat.org (lib/site/self-host.ts) it is always so: who comes in is decided there with invitations, and
+ * in an open one with the human presence check.
+ *
  * Shared by the middleware (edge), the routes and the browser, so it imports nothing.
  */
 export function chatWithoutDocument(
   v: string | undefined = process.env.NEXT_PUBLIC_CHAT_WITHOUT_DOCUMENT,
   gate: string | undefined = process.env.NEXT_PUBLIC_HUMAN_GATE,
+  selfHosted: string | undefined = process.env.NEXT_PUBLIC_SELF_HOST,
 ): boolean {
+  if (selfHosted) return true;
   return v === 'on' && (gate === '1' || gate === 'true');
 }
 

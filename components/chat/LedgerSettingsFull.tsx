@@ -93,6 +93,7 @@ import { moneyOnly, useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { pageInMessaging } from '@/lib/edition/pages';
 import { appHasNear } from '@/lib/edition/play';
 import { AVATAR_RADIUS, UserAvatar } from '@/components/chat/UserAvatar';
+import { appHost } from '@/lib/site/test-copy';
 
 function downloadSettingsBackup(): void {
   const data = exportableLocalStorage();
@@ -1096,7 +1097,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 })}
               </div>
             ))}
-            <p className="ld-small text-center pt-2">Ledger Chat · ledgerchat.org</p>
+            <p className="ld-small text-center pt-2">Ledger Chat · {appHost()}</p>
           </div>
       </nav>
       )}

@@ -41,8 +41,12 @@ export function documentNonceCookie() {
   return { httpOnly: true as const, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/api/personhood/document' as const, maxAge: PERSONHOOD_CHALLENGE_TTL_MS / 1000 };
 }
 
-/** On unless the operator writes PERSONHOOD_REQUIRED=off (emergency switch, see docs/PERSONHOOD.md). */
-export function personhoodRequired(v: string | undefined = process.env.PERSONHOOD_REQUIRED): boolean {
+/**
+ * On unless the operator writes PERSONHOOD_REQUIRED=off (emergency switch, see docs/PERSONHOOD.md). Never on somebody else's server
+ * (lib/site/self-host.ts): there is no money there, and who may come in is decided by whoever runs it, with invitations.
+ */
+export function personhoodRequired(v: string | undefined = process.env.PERSONHOOD_REQUIRED, selfHosted: string | undefined = process.env.NEXT_PUBLIC_SELF_HOST): boolean {
+  if (selfHosted) return false;
   const s = String(v ?? '').trim().toLowerCase();
   return !(s === 'off' || s === '0' || s === 'false');
 }

@@ -21,6 +21,7 @@ import { useT } from '@/lib/i18n/client';
 import { moneyOnly, useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { WhatsNewPanel } from '@/components/chat/settings/WhatsNewPanel';
 import { LicensesPanel } from '@/components/chat/settings/LicensesPanel';
+import { appHost } from '@/lib/site/test-copy';
 
 export const SOURCE_URL = 'https://github.com/ledgerchatapp/Ledger-Chat';
 
@@ -75,7 +76,7 @@ export function AboutPanel() {
       <div className="flex flex-col items-center text-center gap-1 pt-2">
         <img decoding="async" src="/icon-192.png" alt="" width={64} height={64} className="rounded-[16px]" />
         <p className="ld-title !mt-2">Ledger Chat</p>
-        <p className="ld-small tabular-nums">{version ? `${version} · ` : ''}ledgerchat.org</p>
+        <p className="ld-small tabular-nums">{version ? `${version} · ` : ''}{appHost()}</p>
       </div>
       <BuiltOnAztec label={t('Built on')} align="center" width={104} />
       {/* The list tells every change to the web, payments included. */}
