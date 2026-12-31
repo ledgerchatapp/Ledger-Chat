@@ -54,23 +54,54 @@ describe('ledgerchat.org, brought to a machine with nothing (docs/runbooks/mudan
   function empty() {
     const m = machine(), at = path.dirname(path.dirname(m.file)); fs.rmSync(path.join(at, 'state'), { recursive: true }); fs.rmSync(path.join(at, 'tags'), { recursive: true }); fs.mkdirSync(path.join(at, 'tags'));
     const open = path.join(at, 'open'), copy = path.join(at, 'app.dump'), list = path.join(at, 'lists'); fs.mkdirSync(open); fs.writeFileSync(copy, 'copy of a database'); fs.writeFileSync(list, lists());
-    fs.writeFileSync(path.join(open, 'web.json'), JSON.stringify({ ...APP, DATABASE_URL: 'postgresql://p:w@pg.railway.internal/x' })); const state = () => (fs.existsSync(path.join(at, 'state')) ? fs.readdirSync(path.join(at, 'state')) : []);
+    fs.writeFileSync(path.join(open, 'web.json'), JSON.stringify({ ...APP, DATABASE_URL: `postgresql://p:${SECRET}@pg.railway.internal/x` })); const state = () => (fs.existsSync(path.join(at, 'state')) ? fs.readdirSync(path.join(at, 'state')) : []);
     return { ...m, at, open, copy, list, state, outside: (version: string) => { fs.writeFileSync(path.join(open, 'pg.json'), JSON.stringify({ DATABASE_PUBLIC_URL: `postgresql://p:${SECRET}@there.example/x` })); fs.writeFileSync(path.join(at, 'version'), version); } };
   }
-  it('builds the one of production, puts its database in place, and leaves no open secret behind nor on the screen', () => {
+  // With something changed and not committed no version has a name, and then it is always built.
+  const named = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).stdout === '';
+  const at = (host: string, pw = SECRET) => ({ DATABASE_PUBLIC_URL: `postgresql://p:${pw}@${host}/x` });
+  it('builds the one of production, puts its database in place, says how many are in it, and leaves no open secret behind nor on the screen', () => {
     const m = empty(), r = m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--mode', 'lan', '--yes'); expect(r.code, r.said).toBe(0);
-    expect(r.asked).toMatch(/^build .*--target runner/m); expect(r.asked).toMatch(/--build-arg LEDGER_IMAGE=whole/); expect(r.asked).toMatch(/exec -T postgres sh -ec cat > \/tmp\/dump/); expect(m.state().filter((f) => f.startsWith('bring.'))).toEqual([]);
+    expect(r.asked).toMatch(/^build .*--target runner/m); expect(r.asked).toMatch(/--build-arg LEDGER_IMAGE=whole/); expect(fs.readFileSync(path.join(m.at, 'restored'), 'utf8')).toBe('copy of a database'); expect(m.state().filter((f) => /^bring/.test(f))).toEqual([]);
+    expect(r.said).toContain('Accounts: 7, the last one of 2026-12-31 10:00'); expect(r.said).toContain('No messages of our own engine have come');
     expect(r.said).not.toContain(SECRET); expect(r.asked).not.toContain(SECRET); expect(fs.statSync(path.join(m.at, 'state/.env')).mode & 0o77).toBe(0); expect(fs.statSync(path.join(m.at, 'state/countries/countries.bin')).mode & 0o44).toBe(0o44);
   });
-  it('reads the database where it is, and says so when it cannot', () => {
-    const m = empty(); m.outside('160004\n'); const r = m.run('bring', m.open, '--countries', m.list, '--yes'); expect(r.code, r.said).toBe(0); expect(r.said).toContain('Reading the database where it is'); expect(r.said + r.asked).not.toContain(SECRET);
-    for (const [version, why] of [['180001\n', 'is PostgreSQL 18'], ['', 'does not answer from here']]) { const n = empty(); n.outside(version); const q = n.run('bring', n.open, '--countries', n.list, '--yes'); expect(q.code).toBe(1); expect(q.said).toContain(why); expect(n.state().includes('.env')).toBe(false); }
-    const n = empty(), q = n.run('bring', n.open, '--countries', n.list, '--yes'); expect(q.code).toBe(1); expect(q.said).toContain('no address of the database that can be reached');
+  it('reads the database of the app where it is, and not the one of trials that is beside it', () => {
+    const m = empty(); m.outside('160004\n'); fs.writeFileSync(path.join(m.open, 'a-trial.json'), JSON.stringify(at('trial.example', 'other')));
+    const r = m.run('bring', m.open, '--countries', m.list, '--yes'); expect(r.code, r.said).toBe(0); expect(r.said).toContain('the one of «pg»'); expect(fs.readFileSync(path.join(m.at, 'restored'), 'utf8')).toBe('copy of there.example\n'); expect(r.said + r.asked).not.toContain(SECRET);
+    for (const [version, why] of [['180001\n', 'is PostgreSQL 18'], ['', 'does not answer from here']]) { const n = empty(); n.outside(version); const q = n.run('bring', n.open, '--countries', n.list, '--yes'); expect(q.code).toBe(1); expect(q.said).toContain(why); expect(n.state().filter((f) => f === '.env' || /^bring/.test(f))).toEqual([]); }
+    const two = empty(); two.outside('160004\n'); fs.writeFileSync(path.join(two.open, 'pg2.json'), JSON.stringify(at('second.example'))); const q = two.run('bring', two.open, '--yes'); expect(q.code).toBe(1); expect(q.said).toContain('said in 2 places (pg, pg2)');
+    const none = empty(), z = none.run('bring', none.open, '--yes'); expect(z.code).toBe(1); expect(z.said).toContain('no address of the database of the app');
   });
-  it('stops before writing anything where there is a server already, with a copy that does not open, or with a secret missing', () => {
+  it('when it fails half way nobody can open it empty, and the same order begins again without building again', () => {
+    for (const how of ['no-room', 'half']) {
+      const m = empty(); fs.writeFileSync(path.join(m.at, how), ''); const bring = () => m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--yes');
+      expect(bring().code, how).toBe(1); for (const o of ['start', 'watch', 'install', 'restart']) { const r = m.run(o, '--yes'); expect(r.code, `${how} ${o}`).toBe(1); expect(r.said).toContain('The move did not end'); expect(r.asked).not.toMatch(/compose .*up /); }
+      fs.rmSync(path.join(m.at, how)); fs.writeFileSync(path.join(m.at, 'data'), ''); const cleared = m.run('uninstall', '--delete-data', '--yes'); expect(cleared.code, cleared.said).toBe(0); fs.rmSync(path.join(m.at, 'data'));
+      const again = bring(); expect(again.code, again.said).toBe(0); if (named) expect(/^build /m.test(again.asked), how).toBe(how === 'no-room'); expect(m.run('start').code).toBe(0);
+    }
+  });
+  it('fewer people than there were, and it is not opened', () => { const m = empty(); m.outside('160004\n'); fs.writeFileSync(path.join(m.at, 'came'), '6 2026-12-30 10:00\n'); const r = m.run('bring', m.open, '--countries', m.list, '--yes'); expect(r.code).toBe(1); expect(r.said).toContain('There were 7 accounts, and 6 have come'); expect(m.run('start').code).toBe(1); });
+  it('on the day, what the rehearsal built is used if it is the same, and built again if something of what it is told has changed', () => {
+    const m = empty(), bring = (...a: string[]) => m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--yes', ...a); expect(bring('--rehearsal').code).toBe(0); expect(m.run('uninstall', '--delete-data', '--yes').code).toBe(0);
+    const same = bring(); expect(same.code, same.said).toBe(0); if (named) expect(same.asked).not.toMatch(/^build /m); expect(m.run('uninstall', '--delete-data', '--yes').code).toBe(0);
+    fs.writeFileSync(path.join(m.open, 'web.json'), JSON.stringify({ ...APP, NEXT_PUBLIC_AZTEC_VALUE_MODE: 'exits-only', DATABASE_URL: `postgresql://p:${SECRET}@pg.railway.internal/x` })); expect(bring().asked).toMatch(/^build .*NEXT_PUBLIC_AZTEC_VALUE_MODE=exits-only/m);
+  });
+  it('messages of our own engine are not left behind in silence', () => {
+    const m = empty(); fs.writeFileSync(path.join(m.open, 'web.json'), JSON.stringify({ ...APP, NEXT_PUBLIC_WIRE: 'on', DATABASE_URL: 'postgresql://p:w@pg.railway.internal/x' })); const go = (...a: string[]) => m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--yes', ...a);
+    const r = go(); expect(r.code).toBe(1); expect(r.said).toContain('I was given no copy of its messages'); expect(m.state().filter((f) => f === '.env' || /^bring/.test(f))).toEqual([]); expect(go('--no-wire').code).toBe(0);
+  });
+  it('one value of what the app is told is changed without being seen, and the app is built again only when it is inside', () => {
+    const m = empty(); expect(m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--yes').code).toBe(0); const set = (what: string[], v = '') => { fs.rmSync(path.join(m.at, 'log'), { force: true }); const r = spawnSync('bash', ['selfhost/ledgerchat', ...what], { env: m.env, encoding: 'utf8', input: v }); return { code: r.status, said: r.stdout + r.stderr, asked: fs.readFileSync(path.join(m.at, 'log'), 'utf8') }; };
+    const a = set(['set', 'MAINTENANCE_MODE'], 'on\n'); expect(a.code, a.said).toBe(0); expect(a.asked).not.toMatch(/^build /m); expect(set(['set']).said).toContain('MAINTENANCE_MODE'); const b = set(['set', 'NEXT_PUBLIC_AZTEC_VALUE_MODE'], 'exits-only'); expect(b.asked).toMatch(/^build .*VALUE_MODE=exits-only/m); expect(set(['unset', 'MAINTENANCE_MODE']).code).toBe(0); expect(set(['set']).said).not.toContain('MAINTENANCE_MODE'); expect(set(['set', 'DATABASE_URL'], 'x').code).toBe(1);
+  });
+  it('stops before writing anything where there is a server already, with a copy that is cut, or with a secret missing', () => {
     const taken = empty(); fs.writeFileSync(path.join(taken.at, 'data'), ''); expect(taken.run('bring', taken.open, '--database', taken.copy, '--yes').said).toContain('There is a server here already');
-    const broken = empty(); fs.writeFileSync(broken.copy, 'half of a'); const b = broken.run('bring', broken.open, '--database', broken.copy, '--yes'); expect(b.code).toBe(1); expect(b.said).toContain('does not open'); expect(broken.state().includes('.env')).toBe(false);
-    const short = empty(); fs.writeFileSync(path.join(short.open, 'web.json'), JSON.stringify({ ...APP, PII_ENCRYPTION_KEY: '', DATABASE_URL: 'x' })); const s = short.run('bring', short.open, '--database', short.copy, '--yes'); expect(s.code).toBe(1); expect(s.said).toContain('PII_ENCRYPTION_KEY'); expect(short.state().filter((f) => f === '.env' || f.startsWith('bring.'))).toEqual([]);
+    const broken = empty(); fs.writeFileSync(broken.copy, 'half of a'); const b = broken.run('bring', broken.open, '--database', broken.copy, '--yes'); expect(b.code).toBe(1); expect(b.said).toContain('is not whole'); expect(broken.state().includes('.env')).toBe(false);
+    const short = empty(); fs.writeFileSync(path.join(short.open, 'web.json'), JSON.stringify({ ...APP, PII_ENCRYPTION_KEY: '', DATABASE_URL: 'x' })); const s = short.run('bring', short.open, '--database', short.copy, '--yes'); expect(s.code).toBe(1); expect(s.said).toContain('PII_ENCRYPTION_KEY'); expect(short.state().filter((f) => f === '.env' || /^bring/.test(f))).toEqual([]);
     const nothing = empty(); fs.rmSync(path.join(nothing.open, 'web.json')); expect(nothing.run('bring', nothing.open, '--empty', '--yes').said).toContain('has no .json');
+  });
+  it('an order that the power cut leaves its open copy there, and the next one takes it away', () => {
+    const m = empty(); fs.mkdirSync(path.join(m.at, 'state/bring.Ab12Cd'), { recursive: true }); fs.writeFileSync(path.join(m.at, 'state/bring.Ab12Cd/x'), SECRET); m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--yes'); expect(m.state().filter((f) => /^bring/.test(f))).toEqual([]);
   });
 });

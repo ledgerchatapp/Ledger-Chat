@@ -467,7 +467,7 @@ restore() {
 # of the database or in the database itself, if it still answers. Nothing is changed there: it only reads.
 who_is_in='SELECT count(*), coalesce(to_char(max("createdAt"), $$YYYY-MM-DD HH24:MI$$), $$-$$) FROM "User"'
 bring() {
-  local from=${1:-} data='' wire='' files='' empty='' lists=() args=() db major work was here_are begun=$SECONDS; [ $# -eq 0 ] || shift
+  local from=${1:-} data='' wire='' files='' empty='' lists=() args=() db major='' work='' was='' here_are='' begun=$SECONDS; [ $# -eq 0 ] || shift
   while [ $# -gt 0 ]; do
     case $1 in
       --empty) empty=1 ;; --short) args+=(short=yes) ;; --no-calls) args+=(calls=no) ;; --rehearsal) args+=(rehearsal=yes) ;; --no-wire) args+=(wire=none) ;;
