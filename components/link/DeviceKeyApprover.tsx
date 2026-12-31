@@ -19,6 +19,7 @@ import { Smartphone, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { getSelfLink } from '@/lib/link/channel';
 import { isPasskeySession } from '@/lib/g8/passkeyAccount';
+import { passkeyTrouble } from '@/lib/same-person/its-me';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { LdNote } from '@/components/ledger-ds';
 import { showAlert } from '@/lib/push/local-alert';
@@ -138,10 +139,7 @@ export function DeviceKeyApprover({ wallet }: { wallet?: string | null }) {
       const api = browserWebAuthn();
       if (!api) throw new Error(tr('This browser cannot use passkeys here.'));
       // Only this account's own passkey is asked for when this device knows it (a phone two people share).
-      const root = await g8.unlockPasskeyFor(api, passkeyRpId(window.location.hostname), me).catch((e: unknown) => {
-        if (/different Ledger Chat account/.test(String((e as Error)?.message || ''))) throw new Error(tr('That passkey belongs to a different Ledger Chat account.'));
-        throw e;
-      });
+      const root = await g8.unlockPasskeyFor(api, passkeyRpId(window.location.hostname), me);
       // «Not me» while the passkey was being asked for: what opens the account does not leave this device.
       if (done.current.has(req.id)) { root.fill(0); return; }
       const card = await loadLocalIdentity(me).catch(() => null);
@@ -160,7 +158,7 @@ export function DeviceKeyApprover({ wallet }: { wallet?: string | null }) {
     } catch (e: any) {
       if (done.current.has(req.id)) return;
       const m = String(e?.name || '') + ' ' + String(e?.message || '');
-      toast.error(/NotAllowed|Abort|CANCELLED/.test(m) ? tr('The passkey request was closed. Tap Confirm to try again.') : String(e?.message || '') || tr('Could not confirm.'));
+      toast.error(/NotAllowed|Abort|CANCELLED/.test(m) ? tr('The passkey request was closed. Tap Confirm to try again.') : passkeyTrouble(tr, e) ?? (/^[A-Z_]*$|chunk/i.test(String(e?.message || '')) ? tr('Could not confirm.') : e.message));
     } finally {
       setBusy(false);
     }

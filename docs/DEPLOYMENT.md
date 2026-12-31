@@ -8,6 +8,9 @@ earlier version: `docs/runbooks/rollback.md`.
 
 1. A pull request is merged into `main`. Railway starts at once: it does **not** wait for the GitHub checks.
 2. It builds the image with `Dockerfile` and runs `start.sh`: migrations first, then the server through `scripts/serve.js`.
+   The build also brings from the live site the files of `/_next/static/` that the new version does not have, checks them against that site's
+   own list and serves them for three days, so that an app that was open keeps working (`scripts/deploy/keep-before.mjs`; it never stops a
+   deploy, and `KEEP_BEFORE=off` turns it off).
 3. When `/api/health` answers 200 the traffic moves. The old version has the margins of `railway.toml` to finish its requests.
 4. `.github/workflows/post-deploy.yml` asks the new version fourteen questions with `scripts/ops/smoke.mjs`, and the server tells the operator if an
    answer is wrong (`lib/ops/github.ts`). By hand: `node scripts/ops/smoke.mjs https://ledgerchat.org`.

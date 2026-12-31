@@ -104,6 +104,41 @@ export function leaveParked(store: OutboxStore, id: string, failedAt?: number): 
   if (failedAt) store.write(store.read().map((x) => (typeof x !== 'string' && x.id === id ? { ...x, failedAt } : x)));
 }
 
+/** Deleted by the person while they were being made: what comes out of it is taken back at once (regretted). */
+const regrets = new Set<string>();
+
+/**
+ * The person deletes a message of theirs, and it may still be here (31 Dec 2026). One that was written with no network and deleted stayed in
+ * this list, and went out when the network came back: the other person read what had been deleted.
+ *  - 'never':  it had not begun to go out, and it does not.
+ *  - 'going':  it is on its way this very moment. Whoever is sending it asks `regretted` when it is made, and deletes it for everyone.
+ *  - an id:    it was made under that one and may be out. It has to be deleted for everyone.
+ *  - null:     it is not here: it went out.
+ */
+export function takeBack(store: OutboxStore, id: string): 'never' | 'going' | { made: string } | null {
+  const e = store.read().find((x): x is Exclude<OutboxItem, string> => typeof x !== 'string' && !!x.id && (x.id === id || x.sentAs === id));
+  if (!e?.id) return null;
+  if (!e.sentAs && sending.has(e.id)) { regrets.add(e.id); return 'going'; }
+  unpark(store, e.id);
+  return e.sentAs ? { made: e.sentAs } : 'never';
+}
+
+/** All that waits for somebody whose chat is cleared or deleted. */
+export function takeBackAll(store: OutboxStore, peer: string): void {
+  const to = peer.toLowerCase();
+  for (const e of store.read()) if (typeof e !== 'string' && e.id && String(e.peer ?? '').toLowerCase() === to) takeBack(store, e.id);
+}
+
+/** Asked once, by whoever was sending it, when it is made. */
+export const regretted = (id: string): boolean => regrets.delete(id);
+/** Asked before it is made: while it waited for its turn it was deleted. */
+export const isRegretted = (id: string): boolean => regrets.has(id);
+
+/** What waits for this person and is in no history yet: it is shown when the chat is opened again, so that it can be deleted. */
+export const waitingFor = (store: OutboxStore, peer: string): { id: string; content: string; at: number; failedAt?: number }[] =>
+  store.read().flatMap((x) => (typeof x !== 'string' && x.id && x.content && x.at && !x.sentAs && String(x.peer ?? '').toLowerCase() === peer.toLowerCase()
+    ? [{ id: x.id, content: x.content, at: x.at, ...(x.failedAt ? { failedAt: x.failedAt } : {}) }] : []));
+
 /** The message was made: from now on the entry is found by its id, whatever the clocks say. */
 export function madeAs(store: OutboxStore, id: string, sentAs: string): void {
   const now = store.read();

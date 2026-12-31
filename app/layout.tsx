@@ -557,7 +557,17 @@ document.addEventListener('focusout',off,true);
     // Non-chunk errors: log to console only — do NOT show visible red divs in production
   });
 
+  // 31 Dec 2026: a button that catches its own failure says «Try again», and nothing of the above hears of it: the piece it needs went
+  // away with a deploy, and it fails at each press until the page is loaded again. The element that did not load does say so, always.
+  // Only when the server answers that it is not there: with no connection, trying again is right.
+  function pieceLost(el) {
+    var at = el.tagName === 'SCRIPT' ? el.src : el.tagName === 'LINK' && el.rel === 'stylesheet' ? el.href : '';
+    if (!at || at.indexOf(location.origin + '/_next/static/') !== 0) return;
+    fetch(at, { method: 'HEAD', cache: 'no-store' }).then(function(r) { if (r.status === 404) clearCachesAndReload(); }).catch(function() {});
+  }
+
   window.addEventListener('error', function(event) {
+    if (event.target && event.target.tagName) { pieceLost(event.target); return; }
     var msg = (event.message || '') + ' ' + (event.filename || '') + ':' + (event.lineno || '');
     if (isChunkError(msg)) {
       clearCachesAndReload();

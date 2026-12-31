@@ -30,7 +30,7 @@ describe('the text being typed follows you across devices', () => {
   });
 
   // What the box does with it, on two devices: shared-draft.dom.test.ts.
-  it('the chat uses it', () => { expect(read('components/terminal/LedgerChatV2.tsx')).toContain('useSharedDraft(address, activePeer, inputText, setInputText);'); });
+  it('the chat uses it', () => { expect(read('components/terminal/LedgerChatV2.tsx')).toContain('useSharedDraft(address, activePeer, box);'); });
 });
 
 describe('community groups never show up as chats', () => {

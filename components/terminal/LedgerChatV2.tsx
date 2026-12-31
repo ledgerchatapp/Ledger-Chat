@@ -13,6 +13,8 @@ import { deviceChangesFor, isDeviceNotice, lastSeenDevices, observePeerDevices, 
 import { SamePersonLayer } from '@/components/chat/same-person/SamePersonSheets';
 import { useSamePerson } from '@/hooks/useSamePerson';
 import { useSharedDraft } from '@/hooks/useSharedDraft';
+import { ComposerField } from '@/components/chat/ComposerField';
+import { useComposeBox } from '@/lib/chat/compose-box';
 import { SIGNAL as SAME_PERSON_SIGNAL } from '@/lib/same-person/core';
 import { hear as hearSamePerson } from '@/lib/same-person/service';
 import { HeaderMenu } from '@/components/chat/conversation/HeaderMenu';
@@ -98,6 +100,7 @@ import { frameBudget } from '@/lib/perf/scheduler';
 import { sendBurnSeconds } from '@/lib/chat/autoDelete';
 import { BurnClock, isOver, settleStored, waitsToBeRead } from '@/lib/chat/burn';
 import { SECRET_SECONDS } from '@/lib/chat/secret-chat';
+import { PAYMENT_AT_LEAST_S, chatTimer, setChatTimer, timerWords, useChatTimer } from '@/lib/chat/chat-timer';
 import { useSecretChats } from '@/hooks/useSecretChats';
 import { deriveCallLog, mergeCallSignals, callLogMessages, decodeCallEntry, callEntryLabel, isCallSignal, CALL_LOG_PREFIX, latestCall, callEntryAt, encodeCallEntry, type CallSignal } from '@/lib/chat/callLog';
 import { startDeviceSync, stopDeviceSync, handleDeviceSyncMessage, syncDeviceSync, setSynced, getSynced, getDeviceStore, DEVICE_SYNC_EVENT, type DeviceSyncEventDetail } from '@/lib/sync/runtime';
@@ -276,7 +279,7 @@ const AskSheet = dynamic(() => import('@/components/assistant/AskSheet').then(m 
 const SavedMessagesModal = dynamic(() => import('@/components/chat/SavedMessagesModal').then(m => ({ default: m.SavedMessagesModal })), { ssr: false });
 // Rarely shown: fetched on first use, not parsed with /chat.
 const KeyboardShortcutsModal = dynamic(() => import('@/components/chat/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })), { ssr: false });
-import { hiddenIds, isHidden, markDeletedForMe, markRevoked, shouldHonourRevoke } from '@/lib/chat/deleted-messages';
+import { hiddenIds, isHidden, markDeletedForMe, markRevoked, rowHidden, shouldHonourRevoke } from '@/lib/chat/deleted-messages';
 import { getPeerProfile, NAME_FRESH_MS, onPeerName, requestPeerProfile, storedPeerName, subscribePeerProfile } from '@/lib/chat/peerProfiles';
 import { isPlaceholderName, ownNameToAdopt, ownNameToPublish } from '@/lib/chat/public-name';
 import { pushPublicProfile } from '@/lib/chat/profileSync';
@@ -526,7 +529,9 @@ import { callFailureFrom, type CallFailure } from '@/lib/calls/connect-failure';
 import { applyStartCamera, callStartConstraints, callStartPrefs } from '@/lib/calls/start-prefs';
 import { CallDock, CallMoreSheet, ScreenShareBar, SelfView, SelfViewOff, SignalOrb, StageTag, StageVideo, framedStageClass, FloatingReactions, AnimatePresence as CallPresence, useAutoHide, orbClass, chromeClass, hiddenTopClass, type Corner, type FloatingReaction, type MoreRow } from '@/components/chat/call/CallChrome';
 import { CALL_REACTION_GAP_MS, callReactionSignal, parseCallReaction } from '@/lib/calls/reactions';
-import { flushOutbox, leaveParked, localOutbox, park, unpark, madeAs, takenIds } from '@/lib/chat/outbox';
+import { flushOutbox, isRegretted, leaveParked, localOutbox, park, regretted, takeBack, takeBackAll, unpark, madeAs, takenIds, waitingFor } from '@/lib/chat/outbox';
+import { serverAnswers } from '@/lib/net/answers';
+import { keepInside } from '@/lib/ui/keep-inside';
 import { useNearChat } from '@/components/nearby/useNear';
 import { NearbyWayIn } from '@/components/nearby/NearbyWayIn';
 import { callIdentity, type CallIdentity } from '@/lib/calls/seal/identity';
@@ -535,7 +540,7 @@ import { EndedCalls, newCallId, newerCallRings } from '@/lib/calls/call-ids';
 import { afterWait, destroyPeerOnPurpose, destroyedOnPurpose, peerInitRetryDelay, peerNeedsRebuild, reinitOnError, SIGNALLING_PING_MS, signallingRetryMs, wantedIcePolicy, type IcePolicy } from '@/lib/calls/peer-lifecycle';
 import { CALL_END_SIGNAL_MAX_AGE_MS, CALL_ID, SIGNAL_SCAN_WINDOW, callAnswerText, callEndText, callOfferText, callSignalBucket, CALL_OFFER_LIMIT, CALL_REACTION_LIMIT, isCallSignalText, isEndSignal, parseCallSignal, signalAgeMs } from '@/lib/calls/signals';
 import { callVideo, tuneSenders, iceConfigFor, pickPeerServer, relayIsBack, RELAY_RETURN_MS } from '@/lib/calls/media';
-import { adoptOptimistic, atNetworkTime, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
+import { adoptOptimistic, atNetworkTime, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, isOptimisticId, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
 import { moveStored } from '@/lib/chat/moved-message';
 import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
 import { CLEAN_CLOSE_GRACE_MS, closeWithBye, closedWhileUp, idleVideoSender, listenControl, mediaStateOf, sendControl, trackPath, type MediaState } from '@/lib/calls/control';
@@ -1152,7 +1157,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
   const [reactionMenu, setReactionMenu] = useState<string | null>(null); // Phase 2: Emoji Reactions
   const [pinnedMessageId, setPinnedMessageId] = useState<string | null>(null); // Phase 3: Pinned
-  const [burnTimer, setBurnTimer] = useState<number | null>(null); // Phase 3: Self-Destruct TTL
   // When each message that disappears was read (lib/chat/burn.ts). A ref too: the stream outlives a render.
   const burns = useMemo(() => new BurnClock(address && typeof window !== 'undefined' ? window.localStorage : undefined, address || ''), [address]);
   const burnsRef = useRef(burns); burnsRef.current = burns;
@@ -1237,7 +1241,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (address && peer) { try { setSynced(address, { [`burnread:${peer}`]: BurnClock.tell(getSynced(address, `burnread:${peer}`), msg.id, now) }); } catch { /* the other devices count by themselves */ } }
   }, [address]);
 
-  const [inputText, setInputText] = useState('');
+  // What is being written: the field draws each letter, and this screen only what changes in it (lib/chat/compose-box.ts).
+  const [box, look] = useComposeBox();
+  const setInputText = box.set;
   const [peerInput, setPeerInput] = useState('');
   // Designs 045/046: the list search (lib/chat/local-search.ts) runs on this device over what it has open.
   // The query is deferred so typing stays smooth; the kind (All, Chats, Messages, Files) starts at All.
@@ -1373,6 +1379,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   });
   const secretChatsRef = useRef(secretChats); secretChatsRef.current = secretChats;
   const isSecretChat = secretChats.has(activePeer);
+  // The time of this chat, for everything sent in it until it is turned off (lib/chat/chat-timer.ts).
+  const burnTimer = useChatTimer(activePeer);
   const setIsSecretChat = (on: boolean) => { if (activePeer) secretChats.set(activePeer, on); };
   const [showEncryptionInfo, setShowEncryptionInfo] = useState(false);
   // Design 083: the other person's devices changed since this chat was last opened on this device
@@ -2568,6 +2576,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       ],
     );
 
+    if (address) takeBackAll(localOutbox(address), peerLower); // what waited for the network does not go out later
     if (!markCleared(peerLower, [myAddr, address], clearTs)) {
       // Nothing was recorded, so the messages would come back on reload: say so and keep them.
       setShowClearConfirm(false);
@@ -2660,6 +2669,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       ...peerMsgs.map(m => m.sentAtNs),
       listLine?.lastAt,
     ]);
+    if (address) takeBackAll(localOutbox(address), peerLower);
     if (!markDeleted(peerLower, [myAddr, address], cut)) {
       setSidebarMenu(null);
       if (!quiet) toast.error(tr("Could not delete this chat on this device. Nothing was removed."));
@@ -2777,11 +2787,44 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (!quiet) toast.success(tr("Marked as read"));
   }, [address]);
 
+  /**
+   * The line of the list when the words of its message change or go (31 Dec 2026). Deleted for everyone, or edited, the old ones stayed
+   * there to be read, on both sides, also after opening the app again. It is asked before the message leaves the chat and this device's
+   * store. `now`: what it says instead, or null for the message before it.
+   */
+  const lineChangesRef = useRef<(peer: string, id: string, now: string | null, thread?: any[]) => Promise<void>>(async () => {});
+  lineChangesRef.current = async (peer, id, now, read) => {
+    const p = String(peer || '').toLowerCase(), dm = `dm-${p}`;
+    if (!p || p === 'unknown') return;
+    const here = messagesRef.current.filter(m => (m.conversationId || '').toLowerCase() === dm);
+    const thread = read ?? (here.some(m => m.id === id) ? here : await chatDB.getMessagesForConversation(dm, 64).catch(() => []));
+    const next = previewAfterDelete(thread, id, isSystemSignal);
+    if (next.kind === 'unchanged') return;
+    setConversations(prev => {
+      const updated = prev.map(c => c.peerAddress.toLowerCase() !== p ? c
+        : now !== null ? { ...c, lastMessage: now === REVOKED_MARK ? now : clipPreview(lastMessageOf(now), 80) }
+          : next.kind === 'previous' ? { ...c, lastMessage: clipPreview(lastMessageOf(next.content, next.burnAtNs), 80), lastAt: next.atMs ? new Date(next.atMs) : c.lastAt }
+            : { ...c, lastMessage: '' });
+      persistToLocal(updated);
+      return updated;
+    });
+  };
+  /** Mine and already made: it leaves for everybody else too. */
+  const revokeAt = (id: string, peer?: string) => { markRevoked(id); void executeSendRef.current?.(`__REVOKE__${id}`, peer ? { to: peer } : {}); };
+  /** I delete a message that may not have gone out (lib/chat/outbox.ts, takeBack). `stopped`: nobody gets it. `id`: the one that it goes by outside. */
+  const stopIfWaiting = (id: string): { stopped: boolean; id: string; unsure: boolean } => {
+    const row = messagesRef.current.find(m => m.id === id);
+    // Out by Bluetooth, which has its own copy at the other end (lib/nearby).
+    const was = !address || (isOptimisticId(id) && row?.status === 'sent') ? null : takeBack(localOutbox(address), id);
+    return { stopped: was === 'never' || was === 'going', id: was && typeof was === 'object' ? was.made : id, unsure: !!was && typeof was === 'object' };
+  };
+
   // Phase 4: Submit edited message — sends XMTP signal __EDIT__id__::newContent
   const submitEditMessage = async () => {
     if (!editingMsg || !editingMsg.content.trim()) return;
     const signal = `__EDIT__${editingMsg.id}__::${editingMsg.content.trim()}`;
     // Optimistic local update
+    if (activePeer) void lineChangesRef.current(activePeer, editingMsg.id, editingMsg.content.trim());
     setMessages(prev => prev.map(m => m.id === editingMsg.id ? { ...m, content: editingMsg.content.trim(), edited: true } : m));
     setEditingMsg(null);
     // Persist signal over XMTP so peer sees the edit too
@@ -2791,8 +2834,15 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // An empty box is one line high, whoever emptied it: with the Send button of a phone it stayed as high as the message (30 Dec 2026).
-  useEffect(() => { if (!inputText && inputRef.current?.style.height) inputRef.current.style.height = '44px'; }, [inputText]);
+  // A message takes its real id a moment after it is sent. What was opened over it with the first one (its menu, a reply, the question before
+  // deleting it) goes on with the real one: it pointed at a message that was no longer there.
+  useEffect(() => {
+    const now = (id: unknown) => (isOptimisticId(id) ? messages.find((m: any) => m.clientKey === id && m.id !== id)?.id as string | undefined : undefined);
+    const moved = <T extends { id: string }>(x: T | null, set: (f: (x: T | null) => T | null) => void) => { const id = x && now(x.id); if (id) set(c => (c && c.id === x.id ? { ...c, id } : c)); };
+    moved(contextMenu, setContextMenu); moved(replyingTo, setReplyingTo); moved(reporting, setReporting); moved(msgDetails, setMsgDetails);
+    const thread = now(threadParentId); if (thread) setThreadParentId(thread);
+    const gone = now(confirmRevokeId); if (gone) setConfirmRevokeId(gone);
+  }, [messages, contextMenu, replyingTo, reporting, msgDetails, threadParentId, confirmRevokeId]);
   const activePeerRef = useRef<string | null>(null);
   const activePeerDmIdRef = useRef<string | null>(null);
   const peerToConvId = useRef<Map<string, string>>(new Map());
@@ -3440,6 +3490,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           const r = await flushOutbox(store, {
             send: async (peer, text, id) => {
               const realId = await pass.send(peer, text, id ? (made) => madeAs(store, id, made) : undefined);
+              if (id && regretted(id)) { if (realId) revokeAt(realId, peer); return; } // deleted while it was going out
               // The bubble that said "Not sent" becomes the message that went out.
               if (id && realId) nearChat.became(peer, id, realId);
               if (id && realId) setMessages(prev => confirmOptimistic(prev, id, realId).map((m: any) => (m.id === realId && m.failed ? { ...m, failed: false, error: undefined, status: 'sent' } : m)));
@@ -6374,7 +6425,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   }, [isRecording, activePeer, cancelRecording]);
 
   // The text being written: loaded when its chat opens, kept, and the same on your other devices.
-  useSharedDraft(address, activePeer, inputText, setInputText);
+  useSharedDraft(address, activePeer, box);
 
   const loadConversations = useCallback(async () => {
     try {
@@ -7527,6 +7578,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                      if (mayRevoke(target, m.senderInboxId)) {
                        pollRevokes.add(revId);
                        markRevoked(revId);
+                       void lineChangesRef.current(peerNowAtStart, revId, REVOKED_MARK);
                        chatDB.deleteMessages([revId]).catch(() => {});
                      }
                    } else if (sig.startsWith('__EDIT__')) {
@@ -7538,6 +7590,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                        const editAt = sentAtMs(m.sentAtNs ?? m.sentAt ?? m.sent) ?? Date.now();
                        if (mayEdit(target, m.senderInboxId, editAt)) {
                          pollEdits.set(editTargetId, editNewContent);
+                         void lineChangesRef.current(peerNowAtStart, editTargetId, editNewContent);
                        }
                      }
                    } else if (sig.startsWith('__REACT__')) {
@@ -8341,14 +8394,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               if (inMemTarget) {
                 if (mayRevoke(inMemTarget, msg.senderInboxId)) {
                   markRevoked(revokeId);
+                  void lineChangesRef.current(msgConvPeer, revokeId, REVOKED_MARK);
                   setMessages(prev => prev.map(m => (m.id === revokeId ? tombstoneOf(m) : m)));
                   chatDB.deleteMessages([revokeId]).catch(() => {});
                 }
               } else {
                 // Background chat: check chatDB for the target message
-                chatDB.getMessage(revokeId).then(dbMsg => {
+                chatDB.getMessage(revokeId).then(async (dbMsg) => {
                   if (dbMsg && mayRevoke(dbMsg, msg.senderInboxId)) {
                     markRevoked(revokeId);
+                    await lineChangesRef.current(msgConvPeer, revokeId, REVOKED_MARK);
                     chatDB.deleteMessages([revokeId]).catch(() => {});
                   }
                 }).catch(() => {});
@@ -8392,6 +8447,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 if (targetMsg) {
                   if (mayEdit(targetMsg, msg.senderInboxId, editAt)) {
                     const updatedMsg = { ...targetMsg, content: editNewContent, edited: true };
+                    void lineChangesRef.current(msgConvPeer, editTargetId, editNewContent);
                     setMessages(prev => prev.map(m =>
                       m.id === editTargetId ? { ...m, content: editNewContent, edited: true } : m
                     ));
@@ -8401,6 +8457,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   // Background chat: check chatDB for the target message
                   chatDB.getMessage(editTargetId).then(dbMsg => {
                     if (dbMsg && mayEdit(dbMsg, msg.senderInboxId, editAt)) {
+                      void lineChangesRef.current(msgConvPeer, editTargetId, editNewContent);
                       chatDB.saveMessages([{ ...dbMsg, content: editNewContent, edited: true }]).catch(() => {});
                     }
                   }).catch(() => {});
@@ -8901,6 +8958,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             .filter((m: any) => !isHidden(activePeer, m.id))
             .map((m: any) => burnsRef.current.settle({ ...m, sentAtNs: toMs(m.sentAtNs ?? m.sentAt ?? m.sent) }))
             .filter((m: any) => clearTsMsInit === 0 || survivesClear(m.sentAtNs, clearTsMsInit) || isRescuedMessage(activePeer, m.id, [effectiveAddress, address]));
+          // What was written with no network and still waits: shown, with its clock, so that it can be deleted before it goes out.
+          for (const w of address ? waitingFor(localOutbox(address), activePeer) : []) {
+            if (isSystemSignal(w.content)) continue;
+            const { content, burnAtNs } = burnsRef.current.open(w.id, w.content, w.at, true);
+            localMsgs.push({ ...optimisticMessage({ id: w.id, senderInboxId: client?.inboxId || '', content, burnAtNs, sentAtNs: w.at, conversationId: dmId }), ...(w.failedAt ? { failed: true } : {}) });
+          }
           if (localMsgs && localMsgs.length > 0 && !cancelled) {
             setMessages(prev => {
               // Re-read the cut-off here. Clear chat can land while this load
@@ -9242,7 +9305,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
         // Apply metadata to actual messages
         // Design 077: a message deleted for everyone stays as one line, without its words (lib/chat/revoked-tombstone.ts).
-        const processedMsgs = mappedMsgs.map(m => (revokedIds.has(m.id) ? tombstoneOf(m) : m)).filter(m => !isHidden(activePeer, m.id) && (!m.burnAtNs || m.burnAtNs > Date.now()));
+        const processedMsgs = mappedMsgs.map(m => (revokedIds.has(m.id) ? tombstoneOf(m) : m)).filter(m => !rowHidden(activePeer, m) && (!m.burnAtNs || m.burnAtNs > Date.now()));
         const editedHistMsgs: any[] = [];
         for (const m of processedMsgs) {
           if (isTombstone(m)) continue; // a deleted message takes no edit, reaction or receipt
@@ -9256,6 +9319,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           else if (deliveredReceipts.has(m.id) && m.status !== 'read') m.status = 'delivered';
         }
         if (editedHistMsgs.length > 0) chatDB.saveMessages(editedHistMsgs).catch(() => {});
+        // The list may still have the words of the last one, from before they were deleted.
+        const tail = processedMsgs[processedMsgs.length - 1];
+        if (tail && isTombstone(tail)) void lineChangesRef.current(activePeer, tail.id, REVOKED_MARK, processedMsgs);
         chatDB.noteHeard(processedMsgs).catch(() => {});
 
         // Auto-send read receipt if there is an unread DM message from the peer
@@ -9686,10 +9752,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
     // Disappearing messages: a timer set for this chat wins over the global one.
     if (!isSignal && !isAgreementMsg && !isRecordMsg) {
-      let chatTimer = 'off';
-      try { chatTimer = localStorage.getItem('ledger_disappearing_' + activePeer.toLowerCase()) || 'off'; } catch {}
       // In a secret chat everything goes, also what is not typed: until 30 Dec 2026 a photo or a voice message stayed. Not a payment.
-      const secs = secretChats.has(activePeer) && !parsePaymentMessage(content) ? SECRET_SECONDS : sendBurnSeconds(chatTimer, ledgerSettings?.auto_delete_timer);
+      const paid = !!parsePaymentMessage(content), own = sendBurnSeconds(chatTimer(activePeer), ledgerSettings?.auto_delete_timer);
+      const secs = secretChats.has(activePeer) && !paid ? SECRET_SECONDS : paid && own ? Math.max(own, PAYMENT_AT_LEAST_S) : own;
       // One that has its own time keeps it: with a second wrapper the other person read "__BURN_10__::" in the message.
       if (secs && !finalContent.startsWith('__BURN_')) finalContent = `__BURN_${secs}__::${finalContent}`;
     }
@@ -9698,11 +9763,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // Chat must always be free. QDs are only for optional premium features.
     // Rate limiting is handled by the checkRateLimit() call above.
 
-    // A signal (call, typing, read, reaction) is not the draft being sent: it must not wipe the draft
-    // of the chat it goes to (a hang-up used to clear what you were writing to that person).
-    if (address && !isSignal) {
-        localStorage.removeItem(`ledger_draft_${address.toLowerCase()}_${activePeer.toLowerCase()}`);
-    }
+    // The draft of the chat is not touched here. What is sent is not always what was being written: until 31 Dec 2026 a photo, a sticker,
+    // a scheduled message or something forwarded took from the disk a text that was still in the box. The box takes its own away (useSharedDraft).
 
     const optimisticId = newOptimisticId();
     const shownAt = Date.now();
@@ -9778,9 +9840,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       const peerAtSend = activePeer;
       const signalAt = Date.now();
       if (isCallSig) noteCallRef.current(peerAtSend, finalContent, true);
-      const realId = isSignal
+      // With no network it stays on this device, where deleting it is enough: made now, it would go out whatever the person did (31 Dec 2026).
+      const held = parked && isOffline && !(await serverAnswers());
+      const realId = held ? undefined : isSignal
         ? await sendMessage(client, peerAtSend, finalContent, address)
-        : await sendQueueRef.current.run(() => sendMessage(client, peerAtSend, finalContent, address, parked ? (made) => madeAs(localOutbox(address), optimisticId, made) : undefined));
+        : await sendQueueRef.current.run(async () => parked && isRegretted(optimisticId) ? undefined : sendMessage(client, peerAtSend, finalContent, address, parked ? (made) => madeAs(localOutbox(address), optimisticId, made) : undefined));
+
+      // Deleted while it was going out: nobody keeps it.
+      if (parked && regretted(optimisticId)) {
+        unpark(localOutbox(address), optimisticId);
+        if (realId) revokeAt(realId, peerAtSend);
+        return true;
+      }
 
       // ── Swap the optimistic bubble for the real message, by id ──────────────
       // Pairing them by content (when the stream echo or the 12 s poll arrived)
@@ -9858,6 +9929,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // Use 'finalContent' (processed input) to match what we inserted into the map.
       optimisticContentMap.current.delete(finalContent);
       const errString = err?.message || String(err);
+      if (parked && regretted(optimisticId)) { unpark(localOutbox(address), optimisticId); return true; }
       if (parked && !sentNear) sentNear = await nearChat.send(activePeer, finalContent, optimisticId, Date.now());
       // Out by Bluetooth: it was sent, and the other copy waits for the internet.
       if (sentNear) { leaveParked(localOutbox(address), optimisticId); setMessages(prev => prev.map(m => (m.id === optimisticId ? { ...m, status: 'sent' } : m))); return true; }
@@ -9895,16 +9967,23 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       const res = await fetch(`/api/link-preview?url=${encodeURIComponent(url)}`);
       if (res.ok) {
         const data = await res.json();
-        setLinkPreview({ url, title: data.title || url, description: data.description || '', image: data.image });
+        // Sent or deleted while this was on its way: it would stay over the next message.
+        if (box.get().includes(url)) setLinkPreview({ url, title: data.title || url, description: data.description || '', image: data.image });
       }
     } catch { /* silently ignore */ }
-  }, []);
+  }, [box]);
 
   useEffect(() => {
-    if (!inputText.trim()) { setLinkPreview(null); return; }
-    const t = setTimeout(() => detectLinkPreview(inputText), 800);
-    return () => clearTimeout(t);
-  }, [inputText, detectLinkPreview]);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {
+      clearTimeout(t);
+      const text = box.get();
+      if (text.trim()) t = setTimeout(() => detectLinkPreview(text), 800); else setLinkPreview(null);
+    };
+    read();
+    const off = box.subscribe(read);
+    return () => { off(); clearTimeout(t); };
+  }, [box, detectLinkPreview]);
 
   // ─── Hito 4: Scheduled Messages ──────────────────────────────────────────
   const resetFileInputs = (e?: React.ChangeEvent<HTMLInputElement>) => {
@@ -9996,7 +10075,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   };
 
   const sealDraftAsRecord = async () => {
-    const text = inputText.trim();
+    const text = box.get().trim();
     setShowAppDrawer(false);
     if (!text) {
       toast.error(tr("Write the note, then seal it."));
@@ -10135,6 +10214,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
+    const inputText = box.get();
     if (!inputText.trim()) return;
     // A "/" command opens its sheet and is never sent to the other person (lib/chat/composerCommands.ts).
     const typedCommand = parseComposerCommand(inputText, commandCtx);
@@ -10169,8 +10249,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (isSecretChat) {
       txt = `__BURN_${SECRET_SECONDS}__::${txt}`;
     } else if (burnTimer) {
+      // Here too, for one that is scheduled: it keeps the time that was on the screen when it was written.
       txt = `__BURN_${burnTimer}__::${txt}`;
-      setBurnTimer(null);
     }
     setInputText('');
     setLinkPreview(null);
@@ -10997,7 +11077,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         // back, under the name, a message that had been cleared from the thread.
                         // O(1) per row: candidates come from one pass over the messages (previewCandidates).
                         const last = (previewCandidates.get(convId) ?? []).find(m =>
-                          survivesClear(m.sentAtNs, cut) && !(m.id && isHidden(conv.peerAddress, String(m.id))));
+                          survivesClear(m.sentAtNs, cut) && !(m.id && rowHidden(conv.peerAddress, m)));
                         preview = last ? previewWords(formatMessagePreview(last.content as string, last.burnAtNs), tr, last.content as string) : '';
                       }
                       // Discreet state: the lock only on direct messages (MLS); ticks only when the
@@ -11213,7 +11293,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 : (peerStatus.lastSeen ? lastSeenText(peerStatus.lastSeen, new Date(), tr) : null)
                 ?? (/^0x[0-9a-f]{4}/i.test(getDisplayName(activePeer!)) ? tr("Tap for contact info") : shortAddr(activePeer!))}
               group={!!activeGroup}
-              disappearing={!!ledgerSettings?.disappearing_messages && ledgerSettings?.disappearing_messages !== 'off'}
+              disappearing={burnTimer > 0 || sendBurnSeconds('off', ledgerSettings?.auto_delete_timer) > 0}
               secret={isSecretChat}
               tone={chromeDark}
               verifiedE2E={!!activePeer && wasVerified(activePeer)}
@@ -11420,7 +11500,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const clearTsMs = clearedAtMs(activePeer, [effectiveAddress, address]);
 
                 const filteredMsgs = messages.filter(m => {
-                  if (isHidden(activePeer, m.id)) return false;
+                  if (rowHidden(activePeer, m)) return false;
                   if (m.conversationId?.toLowerCase() !== convId.toLowerCase()) return false;
                   if (m.burnAtNs && m.burnAtNs <= Date.now()) return false;
                   
@@ -11803,13 +11883,14 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 );
               })()}
               {/* Disappearing messages indicator */}
-              {burnTimer && !isSecretChat && (
+              {/* The short ones: a day or more is said by the clock beside the name, without taking room here for good. */}
+              {burnTimer > 0 && burnTimer < 86_400 && !isSecretChat && (
                 <div className="mx-3 mt-2 pl-3 pr-1.5 h-10 bg-[#fdeeec] border border-[#f1c7c3] rounded-xl flex items-center justify-between">
                   <span className="flex items-center gap-2 text-[13.5px] text-[#c0362c]">
                     <Timer size={15} strokeWidth={1.9} className="text-[#c0362c]" aria-hidden="true" />
-                    {tr("Disappearing message (")}{burnTimer >= 60 ? `${Math.floor(burnTimer/60)}m` : `${burnTimer}s`})
+                    {tr("Messages will disappear after {value}", { value: tr(timerWords(burnTimer)) })}
                   </span>
-                  <button type="button" onClick={() => setBurnTimer(null)} className="icon-btn px-3 h-8 rounded-full text-[13px] font-medium text-[#c0362c] hover:bg-[#f1c7c3]">{tr("Turn off")}</button>
+                  <button type="button" onClick={() => { if (activePeer) setChatTimer(address, activePeer, null); }} className="icon-btn px-3 h-8 rounded-full text-[13px] font-medium text-[#c0362c] hover:bg-[#f1c7c3]">{tr("Turn off")}</button>
                 </div>
               )}
               {/* Emojis, stickers and GIFs */}
@@ -11818,16 +11899,17 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   initialTab={expression}
                   onClose={() => setExpression(null)}
                   onEmoji={(e) => {
-                    setInputText(prev => (prev + e).slice(0, 1000));
+                    // Where the cursor was. It went to the end, and cut what was longer than 1,000 letters (31 Dec 2026).
+                    const at = box.insert(e);
                     // On a phone, focusing the field would open the keyboard over the panel after
                     // every emoji: it stays closed until the person taps the field.
-                    if (!isMobile) requestAnimationFrame(() => (inputRef.current as any)?.focus?.());
+                    if (!isMobile) requestAnimationFrame(() => { const el = inputRef.current as any; el?.focus?.(); el?.setSelectionRange?.(at, at); });
                   }}
                   onSend={(content) => executeSend(content)}
                 />
               )}
               {(() => {
-                const list = commandMenu(inputText, commandCtx);
+                const list = commandMenu(look.command, commandCtx);
                 if (!list) return null;
                 const icons: Record<ComposerCommandId, React.ReactNode> = {
                   pay: <CreditCard size={17} strokeWidth={1.8} />,
@@ -11903,7 +11985,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                           // Grouped by what the person wants to do. Payment items need a person with a wallet at the
                           // other end: a group conversation has no single recipient, so they are not offered there.
                           const peerIsWallet = !!activePeer && /^0x[0-9a-fA-F]{40}$/.test(activePeer);
-                          const hasDraft = inputText.trim().length > 0;
+                          const hasDraft = look.has;
                           type Item = { id: string; group: 'Share' | 'Plan' | 'Pay' | 'Privacy'; icon: React.ReactNode; label: string; sublabel?: string; onClick: () => void; disabled?: boolean };
                           const allItems: Item[] = [
                             { id: 'camera', group: 'Share', icon: <Camera size={19} strokeWidth={1.8} />, label: tr("Camera"), sublabel: tr("Take a photo or video"), onClick: () => { openCamera(); setShowAppDrawer(false); } },
@@ -11926,7 +12008,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               { id: 'agreement', group: 'Pay' as const, icon: <Waves size={19} strokeWidth={1.8} />, label: tr("Private agreement"), sublabel: tr("Escrow or payment stream, {network}", { network: networkLabel() }), onClick: () => { openAgreement(); setShowAppDrawer(false); } },
                               { id: 'payment', group: 'Pay' as const, icon: <CreditCard size={19} strokeWidth={1.8} />, label: tr("Public payment"), sublabel: tr("From your Ethereum wallet, visible on chain"), onClick: () => { openTransfer(); setShowAppDrawer(false); } },
                             ] : []),
-                            { id: 'burn', group: 'Privacy', icon: <Timer size={19} strokeWidth={1.8} />, label: burnTimer ? tr("Disappearing: {time}", { time: burnTimer >= 60 ? `${Math.floor(burnTimer / 60)} min` : `${burnTimer} s` }) : tr("Disappearing messages"), sublabel: burnTimer ? tr("Tap to change the timer") : tr("New messages delete themselves"), onClick: () => { setShowBurnSheet(true); setShowAppDrawer(false); } },
+                            { id: 'burn', group: 'Privacy', icon: <Timer size={19} strokeWidth={1.8} />, label: burnTimer ? tr("Disappearing: {time}", { time: tr(timerWords(burnTimer)) }) : tr("Disappearing messages"), sublabel: burnTimer ? tr("Tap to change the timer") : tr("New messages delete themselves"), onClick: () => { setShowBurnSheet(true); setShowAppDrawer(false); } },
                           ];
                           const items = allItems.filter(app => (money && (ledgerSettings as any)?.payments_enabled !== false) || !PAYMENT_DRAWER_IDS.has(app.id));
                           const groups = (['Share', 'Plan', 'Pay', 'Privacy'] as const).map((g) => ({ g, list: items.filter((i) => i.group === g) })).filter((x) => x.list.length);
@@ -12022,7 +12104,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         paymentsEnabled: commandCtx.paymentsEnabled,
                         peerBlocked: !!activePeer && blockedPeers.has(activePeer.toLowerCase()),
                       },
-                      { hasDraft: inputText.trim().length > 0, recording: isRecording },
+                      { hasDraft: look.has, recording: isRecording },
                     ) && (
                       <button
                         type="button"
@@ -12037,7 +12119,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     )}
 
                     {/* The message field */}
-                    <div className={`lg-composer flex-1 min-w-0 flex items-end relative min-h-[46px] max-h-[184px] transition-[border-radius] duration-200 ${inputText.includes('\n') || inputText.length > 42 ? 'rounded-[24px]' : 'rounded-[23px]'}`}>
+                    <div className={`lg-composer flex-1 min-w-0 flex items-end relative min-h-[46px] max-h-[184px] transition-[border-radius] duration-200 ${look.tall ? 'rounded-[24px]' : 'rounded-[23px]'}`}>
                       {isRecording ? (
                         <div className="flex-1 flex items-center justify-between pl-4 pr-1.5 h-[44px]">
                           <div className="flex items-center gap-2 min-w-0" role="status">
@@ -12067,18 +12149,11 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         </div>
                       ) : (
                         <>
-                          <textarea
-                            ref={inputRef as any}
-                            value={inputText}
-                            onChange={e => {
-                              const val = e.target.value;
-                              setInputText(val);
-                              if (!val) {
-                                e.target.style.height = '44px';
-                              } else {
-                                e.target.style.height = 'auto';
-                                e.target.style.height = `${Math.min(Math.max(e.target.scrollHeight, 44), 184)}px`;
-                              }
+                          <ComposerField
+                            box={box}
+                            fieldRef={inputRef as any}
+                            uploading={isUploading}
+                            onWrite={(val) => {
                               const now = Date.now();
                               if (now - lastTypingTimeRef.current > TYPING_SIGNAL_EVERY_MS && val.trim().length > 0 && ledgerSettings?.typing_indicators !== false) {
                                 lastTypingTimeRef.current = now;
@@ -12093,25 +12168,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               const enterToSend = ledgerSettings?.enter_to_send !== false;
                               if (e.key === 'Enter' && !e.shiftKey && !isTouch && enterToSend) {
                                 e.preventDefault();
-                                if (inputText.trim() && !isUploading) {
-                                  handleSend(e as any);
-                                  (e.target as HTMLTextAreaElement).style.height = '44px';
-                                }
+                                if (box.get().trim() && !isUploading) handleSend(e as any);
                               }
                             }}
-                            disabled={isUploading}
-                            placeholder={isUploading ? tr("Uploading") : tr("Message")}
-                            aria-label={tr("Message")}
-                            rows={1}
-                            // 16px stops iOS Safari from zooming in when the field is focused.
-                            className="flex-1 min-w-0 w-0 bg-transparent pl-[18px] max-[299px]:pl-3 pr-1 py-[11px] text-[var(--ld-ink)] focus:outline-none placeholder:text-[var(--ld-text-3)] disabled:opacity-50 text-[16px] resize-none max-h-[184px] scrollbar-none leading-[1.5] min-h-[46px]"
                           />
-                          {/* Character counter — appears when approaching long message */}
-                          {inputText.length > 400 && (
-                            <span className={`ld-counter text-[12px] tabular-nums font-medium shrink-0 mr-2 mb-[6px] self-end ${inputText.length > 900 ? 'ld-counter--over' : inputText.length > 700 ? 'ld-counter--near' : ''}`}>
-                              {1000 - inputText.length}
-                            </span>
-                          )}
                           {/* Inside the pill, right: stickers (always), camera and microphone while empty. With very large
                               text (under 300 px) only the microphone, or the words have no room; the other two are in «+». */}
                           <div className="flex items-center self-end mb-[4px] mr-1 shrink-0 text-[var(--ld-ink)]">
@@ -12125,7 +12185,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             >
                               <StickerIcon size={22} strokeWidth={1.9} />
                             </button>
-                            {!inputText.trim() && (
+                            {!look.has && (
                               <>
                                 <button type="button" onClick={openCamera} aria-label={tr("Camera")} title={tr("Camera")}
                                   className="icon-btn max-[299px]:hidden w-[38px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
@@ -12150,7 +12210,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                       const wide = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)').matches;
                       return <SendConfirmationBurst burst={sendAnimKey} size={wide ? 48 : 40} wide={wide} className={`absolute right-0 z-10 ${wide ? 'bottom-0' : 'bottom-[2px]'}`} />;
                     })()}
-                    {inputText.trim() ? (
+                    {look.has ? (
                       <LottieSendButton
                         disabled={isUploading}
                         data-key={sendAnimKey}
@@ -12786,16 +12846,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
              const targetMsg = messages.find(m => m.id === contextMenu.id);
              const myAddr = (address || effectiveAddress || '').toLowerCase();
              const msgSender = (targetMsg?.senderAddress || (targetMsg as any)?.sender || (targetMsg as any)?.from || '').toLowerCase();
-             const mine = Boolean((targetMsg as any)?.isMe || (myAddr && msgSender && msgSender === myAddr));
+             // By the inbox that wrote it first: one that has just been sent has no address yet, and it offered to report it and not to delete it.
+             const mine = !!targetMsg && (isOwnMessage(targetMsg, client?.inboxId, address) || (!!myAddr && msgSender === myAddr));
              const item = 'flex items-center gap-3 px-3.5 py-[9px] rounded-xl hover:bg-[var(--ld-subtle)] active:bg-[var(--ld-divider)] text-[14px] font-[450] text-[var(--ld-ink)] text-left transition-colors cursor-pointer select-none w-full';
-             const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
-             const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-             const posX = Math.max(12, Math.min(contextMenu.x, vw - 264));
-             const posY = Math.max(12, Math.min(contextMenu.y, vh - 520));
              // A message waiting to be sent later has one action: cancel it.
              if (typeof contextMenu.id === 'string' && contextMenu.id.startsWith('sched_')) {
                return (
-                 <div role="menu" aria-label={tr("Scheduled message")} className="absolute lg-card rounded-2xl shadow-[0_16px_48px_-8px_rgba(20,25,0,0.28)] p-1.5 min-w-[248px]" style={{ top: posY, left: posX, zIndex: 100000 }} onClick={e => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setContextMenu(null); } }}>
+                 <div role="menu" aria-label={tr("Scheduled message")} className="absolute lg-card rounded-2xl shadow-[0_16px_48px_-8px_rgba(20,25,0,0.28)] p-1.5 min-w-[248px]" ref={(el) => keepInside(el, contextMenu)} style={{ zIndex: 100000 }} onClick={e => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setContextMenu(null); } }}>
                    <button role="menuitem" type="button" autoFocus onClick={() => { if (address) removeScheduled(address, contextMenu.id); setContextMenu(null); toast.success(tr("Scheduled message cancelled")); }} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-[14.5px] text-[var(--ld-danger)] hover:bg-[var(--ld-subtle)] text-left">
                      <Trash2 size={16} strokeWidth={1.8} />{" "}{tr("Cancel scheduled message")}
                    </button>
@@ -12806,11 +12863,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                <div
                  role="menu"
                  aria-label={tr("Message actions")}
-                 ref={(el) => { if (el && !el.contains(document.activeElement)) (el.querySelector('[role="menuitem"]') as HTMLElement | null)?.focus(); }}
-                 className="absolute lg-card rounded-2xl shadow-[0_16px_48px_-8px_rgba(20,25,0,0.28),0_4px_16px_rgba(20,25,0,0.08)] p-1.5 min-w-[248px] max-h-[calc(100vh-24px)] overflow-y-auto flex flex-col"
+                 ref={(el) => { keepInside(el, contextMenu); if (el && !el.contains(document.activeElement)) (el.querySelector('[role="menuitem"]') as HTMLElement | null)?.focus(); }}
+                 className="absolute lg-card rounded-2xl shadow-[0_16px_48px_-8px_rgba(20,25,0,0.28),0_4px_16px_rgba(20,25,0,0.08)] p-1.5 min-w-[248px] max-h-[calc(100dvh-24px)] overflow-y-auto flex flex-col"
                  style={{
-                   top: posY,
-                   left: posX,
                    zIndex: 100000,
                    animation: 'ledger-ctx-pop 120ms cubic-bezier(0.16,1,0.3,1)',
                  }}
@@ -12949,7 +13004,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                  <button role="menuitem" type="button" onClick={() => { setSelection(new Set([String(contextMenu.id)])); setContextMenu(null); }} className={item}>
                    <ListChecks size={16} strokeWidth={1.8} className="text-[var(--ld-text-2)]" />{" "}{tr("Select")}
                  </button>
-                 {mine && targetMsg && withinEditWindow(targetMsg as any) && (
+                 {mine && targetMsg && !isOptimisticId(targetMsg.id) && withinEditWindow(targetMsg as any) && (
                    <>
                      <button role="menuitem" type="button" onClick={() => { setEditingMsg({ id: contextMenu.id, content: contextMenu.content }); setContextMenu(null); }} className={item}>
                        <Pencil size={16} strokeWidth={1.8} className="text-[var(--ld-text-2)]" />{" "}{tr("Edit")}
@@ -12984,6 +13039,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                    if (!contextMenu?.id) return;
                    const id = contextMenu.id;
                    setContextMenu(null);
+                   // Not out yet, or perhaps not: whoever deletes it now does not want it read by anybody.
+                   const waits = stopIfWaiting(id);
+                   if (waits.unsure) revokeAt(waits.id);
                    // Recorded first. If the record fails the message stays, with an
                    // error: it must not vanish now and come back on the next reload.
                    if (!markDeletedForMe(activePeer, id)) {
@@ -13268,13 +13326,15 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
          confirmLabel={tr("Delete for everyone")}
          onCancel={() => setConfirmRevokeId(null)}
          onConfirm={() => {
-           const id = confirmRevokeId;
+           const shown = confirmRevokeId;
            setConfirmRevokeId(null);
-           if (!id) return;
-           markRevoked(id);
-           setMessages(prev => prev.filter(m => m.id !== id));
-           chatDB.deleteMessages([id]).catch(() => {});
-           executeSend(`__REVOKE__${id}`);
+           if (!shown) return;
+           const { stopped, id } = stopIfWaiting(shown);
+           // One that went out leaves a line that says so, here as at the other end (design 077). One that did not leaves nothing.
+           if (activePeer) void lineChangesRef.current(activePeer, shown, stopped ? null : REVOKED_MARK);
+           setMessages(prev => (stopped ? prev.filter(m => m.id !== shown) : prev.map(m => (m.id === shown ? { ...tombstoneOf(m), id } : m))));
+           chatDB.deleteMessages([shown, id]).catch(() => {});
+           if (!stopped) revokeAt(id);
            toast.success(tr("Message deleted for everyone"));
          }}
        />
@@ -13307,10 +13367,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
              role="menu"
              aria-label={tr("Conversation actions")}
              className="absolute lg-card rounded-2xl shadow-[0_16px_40px_-12px_rgba(20,25,0,0.28)] p-1.5 min-w-[190px] flex flex-col animate-in fade-in zoom-in-95 duration-150"
-             style={{
-               top: Math.max(8, Math.min(sidebarMenu.y, window.innerHeight - 300)),
-               left: Math.max(8, Math.min(sidebarMenu.x, window.innerWidth - 206)),
-             }}
+             ref={(el) => keepInside(el, sidebarMenu)}
              onClick={e => e.stopPropagation()}
            >
              {/* The same actions as sliding the row on a phone, for a mouse. */}
@@ -13543,7 +13600,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             onSchedule={(date) => {
               setScheduledAt(date);
               // Nothing is scheduled yet: only the hour has been chosen. «Scheduled», with nothing written, sent people away.
-              toast(inputText.trim() ? tr("Now send it: it goes {when}", { when: whenLabel(date.getTime(), tr) }) : tr("Now write the message: it goes {when}", { when: whenLabel(date.getTime(), tr) }));
+              toast(box.get().trim() ? tr("Now send it: it goes {when}", { when: whenLabel(date.getTime(), tr) }) : tr("Now write the message: it goes {when}", { when: whenLabel(date.getTime(), tr) }));
             }}
           />
         )}
@@ -13608,13 +13665,14 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         {showBurnSheet && (
           <BurnTimerSheet
             isOpen={showBurnSheet}
-            currentTimer={burnTimer}
+            currentTimer={burnTimer || null}
             isGroup={!!activePeer && isXmtpConversationId(activePeer)}
             onClose={() => setShowBurnSheet(false)}
             onSelect={(sec) => {
-              setBurnTimer(sec);
-              if (sec) {
-                toast.success(tr("Messages will disappear after {value}", { value: sec >= 60 ? `${Math.floor(sec/60)}m` : `${sec}s` }));
+              if (!activePeer) return;
+              if (!setChatTimer(address, activePeer, sec)) toast.error(tr("Could not save."));
+              else if (sec) {
+                toast.success(tr("Messages will disappear after {value}", { value: tr(timerWords(sec)) }));
               } else {
                 toast.info(tr("Disappearing messages turned off"));
               }

@@ -188,6 +188,6 @@ describe('killed in the middle of a send', () => {
     expect(chat).toMatch(/const atStart = setTimeout\(\(\) => \{ if \(navigator\.onLine\) void flushWaiting\(false\); \}, 4_000\);/);
     expect(chat).toMatch(/isBlocked: \(peer\) => blocked\.has\(peer\) \|\| blockedPeersRef\.current\.has\(peer\)/);
     expect(chat.match(/unpark\(localOutbox\(address\), String\(failedMsg\.id\)\)/g)).toHaveLength(2);
-    expect(chat.indexOf('park(localOutbox(address), { id: optimisticId')).toBeLessThan(chat.indexOf(': await sendQueueRef.current.run(() => sendMessage(client, peerAtSend, finalContent, address,'));
+    expect(chat.indexOf('park(localOutbox(address), { id: optimisticId')).toBeLessThan(chat.indexOf(': await sendQueueRef.current.run(async () => parked && isRegretted(optimisticId) ? undefined : sendMessage(client, peerAtSend, finalContent, address,'));
   });
 });

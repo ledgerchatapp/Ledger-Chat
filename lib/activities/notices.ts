@@ -27,6 +27,10 @@ export interface ToastLike {
 export const NOTICE_DEFAULT_MS = 4000;
 /** An error is read twice as often as it is written: it stays longer. */
 export const NOTICE_ERROR_MS = 6000;
+/** A long one stays the time it takes to read it, a letter in 60 ms (the pace of subtitles), up to 13 seconds. */
+const READ_MS = 60, LONGEST_READ_MS = 13_000;
+/** Letters as wide as two Latin ones, Chinese above all, count as two: for the room they take and the time they need. */
+export const noticeLength = (text: string): number => { let n = 0; for (const ch of text) n += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(ch) ? 2 : 1; return n; };
 
 export const noticeId = (toastId: string | number) => `notice:${String(toastId)}`;
 
@@ -123,7 +127,8 @@ export function noticeState(t: ToastLike): ContentState['notice'] | null {
 export function noticeDuration(t: ToastLike, tone: NoticeTone): number {
   if (typeof t.duration === 'number' && t.duration > 0) return t.duration;
   if (tone === 'loading') return Infinity;
-  return tone === 'error' ? NOTICE_ERROR_MS : NOTICE_DEFAULT_MS;
+  const read = Math.min(noticeLength(textOf(t.title) || textOf(t.jsx)) * READ_MS, LONGEST_READ_MS);
+  return Math.max(tone === 'error' ? NOTICE_ERROR_MS : NOTICE_DEFAULT_MS, read);
 }
 
 /** A short line that changes whenever anything the island draws changes. */
