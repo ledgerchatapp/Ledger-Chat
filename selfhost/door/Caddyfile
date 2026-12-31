@@ -68,6 +68,8 @@
 	# nobody can ask for a part, nor whether it has changed (it never does), and what goes is called what it is.
 	handle /_next/static/* {
 		import safe
+		# A program that a page leaves running takes its policy from its own file: it may talk to this server alone (scripts/self-host.js).
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self' wss://{host} blob: data:; object-src 'none'; base-uri 'none'"
 		request_header -Range
 		request_header -If-None-Match
 		request_header -If-Modified-Since

@@ -200,6 +200,25 @@ try {
   }
   check('nothing was asked of any other server', outside.size === 0, [...outside].join(', '));
   check('no error in the pages', errors.length === 0, errors.slice(0, 3).join(' | '));
+  // Last, because each try is an error in the page. Something of ours, or put into it, wants to send something to another server.
+  const stopped = await ana.page.evaluate(async () => {
+    const seen = new Set(), there = 'outside.example';
+    document.addEventListener('securitypolicyviolation', (e) => { if (e.disposition === 'enforce') seen.add(e.effectiveDirective); });
+    await fetch(`https://${there}/`).catch(() => {});
+    try { new WebSocket(`wss://${there}/`); } catch { /* some browsers throw */ }
+    navigator.sendBeacon(`https://${there}/`, 'x'); new Image().src = `https://${there}/x.png`;
+    const f = document.createElement('iframe'); f.src = `https://${there}/`; document.body.append(f);
+    await new Promise((r) => setTimeout(r, 1_000)); f.remove();
+    return [...seen].sort();
+  });
+  check('the browser lets the page talk to this server alone', ['connect-src', 'frame-src', 'img-src'].every((d) => stopped.includes(d)), stopped.join(', '));
+  // They take their policy from their own files, and the one of the messages has their key.
+  const running = await Promise.all(ana.page.workers().map((w) => w.evaluate(async () => {
+    const seen = []; self.addEventListener('securitypolicyviolation', (e) => { if (e.disposition === 'enforce') seen.push(e.effectiveDirective); });
+    await fetch('https://outside.example/').catch(() => {}); await new Promise((r) => setTimeout(r, 500));
+    return { at: self.location.pathname.split('/').pop(), stopped: seen.includes('connect-src') };
+  })));
+  check('and so do the programs that it leaves running', running.length > 0 && running.every((w) => w.stopped), running.map((w) => `${w.at} ${w.stopped}`).join(', '));
 } catch (e) {
   check('it got to the end', false, String(e?.stack ?? e).slice(0, 900));
   for (const p of people) { await p.shot('error'); console.log(`--- ${p.name} ${p.page.url()}\n${(await p.page.evaluate(() => document.body.innerText).catch(() => '')).replace(/\n+/g, ' / ').slice(0, 1000)}`); }

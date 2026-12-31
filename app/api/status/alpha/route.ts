@@ -11,6 +11,7 @@ import { alphaAlerts, ALERT_THRESHOLDS } from '@/lib/ops/alerts';
 import { PAYMENT_REASONS, PAYMENT_STAGES } from '@/lib/aztec/wallet/payment-report';
 import { safeRedisGet, safeRedisSet } from '@/lib/redis/client';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
+import { selfHost } from '@/lib/site/self-host';
 import { rolloutPercent } from '@/lib/flags/rollout';
 import { dailyNewMax, newVerificationCounts, SPIKE, verificationSpike } from '@/lib/personhood/new-count';
 import { campaignTotals } from '@/lib/stats/campaign-count';
@@ -20,6 +21,7 @@ export const dynamic = 'force-dynamic';
 const DELIVERY = ['send_published', 'send_failed', 'publish_gave_up', 'stream_failed', 'receive_unresolved'] as const;
 
 async function nodeBlock(): Promise<number | null> {
+  if (selfHost()) return null; // No wallet there, so nobody is asked.
   try {
     const res = await fetch(process.env.AZTEC_MAINNET_NODE_URL || AZTEC_NETWORKS.mainnet.publicNodeRpc, {
       method: 'POST',
@@ -60,7 +62,7 @@ export async function GET() {
     nodeBlock(),
   ]);
   const stalled = await stalledSeconds(block, now);
-  const alerts = alphaAlerts({ payments, delivery, nodeStalledSeconds: stalled });
+  const alerts = alphaAlerts({ payments, delivery, nodeStalledSeconds: selfHost() ? 0 : stalled });
   // New ZKPassport verifications per UTC day (7 Dec 2026, BN254 warning): counts only, no person.
   const spike = verificationSpike(await newVerificationCounts(15, new Date(now)));
   const newMax = dailyNewMax();

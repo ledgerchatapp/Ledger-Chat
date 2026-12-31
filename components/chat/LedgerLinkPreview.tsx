@@ -4,6 +4,7 @@ import { isMessageLink } from '@/lib/chat/message-link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Link2, FileText, Image as ImageIcon, ExternalLink, ChevronRight } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
+import { ownPicture } from '@/lib/chat/preview-picture';
 import { LINK_PREVIEWS_EVENT, linkPreviewsEnabled } from '@/lib/chat/link-previews';
 
 // ─── Link Preview Types ──────────────────────────────────────────────────────
@@ -26,9 +27,10 @@ interface LinkPreviewCardProps {
 export function LinkPreviewCard({ preview, compact = false, onDismiss }: LinkPreviewCardProps) {
   const t = useT();
   const [imageError, setImageError] = useState(false);
-  // The setting says that the picture and the icon load from the linked site, or where its page says. Until 31 Dec 2026 our
-  // server gave an address of Google's for a site without an icon, which would be told of the link and of who sees it: no icon then.
-  const icon = preview.favicon?.startsWith('https://www.google.com/') ? undefined : preview.favicon;
+  const [iconError, setIconError] = useState(false);
+  // Only what comes from our server is drawn: the linked site is chosen by whoever sends the link, and would see who opens the chat.
+  const picture = imageError ? undefined : ownPicture(preview.image);
+  const icon = iconError ? undefined : ownPicture(preview.favicon);
 
   const domain = (() => {
     try {
@@ -48,10 +50,10 @@ export function LinkPreviewCard({ preview, compact = false, onDismiss }: LinkPre
         className="block mt-2 rounded-xl overflow-hidden hover:border-[#d3d4ce] transition-colors lg-card"
         onClick={(e) => e.stopPropagation()}
       >
-        {preview.image && !imageError && (
+        {picture && (
           <div className="relative w-full h-32 lg-recessed">
             <img decoding="async" loading="lazy"
-              src={preview.image}
+              src={picture}
               alt={preview.title || t("Link preview")}
               className="w-full h-full object-cover"
               onError={() => setImageError(true)}
@@ -61,7 +63,7 @@ export function LinkPreviewCard({ preview, compact = false, onDismiss }: LinkPre
         <div className="p-2.5">
           <div className="flex items-center gap-1.5 mb-1">
             {icon && (
-              <img decoding="async" loading="lazy" src={icon} alt="" className="w-3 h-3 rounded-full" />
+              <img decoding="async" loading="lazy" src={icon} alt="" onError={() => setIconError(true)} className="w-3 h-3 rounded-full" />
             )}
             <span className="text-[12px] text-[#626554]">{domain}</span>
           </div>
@@ -84,10 +86,10 @@ export function LinkPreviewCard({ preview, compact = false, onDismiss }: LinkPre
       exit={{ opacity: 0, y: 8 }}
       className="mx-3 mb-2 rounded-2xl overflow-hidden lg-card flex"
     >
-      {preview.image && !imageError && (
+      {picture && (
         <div className="w-20 h-20 shrink-0 bg-black/5">
           <img decoding="async" loading="lazy"
-            src={preview.image}
+            src={picture}
             alt={preview.title || ''}
             className="w-full h-full object-cover"
             onError={() => setImageError(true)}
@@ -97,7 +99,7 @@ export function LinkPreviewCard({ preview, compact = false, onDismiss }: LinkPre
       <div className="flex-1 p-3 min-w-0">
         <div className="flex items-center gap-1 mb-1">
           {icon && (
-            <img decoding="async" loading="lazy" src={icon} alt="" className="w-3 h-3 rounded-sm" />
+            <img decoding="async" loading="lazy" src={icon} alt="" onError={() => setIconError(true)} className="w-3 h-3 rounded-sm" />
           )}
           <span className="text-[12px] text-[#626554] truncate">{domain}</span>
         </div>
@@ -158,8 +160,7 @@ export function useLinkPreview(rawUrl: string | null): {
   const [preview, setPreview] = useState<LinkPreviewData | null>(null);
   const [loading, setLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  // With link_previews off nothing is asked of /api/link-preview, so no picture or icon is loaded
-  // from the linked site either: the link stays text.
+  // With link_previews off nothing is asked of our server either: the link stays text.
   const enabled = useLinkPreviewsEnabled();
   const url = enabled ? rawUrl : null;
 
@@ -185,7 +186,6 @@ export function useLinkPreview(rawUrl: string | null): {
       try {
         const res = await fetch(`/api/link-preview?url=${encodeURIComponent(url)}`, {
           signal: ctrl.signal,
-          cache: 'force-cache',
         });
         if (!res.ok) throw new Error('bad response');
         const data: LinkPreviewData = await res.json();

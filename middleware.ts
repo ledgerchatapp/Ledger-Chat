@@ -53,6 +53,7 @@ import { selfHost } from './lib/site/self-host';
 import { selfHostRoute } from './lib/site/self-host-routes';
 import { isPhoneRequest, LANDING_ACCEPT_CH, LANDING_TREE_HEADER, LANDING_VARY } from './lib/landing/device';
 import { AGENT_CHAT_PATH, agentChatCsp } from '@/lib/assistant/config';
+import { doors } from '@/lib/security/doors';
 
 // ── Public routes: accessible to EVERYONE (no auth required) ──────────────────
 const PUBLIC_PATHS = new Set([
@@ -472,9 +473,12 @@ function newNonce(): string {
  * private wallet could never start ("Failed to fetch" in Chrome, "Load failed" in Safari, at
  * "Initializing encrypted storage", 3 times for the 3 protocol contracts registered there). A data:
  * URL carries its content inline: fetching one reaches no server, so this opens no exfiltration path.
+ *
+ * Who else the pages may talk to is in lib/security/doors.ts.
  */
-export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'development'): string {
-  return `default-src 'self'; script-src 'self' 'nonce-${nonce}' ${isDev ? "'unsafe-eval' " : ""}'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https: wss: blob: data:${isDev ? ' ws: http:' : ''}; media-src 'self' blob: mediastream:; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';`;
+export function buildCsp(nonce: string, isDev = process.env.NODE_ENV === 'development', at: string | null = selfHost()): string {
+  const [connect, img, frame] = doors(at);
+  return `default-src 'self'; script-src 'self' 'nonce-${nonce}' ${isDev ? "'unsafe-eval' " : ""}'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:${img}; connect-src 'self'${connect} blob: data:${isDev ? ' ws: http:' : ''}; media-src 'self' blob: mediastream:; frame-src 'self'${frame}; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';`;
 }
 
 function limitPing(req: NextRequest): NextResponse | null {

@@ -2,20 +2,19 @@
  * Nobody outside Ledger Chat is named by the code without being in lib/privacy/outside.json, with what would happen if they were
  * gone (docs/plan/soberania/DEPENDENCIAS.md). Each case that must fail is here too: a guard that never says no guards nothing.
  */
-import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import list from '@/lib/privacy/outside.json';
 // @ts-expect-error the script is plain JavaScript
-import { compare, hostsOf, readCode } from '../../../scripts/soberania/dependencias.mjs';
+import { compare, hostsOf, page, readCode } from '../../../scripts/soberania/dependencias.mjs';
 
 const now = readCode() as Map<string, Set<string>>;
 const hosts = (file: string, code: string) => [...(hostsOf(file, code) as Set<string>)].sort();
 
 describe('who the code names', () => {
   it('is all in the list, the list names nobody who is gone, and the page says the same', () => {
-    const r = spawnSync('node', ['scripts/soberania/dependencias.mjs', '--check'], { encoding: 'utf8' });
-    expect(r.stderr).toBe('');
-    expect(r.status).toBe(0);
+    expect(compare(now, list)).toEqual([]);
+    expect(page(now, list), 'it is old: node scripts/soberania/dependencias.mjs').toBe(readFileSync('docs/plan/soberania/DEPENDENCIAS.md', 'utf8'));
   });
   it('a new outsider is seen, in the ways that people write one', () => {
     const at = (file: string, ...codes: string[]) => { for (const code of codes) expect(hosts(file, code), `${file}: ${code}`).toEqual(['spy.example.com']); };
