@@ -14,6 +14,8 @@ const MAX_CHATS = 1_000, MAX_DEVICES = 10, MAX_IN_GROUP = 256, AT_ONCE = 64;
 
 const low = (v: unknown) => String(v ?? '').toLowerCase();
 const place = (inbox: string) => `hl.wake.theirs.v1.${low(inbox)}`;
+/** On the window: somebody gave a token from a device that this one had not heard of (`inbox`, `at`). */
+export const WAKE_MET = 'hl-wake-met';
 export const isTheirsKey = (k: string): boolean => k.startsWith('hl.wake.theirs.v1.');
 function read(inbox: string): Kept {
   try { const k = JSON.parse(localStorage.getItem(place(inbox)) || 'null'); return k && typeof k === 'object' && !Array.isArray(k) ? k : {}; } catch { return {}; }
@@ -32,6 +34,7 @@ export function hearWake(client: AnyClient, m: Read): void {
   const chat = o.g ? `g:${low(m.conversationId)}` : `i:${from}`, at = ms(m.sentAtNs), who = `${from}.${o.d}`;
   const kept = read(me), here = kept[chat] ?? {};
   if (here[who] && here[who].at >= at) return;
+  const met = !here[who] && !o.g;
   kept[chat] = newest({ ...here, [who]: { t: o.t, at } }, o.g ? MAX_IN_GROUP : MAX_DEVICES);
   const chats = Object.keys(kept);
   if (chats.length > MAX_CHATS) {
@@ -39,6 +42,9 @@ export function hearWake(client: AnyClient, m: Read): void {
     for (const c of chats.sort((a, b) => last(a) - last(b)).slice(0, chats.length - MAX_CHATS)) delete kept[c];
   }
   write(me, kept);
+  // A new phone, or the web just put on the Home Screen, reads nothing of before: it has none of our tokens, and could not wake
+  // this device until they were given again, up to a month later. In a group everybody would answer at once, so not there.
+  if (met && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(WAKE_MET, { detail: { inbox: from, at } }));
 }
 
 /** A relay that restarts, or a network that goes, is asked again. A call, only while it is of any use. */

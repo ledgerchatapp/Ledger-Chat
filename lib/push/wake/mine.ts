@@ -21,8 +21,8 @@ export const WAKE_BEGINS = 'hl-wake-begins';
 const place = (account: string) => `hl.wake.mine.v1.${account.toLowerCase()}`;
 /** A list that did not change is sent again: the relay forgets a device it has not heard from in two months. */
 const AGAIN_MS = 12 * 3600_000;
-/** A token is given again now and then, for whoever lost it with their phone. */
-const TOLD_MS = 30 * 86_400_000;
+/** A token is given again now and then, for whoever lost it with their phone. A week and not a month: until then they cannot ring this one. */
+const TOLD_MS = 7 * 86_400_000;
 const MOST = 600;
 
 interface Chat { t: string; told: number; g?: 1; at: number }
@@ -130,6 +130,18 @@ export function refresh(account: string, paused: Paused, leaving = false): Promi
 export function untold(account: string, chats: string[]): string[] {
   const m = read(account), now = Date.now();
   return m ? chats.filter((c) => now - (m.chats[c.toLowerCase()]?.told ?? 0) > TOLD_MS) : [];
+}
+
+/**
+ * This person has a new device, which said so at `at`: the token of their chat is owed again, if they had one from before. Whoever
+ * was never given one is not given it for this. True when it is owed.
+ */
+export function tellAgain(account: string, chat: string, at: number): boolean {
+  const m = read(account), c = m?.chats[chat.toLowerCase()];
+  if (!m || !c || c.told > at) return false;
+  c.told = 0;
+  write(account, m);
+  return true;
 }
 
 /** An alert on this device in a moment, to see it arrive with the phone locked. */

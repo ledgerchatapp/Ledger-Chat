@@ -1,0 +1,18 @@
+{
+ "Your PIN could not be checked. Try again in a minute.": "Deine PIN konnte nicht geprüft werden. Versuche es in einer Minute erneut.",
+ "Your PIN is still there. You can try again.": "Deine PIN ist noch da. Du kannst es erneut versuchen.",
+ "Your PIN could not be removed. Check your connection and try again.": "Deine PIN konnte nicht entfernt werden. Prüfe deine Verbindung und versuche es erneut.",
+ "Confirm it is you with your passkey and your PIN is removed. Then you can choose another one.": "Bestätige mit deinem Passkey, dass du es bist, und deine PIN wird entfernt. Danach kannst du eine neue festlegen.",
+ "Your PIN is removed with the passkey of your account. Open Ledger Chat on the device that has it, open a locked chat and choose «Forgot your PIN?».": "Deine PIN wird mit dem Passkey deines Kontos entfernt. Öffne Ledger Chat auf dem Gerät mit dem Passkey, öffne einen gesperrten Chat und wähle „PIN vergessen?“.",
+ "Remove my PIN": "Meine PIN entfernen",
+ "The two PINs are not the same. Choose it again.": "Die beiden PINs stimmen nicht überein. Lege sie noch einmal fest.",
+ "Your session has ended. Sign in again to create a PIN.": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um eine PIN festzulegen.",
+ "Your PIN was not saved, so the chat is not locked. Try again.": "Deine PIN wurde nicht gespeichert, daher ist der Chat nicht gesperrt. Versuche es erneut.",
+ "Write the same six digits again.": "Gib dieselben sechs Ziffern noch einmal ein.",
+ "Your session has ended. Sign in again to lock this chat.": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um diesen Chat zu sperren.",
+ "Could not reach the server, so the chat is not locked.": "Der Server ist nicht erreichbar, daher ist der Chat nicht gesperrt.",
+ "It is the one this chat will ask for.": "Nach dieser PIN wird der Chat fragen.",
+ "Six digits, the same for every chat you lock.": "Sechs Ziffern, dieselben für jeden Chat, den du sperrst.",
+ "This chat is not locked any more": "Dieser Chat ist nicht mehr gesperrt",
+ "Your account has no PIN, so nobody could open it. To lock it again, choose a PIN in the details of the chat.": "Dein Konto hat keine PIN, daher konnte ihn niemand öffnen. Um ihn wieder zu sperren, lege in den Chatdetails eine PIN fest."
+}
