@@ -32,7 +32,7 @@ import { useMotionPreset } from './motion';
 import { useNow } from './useNow';
 import { useViewport } from './useViewport';
 import s from './activities.module.css';
-import { useT } from '@/lib/i18n/client';
+import { useLocale, useT } from '@/lib/i18n/client';
 
 const CORNER_KEY = 'hl_call_window_corner';
 const SIZE_KEY = 'hl_call_window_size';
@@ -45,6 +45,7 @@ const I = { size: 16, strokeWidth: 2, 'aria-hidden': true } as const;
 
 export function CallWindow({ announce }: { announce: (text: string) => void }) {
   const t = useT();
+  const locale = useLocale();
   const activities = useActivities((st) => st.activities);
   const presentation = useActivities((st) => st.presentation);
   const setPresentation = useActivities((st) => st.setPresentation);
@@ -119,7 +120,7 @@ export function CallWindow({ announce }: { announce: (text: string) => void }) {
       labels: { mute: t("Mute"), unmute: t("Unmute"), cameraOff: t("Turn camera off"), cameraOn: t("Turn camera on"), end: t("End call") },
       onChange: (on) => {
         setInBrowserPip(on);
-        announce(on ? 'The call is in picture in picture, with both cameras' : 'The call is back in the window');
+        announce(on ? t("Picture in picture, with both cameras") : t("Floating call window"));
       },
     });
   }, [remote, local, controls, setInBrowserPip, announce, pipMicMuted, pipCameraOff, t]);
@@ -142,8 +143,8 @@ export function CallWindow({ announce }: { announce: (text: string) => void }) {
   const moveTo = useCallback((c: Corner) => {
     setCorner(c);
     write(CORNER_KEY, c);
-    announce(`Call window moved to the ${CORNER_LABEL[c]}`);
-  }, [announce]);
+    announce(t(CORNER_LABEL[c]));
+  }, [announce, t]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     dragging.current = false;
@@ -163,7 +164,7 @@ export function CallWindow({ announce }: { announce: (text: string) => void }) {
     if (next === size) return;
     setSize(next);
     write(SIZE_KEY, next);
-    announce(next === 'large' ? 'Larger call window' : 'Smaller call window');
+    announce(next === 'large' ? t("Larger window") : t("Smaller window"));
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -183,7 +184,9 @@ export function CallWindow({ announce }: { announce: (text: string) => void }) {
   const warn = phase === 'reconnecting';
   // Shown on the window, so in the reader's language (it was English on every language, 17 Dec 2026).
   const timer = connectedAt ? formatElapsed(now - connectedAt) : phase === 'outgoing' ? t("Calling") : t("Connecting");
-  const spoken = `Call with ${peer}, ${warn ? 'reconnecting' : connectedAt ? spokenDuration(now - connectedAt) : timer.toLowerCase()}${micMuted ? ', muted' : ''}. Arrow keys move the window, Enter opens the full call, Escape puts it in the island.`;
+  // Keys are explained only where there is a keyboard: on a phone the buttons have their own names.
+  const keys = window.matchMedia?.('(pointer: fine)').matches ? ` ${t("Arrow keys move the window, Enter opens the full call, Escape makes it a small bar at the top.")}` : '';
+  const spoken = `${t("Call with {name}", { name: peer })}, ${warn ? t("Reconnecting") : connectedAt ? spokenDuration(now - connectedAt, locale) : timer}${micMuted ? `, ${t("Muted").toLowerCase()}` : ''}.${keys}`;
   const showChrome = chrome || dragging.current;
 
   return (

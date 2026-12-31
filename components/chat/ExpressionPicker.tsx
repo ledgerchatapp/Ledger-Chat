@@ -41,6 +41,7 @@ import { stickerEffectsEnabled } from './StickerSceneHost';
 import { loadEmojiNames, type EmojiData } from '@/lib/chat/emoji-names';
 import { supportedEmojiVersion } from '@/lib/chat/emojiSupport';
 import { useLocale, useT } from '@/lib/i18n/client';
+import { useBackLayer } from '@/hooks/useMobileBackStack';
 import { ScrollRow } from '@/components/shared/ScrollRow';
 
 const EmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false, loading: () => <Spinner /> });
@@ -79,6 +80,7 @@ export function ExpressionPicker({
   const [drag, setDrag] = useState<number | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useBackLayer(true, onClose); // Back closes the panel; it left the chat with the panel open
 
   const setTab = useCallback((next: ExpressionTab) => {
     setTabState(next);

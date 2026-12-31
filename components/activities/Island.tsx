@@ -222,7 +222,7 @@ export function Island({ quiet = false, callOnly = false }: { quiet?: boolean; c
               dragTransition={{ bounceStiffness: 520, bounceDamping: 32 }}
               onDragEnd={onDragEnd}
               role={open ? 'group' : undefined}
-              aria-label={stackOpen ? `${layout.all.length} live activities` : expanded ? view.spoken : undefined}
+              aria-label={stackOpen ? `${t("Live now")}: ${layout.all.length}` : expanded ? view.spoken : undefined}
             >
               <span className={s.sheen} aria-hidden="true" />
               <AnimatePresence mode="popLayout" initial={false}>
@@ -283,12 +283,12 @@ export function Island({ quiet = false, callOnly = false }: { quiet?: boolean; c
                 type="button"
                 className={`${s.minimal} ${AURA[present(secondary, ctxFor(secondary)).tone]}`}
                 onClick={() => setPinned(secondary.id)}
-                aria-label={`${present(secondary, ctxFor(secondary)).spoken}. Show`}
+                aria-label={`${present(secondary, ctxFor(secondary)).spoken}. ${t("Show")}`}
               >
                 {present(secondary, ctxFor(secondary)).minimal}
               </button>
               {layout.overflow > 0 && (
-                <button type="button" className={s.overflow} onClick={() => setStackOpen(true)} aria-label={`${layout.overflow} more. Show all ${layout.all.length}`}>
+                <button type="button" className={s.overflow} onClick={() => setStackOpen(true)} aria-label={`${t("Live now")}: ${layout.all.length}. ${t("Show more")}`}>
                   +{layout.overflow}
                 </button>
               )}
@@ -308,13 +308,14 @@ function Stack({ items, ctxFor, onPick, onDismiss, onClose }: {
   onDismiss: (id: string) => void;
   onClose: () => void;
 }) {
+  const tr = useT();
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
   return (
     <div className={s.stack}>
       <div className={s.stackHead}>
-        <span className={s.stackTitle}><Layers size={14} strokeWidth={2.2} aria-hidden="true" /> Live now · {items.length}</span>
-        <button type="button" className={`${s.btn} ${s.btnIcon} ${s.btnSmall}`} onClick={onClose} aria-label="Close the list">
+        <span className={s.stackTitle}><Layers size={14} strokeWidth={2.2} aria-hidden="true" /> {tr("Live now")} · {items.length}</span>
+        <button type="button" className={`${s.btn} ${s.btnIcon} ${s.btnSmall}`} onClick={onClose} aria-label={tr("Close")}>
           <ChevronUp size={16} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>
@@ -323,13 +324,13 @@ function Stack({ items, ctxFor, onPick, onDismiss, onClose }: {
           const v = present(a, ctxFor(a));
           return (
             <li key={a.id} className={s.stackRow}>
-              <button ref={i === 0 ? first : undefined} type="button" className={s.stackPick} onClick={() => onPick(a.id)} aria-label={`${v.spoken}. Bring forward`}>
+              <button ref={i === 0 ? first : undefined} type="button" className={s.stackPick} onClick={() => onPick(a.id)} aria-label={`${v.spoken}. ${tr("Show")}`}>
                 {v.leading}
                 <span className={`${s.label} ${s.labelNotice}`}>{v.label}</span>
                 {v.trailing}
               </button>
               {isDismissible(a) && (
-                <button type="button" className={s.stackX} onClick={() => onDismiss(a.id)} aria-label={`Put away: ${v.spoken}`}>
+                <button type="button" className={s.stackX} onClick={() => onDismiss(a.id)} aria-label={`${tr("Dismiss")}: ${v.spoken}`}>
                   <X size={13} strokeWidth={2.4} aria-hidden="true" />
                 </button>
               )}

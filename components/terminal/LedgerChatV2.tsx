@@ -98,7 +98,7 @@ import { sendBurnSeconds } from '@/lib/chat/autoDelete';
 import { BurnClock, isOver, settleStored, waitsToBeRead } from '@/lib/chat/burn';
 import { SECRET_SECONDS } from '@/lib/chat/secret-chat';
 import { useSecretChats } from '@/hooks/useSecretChats';
-import { deriveCallLog, callLogMessages, decodeCallEntry, callEntryLabel, isCallSignal, CALL_LOG_PREFIX, latestCall, callEntryAt, encodeCallEntry, type CallSignal } from '@/lib/chat/callLog';
+import { deriveCallLog, mergeCallSignals, callLogMessages, decodeCallEntry, callEntryLabel, isCallSignal, CALL_LOG_PREFIX, latestCall, callEntryAt, encodeCallEntry, type CallSignal } from '@/lib/chat/callLog';
 import { startDeviceSync, stopDeviceSync, handleDeviceSyncMessage, syncDeviceSync, setSynced, getSynced, getDeviceStore, DEVICE_SYNC_EVENT, type DeviceSyncEventDetail } from '@/lib/sync/runtime';
 import { bellCount } from '@/lib/notifications/inbox';
 import { backoffDelay } from '@/lib/net/retry';
@@ -3243,10 +3243,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // An empty `sigs` just re-derives (the clock may have turned Ringing into Missed).
     const p = (peer || '').toLowerCase();
     if (!p) return;
-    const list = callSignalsRef.current.get(p) || [];
-    const known = new Set(list.map(s => s.id));
-    for (const s of sigs) if (!known.has(s.id)) { list.push(s); known.add(s.id); }
-    callSignalsRef.current.set(p, list.slice(-200));
+    callSignalsRef.current.set(p, mergeCallSignals(callSignalsRef.current.get(p) || [], sigs).slice(-200));
     if (p !== activePeerRef.current?.toLowerCase()) return;
     const clearedAt = clearedAtMs(p, [effectiveAddress, address]);
     const msgs = callLogMessages(deriveCallLog(callSignalsRef.current.get(p) || []), {
@@ -3270,6 +3267,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       return changed ? next.sort((a, b) => a.sentAtNs - b.sentAtNs) : prev;
     });
   };
+  // What this device knows of its own call goes into the card at once: over the network it may come late, or
+  // never, and the card said "Ringing" of a call that was over and "no answer" of one that was answered.
+  const noteCallRef = useRef((peer: string | null | undefined, content: string, fromMe: boolean) => {
+    const sig = parseCallSignal(content);
+    if (peer && sig?.callId && sig.type !== 'offer') addCallSignalsRef.current(peer, [{ id: `here-${fromMe}-${sig.type}-${sig.callId}`, content, sentAtMs: Date.now(), fromMe, here: true }]);
+  });
   // An unanswered call turns from "Ringing" into "Missed" with time alone.
   useEffect(() => {
     const id = setInterval(() => {
@@ -4229,6 +4232,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }
     const media = callTypeRef.current || 'audio';
     saidNoRef.current = kind === 'decline';
+    noteCallRef.current(peerAddr, callEndText(kind, callIdRef.current), false);
     endedDirectlyRef.current = true;
     performEndCallRef.current();
     if (st === 'ringing' && announceMissedCallRef.current(peerAddr, media)) return;
@@ -4416,6 +4420,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (cur && cur !== conn) return;
       if (callTimeoutRef.current) { clearTimeout(callTimeoutRef.current); callTimeoutRef.current = null; }
       setCallState('active');
+      if (isCallerRef.current) noteCallRef.current(callPeerAddrRef.current, callAnswerText({ peerId: 'here', callId: callIdRef.current }), false);
       markSetup(callMetricsRef.current);
       setCallTiming((t) => ({ ...t, setupMs: callMetricsRef.current?.setupMs }));
       playRemoteAudio();
@@ -4529,6 +4534,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // bar and the dock, so the chrome covers nothing and stays on screen (CallChrome.FRAMED_INSET).
   const callFramed = remoteVideoOn && callState === 'active' && !compactLayout;
   const callChrome = useAutoHide(remoteVideoOn && callState === 'active' && !callFramed, 4500, callMoreOpen || showCallSettings);
+  // Back on a phone makes the call small, like its «Minimise» key: it closed the chat behind the call, unseen.
+  useBackLayer(callState !== 'idle' && callState !== 'ringing' && !isCallMinimized && surfaceVisible, () => { setCallMoreOpen(false); setIsCallMinimized(true); }, compactLayout);
   // The two pictures swap only while both are cameras.
   const callViewsSwapped = callSwapped && remoteVideoOn && localHasVideo && !isCamOff;
   const sendCallReaction = useCallback((emoji: string) => {
@@ -6037,6 +6044,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useEffect(() => {
     if (callState === 'idle') { useCallMedia.getState().clear(); return; }
     useCallMedia.getState().register({
+      peer: callPeerAddrRef.current?.toLowerCase() ?? null,
       remote: remoteStream,
       local: localStream,
       controls: {
@@ -9779,6 +9787,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // Messages go out in the order they were typed (one queue); call and typing signals skip
       // the queue so a call is never held behind a slow message.
       const peerAtSend = activePeer;
+      const signalAt = Date.now();
+      if (isCallSig) noteCallRef.current(peerAtSend, finalContent, true);
       const realId = isSignal
         ? await sendMessage(client, peerAtSend, finalContent, address)
         : await sendQueueRef.current.run(() => sendMessage(client, peerAtSend, finalContent, address));
@@ -9801,7 +9811,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (realId && finalContent.startsWith('__CALL_')) {
         // Our own call signal goes into the call log right away, without
         // waiting for the stream to echo it back.
-        addCallSignalsRef.current(activePeer, [{ id: realId, content: finalContent, sentAtMs: Date.now(), fromMe: true, senderInboxId: (client as any)?.inboxId }]);
+        addCallSignalsRef.current(activePeer, [{ id: realId, content: finalContent, sentAtMs: signalAt, fromMe: true, here: true, senderInboxId: (client as any)?.inboxId }]);
       }
 
       if (realId && !isReaction && !isSignal) {
