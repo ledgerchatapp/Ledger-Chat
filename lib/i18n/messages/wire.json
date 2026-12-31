@@ -13,26 +13,12 @@
   "ru": "Построено на нашей собственной сети сообщений, Aztec Network и Ethereum. Исходный код: {replace}. Наши контракты прошли внутреннюю проверку безопасности, а не внешний аудит. Сообщайте об уязвимостях конфиденциально через GitHub.",
   "zh": "基于我们自己的消息网络、Aztec Network 和以太坊构建。源代码：{replace}。我们的合约经过内部安全审查，未经外部审计。请通过 GitHub 私下报告漏洞。"
  },
- "Channel messages and posts are stored on the Ledger Chat server and are readable by it: they are not end-to-end encrypted. Direct messages use XMTP and are not counted here.": {
-  "en": "Channel messages and posts are stored on the Ledger Chat server and are readable by it: they are not end-to-end encrypted. Direct messages are, and are not counted here.",
-  "es": "Los mensajes y publicaciones de los canales se guardan en el servidor de Ledger Chat, que puede leerlos: no van cifrados de extremo a extremo. Los mensajes directos sí, y no se cuentan aquí.",
-  "de": "Nachrichten und Beiträge in Kanälen liegen auf dem Server von Ledger Chat und sind für ihn lesbar: Sie sind nicht Ende-zu-Ende-verschlüsselt. Direktnachrichten sind es und werden hier nicht gezählt.",
-  "ru": "Сообщения и публикации в каналах хранятся на сервере Ledger Chat, и он может их прочитать: сквозного шифрования у них нет. У личных сообщений оно есть, и здесь они не учитываются.",
-  "zh": "频道消息和帖子存储在 Ledger Chat 服务器上，服务器可以读取：它们没有端到端加密。私信有端到端加密，不计入此处。"
- },
  "Direct messages and call ringing, end-to-end encrypted with MLS (RFC 9420) over the XMTP network. Community posts and Status are not.": {
   "en": "Direct messages and call ringing, end-to-end encrypted with MLS (RFC 9420) and carried by our own server, which cannot read them. Community posts and Status are not.",
   "es": "Los mensajes directos y el aviso de llamada, cifrados de extremo a extremo con MLS (RFC 9420). Los lleva nuestro servidor, que no puede leerlos. Las publicaciones de las comunidades y los Estados no van cifrados así.",
   "de": "Direktnachrichten und das Klingeln von Anrufen, Ende-zu-Ende-verschlüsselt mit MLS (RFC 9420) und übertragen von unserem eigenen Server, der sie nicht lesen kann. Community-Beiträge und Status nicht.",
   "ru": "Личные сообщения и сигнал звонка: сквозное шифрование MLS (RFC 9420). Их передаёт наш собственный сервер, который не может их прочитать. Публикации сообществ и статусы так не шифруются.",
   "zh": "私信和来电提醒使用 MLS（RFC 9420）端到端加密，由我们自己的服务器传送，服务器无法读取。社区帖子和状态不是。"
- },
- "Direct messages are encrypted with the XMTP protocol before they leave your browser.": {
-  "en": "Direct messages are encrypted on your device before they leave your browser.",
-  "es": "Los mensajes directos se cifran en tu dispositivo antes de salir del navegador.",
-  "de": "Direktnachrichten werden auf Ihrem Gerät verschlüsselt, bevor sie den Browser verlassen.",
-  "ru": "Личные сообщения шифруются на вашем устройстве до того, как покинут браузер.",
-  "zh": "私信在离开浏览器之前就在您的设备上加密。"
  },
  "Direct messages are end-to-end encrypted with MLS, through XMTP. Community posts are stored on our server, and we say so.": {
   "en": "Direct messages are end-to-end encrypted with MLS. Our server carries them and cannot read them. Community posts are stored on our server, and we say so.",
@@ -125,13 +111,6 @@
   "ru": "Недоступно, пока оба устройства не в сети.",
   "zh": "两台设备都在线后才可用。"
  },
- "This page sends none of it to our server. The wallet talks to the Aztec node, and the messaging client to XMTP, only as they do in the chat.": {
-  "en": "This page sends none of it to our server. The wallet talks to the Aztec node, and the messages to our message server, only as they do in the chat.",
-  "es": "Esta página no envía nada de eso a nuestro servidor. La cartera habla con el nodo de Aztec, y los mensajes con nuestro servidor de mensajes, solo como lo hacen en el chat.",
-  "de": "Diese Seite sendet nichts davon an unseren Server. Die Wallet spricht mit dem Aztec-Knoten und die Nachrichten mit unserem Nachrichtenserver, nur so wie im Chat.",
-  "ru": "Эта страница ничего из этого не отправляет на наш сервер. Кошелёк обращается к узлу Aztec, а сообщения к нашему серверу сообщений, только так же, как в чате.",
-  "zh": "此页面不会将其中任何内容发送到我们的服务器。钱包与 Aztec 节点通信，消息与我们的消息服务器通信，方式与聊天中完全相同。"
- },
  "WebRTC, TURN relay, ringing over XMTP": {
   "en": "WebRTC, TURN relay, ringing as an encrypted message",
   "es": "WebRTC, relé TURN, y el aviso de llamada como mensaje cifrado",
@@ -201,20 +180,6 @@
   "de": "Ihre Nachrichtendatenbank, wenn Sie sie hier lesen",
   "ru": "Ваша база сообщений, когда вы читаете её здесь",
   "zh": "您的消息数据库（当您在此处读取时）"
- },
- "Your wallet is your account. Direct messages are end-to-end encrypted with MLS over XMTP.": {
-  "en": "Your wallet is your account. Direct messages are end-to-end encrypted with MLS.",
-  "es": "Tu cartera es tu cuenta. Los mensajes directos van cifrados de extremo a extremo con MLS.",
-  "de": "Ihre Wallet ist Ihr Konto. Direktnachrichten sind mit MLS Ende-zu-Ende-verschlüsselt.",
-  "ru": "Ваш кошелёк и есть ваш аккаунт. Личные сообщения защищены сквозным шифрованием MLS.",
-  "zh": "您的钱包就是您的账户。私信使用 MLS 端到端加密。"
- },
- "{0} Messages are protected with XMTP's MLS cryptographic protocol. Removed members immediately lose decryption capability.": {
-  "en": "{0} Messages are protected with the MLS cryptographic protocol. Whoever is removed cannot read what is written afterwards.",
-  "es": "{0} Los mensajes están protegidos con el protocolo criptográfico MLS. Quien sale del grupo no puede leer lo que se escribe después.",
-  "de": "{0} Die Nachrichten sind mit dem kryptografischen Protokoll MLS geschützt. Wer entfernt wird, kann nicht lesen, was danach geschrieben wird.",
-  "ru": "{0} Сообщения защищены криптографическим протоколом MLS. Тот, кого удалили, не может прочитать написанное после этого.",
-  "zh": "{0} 消息受 MLS 加密协议保护。被移除的人无法阅读之后写的内容。"
  },
  "{tradingName} is a trading name; the legal notice says who provides it. Not a bank, broker, exchange or financial institution, and nothing on this site is financial advice. Not affiliated with Humanity Protocol, Ledger SAS or the Aztec Foundation. XMTP, Aztec and Ethereum are trademarks of their respective owners.": {
   "en": "{tradingName} is a trading name; the legal notice says who provides it. Not a bank, broker, exchange or financial institution, and nothing on this site is financial advice. Not affiliated with Humanity Protocol, Ledger SAS or the Aztec Foundation. Aztec and Ethereum are trademarks of their respective owners.",
