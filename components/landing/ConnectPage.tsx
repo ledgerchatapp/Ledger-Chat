@@ -824,7 +824,9 @@ export default function ConnectPage({ signedIn = false }: { signedIn?: boolean }
           signingRef.current = false;
           return;
         }
-        setSignError(serverWords(detail?.error, detail?.error || t("Your signature could not be verified. Try again."), t));
+        const said = detail?.error || t("Your signature could not be verified. Try again.");
+        // On somebody else's server it is what their invitation needs, in the person's language (lib/i18n/server-words.ts).
+        setSignError(process.env.NEXT_PUBLIC_SELF_HOST ? serverWords(said, said, t) : said);
         setAuthStatus("failed");
         signingRef.current = false;
       } catch (e: unknown) {

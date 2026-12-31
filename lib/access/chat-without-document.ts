@@ -21,9 +21,8 @@
 export function chatWithoutDocument(
   v: string | undefined = process.env.NEXT_PUBLIC_CHAT_WITHOUT_DOCUMENT,
   gate: string | undefined = process.env.NEXT_PUBLIC_HUMAN_GATE,
-  selfHosted: string | undefined = process.env.NEXT_PUBLIC_SELF_HOST,
 ): boolean {
-  if (selfHosted) return true;
+  if (process.env.NEXT_PUBLIC_SELF_HOST) return true;
   return v === 'on' && (gate === '1' || gate === 'true');
 }
 

@@ -14,8 +14,8 @@ describe('direct entry', () => {
     const chat = read('components/terminal/LedgerChatV2.tsx');
     expect(chat).not.toContain('ChatCommunityGate');
     expect(chat).not.toContain('hasAcceptedEula');
-    // The line about them, on every screen of the sign-in (components/connect/AgreeLine.tsx).
-    expect(read('components/connect/AgreeLine.tsx')).toContain('href="/docs/community-guidelines"');
+    // The line about them, on every screen of the sign-in (AgreeLine, components/connect/SignInStart.tsx).
+    expect(read('components/connect/SignInStart.tsx')).toContain('href="/docs/community-guidelines"');
     expect(read('components/connect/ConnectView.tsx').split('<AgreeLine ').length - 1).toBe(2);
     expect(read('components/connect/SignInStart.tsx')).toContain('<AgreeLine ');
     const page = read('lib/docs/pages/community-guidelines.ts');

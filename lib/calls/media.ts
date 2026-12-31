@@ -23,7 +23,6 @@ import { inTurn } from '@/lib/calls/in-turn';
 import { hasStun, shapeIceServers } from './ice';
 import { organisationRelays, relayEnabled } from '@/lib/relay/relays';
 import { iceFromRelays } from '@/lib/relay/client';
-import { selfHost } from '@/lib/site/self-host';
 
 export const CALL_AUDIO: MediaTrackConstraints = {
   echoCancellation: true,
@@ -190,7 +189,7 @@ export async function tuneSenders(pc: { getSenders: () => SenderLike[] } | null 
  * own coturn: nobody outside is asked.
  */
 export const FALLBACK_ICE: RTCIceServer[] = [
-  { urls: selfHost() ? [`stun:${new URL(selfHost()!).hostname}:3478`] : ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+  { urls: process.env.NEXT_PUBLIC_SELF_HOST ? [`stun:${new URL(process.env.NEXT_PUBLIC_SELF_HOST).hostname}:3478`] : ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
 ];
 
 /**
@@ -303,7 +302,7 @@ export async function pickPeerServer(
 ): Promise<{ host?: string; port?: number; path?: string; key?: string; secure?: boolean }> {
   if (!isRelayChoice(opts)) return opts; // not the relay
   // On somebody else's server a call never goes out to a public one, also when its relay is down: the call waits for it.
-  if (selfHost()) return opts;
+  if (process.env.NEXT_PUBLIC_SELF_HOST) return opts;
   const first = await relayHealth(healthUrl(opts), fetchImpl, timeoutMs);
   if (first === 'ok') return opts;
   if (first === 'wrong') return {};

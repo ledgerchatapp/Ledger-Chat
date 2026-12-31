@@ -55,7 +55,8 @@ function isPrimitive(v: unknown): v is string | number | null | undefined | bool
 export function translateWith(messages: Messages, value: unknown, vars?: Record<string, unknown>): any {
   if (typeof value !== 'string') return value;
   const hit = Object.prototype.hasOwnProperty.call(messages, value) ? messages[value] : undefined;
-  const msg = withHost(typeof hit === 'string' && hit.length > 0 ? hit : value);
+  const own = typeof hit === 'string' && hit.length > 0 ? hit : value;
+  const msg = process.env.NEXT_PUBLIC_SELF_HOST ? withHost(own) : own;
   if (!vars) return msg;
   const keys = Object.keys(vars);
   if (keys.length === 0) return msg;
