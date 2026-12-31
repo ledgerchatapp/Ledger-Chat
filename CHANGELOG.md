@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### An open app asks for nothing while nobody uses it to know whose account it is (31 December 2026)
+
+- Each open tab asked the server for its session every 15 seconds, also on the front page and with nobody signed in, for a mark that no screen
+  showed. Left alone for 50 seconds, `/`, `/chat` and `/connect` made 5, 7 and 5 of those requests; they make none now.
+
 ### Group calls through a server of our own (31 December 2026)
 
 - Calls of three people or more can go through a media server that is ours, instead of Cloudflare's. A server of one's own has it from the

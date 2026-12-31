@@ -27,40 +27,10 @@ import { activePasskeyAccount, isFundingWallet } from '@/lib/g8/passkeySession';
  *   user explicitly deletes their wallet.
  *
  * Network request policy:
- *   - /api/auth/session: polled only for non-system users (ZK/SIWE flow)
- *   - Cookie poll (1s): only when no wagmi AND no system wallet in memory
+ *   - It asks the server for nothing. Until 31 Dec 2026 every open tab with no document asked /api/auth/session every 15 seconds, signed in or
+ *     not, for a mark that no screen read: three queries each time, and four requests a minute for each person with the app open.
+ *   - Cookie poll (1s, no network): only when no wagmi AND no system wallet in memory
  */
-
-//  Module-level singletons to prevent duplicate polls across re-renders 
-let globalIsPolling = false;
-let globalIsZkVerified = false;
-let globalPollId: ReturnType<typeof setInterval> | null = null;
-const listeners = new Set<(v: boolean) => void>();
-
-const startGlobalPolling = () => {
-    if (typeof window === 'undefined' || globalIsPolling || globalIsZkVerified) return;
-    globalIsPolling = true;
-
-    const check = async () => {
-        if (globalIsZkVerified) {
-            if (globalPollId) { clearInterval(globalPollId); globalPollId = null; }
-            return;
-        }
-        try {
-            const res = await fetch('/api/auth/session');
-            if (!res.ok) return;
-            const data = await res.json();
-            if (data?.user?.isZkVerified) {
-                globalIsZkVerified = true;
-                if (globalPollId) { clearInterval(globalPollId); globalPollId = null; }
-                listeners.forEach(fn => fn(true));
-            }
-        } catch {}
-    };
-
-    check();
-    globalPollId = setInterval(check, 15_000);
-};
 
 //  SSR-safe storage helpers 
 function safeSessionGet(key: string): string | null {
@@ -106,7 +76,6 @@ export function useSystemAccount() {
     const [handshakeAddress, setHandshakeAddress] = useState<string | null>(null);
     const [sessionAddress, setSessionAddress]     = useState<string | null>(null);
     const [isSessionUnlocked, setIsSessionUnlocked] = useState(false);
-    const [isZkVerified, setIsZkVerified]         = useState(globalIsZkVerified);
     const [isChecking, setIsChecking]             = useState(true);
     // Track auto-unlock so we don't run it twice
     const autoUnlockRan = useRef(false);
@@ -200,18 +169,9 @@ export function useSystemAccount() {
             // === Step 4: Read handshake cookie ===
             setHandshakeAddress(readHandshakeCookie());
 
-            // === Step 5: ZK verification listener ===
-            const listener = (v: boolean) => setIsZkVerified(v);
-            listeners.add(listener);
-
-            // === Step 6: ZK polling — only for non-system users ===
-            if (!storePrivateKey) {
-                startGlobalPolling();
-            }
-
             setIsChecking(false);
 
-            // === Step 7: Cookie poll — only when not already authenticated ===
+            // === Step 5: Cookie poll — only when not already authenticated ===
             let cookiePoll: ReturnType<typeof setInterval> | null = null;
             const alreadyRestored = safeSessionGet('portfolio_unlocked') === 'true';
             if (!wagmiAccount.isConnected && !storePrivateKey && !alreadyRestored) {
@@ -222,7 +182,6 @@ export function useSystemAccount() {
 
             return () => {
                 if (cookiePoll) clearInterval(cookiePoll);
-                listeners.delete(listener);
             };
         };
 
@@ -257,7 +216,6 @@ export function useSystemAccount() {
             isSystemHandshake: false,
             isLocalSystemWallet: false,
             needsWalletReconnect: false,
-            isZkVerified: false,
             isChecking: false,
         };
     }
@@ -285,7 +243,6 @@ export function useSystemAccount() {
             isLocalSystemWallet: false,
             isLinkedDevice: true,
             needsWalletReconnect: false,
-            isZkVerified,
             isChecking: false,
         };
     }
@@ -325,7 +282,6 @@ export function useSystemAccount() {
             isSystemHandshake: false,
             isLocalSystemWallet: false,
             needsWalletReconnect: false,
-            isZkVerified,
             isChecking: false,
         };
     }
@@ -348,7 +304,6 @@ export function useSystemAccount() {
             isSystemHandshake: false,
             isLocalSystemWallet: true,
             needsWalletReconnect: false,
-            isZkVerified,
             isChecking: false,
         };
     }
@@ -372,7 +327,6 @@ export function useSystemAccount() {
             isSystemHandshake: false,
             isLocalSystemWallet: true,
             needsWalletReconnect: false,
-            isZkVerified,
             isChecking: false,
         };
     }
@@ -395,7 +349,6 @@ export function useSystemAccount() {
             isLocalSystemWallet: false,
             isEmailAuth,
             needsWalletReconnect: !isEmailAuth && !wagmiAccount.isConnected,
-            isZkVerified,
             isChecking: false,
         };
     }
@@ -415,7 +368,8 @@ export function useSystemAccount() {
         isSystemHandshake: false,
         isLocalSystemWallet: false,
         needsWalletReconnect: false,
-        isZkVerified,
+        /** Nobody uses it. The chat screen still names it, and that file waits until after the change of network of 1 Feb 2027: it goes then. */
+        isZkVerified: false,
         isChecking,
     };
 }

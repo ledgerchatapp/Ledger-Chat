@@ -60,9 +60,10 @@ jobs:
           port=3100
           for kind in whole slim; do
             docker exec postgres createdb -U postgres "$kind"; port=$((port + 1))
-            # Made up, for this machine only.
+            # Made up, for this machine only. The database has no TLS here, and the address says so, as in selfhost/docker-compose.yml.
+            db="postgresql://postgres:postgres@postgres:5432/$kind?sslmode=disable"
             docker run -d --network lc --name "$kind" -p "$port:8080" \
-              -e DATABASE_URL="postgresql://postgres:postgres@postgres:5432/$kind" -e DATABASE_URL_UNPOOLED="postgresql://postgres:postgres@postgres:5432/$kind" \
+              -e DATABASE_URL="$db" -e DATABASE_URL_UNPOOLED="$db" \
               -e REDIS_URL="redis://redis:6379/$((port - 3100))" -e STRICT_START=1 -e KEEP_BEFORE=off \
               -e NEXTAUTH_SECRET=ci-only-not-a-real-secret-0000000000 -e JWT_SECRET=ci-only-not-a-real-secret-1111111111 \
               -e ENCLAVE_PIN_PEPPER=ci-only-not-a-real-secret-2222222222 -e ENCLAVE_PIN_SECRET=ci-only-not-a-real-secret-3333333333 \
@@ -71,7 +72,7 @@ jobs:
           done
           for port in 3101 3102; do
             for i in $(seq 1 90); do curl -fsS "http://localhost:$port/api/health?strict=1" >/dev/null 2>&1 && break; sleep 4; done
-            curl -sS "http://localhost:$port/api/health?strict=1"; echo
+            curl -fsS "http://localhost:$port/api/health?strict=1"; echo
           done
       - name: The slim one passes the check of production
         run: node scripts/ops/smoke.mjs http://localhost:3102
