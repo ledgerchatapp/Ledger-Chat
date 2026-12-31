@@ -115,6 +115,7 @@ COPY . .
 ENV NEXT_BUILD_WORKERS=1
 ENV NODE_OPTIONS="--max-old-space-size=6144"
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV CHECKPOINT_DISABLE=1
 ENV SKIP_ENV_VALIDATION=true
 ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/dummy"
 ENV DATABASE_URL_UNPOOLED="postgresql://postgres:postgres@localhost:5432/dummy"
@@ -289,7 +290,7 @@ FROM scratch AS selfhost-static
 COPY --from=selfhost-packed /packed/static /
 # The app, with what it runs and nothing of what builds it
 FROM runtime AS selfhost-app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0 HOME=/home/nextjs SERVE_CHILD=/app/server.js SHUTDOWN_GRACE_MS=2500
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 CHECKPOINT_DISABLE=1 PORT=8080 HOSTNAME=0.0.0.0 HOME=/home/nextjs SERVE_CHILD=/app/server.js SHUTDOWN_GRACE_MS=2500
 RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs --create-home nextjs
 COPY --from=selfhost-packed /packed/app ./
 RUN mkdir -p .next/cache .data/chat-attachments && chown -R nextjs:nodejs .next/cache .data
@@ -328,6 +329,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV CHECKPOINT_DISABLE=1
 ENV PORT=8080
 ENV HOSTNAME="0.0.0.0"
 

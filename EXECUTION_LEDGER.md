@@ -1687,7 +1687,7 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: GIPHY forbids passing its pictures or its searches through a server of ours, and `/api/gifs` passes the searches. For the operator to decide.
 - Pitfall: `peerSoon` gives back a connection that the server has not let in. Look at `open` before anything rings.
 - `scripts/soberania/sin-nadie.sh` shuts the way out of the servers in the trial of «A server of one's own», and counts who tries.
-- Its first run: 13 checks of 13 for the two people with the way out shut, and 55 tries of the app's container. `lib/priceHelper.ts` kept a connection to Binance open from the start, with nobody asking. It is gone; `test/unit/soberania/on-load.test.ts` stops the next one.
+- Its runs: 13 checks of 13 for the two people with the way out shut, and the app's container trying to leave 55 times, then 11. Binance (a connection open from the start), a public node of Aztec (the watch asked it where there is no wallet) and Prisma (told of each start). None is left that we know of; the third run says.
 - Pitfall: Next.js loads every route when the server starts, so a `setTimeout` outside a function runs in every server, for ever.
 - A reviewer without context found eleven faults in the two branches that our own tests did not. All are repaired, each with its test.
 - Not verified: real phones, production's variables, native readers of the German, Russian and Chinese texts.

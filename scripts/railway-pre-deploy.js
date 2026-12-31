@@ -43,7 +43,8 @@ const SUPERSEDED = path.join(__dirname, '..', 'prisma', 'superseded-migrations.j
 // Read at each call: pickMigrationConnection() changes the address after this file is loaded. As a constant (until 25 Dec 2026) the
 // CLI kept the address of PgBouncer while the log said «directly», and each migrate left its lock behind for the next deploy.
 // npx prints an "update available" banner on stderr: noise in the deploy logs, never a problem.
-const cliEnv = () => ({ ...process.env, NPM_CONFIG_UPDATE_NOTIFIER: 'false', NO_UPDATE_NOTIFIER: '1' });
+// CHECKPOINT_DISABLE: without it each start tells Prisma which version, which system and which command, with a mark of this installation.
+const cliEnv = () => ({ ...process.env, NPM_CONFIG_UPDATE_NOTIFIER: 'false', NO_UPDATE_NOTIFIER: '1', CHECKPOINT_DISABLE: '1' });
 
 function sslFor(databaseUrl) {
   const isLocalhost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
