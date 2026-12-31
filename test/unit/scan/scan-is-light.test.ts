@@ -18,6 +18,12 @@ describe('/scan', () => {
     expect(page).toContain("import('@/components/scan/ScanScreen')");
   });
 
+  it('the corners are drawn in the box of the clear square, so that they always surround it', () => {
+    const screen = read('components/scan/ScanScreen.tsx');
+    expect(screen.match(/<ViewfinderOverlay /g)).toHaveLength(1);
+    expect(screen).toMatch(/mask="url\(#viewfinder-mask\)" \/>\s*<\/svg>\s*(?:\{\/\*[^*]*\*\/\}\s*)?<ViewfinderOverlay /);
+  });
+
   it('nothing that links a computer asks a wallet to sign', () => {
     for (const f of ['components/scan/ScanScreen.tsx', 'components/scan/UniversalScanModal.tsx', 'lib/scan/sessionHandshake.ts']) expect(read(f), f).not.toMatch(/signMessage|personal_sign|fetch\('\/api\/auth\/(nonce|system-verify)/);
   });

@@ -352,6 +352,8 @@ export default function ScanScreen() {
                  </defs>
                  <rect width="100%" height="100%" fill="rgba(20,25,0,0.6)" mask="url(#viewfinder-mask)" />
                </svg>
+               {/* In the same box as the clear square: under the header, the corners were half its height too low (31 Dec 2026). */}
+               <ViewfinderOverlay active={status === 'scanning'} />
             </div>
           )}
         </div>
@@ -385,9 +387,7 @@ export default function ScanScreen() {
         {/* SCANNING */}
         {status === 'scanning' && tab === 'camera' && (
           <div className="w-full flex flex-col items-center h-full justify-between pb-12">
-            <div className="flex-1 w-full flex items-center justify-center">
-              <ViewfinderOverlay active />
-            </div>
+            <div className="flex-1" />
             {/* WhatsApp/Signal style instructions */}
             <div className="px-8 py-5 bg-black/50 backdrop-blur-md rounded-2xl border border-white/10 text-center max-w-[85%] mx-auto shadow-xl">
               <p className="text-white font-medium text-[15px] leading-relaxed">{tr("Go to {0} on your computer and point your phone at the screen to capture the code.", { 0: <span className="font-bold text-green-400">{tr("ledgerchat.org/connect")}</span> })}</p>
