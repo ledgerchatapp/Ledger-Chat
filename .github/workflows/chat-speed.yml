@@ -7,8 +7,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '11 4 * * *'
-  push:
-    branches: ['wip/s2-velocidad']
   pull_request:
     paths:
       - 'components/terminal/**'
