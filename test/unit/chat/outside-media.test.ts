@@ -127,8 +127,9 @@ describe('the preview of a link', () => {
     expect(extractFirstUrl('mira https://site.example/a')).toBe('https://site.example/a');
     for (const c of ['[GIF]https://who.example/x', ' [attachment:image/png]https://who.example/x|a.png']) expect(extractFirstUrl(c)).toBeNull();
     const card = (favicon: string) => draw(React.createElement(LinkPreviewCard, { compact: true, preview: { url: 'https://site.example/a', title: 'A', favicon } }));
-    expect((await card('https://site.example/icon.png')).loads).toEqual(['https://site.example/icon.png']);
-    expect((await card('https://www.google.com/s2/favicons?domain=site.example&sz=64')).loads).toEqual([]);
+    // Nor of the site: whoever sends a link chooses it. Only what our server brings (test/unit/chat/preview-picture.test.ts).
+    for (const from of ['https://site.example/icon.png', 'https://www.google.com/s2/favicons?domain=site.example&sz=64']) expect((await card(from)).loads).toEqual([]);
+    expect((await card('/api/link-preview/picture?u=a&e=1&k=b')).loads).toEqual(['/api/link-preview/picture?u=a&e=1&k=b']);
   });
 });
 
