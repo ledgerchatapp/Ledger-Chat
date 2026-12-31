@@ -23,8 +23,14 @@
     "/lab": {
       "brotli": 162734
     },
+    "/compare": {
+      "brotli": 148992
+    },
+    "/guides/[slug]": {
+      "brotli": 148480
+    },
     "/docs/[slug]": {
-      "brotli": 246041
+      "brotli": 160870
     },
     "/agent/chat": {
       "brotli": 155890

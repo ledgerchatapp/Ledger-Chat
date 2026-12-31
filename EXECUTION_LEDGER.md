@@ -1625,9 +1625,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 
 ## 31 Dec 2026 — Pages that answer a search: comparisons and guides (claude/seo-f07-paginas)
 
-- `/compare` (seven messengers on five questions, each cell with its source and the day it was read; the same table as CSV and JSON), six `/compare/<app>`, `/guides` and five guides. English and Spanish, 26 addresses, drawn on the server without the app's shell (145 KB against the 251 of the documentation).
+- `/compare` (seven messengers on five questions, each cell with its source and the day it was read; the same table as CSV and JSON), six `/compare/<app>`, `/guides` and five guides. English and Spanish, 26 addresses, drawn on the server without the app's shell (145 KB).
 - Each one says when the other app is better, and each comparison what Ledger Chat lacks: an external audit, people, the stores, and a server that knows as little as Signal's.
 - Data in `lib/seo/compare.ts`, texts in `lib/seo/pages/`; the sitemap, the feed and the languages come from there. `scripts/seo/facts-age.mjs` says once a week which facts are older than 90 days.
+- The documentation asks for 157 KB first and not 251: its menu imported the registry, with the text of every page (`NAV_LINKS`, guarded by `test/unit/docs/weight.test.ts`).
 - `/feed.xml`, breadcrumbs and article data in the documentation too, and IndexNow after each deployment (`scripts/seo/indexnow.mjs`).
 - Corrected: a blog page still said that a message can go through our server when the network fails (410 since 29 October).
 - Report: `docs/audit/VERIFICATION_2026-12-31_SEO_PAGINAS.md`. What comes next: `docs/seo/ESTADO.md`.

@@ -65,6 +65,10 @@ export const LEGACY_SLUGS: Record<string, string> = {
   copyright: "/docs/content-policy",
 };
 
+/** The menu of the documentation, for the browser: a title and an address for each page. Not NAV, which carries the whole text of every page. */
+export interface NavLinks { title: string; pages: { href: string; label: string }[] }
+export const NAV_LINKS: NavLinks[] = NAV.map((g) => ({ title: g.title, pages: g.pages.map(({ href, label }) => ({ href, label })) }));
+
 export function findByHref(href: string) {
   return ALL.find((e) => e.page.href === href) ?? null;
 }

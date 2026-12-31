@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, SquarePen } from "lucide-react";
 import type { DocPage } from "@/lib/docs/types";
-import { findByHref, neighbours, tocFor, type TocItem } from "@/lib/docs/registry";
+import { findByHref, NAV_LINKS, neighbours, tocFor, type TocItem } from "@/lib/docs/registry";
 import { EXTERNAL_LINKS } from "@/lib/constants/links";
 import { LEGAL_ENTITY } from "@/lib/constants/legalEntity";
 import { DocsHeader } from "./DocsHeader";
@@ -132,11 +132,11 @@ export async function DocsLayout({ current, page: original, group, before, after
       ) }} />
       <AmbientField />
       <CampaignBeacon />
-      <DocsHeader current={current} />
+      <DocsHeader links={NAV_LINKS} current={current} />
 
       <div className={s.body}>
         <aside className={s.sidebar}>
-          <DocsNav current={current} />
+          <DocsNav links={NAV_LINKS} current={current} />
         </aside>
 
         <main id="main-content" className={s.main}>
