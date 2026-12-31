@@ -309,7 +309,7 @@ export default async function RootLayout({
 
   return (
 
-    <html lang={HTML_LANG[locale]} className={`light bg-white ${fontVariables}`} suppressHydrationWarning data-scroll-behavior="smooth" data-chat-only={chatOnly ? '' : undefined}
+    <html lang={HTML_LANG[locale]} className={`light bg-white ${fontVariables}`} suppressHydrationWarning data-scroll-behavior="smooth" data-chat-only={chatOnly ? '' : undefined} data-by-invitation={selfHost() && process.env.SELF_HOST_ACCESS !== 'open' ? '' : undefined}
       data-signed-in={signedIn ? '' : undefined}>
 
       <head>

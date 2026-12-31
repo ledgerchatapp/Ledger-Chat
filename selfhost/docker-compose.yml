@@ -1,5 +1,5 @@
 # Ledger Chat on a server of your own. Do not run this file by hand: `./ledgerchat install` writes state/.env, which has every value
-# here, and builds the images. What each part does: README.md.
+# here, and puts the images in their place. What each part does: README.md.
 #
 # The names of the variables without a value fail at once, and say which one is missing.
 name: ledgerchat
@@ -21,7 +21,9 @@ services:
       TRUSTED: ${DOOR_TRUSTED:-}
       EMAIL: ${DOOR_EMAIL:-}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The folder and not the file: a new version puts another file there, and a file alone would go on being the one of before.
+      - ./door:/etc/caddy:ro
+      - door-files:/srv:ro
       - door-data:/data
       - door-config:/config
     networks: [out, inside]
@@ -30,25 +32,24 @@ services:
     depends_on:
       app: { condition: service_healthy }
 
+  # It runs for a second at each version: it puts what the browsers download where the door reads it, and keeps the ones of before.
+  files:
+    image: ledgerchat-selfhost/static:${TAG:-current}
+    profiles: [never]
+    network_mode: none
+    volumes:
+      - door-files:/v
+    entrypoint: ["sh", "-ec", "rm -rf /v/next; cp -r /files /v/next; rm -rf /v/before; [ ! -d /v/now ] || mv /v/now /v/before; mv /v/next /v/now"]
+
   # The web app and its API. It holds no key of anybody and no private message.
   app:
     <<: *hard
     image: ledgerchat-selfhost/app:${TAG:-current}
-    build:
-      context: ..
-      args:
-        LEDGER_SELF_HOST: ${ORIGIN:?run ./ledgerchat install}
-        NEXT_PUBLIC_WIRE: "on"
-        NEXT_PUBLIC_WIRE_URL: ${WIRE_URL:?run ./ledgerchat install}
-        NEXT_PUBLIC_LEDGER_RELAY: "1"
-        NEXT_PUBLIC_LEDGER_RELAYS: ${ORIGIN}
-        NEXT_PUBLIC_LEDGER_RELAY_PIN: "1"
-        NEXT_PUBLIC_WAKE_RELAY: ${ORIGIN}
-        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?run ./ledgerchat install}
-        # In a server open to anybody, the check that there is a person. By invitation it is not asked.
-        NEXT_PUBLIC_HUMAN_GATE: ${HUMAN_GATE:-}
+    # More than this and it is stopped and started again, before it leaves the others without memory.
+    mem_limit: ${APP_LIMIT:-1024}m
     environment:
-      LEDGER_SELF_HOST: ${ORIGIN}
+      LEDGER_SELF_HOST: ${ORIGIN:?run ./ledgerchat install}
+      NODE_OPTIONS: --max-old-space-size=${APP_HEAP:-512}
       PORT: "8080"
       # Without one of its secrets it does not start, and says which: it never makes one up (start.sh).
       STRICT_START: "1"
@@ -95,15 +96,12 @@ services:
       timeout: 8s
       retries: 3
       start_period: 180s
-      start_interval: 3s
+      start_interval: 1s
 
   # The messages: it puts them in order and keeps them sealed. It cannot open any (docs/protocol/WIRE_SPEC.md, section 8).
   wire:
     <<: *hard
     image: ledgerchat-selfhost/wire:${TAG:-current}
-    build:
-      context: ../engine
-      dockerfile: ../infra/wire/Dockerfile
     environment:
       WIRE_DATABASE_URL: postgresql://wire:${WIRE_DB_PASSWORD:?run ./ledgerchat install}@postgres:5432/wire?sslmode=disable
       WIRE_TOKEN_KEYS: ${WIRE_TOKEN_KEYS:?run ./ledgerchat install}
@@ -120,8 +118,6 @@ services:
   relay:
     <<: *hard
     image: ledgerchat-selfhost/relay:${TAG:-current}
-    build:
-      context: ../relay
     environment:
       RELAY_NAME: ${HOST}
       RELAY_OPERATOR: ${OPERATOR:-}
@@ -138,6 +134,13 @@ services:
     cap_drop: [ALL]
     read_only: true
     tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
 
   # Calls between networks that do not let each other through. It passes sealed packets. On the network of the machine itself: it uses
   # thousands of ports.
@@ -164,6 +167,22 @@ services:
   postgres:
     <<: *hard
     image: postgres:17-alpine
+    # As much memory as this machine can give it (setup.mjs, fit). What is written is still on the disk before anybody is told so.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED:-128}MB
+      - -c
+      - effective_cache_size=${PG_CACHE:-512}MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - wal_compression=on
+      - -c
+      - jit=off
+    shm_size: 128m
     environment:
       POSTGRES_PASSWORD: ${PG_PASSWORD:?run ./ledgerchat install}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD}
@@ -180,6 +199,7 @@ services:
       timeout: 5s
       retries: 12
       start_period: 60s
+      start_interval: 1s
 
   redis:
     <<: *hard
@@ -196,6 +216,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+      start_period: 30s
+      start_interval: 1s
 
 networks:
   # With a way out to the internet: the door for its certificate, the app for the previews of links, the relay for the alerts.
@@ -207,6 +229,7 @@ networks:
     internal: true
 
 volumes:
+  door-files:
   door-data:
   door-config:
   app-files:

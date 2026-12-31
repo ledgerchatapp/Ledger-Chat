@@ -6,7 +6,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { messagingText } from '@/lib/edition/copy';
-import { knownWords, SAID, serverWords } from '@/lib/i18n/server-words';
+import { knownWords, SAID, SAID_THERE, serverWords } from '@/lib/i18n/server-words';
 
 vi.mock('@/components/settings/DeleteAccountSheet', () => ({
   DeletedAndKept: () => null,
@@ -35,8 +35,16 @@ describe('the server\'s words', () => {
     // Some of a community's rules are decided in lib/communities and lib/moderation, and who may enter somebody's own server in
     // lib/selfhost/access.ts: the route repeats their words.
     const server = execSync('git ls-files app/api lib/communities lib/moderation lib/selfhost/access.ts', { encoding: 'utf8' }).trim().split('\n').filter((f) => f.endsWith('.ts')).map((f) => readFileSync(f, 'utf8')).join('\n').replaceAll("\\'", "'");
-    expect(Object.keys(SAID).filter((k) => !server.includes(k))).toEqual([]);
-    for (const l of ['es', 'de', 'ru', 'zh']) { const d = dictionary(l); expect(Object.values(SAID).filter((k) => !d[k]), l).toEqual([]); }
+    const all = { ...SAID, ...SAID_THERE };
+    expect(Object.keys(all).filter((k) => !server.includes(k))).toEqual([]);
+    for (const l of ['es', 'de', 'ru', 'zh']) { const d = dictionary(l); expect(Object.values(all).filter((k) => !d[k]), l).toEqual([]); }
+  });
+
+  it('what only somebody else\'s server says is known there, and nowhere else', () => {
+    const said = 'This invitation has ended. Ask for a new one.';
+    expect(knownWords(said)).toBeNull();
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', 'https://chat.example.org');
+    try { for (const k of Object.keys(SAID_THERE)) expect(knownWords(k), k).toBe(SAID_THERE[k]); } finally { vi.unstubAllEnvs(); }
   });
 
   it('a number inside does not hide one, and what it may carry is written', () => {

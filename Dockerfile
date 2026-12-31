@@ -207,6 +207,8 @@ ARG NEXT_PUBLIC_WIRE_URL
 ARG LEDGER_TEST_COPY
 # The address of a server that is not ledgerchat.org (lib/site/self-host.ts, selfhost/README.md). Never on ledgerchat.org
 ARG LEDGER_SELF_HOST
+# Only the files that each page needs, set apart: for the image of a server of one's own (stage "selfhost-packed")
+ARG NEXT_OUTPUT_STANDALONE
 ARG NEXT_PUBLIC_EVENTS_SSE
 ARG NEXT_PUBLIC_CALL_ADAPT
 ARG NEXT_PUBLIC_CALL_SEAL
@@ -272,6 +274,23 @@ RUN node scripts/repro/write-release.mjs
 
 # Step 3: Remove build cache to keep final image compact
 RUN rm -rf .next/cache
+
+# STAGE 4b: A SERVER OF ONE'S OWN (selfhost/README.md). `selfhost/ledgerchat` and its workflow ask for these by name; in any other build
+# Docker does not start them. One build is for every server: its address is written later (scripts/selfhost/stamp.mjs).
+FROM builder AS selfhost-packed
+RUN node scripts/selfhost/pack.mjs /packed
+# What a browser downloads, for the door to give
+FROM scratch AS selfhost-static
+COPY --from=selfhost-packed /packed/static /
+# The app, with what it runs and nothing of what builds it
+FROM runtime AS selfhost-app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0 HOME=/home/nextjs SERVE_CHILD=/app/server.js SHUTDOWN_GRACE_MS=2500
+RUN groupadd --system --gid 1001 nodejs && useradd --system --uid 1001 --gid nodejs --create-home nextjs
+COPY --from=selfhost-packed /packed/app ./
+RUN mkdir -p .next/cache .data/chat-attachments && chown -R nextjs:nodejs .next/cache .data
+USER nextjs
+EXPOSE 8080
+CMD ["sh", "/app/start.sh"]
 
 # STAGE 5: PRODUCTION RUNNER 
 FROM runtime AS runner

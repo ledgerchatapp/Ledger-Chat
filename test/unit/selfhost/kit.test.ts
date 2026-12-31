@@ -1,5 +1,5 @@
 /**
- * What `./ledgerchat` writes and starts (selfhost/setup.mjs, docker-compose.yml, Caddyfile). The whole of it, installed and with people
+ * What `./ledgerchat` writes and starts (selfhost/setup.mjs, docker-compose.yml, door/Caddyfile). The whole of it, installed and with people
  * inside, is tried by .github/workflows/selfhost.yml; here, what would do harm without anybody noticing.
  */
 import { execFileSync } from 'node:child_process';
@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM script without types
-import { BUILT, CHANGE, read, settings, write } from '../../../selfhost/setup.mjs';
+import { CHANGE, fit, read, settings, write } from '../../../selfhost/setup.mjs';
 
-const compose = readFileSync('selfhost/docker-compose.yml', 'utf8'), tool = readFileSync('selfhost/ledgerchat', 'utf8'), door = readFileSync('selfhost/Caddyfile', 'utf8');
+const compose = readFileSync('selfhost/docker-compose.yml', 'utf8'), tool = readFileSync('selfhost/ledgerchat', 'utf8'), door = readFileSync('selfhost/door/Caddyfile', 'utf8');
 let dir: string, file: string;
 beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), 'kit-')); file = path.join(dir, 'state/.env'); });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -19,7 +19,7 @@ const part = (name: string) => new RegExp(`^  ${name}:\\n([\\s\\S]*?)(?=^  \\w+:
 
 describe('its secrets', () => {
   it('are made once, are all different, and only their owner can read them', async () => {
-    expect(await write(file, { domain: 'chat.example.org' })).toEqual({ built: true });
+    expect(await write(file, { domain: 'chat.example.org' })).toEqual({ stamp: true });
     const one = read(file), long = Object.entries(one).filter(([k]) => /SECRET|PASSWORD|PEPPER|_KEY$/.test(k) && k !== 'VAPID_PUBLIC_KEY') as [string, string][];
     expect(long.length).toBeGreaterThanOrEqual(14);
     expect(new Set(long.map(([, v]) => v)).size).toBe(long.length);
@@ -27,7 +27,7 @@ describe('its secrets', () => {
     expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(statSync(path.dirname(file)).mode & 0o777).toBe(0o700);
     // Changing something of the server changes none of them: with others, nobody could open what is stored.
-    expect(await write(file, { operator: 'The house' })).toEqual({ built: false });
+    expect(await write(file, { operator: 'The house' })).toEqual({ stamp: false });
     const two = read(file);
     for (const [k, v] of long) expect(two[k], k).toBe(v);
     expect([two.OPERATOR, two.WIRE_TOKEN_KEYS]).toEqual(['The house', one.WIRE_TOKEN_KEYS]);
@@ -39,15 +39,14 @@ describe('its secrets', () => {
     expect(said).not.toContain(now.JWT_SECRET);
     for (const k of ['PII_ENCRYPTION_KEY', 'PG_PASSWORD', 'PERSONHOOD_ID_SECRET', 'VAPID_PRIVATE_KEY']) { expect(k in CHANGE).toBe(false); expect(() => run('rotate', file, k)).toThrow(/without losing/); }
   });
-  it('are not in the recipe to build elsewhere, which has only what a browser downloads', async () => {
-    await write(file, { domain: 'chat.example.org' });
-    const recipe = JSON.parse(Buffer.from(run('recipe', file), 'base64url').toString()), all = read(file);
-    expect(Object.keys(recipe).sort()).toEqual([...BUILT].sort());
-    run('from-recipe', path.join(dir, 'other/.env'), run('recipe', file));
-    const other = read(path.join(dir, 'other/.env'));
-    for (const k of BUILT) expect(other[k]).toBe(all[k]);
-    expect(other.JWT_SECRET).not.toBe(all.JWT_SECRET);
-    expect(() => run('from-recipe', path.join(dir, 'x/.env'), 'bm9wZQ')).toThrow(/not a recipe/);
+  it('are in no image: what is built knows no server, and what is written in it later is what every browser downloads', () => {
+    expect(run('build-args', 'x').split('\n').map((l) => l.split('=')[0]).sort()).toEqual(['LEDGER_SELF_HOST', 'NEXT_OUTPUT_STANDALONE', 'NEXT_PUBLIC_HUMAN_GATE', 'NEXT_PUBLIC_LEDGER_RELAY', 'NEXT_PUBLIC_LEDGER_RELAYS', 'NEXT_PUBLIC_LEDGER_RELAY_PIN', 'NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'NEXT_PUBLIC_WAKE_RELAY', 'NEXT_PUBLIC_WIRE', 'NEXT_PUBLIC_WIRE_URL']);
+    const stamping = readFileSync('selfhost/stamp.Dockerfile', 'utf8');
+    expect([...new Set([...stamping.matchAll(/^ARG (\w+)/gm)].map((m) => m[1]))].sort()).toEqual(['ALERTS', 'HOST']);
+    expect(tool).toContain('--build-arg "ALERTS=$ALERTS"');
+    expect(tool).toMatch(/read -r ALERTS;.*VAPID_PUBLIC_KEY/);
+    // Its folder is not handed to the builder: it has the secrets.
+    expect(tool).toMatch(/-t "\$ours\/\$p:next" "\$made"/);
   });
 });
 
@@ -92,11 +91,22 @@ describe('what it starts', () => {
     const home = settings({ domain: 'chat.example.org', local_ip: '192.168.1.4' });
     expect([home.PUBLIC_IP, home.LOCAL_IP]).toEqual(['192.168.1.4', '192.168.1.4']);
   });
+  it('each part has the memory that its machine can give, and none can take it all', () => {
+    for (const mb of [1000, 2000, 4000, 16_000, 256_000]) {
+      const { PG_SHARED, APP_HEAP, APP_LIMIT } = Object.fromEntries(Object.entries(fit(mb)).map(([k, v]) => [k, Number(v)]));
+      expect(APP_LIMIT, `${mb}`).toBeGreaterThan(APP_HEAP + 256);
+      if (mb >= 2000) expect(APP_LIMIT + PG_SHARED, `${mb}`).toBeLessThan(mb * 0.8);
+    }
+    expect(part('app')).toMatch(/mem_limit: \$\{APP_LIMIT:-1024\}m/);
+    expect(part('app')).toContain('--max-old-space-size=${APP_HEAP:-512}');
+  });
   it('what the terminal has does not get into the server', () => {
     expect(tool).toMatch(/unset \$\(sed -n 's\/\^\\\(\[A-Z_\]\[A-Z0-9_\]\*\\\)=\.\*\/\\1\/p' "\$envf"\) TAG COMPOSE_FILE/);
   });
   it('the door says who came, not what who came says, and keeps ledgerchat.org\'s promise about subdomains to ledgerchat.org', () => {
     expect(door).toMatch(/header_up X-Forwarded-For \{client_ip\}/);
+    expect(door.match(/import part (?:app|wire|relay)\n/g)).toHaveLength(3);
+    expect(door).not.toMatch(/^\s*admin (?!unix\/\/)/m);
     expect(door).toMatch(/Strict-Transport-Security/);
     expect(door).not.toContain('includeSubDomains');
   });
@@ -111,5 +121,10 @@ describe('what it starts', () => {
       const help = execFileSync('bash', ['selfhost/ledgerchat', 'help'], { encoding: 'utf8', env: { ...process.env, LEDGERCHAT_LANG } });
       for (const o of ['install', 'doctor', 'invite', 'members', 'backup', 'restore', 'upgrade', 'rollback', 'images', 'rotate', 'uninstall']) expect(help, `${LEDGERCHAT_LANG} ${o}`).toContain(o);
     }
+  });
+  it('a file of the app goes whole, and as whole (31 Dec 2026: compressed beforehand it went as «206, a part», which the worker of the app does not keep)', () => {
+    const files = /handle \/_next\/static\/\* \{([\s\S]*?)\n\t\}\n/.exec(door)![1];
+    for (const h of ['Range', 'If-None-Match', 'If-Modified-Since']) expect(files).toContain(`request_header -${h}\n`);
+    expect(files.match(/precompressed br gzip\n\s+status 200/g)).toHaveLength(2);
   });
 });

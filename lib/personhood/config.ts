@@ -45,8 +45,8 @@ export function documentNonceCookie() {
  * On unless the operator writes PERSONHOOD_REQUIRED=off (emergency switch, see docs/PERSONHOOD.md). Never on somebody else's server
  * (lib/site/self-host.ts): there is no money there, and who may come in is decided by whoever runs it, with invitations.
  */
-export function personhoodRequired(v: string | undefined = process.env.PERSONHOOD_REQUIRED, selfHosted: string | undefined = process.env.NEXT_PUBLIC_SELF_HOST): boolean {
-  if (selfHosted) return false;
+export function personhoodRequired(v: string | undefined = process.env.PERSONHOOD_REQUIRED): boolean {
+  if (process.env.NEXT_PUBLIC_SELF_HOST) return false;
   const s = String(v ?? '').trim().toLowerCase();
   return !(s === 'off' || s === '0' || s === 'false');
 }
