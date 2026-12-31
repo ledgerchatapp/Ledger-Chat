@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### «Yes, it is mine» is a yes (31 December 2026)
+
+- On a phone, the yes to «Is this new device yours?» could be lost after Face ID, and the question came back at each press. It needed our
+  server, the secret of the passkey and a piece of the app that a deploy removes. With the passkey of your account on the phone, your face is enough now.
+- When it does not get through, it says why: another account's passkey, no connection, a request that was closed.
+- Opening your account with its passkey no longer forgets it because our server did not answer.
+- `docs/audit/VERIFICATION_2026-12-31_ES_MIO_SE_QUEDA.md`. Not tried on a real iPhone.
+
 ### Ledger Chat on a server of your own (31 December 2026)
 
 - `selfhost/ledgerchat install` puts all of it on a machine of yours: messages, files, voice notes, groups, communities and calls between two
