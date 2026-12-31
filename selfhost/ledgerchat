@@ -173,8 +173,14 @@ roll() { # part [always]
   [ -z "$new" ] || { docker logs --tail 200 "$new" > "$state/failed-start.log" 2>&1 || true; docker rm -f "$new" >/dev/null 2>&1 || true; }
   return 1
 }
+# There is one door, because its ports are taken by one. When what is around it changes it has to be another: at once, and not after waiting ten
+# seconds for whoever has the chat open, who comes back by themselves. What is written inside its settings needs none of this (renew).
+new_door() {
+  local is; is=$(dc ps -q door | head -1)
+  [ -z "$is" ] || [ "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$is")" = "$(dc config --hash door 2>/dev/null | awk '{ print $2 }')" ] || dc up -d --no-deps -t 1 door >/dev/null 2>&1
+}
 # Everything as it is written now, with nobody turned away.
-renew() { roll app && roll wire && up && { dc exec -T door caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --address unix//tmp/door.sock >/dev/null 2>&1 || dc restart -t 10 door >/dev/null 2>&1; }; }
+renew() { roll app && roll wire && new_door && up && { dc exec -T door caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --address unix//tmp/door.sock >/dev/null 2>&1 || dc restart -t 10 door >/dev/null 2>&1; }; }
 # From inside: each part answers, and is what it should be. Nothing here depends on the internet.
 alive() { # and `sick` says which do not
   local bad=0 why; sick=()
@@ -395,7 +401,7 @@ upgrade() {
   local pull=; [ "${1:-}" = --pull ] && pull=1
   need_docker; load
   if [ -n "$pull" ]; then git -C "$root" pull --ff-only || stop "The new version could not be brought." "No se ha podido traer la versión nueva."; exec "$here/ledgerchat" upgrade ${assume_yes:+--yes} ${force:+--force}; fi
-  local copy before; images_here; stamp
+  local copy before; same_machine; images_here; stamp
   copy=$(backup --quiet); before=$(last_migration)
   keep_previous; place next
   if renew && alive; then tidy; say "$(version) is in place. The copy of before: $copy" "$(version) está puesta. La copia de antes: $copy"; return; fi

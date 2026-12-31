@@ -121,6 +121,10 @@ describe('what it starts', () => {
     expect([settings({ domain: 'chat.example.org' }).DOOR_PACE, settings({ domain: 'chat.example.org', pace: 'bbr' }).DOOR_PACE]).toEqual(['system', 'bbr']);
     await write(file, { domain: 'chat.example.org', pace: 'bbr' }); await write(file, { operator: 'Casa' }); expect(read(file).DOOR_PACE).toBe('bbr');
   });
+  it('a new version learns the new settings, and its door changes at once (31 Dec 2026: from the version before it was closed 12 seconds)', () => {
+    expect(tool).toMatch(/local copy before; same_machine; images_here; stamp\n/);
+    expect(tool).toMatch(/dc up -d --no-deps -t 1 door/); expect(tool).toMatch(/^renew\(\) \{ roll app && roll wire && new_door && up && /m);
+  });
   it('its secrets and its copies are neither in the repository nor in an image', () => {
     writeFileSync(path.join(dir, 'x'), '');
     expect(execFileSync('git', ['check-ignore', 'selfhost/state/.env'], { encoding: 'utf8' }).trim()).toBe('selfhost/state/.env');

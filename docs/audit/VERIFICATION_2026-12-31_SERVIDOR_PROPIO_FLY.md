@@ -42,6 +42,10 @@ HTTP/3 no usa el envío del sistema y sigue como estaba: es mejor para lo peque�
 
 El control «Several devices» falló una vez en #1054 porque la red de mensajes externa no contestó desde GitHub; el commit anterior, con el mismo código, había pasado.
 
+## Actualizar un servidor ya instalado
+
+Instalada la versión de `main` (#1054) y actualizada a esta: funciona, y la puerta se cambia una vez, con 1,4 s cerrada y 7 peticiones de 564 rechazadas. En la primera prueba fueron 12,1 s y 235; se corrigió. La actualización siguiente: 0 de 426.
+
 ## Lo que se dejó fuera
 
 - Ajustes de memoria de Node.js: sin diferencia fuera del ruido.
