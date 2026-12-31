@@ -103,12 +103,6 @@ export const SAID: Record<string, string> = {
   'Signature challenge expired.': 'It took too long, or the clock of this device is wrong. Try again.',
   'Nonce expired or already used.': 'It took too long. Try again.',
   'No nonce in session. Request a new nonce.': 'It took too long. Try again.',
-  // A server that is not ledgerchat.org (lib/selfhost/access.ts)
-  'This server is by invitation. Ask whoever runs it for a link and open it on this device.': 'This server is by invitation. Ask whoever runs it for a link and open it on this device.',
-  'This invitation has ended. Ask for a new one.': 'This invitation has ended. Ask for a new one.',
-  'This invitation was already used. Ask for a new one.': 'This invitation was already used. Ask for a new one.',
-  'Whoever runs this server has closed this account.': 'Whoever runs this server has closed this account.',
-  'This server cannot check invitations right now. Try again in a minute.': 'This server cannot check invitations right now. Try again in a minute.',
   // A community's reports (designs 123 and 141, app/api/chat/communities/[id]/reports)
   'Only the owner, admins and moderators see the reports of this community.': 'Only the owner, admins and moderators see the reports of this community.',
   'Ledger Chat reviews this report.': 'Ledger Chat reviews this report. The community cannot resolve it.',
@@ -128,10 +122,20 @@ const LIKE: Array<[RegExp, string]> = [
   [/^A community has at most \d+ channels\./, 'This community already has all the channels it can have.'],
 ];
 
+/** Said only by a server that is not ledgerchat.org (lib/selfhost/access.ts), and only its pages carry them (lib/site/self-host.ts). */
+export const SAID_THERE: Record<string, string> = {
+  'This server is by invitation. Ask whoever runs it for a link and open it on this device.': 'This server is by invitation. Ask whoever runs it for a link and open it on this device.',
+  'This invitation has ended. Ask for a new one.': 'This invitation has ended. Ask for a new one.',
+  'This invitation was already used. Ask for a new one.': 'This invitation was already used. Ask for a new one.',
+  'Whoever runs this server has closed this account.': 'Whoever runs this server has closed this account.',
+  'This server cannot check invitations right now. Try again in a minute.': 'This server cannot check invitations right now. Try again in a minute.',
+};
+
 /** In English, for a screen that translates later what it keeps. Null when it is not a sentence to show. */
 export function knownWords(said: unknown): string | null {
   if (typeof said !== 'string') return null;
   if (Object.hasOwn(SAID, said)) return SAID[said];
+  if (process.env.NEXT_PUBLIC_SELF_HOST && Object.hasOwn(SAID_THERE, said)) return SAID_THERE[said];
   return LIKE.find(([shape]) => shape.test(said))?.[1] ?? null;
 }
 

@@ -3,6 +3,9 @@ import { HG_POW_MAX_ATTEMPTS, type HumanGateMode, type Sample } from '@/lib/g8/h
 
 // Literal process.env access so Next.js inlines it in the client bundle.
 export function humanGateEnabled(v: string | undefined = process.env.NEXT_PUBLIC_HUMAN_GATE): boolean {
+  // One build is for every server that is not ledgerchat.org (scripts/selfhost/stamp.mjs), so whether accounts go by invitation is known
+  // when it runs: the page says it (app/layout.tsx).
+  if (process.env.NEXT_PUBLIC_SELF_HOST && (typeof document === 'undefined' ? process.env.SELF_HOST_ACCESS !== 'open' : document.documentElement.hasAttribute('data-by-invitation'))) return false;
   return v === '1' || v === 'true';
 }
 

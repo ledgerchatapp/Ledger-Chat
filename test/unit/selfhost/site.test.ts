@@ -96,8 +96,11 @@ describe('who it trusts', () => {
   it('asks nobody for a document, whatever the variables say; ledgerchat.org still does', async () => {
     const { personhoodRequired } = await import('@/lib/personhood/config');
     const { chatWithoutDocument } = await import('@/lib/access/chat-without-document');
-    expect([personhoodRequired(undefined, HERE), personhoodRequired('on', HERE), personhoodRequired(undefined, ''), personhoodRequired('off', '')]).toEqual([false, false, true, false]);
-    expect([chatWithoutDocument('', '', HERE), chatWithoutDocument('', '', ''), chatWithoutDocument('on', '', ''), chatWithoutDocument('on', '1', '')]).toEqual([true, false, false, true]);
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
+    expect([personhoodRequired(undefined), personhoodRequired('on'), chatWithoutDocument('', '')]).toEqual([false, false, true]);
+    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', '');
+    expect([personhoodRequired(undefined), personhoodRequired('off')]).toEqual([true, false]);
+    expect([chatWithoutDocument('', ''), chatWithoutDocument('on', ''), chatWithoutDocument('on', '1')]).toEqual([false, false, true]);
   });
   it('a call never goes out to Google, Cloudflare or the public PeerJS, also when its relay is down', async () => {
     vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);

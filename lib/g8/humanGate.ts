@@ -182,6 +182,8 @@ export function openReceipt(token: unknown, now = Date.now()): ReceiptPayload | 
  * same build-time value here as in the client bundle.
  */
 export function humanGateBuilt(v: string | undefined = process.env.NEXT_PUBLIC_HUMAN_GATE): boolean {
+  // On somebody else's server, whoever comes with an invitation is somebody's guest already (lib/selfhost/access.ts).
+  if (process.env.NEXT_PUBLIC_SELF_HOST && process.env.SELF_HOST_ACCESS !== 'open') return false;
   return v === '1' || v === 'true';
 }
 

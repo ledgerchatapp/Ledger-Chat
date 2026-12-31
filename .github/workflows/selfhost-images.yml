@@ -1,0 +1,65 @@
+# The images of Ledger Chat for a server of one's own, ready made (selfhost/README.md), so that nobody has to build them: with them it is
+# installed in a minute, on a machine of 2 GB. They know no server and hold no secret. Only by hand and only from main: the operator decides
+# when a version is for others, after "A server of one's own" has passed on it. Each one carries how it was made and what is in it.
+name: Images of a server of one's own
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selfhost-images
+  cancel-in-progress: false
+
+env:
+  LEDGERCHAT_IMAGES: ghcr.io/ledgerchatapp/ledger-chat-selfhost
+  LEDGERCHAT_LANG: en
+
+jobs:
+  make:
+    name: ${{ matrix.kind }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { kind: amd64, on: ubuntu-24.04 }
+          - { kind: arm64, on: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - env:
+          TOKEN: ${{ github.token }}
+          LEDGERCHAT_PUSH: ${{ matrix.kind }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use
+          selfhost/ledgerchat images publish
+  # One name for both kinds: each machine takes its own.
+  name:
+    needs: make
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for p in app static wire relay; do
+            at="$LEDGERCHAT_IMAGES-$p:$GITHUB_SHA"
+            docker buildx imagetools create -t "$at" "$at-amd64" "$at-arm64"
+            docker buildx imagetools inspect "$at" | head -4 | tee -a "$GITHUB_STEP_SUMMARY"
+          done

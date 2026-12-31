@@ -9,7 +9,6 @@ import React from 'react';
 import Image from 'next/image';
 import { Clock, Lock } from 'lucide-react';
 import { MARK_HEIGHT, STATE_LABEL, STORES, type Store } from '@/lib/brand/stores';
-import { selfHost } from '@/lib/site/self-host';
 import s from './StoreBadges.module.css';
 
 type T = (key: string) => string;
@@ -30,7 +29,7 @@ function Mark({ store }: { store: Store }) {
 
 export function StoreBadges({ t, compact = false, className = '' }: { t: T; compact?: boolean; className?: string }) {
   // Those apps open ledgerchat.org. From another server they would lead people to the wrong door (lib/site/self-host.ts).
-  if (selfHost()) return null;
+  if (process.env.NEXT_PUBLIC_SELF_HOST) return null;
   return (
     <section className={`${s.stores} ${compact ? s.compact : ''} ${className}`} aria-label={t('Ledger Chat on your phone')} data-stores="">
       <p className={s.label} aria-hidden="true">{t('Ledger Chat on your phone')}</p>

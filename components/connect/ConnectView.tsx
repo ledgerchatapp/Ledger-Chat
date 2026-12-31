@@ -23,8 +23,6 @@ import {
 } from "lucide-react";
 import { BuiltOnAztec } from "@/components/brand/AztecWordmark";
 import { StoreBadges } from "@/components/brand/StoreBadges";
-import { AgreeLine } from "@/components/connect/AgreeLine";
-import { selfHost } from "@/lib/site/self-host";
 import { WebOnly } from "@/components/edition/WebOnly";
 import { HLLogo } from "@/components/shared/HLLogo";
 import { LivePhone } from "@/components/landing/v2/PhoneShowcase";
@@ -35,7 +33,7 @@ import { openMobileWalletApp, detectConnectedMobileWallet, METAMASK_DAPP_URL, me
 import { useT } from '@/lib/i18n/client';
 import { useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { INDEPENDENCE_NOTICE } from '@/lib/brand/notice';
-import { SignInLegal, SignInStart } from './SignInStart';
+import { AgreeLine, SignInLegal, SignInStart } from './SignInStart';
 import { chatWithoutDocument } from "@/lib/access/chat-without-document";
 
 /**
@@ -414,7 +412,7 @@ function ChatFirst(p: ConnectViewProps) {
             </details>
           ) : null}
           {/* The document is for payments, and a server that is not ledgerchat.org has none (lib/site/self-host.ts). */}
-          {selfHost() ? null : <section className={s.zkSlot} aria-labelledby="connect-zk-title">
+          {process.env.NEXT_PUBLIC_SELF_HOST ? null : <section className={s.zkSlot} aria-labelledby="connect-zk-title">
             <p id="connect-zk-title" className={s.sectionLabel}>{t("Verify with ZKPassport")}</p>
             <p className={s.sectionText}>
               {t("Optional. It adds the gold tick and lets you send private payments. Already verified? Sign in here.")}{" "}
