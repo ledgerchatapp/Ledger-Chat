@@ -1,0 +1,66 @@
+# ledgerchat.org, lost with its people inside and made again on an empty machine with one order (test/selfhost/move.sh, docs/runbooks/mudanza.md). The
+# production of this trial does not exist: its secrets are made here. An hour, so at each pull request only when what does it changes, and on the
+# first day of each month: what is not tried stops working.
+name: The move
+
+on:
+  pull_request:
+    paths:
+      - 'selfhost/site/**'
+      - 'selfhost/site.yml'
+      - 'selfhost/door/site.Caddyfile'
+      - 'scripts/selfhost/move-people.mjs'
+      - 'test/selfhost/move.sh'
+      - 'test/selfhost/invented-production.mjs'
+      - '.github/workflows/selfhost-move.yml'
+  schedule:
+    - cron: '43 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: move-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  move:
+    name: Lost, and back on an empty machine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - name: Room for the images
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/share/swift && df -h /
+      - name: The names lead to this machine, and only here
+        run: own=$(hostname -I | tr ' ' '\n' | grep -m1 -E '^[0-9.]+$'); echo "$own ledgerchat.org www.ledgerchat.org relay.ledgerchat.org" | sudo tee -a /etc/hosts
+      - name: The browser
+        run: mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps chromium
+      - name: The table of countries, from the five registries
+        run: |
+          mkdir -p "$RUNNER_TEMP/c" && node selfhost/site/countries.cjs make "$RUNNER_TEMP/c/countries.bin" | tee -a "$GITHUB_STEP_SUMMARY"
+          node selfhost/site/countries.cjs say "$RUNNER_TEMP/c/countries.bin" 8.8.8.8 77.88.8.8 150.214.5.83 193.226.51.6 178.22.122.100 200.55.128.10 175.45.176.1 82.137.200.1 178.124.128.1 2001:4860:4860::8888 2a02:6b8::feed:0ff | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Lost, and back
+        env:
+          PLAYWRIGHT: ${{ runner.temp }}/pw/node_modules/playwright/index.mjs
+        run: test/selfhost/move.sh "$RUNNER_TEMP/move" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: |
+          cat "$RUNNER_TEMP/move/people.txt" || true
+          for p in app door wire relay turn sfu postgres; do echo "=== $p"; selfhost/ledgerchat logs --no-color "$p" 2>&1 | tail -80; done || true
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: move
+          path: ${{ runner.temp }}/move/people*
+          retention-days: 7

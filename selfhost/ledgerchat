@@ -130,7 +130,7 @@ images_here() {
   ready_made || build
 }
 # The app of ledgerchat.org, as production builds it: the same file, the same last stage and what it was told there. It has its address inside, so
-# there is none ready made.
+# there is none ready made. Whole, and not the slim one (docs/runbooks/imagen-ligera.md): `files-home` runs a program that that one leaves out.
 site_app() {
   local a args=() of; while IFS= read -r a; do args+=(--build-arg "$a"); done < <(setup site-args "$envf")
   of=$(printf '%s\n' "${args[@]}" | sha256sum | cut -c1-16)
