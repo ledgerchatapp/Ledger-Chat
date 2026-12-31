@@ -15,7 +15,9 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [~] SESSION 31-Dic-SERVIDOR-PROPIO (Claude, asked by the operator: integrate the master prompt, beginning with being self-hosted) | claude/selfhost
   - Done: the whole of Ledger Chat on somebody's own machine with one program (`selfhost/`), chat only, by invitation, over our own engine. The prompt against the code, phase by phase: docs/plan/MATRIZ_PROMPT_MAESTRO_2026-12-31.md.
   - For the operator: the name on other people's servers (TRADEMARKS.md), the foot of the identity card (protected), and a week of use on two phones before 15 January.
-  - Evidence: docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO.md. Not verified: the build from public images, a rented server, any real phone.
+  - Second pass, asked by the operator the same day (docs/plan/PROMPT_SERVIDOR_PROPIO_OPTIMO.md): one build for every server, only what it runs, files from the door, nobody turned away while it changes, and a watch.
+  - Pitfall: a file that Caddy gives compressed beforehand goes as 206 and not 200. Pitfall: a file mounted alone goes on being the old one after `git pull`: mount its folder.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO.md and docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_OPTIMO.md. Not verified: the images published, a rented server, any real phone.
 - [x] SESSION 31-Dic-VENTANA-DE-FIRMA (Claude, asked by the operator: the wallet window over the private wallet did not close; look for other faults and leaks before 1 January) | claude/ventana-firma-wallet
   - Done: with One-Click Auth the wallet library asks for a signature only on /connect (`lib/wallet/signInWindow.ts`); X and Cancel close it whatever the wallet does; a wallet that disconnects signs nobody out. The Stripe webhook refuses with an empty secret. Three dead routes retired and deleted.
   - Pitfall: a library that checks the session by itself does it on every page where it starts. Whatever starts AppKit has to be tried with a wallet that is on another network and with one that does not answer.

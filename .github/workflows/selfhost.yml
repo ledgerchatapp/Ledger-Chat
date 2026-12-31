@@ -15,6 +15,7 @@ on:
       - 'scripts/railway-pre-deploy.js'
       - 'lib/selfhost/**'
       - 'lib/site/self-host*.ts'
+      - 'lib/g8/humanGate*.ts'
       - 'app/server/**'
       - 'app/api/server/**'
       - 'app/api/siwe/**'
@@ -46,8 +47,13 @@ env:
 
 jobs:
   whole:
-    name: Installed, used and looked after
-    runs-on: ubuntu-24.04
+    name: Installed, used and looked after${{ matrix.on != 'ubuntu-24.04' && ' (arm64)' || '' }}
+    runs-on: ${{ matrix.on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The other kind of processor, as in a Raspberry Pi or the cheapest servers: not at each pull request.
+        on: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "ubuntu-24.04-arm"]') }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -67,14 +73,28 @@ jobs:
       # The engine as a program, for the people of test/selfhost. The one of the browser is made inside the image.
       - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-app --features host --bin wire-app-host
         working-directory: engine
-      - name: Install it
+      # Once, for every server: nothing in them says whose they are. What takes long is here, and not in what follows.
+      - name: The images
+        run: |
+          selfhost/ledgerchat images make
+          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep generic | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Install it, in less than two minutes
         run: |
           # As on a network of one's own: the name leads to this machine, and the certificate is of its own authority.
           own=$(hostname -I | tr ' ' '\n' | grep -m1 -E '^[0-9.]+$'); echo "$own $HOST" | sudo tee -a /etc/hosts
+          docker pull -q caddy:2.10-alpine; begun=$SECONDS
           selfhost/ledgerchat install --domain "$HOST" --mode lan --operator 'A trial' --contact trial@example.test --yes | grep -v 'invite=' | tail -20
+          echo "Installed in $((SECONDS - begun)) seconds" | tee -a "$GITHUB_STEP_SUMMARY"; [ $((SECONDS - begun)) -lt 120 ]
           selfhost/ledgerchat status | tee -a "$GITHUB_STEP_SUMMARY"
+          ! docker exec ledgerchat-door-1 grep -rlF this-server.invalid /srv/now
           selfhost/ledgerchat certificate > "$RUNNER_TEMP/ca.crt"
           echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/ca.crt" >> "$GITHUB_ENV"
+      # docs/plan/PROMPT_SERVIDOR_PROPIO_OPTIMO.md has the goals, and what there was before.
+      - name: How it does, and who is turned away while it starts again
+        run: |
+          node scripts/selfhost/measure.mjs "$SELFHOST" --gap 'selfhost/ledgerchat restart' > measured.json
+          { echo '```json'; cat measured.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.gap.code == 0 and .gap.turned_away == 0 and .largest_file.bad == 0 and .largest_file.each_second > 500 and .["/connect"].KB < 850' measured.json
       - name: Two people, in the browser
         run: |
           npm install --no-save --no-audit --no-fund --legacy-peer-deps playwright@1.57.0 && npx playwright install --with-deps chromium
@@ -84,15 +104,30 @@ jobs:
       - name: Another one, empty
         run: |
           selfhost/ledgerchat uninstall --delete-data --yes
-          selfhost/ledgerchat install --domain "$HOST" --mode lan --operator 'A trial' --contact trial@example.test --no-build --yes >/dev/null
-          # The key of the alerts is another one, and it is inside the app. For this trial that is all the same: nobody is alerted.
-          selfhost/ledgerchat start
+          selfhost/ledgerchat install --domain "$HOST" --mode lan --operator 'A trial' --contact trial@example.test --yes >/dev/null
           selfhost/ledgerchat certificate > "$RUNNER_TEMP/ca.crt"
       - name: People come in, and its owner looks after it
         run: npx vitest run test/selfhost --retry=0
-      - name: A new version, and the doctor
+      - name: A new version, one that is broken, and the doctor
         run: |
           selfhost/ledgerchat upgrade --yes | tail -3
+          # It changes the tables and does not start. Nobody is turned away meanwhile, and the tables are the ones of before.
+          docker tag ledgerchat-selfhost/app:generic good
+          cat > bad.Dockerfile <<'BAD'
+          FROM good
+          USER root
+          RUN mkdir -p prisma/migrations/99990101000000_bad
+          RUN echo 'ALTER TABLE "User" ADD COLUMN "bad" text;' > prisma/migrations/99990101000000_bad/migration.sql
+          RUN echo 'console.log("this-server.invalid"); process.exit(1)' > server.js
+          USER nextjs
+          BAD
+          docker build -q -t ledgerchat-selfhost/app:generic --label "org.opencontainers.image.revision=$(git describe --always --dirty --abbrev=40 --exclude '*')" - < bad.Dockerfile
+          node scripts/selfhost/measure.mjs "$SELFHOST" --gap 'selfhost/ledgerchat upgrade --yes' > broken.json
+          jq -c .gap broken.json | tee -a "$GITHUB_STEP_SUMMARY"; jq -e '.gap.code == 1 and .gap.turned_away == 0' broken.json
+          docker exec "$(docker ps -q --filter name=ledgerchat-postgres)" psql -U postgres -XAtq -d app -c "SELECT count(*) FROM information_schema.columns WHERE column_name = 'bad'" | grep -x 0
+          docker tag good ledgerchat-selfhost/app:generic
+          # A part that hangs is raised, and the owner is told.
+          docker kill -s STOP "$(docker ps -q --filter name=ledgerchat-wire)" && LEDGERCHAT_PATIENCE=3 selfhost/ledgerchat watch
           selfhost/ledgerchat doctor | tee doctor.txt || true
           cat doctor.txt >> "$GITHUB_STEP_SUMMARY"
           grep -q 'It passes the sound from one side to the other' doctor.txt
@@ -106,6 +141,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: two-people
+          name: two-people-${{ matrix.on }}
           path: ${{ runner.temp }}/two-people
           retention-days: 7

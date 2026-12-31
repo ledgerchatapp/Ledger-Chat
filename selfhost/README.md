@@ -8,8 +8,8 @@ One program puts the whole of Ledger Chat on a machine of yours: messages, files
 
 - A Linux machine, and a name that leads to it, such as `chat.example.org`.
 - Docker with Compose 2.24 or later, `git` and `gpg`.
-- 2 GB of memory to run it. **To build the app, 8 GB**, counting swap. If the server has less, [build on another computer](#a-small-server).
-- 20 GB of disk to begin with.
+- 2 GB of memory. Only if there are no ready-made images of your version, and it has to be built, [8 GB](#building-it), counting swap.
+- 10 GB of disk to begin with.
 - These ports open: TCP 80 and 443, UDP 443; and for calls TCP and UDP 3478, and UDP 49152 to 65535.
 
 ## Install
@@ -20,13 +20,14 @@ cd Ledger-Chat/selfhost
 ./ledgerchat install
 ```
 
-It asks for the address, your name and how to reach you, which people will see. It makes every secret, builds, starts, gets the certificate, and prints a link that opens the first account: yours. The first build takes 15 to 40 minutes; the rest, about one.
+It asks for the address, your name and how to reach you, which people will see. It makes every secret, brings the images, starts, gets the certificate, and prints a link that opens the first account: yours. With the images at hand it takes less than a minute. If nobody has published them for your version yet, it builds them: 10 to 40 minutes, once.
 
 Then:
 
 ```sh
 ./ledgerchat doctor                  # what is wrong, and how to put it right
 ./ledgerchat backup --every-night
+./ledgerchat watch --every-5-minutes  # raises what falls. To be told on your phone: install --tell https://ntfy.sh/a-name-that-nobody-guesses
 ./ledgerchat invite --people 5       # a link for five people, good for seven days
 ```
 
@@ -42,17 +43,14 @@ There is no `.onion` mode yet.
 
 **The name cannot change later.** The passkeys of your people belong to it.
 
-## A small server
+## Building it
 
-Build on another computer, with the same version of this repository:
+One build is for every server: it is made for an address that cannot exist, and the one of yours is written in it when you install. So any computer with 8 GB of memory can build it, and nothing of your server is in what you carry. Both have to be of the same kind (`amd64` or `arm64`) and have the same version of this repository.
 
 ```sh
-./ledgerchat install --domain chat.example.org --no-build     # on the server. It prints a recipe
-./ledgerchat images make <recipe> images.tar                  # on the other computer
-./ledgerchat images load images.tar && ./ledgerchat start     # on the server
+./ledgerchat images make images.tar                          # on the big computer
+./ledgerchat images load images.tar && ./ledgerchat install   # on the server
 ```
-
-The recipe holds only what every browser downloads, and no secret. Both computers have to be of the same kind (`amd64` or `arm64`).
 
 ## Every day
 
@@ -60,13 +58,14 @@ The recipe holds only what every browser downloads, and no secret. Both computer
 |---|---|
 | `status`, `logs [part]` | What is running, and what it says |
 | `members` | Who has an account. `members remove @name` signs them out at once and keeps them out |
+| `watch` | Raises what has stopped or hangs, and tells you once of what it cannot put right: the disk, the certificate, an old copy |
 | `backup` | A sealed copy of everything, in one instant, while people write. `--check` puts it in two databases apart and says whether it is whole |
 | `restore <copy>` | Puts it back, also on a new machine: `LEDGERCHAT_BACKUP_KEY=<its key> ./ledgerchat restore <copy>` |
-| `upgrade --pull` | A new version: a copy first, and back to the one of before by itself if it does not answer |
+| `upgrade --pull` | A new version. It starts beside the one that is there, which goes only when the new one answers: nobody is turned away, and if it does not answer nothing has changed |
 | `rotate <secret>` | A new secret, of the ones that lose nothing |
 | `uninstall` | Takes it away. The data stay, unless you say `--delete-data` |
 
-**Two things to keep somewhere else:** the copies, and `state/backup.key`. With both, a lost machine comes back whole. Without the key no copy can be opened, by you or by anybody.
+**Two things to keep somewhere else:** the copies, and `state/backup.key`. With both, a lost machine comes back whole. Without the key no copy can be opened, by you or by anybody. A program of yours at `state/after-copy` is given each copy to take it away: for instance, `rsync "$1" me@another-machine:copies/`.
 
 `state/.env` has every secret of the server. Whoever reads it can enter as anybody.
 
@@ -101,7 +100,11 @@ Others learn a little: Apple, Google, Mozilla or Microsoft, that there is an ale
 
 Only the door and the relay of the calls can be reached from outside. The databases have no way out to the internet.
 
-`.github/workflows/selfhost.yml` builds it from the public images, installs it, brings people in and looks after it, on a machine with nothing.
+`.github/workflows/selfhost.yml` builds it from the public images, installs it, brings people in and looks after it, on a machine with nothing. It also breaks it: a version that does not start, a part that hangs.
+
+## How it does
+
+`node scripts/selfhost/measure.mjs https://chat.example.org` says it of yours. On a machine with 2 processors and 8 GB, on 31 December 2026: installed in 26 seconds with the images at hand, 900 MB of memory with two people inside, 794 KB the first time that somebody opens it, and nobody turned away while it changes for a new version. What there was before, and what has not been measured: [`docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_OPTIMO.md`](../docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_OPTIMO.md).
 
 ## The name
 

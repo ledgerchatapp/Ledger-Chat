@@ -5,8 +5,7 @@
  *   node setup.mjs write <state/.env> name=value …   makes the file, or changes what is said in it. A secret that is there never changes
  *   node setup.mjs get <state/.env> NAME …           those values, one on each line
  *   node setup.mjs rotate <state/.env> NAME …        new secrets, only the ones that lose nothing (CHANGE)
- *   node setup.mjs recipe <state/.env>               what the images are built with, all of it public
- *   node setup.mjs from-recipe <file> <recipe>       a file good only to build those images, on another computer
+ *   node setup.mjs build-args <any>                  what the images for every server are built with
  *
  * It prints no secret, except the ones that `get` is asked for.
  */
@@ -14,6 +13,7 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { isIPv4 } from 'node:net';
 import path from 'node:path';
+import { BUILD } from '../scripts/selfhost/stamp.mjs';
 import { newKey } from '../scripts/wire/new-key.mjs';
 
 const hex = (n = 32) => randomBytes(n).toString('hex');
@@ -72,42 +72,54 @@ export function settings(said) {
   const days = Number(said.keep_days || 90);
   if (!Number.isInteger(days) || days < 1 || days > 3650) throw new Error(`keep_days: from 1 to 3650, not ${said.keep_days}`);
   const ip = String(said.public_ip ?? '').trim(), calls = said.calls !== 'no';
-  const local = String(said.local_ip ?? '').trim();
+  const local = String(said.local_ip ?? '').trim(), tell = said.tell === 'nobody' ? '' : String(said.tell ?? '').trim();
+  if (tell && !/^https?:\/\/[^\s'"<>]+$/.test(tell)) throw new Error(`tell has to be an address, such as https://ntfy.sh/a-name-that-nobody-guesses, not ${tell}`);
   for (const [name, v] of [['public_ip', ip], ['local_ip', local]]) if (v && !isIPv4(v)) throw new Error(`${name} has to be an IPv4 address, not ${v}`);
   return {
     HOST: host, ORIGIN: `https://${host}`, WIRE_URL: `wss://${host}/wire`,
     MODE: mode, DOOR_SITE: mode === 'behind' ? 'http://:80' : host, DOOR_TLS: mode === 'lan' ? 'tls internal' : '',
     DOOR_TRUSTED: mode === 'behind' ? 'trusted_proxies static private_ranges' : '', DOOR_EMAIL: email ? `email ${email}` : '', DOOR_PORT: String(port),
-    ACCESS: access, HUMAN_GATE: access === 'open' ? '1' : '', OPERATOR: line(said.operator, 80), CONTACT: contact,
+    ACCESS: access, HUMAN_GATE: access === 'open' ? '1' : '', TELL: tell, OPERATOR: line(said.operator, 80), CONTACT: contact,
     CALLS: calls ? 'yes' : 'no', PUBLIC_IP: ip || local, LOCAL_IP: local || ip,
     TURN_URLS: calls ? `stun:${host}:3478,turn:${host}:3478?transport=udp,turn:${host}:3478?transport=tcp` : '',
     VAPID_SUBJECT: EMAIL.test(contact) ? `mailto:${contact}` : `https://${host}`, KEEP_DAYS: String(days),
   };
 }
+/**
+ * How much memory each part gets, of the megabytes that this machine has. The database, an eighth, and it is told that the system keeps
+ * about half of it in files. The app, a quarter for what it makes, and twice that is where it is stopped.
+ */
+export function fit(megabytes) {
+  const mb = Number(megabytes) || 2048, within = (n, least, most) => String(Math.round(Math.min(most, Math.max(least, n))));
+  const heap = within(mb / 4, 384, 2048);
+  return { PG_SHARED: within(mb / 8, 96, 2048), PG_CACHE: within(mb / 2, 256, 32_768), APP_HEAP: heap, APP_LIMIT: within(heap * 2, 900, 4096) };
+}
 /** What was said before, to change one thing and leave the rest. */
-const before = (v) => (v.HOST ? { domain: v.HOST, mode: v.MODE, access: v.ACCESS, contact: v.CONTACT, operator: v.OPERATOR, email: v.DOOR_EMAIL?.replace(/^email /, ''), port: v.DOOR_PORT, calls: v.CALLS, public_ip: v.PUBLIC_IP, local_ip: v.LOCAL_IP, keep_days: v.KEEP_DAYS } : {});
+const before = (v) => (v.HOST ? { domain: v.HOST, mode: v.MODE, access: v.ACCESS, contact: v.CONTACT, operator: v.OPERATOR, email: v.DOOR_EMAIL?.replace(/^email /, ''), port: v.DOOR_PORT, calls: v.CALLS, public_ip: v.PUBLIC_IP, local_ip: v.LOCAL_IP, tell: v.TELL, keep_days: v.KEEP_DAYS } : {});
 
-/** Baked into what a browser downloads: if one of these changes, the images are built again. */
-export const BUILT = ['ORIGIN', 'WIRE_URL', 'VAPID_PUBLIC_KEY', 'HUMAN_GATE'];
+/** Written into what a browser downloads (scripts/selfhost/stamp.mjs): if one of these changes, it is written again. */
+export const STAMPED = ['HOST', 'VAPID_PUBLIC_KEY'];
 
 export async function write(file, said) {
-  const was = read(file), now = { ...settings({ ...before(was), ...said }) };
+  const was = read(file), now = { ...settings({ ...before(was), ...said }), ...(said.memory || !was.APP_HEAP ? fit(said.memory) : Object.fromEntries(Object.keys(fit(0)).map((k) => [k, was[k]]))) };
   if (was.HOST && was.HOST !== now.HOST && said.new_domain !== 'yes') throw new Error(`This server is ${was.HOST}. The passkeys of its people belong to that name and would open nothing at ${now.HOST}`);
   for (const [k, make] of Object.entries(SECRETS)) now[k] = was[k] || make();
   Object.assign(now, was.VAPID_PRIVATE_KEY ? { VAPID_PUBLIC_KEY: was.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: was.VAPID_PRIVATE_KEY } : vapid());
   Object.assign(now, was.WIRE_JWT_PRIVATE_JWK ? { WIRE_JWT_PRIVATE_JWK: was.WIRE_JWT_PRIVATE_JWK, WIRE_TOKEN_KEYS: was.WIRE_TOKEN_KEYS } : await wire());
   save(file, now);
-  return { built: BUILT.some((k) => was[k] !== now[k]) };
+  return { stamp: STAMPED.some((k) => was[k] !== now[k]) };
 }
 
 async function main([what, file, ...rest]) {
   if (!what || !file) throw new Error('see the top of selfhost/setup.mjs');
   if (what === 'write') {
     const said = Object.fromEntries(rest.map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
-    console.log((await write(file, said)).built ? 'build' : 'same');
+    console.log((await write(file, said)).stamp ? 'stamp' : 'same');
   } else if (what === 'get') {
     const v = read(file);
     for (const k of rest) console.log(v[k] ?? '');
+  } else if (what === 'build-args') {
+    for (const [k, v] of Object.entries({ ...BUILD, NEXT_OUTPUT_STANDALONE: 'true' })) console.log(`${k}=${v}`);
   } else if (what === 'rotate') {
     const v = read(file);
     for (const k of rest) {
@@ -116,16 +128,6 @@ async function main([what, file, ...rest]) {
       console.log(`${k}: ${CHANGE[k]}`);
     }
     save(file, v);
-  } else if (what === 'recipe') {
-    const v = read(file);
-    if (!v.HOST) throw new Error('nothing is installed here');
-    console.log(Buffer.from(JSON.stringify(Object.fromEntries(BUILT.map((k) => [k, v[k]])))).toString('base64url'));
-  } else if (what === 'from-recipe') {
-    let r;
-    try { r = JSON.parse(Buffer.from(rest[0] ?? '', 'base64url').toString('utf8')); } catch { r = null; }
-    if (!r || BUILT.some((k) => typeof r[k] !== 'string' || /['\n]/.test(r[k]))) throw new Error('that is not a recipe. It is what «./ledgerchat images recipe» prints');
-    await write(file, { domain: new URL(r.ORIGIN).hostname });
-    save(file, { ...read(file), ...Object.fromEntries(BUILT.map((k) => [k, r[k]])) });
   } else throw new Error(`I do not know «${what}»`);
 }
 

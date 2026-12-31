@@ -36,7 +36,7 @@ El motor que descarga el navegador (WebAssembly) no se puede compilar en esa má
 
 ## Sin verificar
 
-- **`docker compose build` con las imágenes públicas**, y el motor en WebAssembly. Lo hace `.github/workflows/selfhost.yml`, que no se ha ejecutado aún.
+- La compilación con las imágenes públicas y el motor en WebAssembly **sí se comprobaron después**, en GitHub: el flujo `selfhost.yml` pasó entero el 31-12-2026 (#1053).
 - Las pruebas del servidor instalado se hicieron sobre `03ce4fe`. Después se puso el cambio sobre `14a36b8`, con las pruebas de arriba y sin volver a instalarlo. Lo hace el mismo flujo.
 - Un servidor en internet: certificado de Let's Encrypt, DNS y cortafuegos.
 - Un móvil de verdad, Safari y Firefox. La passkey de la prueba es la virtual de Chromium.

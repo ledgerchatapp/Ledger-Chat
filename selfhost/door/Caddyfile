@@ -1,0 +1,110 @@
+# The door of a server of one's own (selfhost/docker-compose.yml). One address for everything: the app, the messages at /wire, and
+# the relay at the paths of its protocol (relay/README.md), so there is one name and one certificate.
+{
+	# Only from inside, and only to read these settings again without closing (./ledgerchat, renew).
+	admin unix//tmp/door.sock
+	{$EMAIL}
+	servers {
+		{$TRUSTED}
+	}
+}
+
+# While a part changes for a newer one there are two of it for a moment, and then one. Whoever asks waits for the one that answers, and is
+# not turned away (./ledgerchat, roll).
+(part) {
+	dynamic a {args[0]} 8080 {
+		refresh 1s
+		versions ipv4
+	}
+	lb_policy least_conn
+	lb_try_duration 30s
+	lb_try_interval 60ms
+	header_up X-Forwarded-For {client_ip}
+	# One that has just gone answers nothing at all. It is known in a moment, and the other is asked.
+	transport http {
+		dial_timeout 400ms
+	}
+}
+
+(safe) {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+{$SITE} {
+	{$TLS}
+	encode zstd gzip
+
+	# What only certain hosts may say of a visitor. Here, whoever writes it is lying.
+	request_header -CF-IPCountry
+	request_header -CF-Connecting-IP
+	request_header -X-Vercel-IP-Country
+	request_header -X-Real-IP
+
+	handle /wire {
+		rewrite * /
+		reverse_proxy {
+			import part wire
+		}
+	}
+
+	@relay path /v0/* /peerjs/* /health
+	handle @relay {
+		reverse_proxy {
+			import part relay
+		}
+	}
+
+	# The files of the app, compressed beforehand. Their name changes with what they hold, so a browser keeps them for good. The ones of the
+	# version before are for whoever has the page open.
+	# Caddy gives a file that was compressed beforehand as «206, a part», also when it is whole, and the worker of the app keeps no parts: so
+	# nobody can ask for a part, nor whether it has changed (it never does), and what goes is called what it is.
+	handle /_next/static/* {
+		import safe
+		request_header -Range
+		request_header -If-None-Match
+		request_header -If-Modified-Since
+		header -Content-Range
+		@now file {
+			root /srv/now
+			try_files {path}
+		}
+		handle @now {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server {
+				root /srv/now
+				precompressed br gzip
+				status 200
+			}
+		}
+		@before file {
+			root /srv/before
+			try_files {path}
+		}
+		handle @before {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server {
+				root /srv/before
+				precompressed br gzip
+				status 200
+			}
+		}
+		handle {
+			header Cache-Control no-store
+			respond 404
+		}
+	}
+
+	handle {
+		reverse_proxy {
+			import part app
+		}
+	}
+
+	# This name and no other: the app asks for every name under it, and on ledgerchat.org that is right. Here the rest are of somebody.
+	header >Strict-Transport-Security "max-age=31536000"
+	header -Server
+}
