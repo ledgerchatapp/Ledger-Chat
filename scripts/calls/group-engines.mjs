@@ -79,7 +79,7 @@ const viewOf = (p) => p.page.evaluate(() => window.person.view());
 const until = async (test, ms = 20_000) => { const end = Date.now() + ms * (engine === 'chromium' ? 1 : 2.5); while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };
 const inCall = () => people.filter((p) => p.in);
 const allConnected = async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => v?.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); };
-const cpu = () => Number(execSync("ps -eo cputimes,args | grep -E 'chrom' | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim() || 0);
+const cpu = () => process.platform !== 'linux' ? 0 : Number(execSync("ps -eo cputimes,args | grep -E 'chrom' | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim() || 0);
 
 /** What each person sends and gets in SECONDS. */
 async function measure(name) {
