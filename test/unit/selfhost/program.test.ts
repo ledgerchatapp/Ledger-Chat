@@ -4,7 +4,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+
+// Each one runs the whole program several times.
+vi.setConfig({ testTimeout: 90_000 });
 
 const dirs: string[] = []; afterAll(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 const PARTS = ['app', 'static', 'wire', 'relay'], kit = path.resolve('selfhost');
@@ -47,7 +50,7 @@ describe('from the version without a server of the group calls to the one that h
 describe('ledgerchat.org, brought to a machine with nothing (docs/runbooks/mudanza.md)', () => {
   const SECRET = 'a-value-that-is-nobodys-business', APP = Object.fromEntries(['JWT_SECRET', 'NEXTAUTH_SECRET', 'ENCRYPTION_KEY', 'PII_ENCRYPTION_KEY', 'ENCLAVE_PIN_PEPPER', 'ENCLAVE_PIN_SECRET', 'PERSONHOOD_ID_SECRET'].map((k) => [k, SECRET]));
   /** The lists of the registries, invented: as many countries and blocks as there are. */
-  const lists = () => { const cc = ['US', 'CU', 'IR', 'KP', 'SY', 'RU', 'BY', 'ES', 'RO', 'CN', 'BR', 'NG', ...Array.from({ length: 230 }, (_, i) => `${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`)]; let t = ''; for (let i = 0; i < 110_000; i++) t += `x|${cc[i % cc.length]}|ipv4|${1 + (i >> 16)}.${(i >> 8) & 255}.${i & 255}.0|256|2000|allocated|h\n`; for (let i = 0; i < 45_000; i++) t += `x|${cc[i % cc.length]}|ipv6|2a00:${i.toString(16)}::|32|2000|allocated|h\n`; return t; };
+  let made = ''; const lists = () => { if (made) return made; const cc = ['US', 'CU', 'IR', 'KP', 'SY', 'RU', 'BY', 'ES', 'RO', 'CN', 'BR', 'NG', ...Array.from({ length: 230 }, (_, i) => `${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`)]; let t = ''; for (let i = 0; i < 110_000; i++) t += `x|${cc[i % cc.length]}|ipv4|${1 + (i >> 16)}.${(i >> 8) & 255}.${i & 255}.0|256|2000|allocated|h\n`; for (let i = 0; i < 45_000; i++) t += `x|${cc[i % cc.length]}|ipv6|2a00:${i.toString(16)}::|32|2000|allocated|h\n`; return (made = t); };
   function empty() {
     const m = machine(), at = path.dirname(path.dirname(m.file)); fs.rmSync(path.join(at, 'state'), { recursive: true }); fs.rmSync(path.join(at, 'tags'), { recursive: true }); fs.mkdirSync(path.join(at, 'tags'));
     const open = path.join(at, 'open'), copy = path.join(at, 'app.dump'), list = path.join(at, 'lists'); fs.mkdirSync(open); fs.writeFileSync(copy, 'copy of a database'); fs.writeFileSync(list, lists());
