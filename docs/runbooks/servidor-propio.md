@@ -26,12 +26,13 @@ Con las imágenes a mano tarda menos de un minuto. Si hay que compilar y no lleg
 ```sh
 ./ledgerchat doctor                 # qué va mal y cómo arreglarlo
 ./ledgerchat backup --every-night   # una copia cerrada cada noche
+./ledgerchat backup --every-10-minutes   # y una pequeña cada diez minutos, con lo nuevo
 ./ledgerchat backup --check         # que la última copia se puede devolver
 ./ledgerchat watch --every-5-minutes   # levanta lo que se cae
 ./ledgerchat invite --people 5      # un enlace para cinco personas, siete días
 ```
 
-Guarda en otro sitio las copias (`state/backups`) y la llave (`state/backup.key`). Sin la llave no se abre ninguna. Si pones un programa tuyo en `state/after-copy`, recibe cada copia para llevársela.
+Guarda en otro sitio las copias (`state/backups`) y la llave (`state/backup.key`). Sin la llave no se abre ninguna. Si pones un programa tuyo en `state/after-copy`, recibe cada copia para llevársela. Una copia pequeña se apoya en la última entera: guárdalas juntas, y dale a `restore` la pequeña más reciente.
 
 Para que te avise en el móvil: instala la app ntfy, inventa un nombre que nadie adivine y ejecuta `./ledgerchat install --tell https://ntfy.sh/ese-nombre`. Avisa una vez de cada cosa. No dice nada de nadie, pero quien sepa el nombre puede leerlo.
 

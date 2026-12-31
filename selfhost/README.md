@@ -27,6 +27,7 @@ Then:
 ```sh
 ./ledgerchat doctor                  # what is wrong, and how to put it right
 ./ledgerchat backup --every-night
+./ledgerchat backup --every-10-minutes   # small ones, with what is new
 ./ledgerchat watch --every-5-minutes  # raises what falls. To be told on your phone: install --tell https://ntfy.sh/a-name-that-nobody-guesses
 ./ledgerchat invite --people 5       # a link for five people, good for seven days
 ```
@@ -87,7 +88,7 @@ One build is for every server: it is made for an address that cannot exist, and 
 | `rotate <secret>` | A new secret, of the ones that lose nothing |
 | `uninstall` | Takes it away. The data stay, unless you say `--delete-data` |
 
-**Two things to keep somewhere else:** the copies, and `state/backup.key`. With both, a lost machine comes back whole. Without the key no copy can be opened, by you or by anybody. A program of yours at `state/after-copy` is given each copy to take it away: for instance, `rsync "$1" me@another-machine:copies/`.
+**Two things to keep somewhere else:** the copies, and `state/backup.key`. With both, a lost machine comes back whole. Without the key no copy can be opened, by you or by anybody. A program of yours at `state/after-copy` is given each copy to take it away: for instance, `rsync "$1" me@another-machine:copies/`. With `--every-10-minutes` too, a machine that burns takes with it ten minutes of the accounts and the communities, and not a day. A small copy leans on the last whole one: keep both in the same folder, and give `restore` the small one.
 
 `state/.env` has every secret of the server. Whoever reads it can enter as anybody.
 

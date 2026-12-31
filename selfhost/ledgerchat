@@ -361,46 +361,65 @@ seal() { local home r=0; home=$(mktemp -d); GNUPGHOME=$home gpg --batch --quiet 
 volume() { docker run --rm --network none -i -v "ledgerchat_$1:/v${3:-}" postgres:17-alpine sh -c "$2"; }
 sums() { (cd "$1" && find . -type f ! -name sums | sort | xargs sha256sum); }
 
+# A whole one has the files too, and they may be many. A short one leans on the last whole one of its folder: the databases again, and only the files that
+# came after it. It is what makes it possible to have one each ten minutes, and to lose ten minutes and not a day if the machine is lost.
 backup() {
-  local keep=14 out=$state/backups quiet=
+  local keep=14 out=$state/backups quiet='' short='' whole='' began
   while [ $# -gt 0 ]; do
     case $1 in
       --keep) keep=${2:-}; shift ;;
       --to) out=${2:-}; shift ;;
       --quiet) quiet=1 ;;
       --check) shift; check_copy "${1:-}"; return ;;
+      --short) short=1 ;;
       --every-night) every_night; return ;;
-      *) stop "backup [--to folder] [--keep 14] [--check [file]] [--every-night]" "backup [--to carpeta] [--keep 14] [--check [fichero]] [--every-night]" ;;
+      --every-10-minutes) every_ten; return ;;
+      *) stop "backup [--short] [--to folder] [--keep 14] [--check [file]] [--every-night] [--every-10-minutes]" "backup [--short] [--to carpeta] [--keep 14] [--check [fichero]] [--every-night] [--every-10-minutes]" ;;
     esac; shift
   done
   [[ $keep =~ ^[1-9][0-9]*$ ]] || stop "--keep: how many copies stay, 1 or more" "--keep: cuántas copias se quedan, 1 o más"
   need_docker; load; local key work file; key=$(sealing_key); mkdir -p "$out"
+  # The time is the one of the beginning: what comes while it is made is in the next one.
+  began=$(date +%s); [ -z "$short" ] || whole=$(whole_ones "$out" | head -1); local at; at=$(copy_time "$whole")
+  [ $((began - at)) -lt 129600 ] || { whole=''; at=0; }
   folder copy; work=$made; mkdir "$work/c"
   # Each database in one instant, also while people write.
   local db; for db in app wire; do dc exec -T postgres pg_dump -U postgres -Fc --no-owner --no-acl "$db" > "$work/c/$db.dump"; done
-  volume app-files 'tar -C /v -cf - .' :ro > "$work/c/files.tar"
+  # By when each one was put there and not by the date it says: the ones that a copy brought back say the old one. Two minutes more, and twice is once.
+  if [ -n "$whole" ]; then volume app-files "cd /v && find . -type f -cmin -$(((began - at) / 60 + 3)) > /tmp/new; [ ! -s /tmp/new ] || tar -cf - -T /tmp/new" :ro > "$work/c/files.tar"
+  else volume app-files 'tar -C /v -cf - .' :ro > "$work/c/files.tar"; fi
   volume relay-data 'tar -C /v -cf - .' :ro > "$work/c/relay.tar"
   # The certificate, and on a network of one's own the authority that every device had to trust.
   volume door-data 'tar -C /v -cf - .' :ro > "$work/c/door.tar"
-  cp "$envf" "$work/c/env"; ! site || cp "$state/countries/countries.bin" "$work/c/countries"
-  printf 'host=%s\nversion=%s\nmade=%s\nmigration=%s\n' "$HOST" "$(version)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(last_migration)" > "$work/c/about"
+  cp "$envf" "$work/c/env"; ! site || [ -n "$whole" ] || cp "$state/countries/countries.bin" "$work/c/countries"
+  printf 'host=%s\nversion=%s\nmade=%s\nmigration=%s\n' "$HOST" "$(version)" "$(date -u -d "@$began" +%Y-%m-%dT%H:%M:%SZ)" "$(last_migration)" > "$work/c/about"
+  [ -z "$whole" ] || echo "whole=$(basename "$whole")" >> "$work/c/about"
   sums "$work/c" > "$work/sums"; mv "$work/sums" "$work/c/sums"
-  file=$out/$HOST-$(date -u +%Y%m%d-%H%M%S).ledgerchat
+  file=$out/$HOST-$(date -u -d "@$began" +%Y%m%d-%H%M%S)${whole:+.short}.ledgerchat
   tar -C "$work/c" -cf - . | seal "$key" --symmetric --cipher-algo AES256 --compress-algo zlib -o "$file.part"
   mv "$file.part" "$file"; rm -rf "$work"
   # Yours, if there is one: it takes the copy to another machine. It is told which file.
   if [ -x "$state/after-copy" ]; then "$state/after-copy" "$file" >&2 || note "The copy is made, but state/after-copy could not take it away." "La copia está hecha, pero state/after-copy no ha podido llevársela."; fi
   # The oldest go. Only the ones of this server, and only from here.
-  find "$out" -maxdepth 1 -name "$HOST-*.ledgerchat" | sort -r | tail -n "+$((keep + 1))" | while read -r old; do rm -f -- "$old"; done
+  whole_ones "$out" | tail -n "+$((keep + 1))" | while read -r old; do rm -f -- "$old"; done
+  # Of the short ones, two hours. With a new whole one none is needed.
+  find "$out" -maxdepth 1 -name "$HOST-*.short.ledgerchat" | sort -r | tail -n "+$([ -n "$whole" ] && echo 13 || echo 1)" | while read -r old; do [ "$old" = "$file" ] || rm -f -- "$old"; done
   [ -n "$quiet" ] || note "A sealed copy, $(du -h "$file" | cut -f1). It is still on this machine: take it to another." "Una copia cerrada, $(du -h "$file" | cut -f1). Sigue en esta máquina: llévala a otra."
   echo "$file"
 }
+# The whole ones of this server in a folder, the newest first; and when one was begun, as its name says.
+whole_ones() { find "$1" -maxdepth 1 -name "$HOST-*.ledgerchat" ! -name '*.short.ledgerchat' | sort -r; }
+copy_time() { local d; d=$(sed -nE 's/.*-([0-9]{4})([0-9]{2})([0-9]{2})-([0-9]{2})([0-9]{2})([0-9]{2})\.ledgerchat$/\1-\2-\3 \4:\5:\6/p' <<< "$1"); [ -z "$d" ] && echo 0 || date -u -d "$d" +%s; }
 last_migration() { sql -d app -c 'SELECT max(migration_name) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL' 2>/dev/null || true; }
 newest() { [ ! -d "$state/backups" ] || find "$state/backups" -maxdepth 1 -name '*.ledgerchat' | sort | tail -1; }
 open_copy() { # file folder
   [ -f "$1" ] || stop "There is no copy: $1" "No hay ninguna copia: $1"
   seal "${LEDGERCHAT_BACKUP_KEY:-$state/backup.key}" --decrypt "$1" 2>/dev/null | tar -C "$2" -xf - 2>/dev/null || stop "It does not open. Is it whole, and is this its key? (LEDGERCHAT_BACKUP_KEY=file)" "No se abre. ¿Está entera, y es esta su llave? (LEDGERCHAT_BACKUP_KEY=fichero)"
   diff -q <(sums "$2") "$2/sums" >/dev/null || stop "The copy is not whole." "La copia no está entera."
+  # A short one, with the whole one that it leans on.
+  local on; on=$(sed -nE 's/^whole=([A-Za-z0-9._-]+)$/\1/p' "$2/about"); [ -n "$on" ] || return 0
+  on=$(dirname "$1")/$on; [ -f "$on" ] || stop "This is a small copy, and it leans on another that has to be beside it: $on" "Esta copia es pequeña y se apoya en otra que tiene que estar a su lado: $on"
+  mkdir "$2/on"; open_copy "$on" "$2/on"
 }
 # Puts it in two databases of its own, looks whether it is whole, and throws them away. Nothing of the server changes.
 check_copy() {
@@ -419,10 +438,17 @@ check_copy() {
   say "$(basename "$file"): it opens, both databases can be put back, $n accounts and $(sql -d check_wire -c 'SELECT count(*) FROM entry') sealed messages." \
     "$(basename "$file"): se abre, las dos bases se pueden devolver, $n cuentas y $(sql -d check_wire -c 'SELECT count(*) FROM entry') mensajes cerrados."
 }
+every_ten() {
+  have crontab || stop "There is no cron here. Run «$here/ledgerchat backup --short --quiet» every ten minutes by other means." "Aquí no hay cron. Lanza «$here/ledgerchat backup --short --quiet» cada diez minutos de otra forma."
+  installed; sealing_key >/dev/null
+  { crontab -l 2>/dev/null | grep -vF "$here/ledgerchat backup --short" || true; echo "*/10 * * * * $here/ledgerchat backup --short --quiet >/dev/null"; } | crontab -
+  say "Every ten minutes, a small copy with what is new. If this machine is lost, what is lost is what was not yet on another: take each one away (state/after-copy)." \
+    "Cada diez minutos, una copia pequeña con lo nuevo. Si esta máquina se pierde, se pierde lo que aún no estuviera en otra: llévate cada una (state/after-copy)."
+}
 every_night() {
   have crontab || stop "There is no cron here. Run «$here/ledgerchat backup --quiet» once a day by other means." "Aquí no hay cron. Lanza «$here/ledgerchat backup --quiet» una vez al día de otra forma."
   installed; sealing_key >/dev/null
-  { crontab -l 2>/dev/null | grep -vF "$here/ledgerchat backup" || true; echo "17 3 * * * $here/ledgerchat backup --quiet >/dev/null"; } | crontab -
+  { crontab -l 2>/dev/null | grep -vF "$here/ledgerchat backup --quiet" || true; echo "17 3 * * * $here/ledgerchat backup --quiet >/dev/null"; } | crontab -
   say "Every night at 3:17. cron sends you a mail if it fails, when the machine can. Take the copies to another machine." "Cada noche a las 3:17. cron te escribe si falla, cuando la máquina puede. Lleva las copias a otra máquina."
 }
 # Whole or not at all, in the place of the one that is there, and of its own user. What only a superuser may have, as the counters of the
@@ -447,13 +473,15 @@ restore() {
   cp "$work/env" "$envf"; chmod 600 "$envf"
   # Which invitations were used is not in the copy: the ones that are out stop being good.
   setup rotate "$envf" SELF_HOST_INVITE_KEY >/dev/null; load
-  same_machine; if [ -f "$work/countries" ]; then mkdir -p "$state/countries"; cp "$work/countries" "$state/countries/countries.bin"; chmod 755 "$state/countries"; chmod 644 "$state/countries/countries.bin"; fi
+  same_machine; [ ! -f "$work/on/countries" ] || cp "$work/on/countries" "$work/countries"; if [ -f "$work/countries" ]; then mkdir -p "$state/countries"; cp "$work/countries" "$state/countries/countries.bin"; chmod 755 "$state/countries"; chmod 644 "$state/countries/countries.bin"; fi
   images_ready; dc up -d --wait postgres redis
   put_database app "$work/app.dump"; put_database wire "$work/wire.dump"
   # Keys that were given to somebody after the copy was made are good once: without this, whoever is let in with one could not come in.
   sql -d wire < "$root/infra/wire/after-restore.sql"
   dc create app relay door >/dev/null 2>&1
-  volume app-files 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/files.tar"
+  if [ -d "$work/on" ]; then
+    volume app-files 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/on/files.tar"; [ ! -s "$work/files.tar" ] || volume app-files 'tar -C /v -xf -; find /v -mindepth 1 -type d -exec chown "$(stat -c %u:%g /v)" {} +' < "$work/files.tar" # Its folders are in no list: they are of whoever the others are of.
+  else volume app-files 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/files.tar"; fi
   volume relay-data 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/relay.tar"
   volume door-data 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/door.tar"
   [ -s "$state/backup.key" ] || cp "$LEDGERCHAT_BACKUP_KEY" "$state/backup.key"
@@ -720,7 +748,7 @@ usage() {
   watch [--every-5-minutes]                 raise what has fallen, and tell you of what it cannot put right (--tell)
   invite [--people 1] [--days 7]            a link to open an account
   members [list | remove … | readmit …]     who is in, and closing an account
-  backup [--check] [--every-night] [--to …] [--keep 14]
+  backup [--check] [--every-night] [--every-10-minutes] [--to …] [--keep 14]
   restore <copy>                            also on a new machine, with LEDGERCHAT_BACKUP_KEY=<its key>
   upgrade [--pull] · rollback               a new version: with a copy before, and back by itself if it does not work
   images make <file.tar> | load <file.tar>  build on another computer
@@ -738,7 +766,7 @@ usage() {
   watch [--every-5-minutes]                 levanta lo que se cae, y te avisa de lo que no puede arreglar (--tell)
   invite [--people 1] [--days 7]            un enlace para abrir una cuenta
   members [list | remove … | readmit …]     quién está, y cerrar una cuenta
-  backup [--check] [--every-night] [--to …] [--keep 14]
+  backup [--check] [--every-night] [--every-10-minutes] [--to …] [--keep 14]
   restore <copia>                           también en una máquina nueva, con LEDGERCHAT_BACKUP_KEY=<su llave>
   upgrade [--pull] · rollback               una versión nueva: con copia antes, y vuelve sola si no funciona
   images make <f.tar> | load <f.tar>        compilar en otro ordenador
@@ -754,10 +782,12 @@ order=${1:-help}; [ $# -gt 0 ] && shift
 words=(); for word in "$@"; do case $word in --yes) assume_yes=1 ;; --force) force=1 ;; *) words+=("$word") ;; esac; done
 set -- "${words[@]}"
 # One at a time: two of these at once would put each other's images in place. The watch does not wait: it comes again in five minutes.
-case $order in install | bring | files-home | set | unset | start | restart | members | restore | upgrade | rollback | rotate | uninstall | watch)
+# Nor does a small copy: the next one has the same and more.
+hurry=''; case "$order $*" in 'watch'* | 'backup '*--short*) hurry=1 ;; esac
+case $order$hurry in install | bring | files-home | set | unset | start | restart | members | restore | upgrade | rollback | rotate | uninstall | watch1 | backup1)
   if have flock && mkdir -p "$state" && [ -z "${LEDGERCHAT_ALONE:-}" ]; then
     exec 9> "$state/lock"
-    if ! flock -n 9; then [ "$order" != watch ] || exit 0; note "Another order is under way. I wait for it." "Hay otra orden en marcha. La espero."; flock 9; fi
+    if ! flock -n 9; then [ -z "$hurry" ] || exit 0; note "Another order is under way. I wait for it." "Hay otra orden en marcha. La espero."; flock 9; fi
     export LEDGERCHAT_ALONE=1
     # What an order that was cut by the power left there, open. Nobody else is using it: this is the only one.
     rm -rf "$state"/bring.?????? "$state"/restore.?????? "$state"/back.??????

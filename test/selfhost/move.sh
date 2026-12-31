@@ -58,3 +58,18 @@ $kit unset GEOBLOCK_RESTRICTED_COUNTRIES | tail -1; [ "$(from_country 150.214.5.
 copy=$($kit backup --quiet); $kit backup --check | tail -1; cp selfhost/state/backup.key "$work/key"; cp "$copy" "$work/copy.ledgerchat"
 $kit uninstall --delete-data --yes >/dev/null; rm -rf selfhost/state
 begun=$SECONDS; LEDGERCHAT_BACKUP_KEY=$work/key $kit restore "$work/copy.ledgerchat" --yes | tail -2; [ "$(count)" = "$before" ] && ok "and from its own copy, in $((SECONDS - begun)) s, with the images already made" || bad 'the copy does not have it all'
+
+# ---- The machine breaks while people write: how much is lost, with a small copy each few minutes and somebody who takes them away --------------
+db() { docker exec -i "$(of postgres)" psql -XAtqU postgres -d app -v ON_ERROR_STOP=1 "$@"; }
+mkdir "$work/away"; printf '#!/bin/sh\ncp "$1" "%s/"\n' "$work/away" > selfhost/state/after-copy; chmod +x selfhost/state/after-copy
+echo 'SET ROLE app; CREATE TABLE cut (at timestamptz DEFAULT clock_timestamp())' | db; $kit backup --quiet >/dev/null
+docker exec "$(of app)" sh -c 'mkdir -p /app/.data/later/deep && head -c 3000000 /dev/urandom > /app/.data/later/deep/file'; print=$(docker exec "$(of app)" sha256sum /app/.data/later/deep/file)
+pg=$(of postgres); (while docker exec "$pg" psql -XAtqU postgres -d app -c 'INSERT INTO cut DEFAULT VALUES' >/dev/null 2>&1; do sleep 0.2; done) & writer=$!
+sleep 15; t0=$(date +%s%N); $kit backup --short --quiet >/dev/null; t1=$(date +%s%N); sleep 20; $kit backup --short --quiet >/dev/null; last=$(date +%s); sleep 25
+cut=$(date +%s); docker ps -q --filter name=ledgerchat- | xargs docker kill >/dev/null; wait $writer || true
+$kit uninstall --delete-data --yes >/dev/null; rm -rf selfhost/state; short=$(find "$work/away" -name '*.short.*' | sort | tail -1)
+[ -n "$short" ] && ok "a small copy takes $(((t1 - t0) / 1000000)) ms and $(du -h "$short" | cut -f1); the whole one, $(du -h "$(find "$work/away" ! -name '*.short.*' -type f | sort | tail -1)" | cut -f1)" || bad 'there is no small copy'
+LEDGERCHAT_BACKUP_KEY=$work/key $kit restore "$short" --yes | tail -1; kept=$(db -c 'SELECT floor(extract(epoch FROM max(at))) FROM cut')
+[ "$((cut - kept))" -le "$((cut - last + 20))" ] && [ "$kept" -gt 0 ] && ok "written until the cut: the last thing that comes back is of $((cut - kept)) s before, and the last small copy ended $((cut - last)) s before" || bad "what comes back is of $((cut - kept)) s before the cut"
+[ "$(docker exec "$(of app)" sha256sum /app/.data/later/deep/file)" = "$print" ] && docker exec "$(of app)" sh -c 'echo x > /app/.data/later/another && echo x > /app/.data/later/deep/another' && ok 'a file sent after the whole copy is back, and more can be written beside it' || bad 'the new file did not come back as it was'
+[ "$(count)" = "$before" ] && ok 'and everybody is there' || bad 'the small copy does not have it all'

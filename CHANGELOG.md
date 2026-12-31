@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The whole of ledgerchat.org can live on a machine of our own (31 December 2026)
+
+- `selfhost/ledgerchat bring` makes ledgerchat.org again on an empty machine from the emergency folder: the app, its database, the messages that wait, the
+  relay and the door. `files-home` brings the files from Cloudflare to its disk. `set` and `unset` change what the app is told.
+- A server of one's own can make a small copy each ten minutes (`backup --every-10-minutes`), with what is new since the last whole one. If the machine is
+  lost, ten minutes are lost and not a day.
+- From which country somebody comes in is known from a table of our own, made each week from the lists of the five registries of addresses.
+- ledgerchat.org has not moved: it needs a machine. The first version of `bring`, of this same day, must not be used: it could read the database of trials.
+  `docs/runbooks/mudanza.md`, `docs/audit/VERIFICATION_2026-12-31_LA_MUDANZA.md`.
+
 ### An open app asks for nothing while nobody uses it to know whose account it is (31 December 2026)
 
 - Each open tab asked the server for its session every 15 seconds, also on the front page and with nobody signed in, for a mark that no screen
