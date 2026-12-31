@@ -61,7 +61,7 @@ export function HistoryRequestSheet() {
     <TopSheet key={`${ask.inst}-${ask.at}`} labelledBy="history-request-title" testId="history-request">
       <span className="lg-recessed w-10 h-10 rounded-xl bg-[#f2ede4] flex items-center justify-center"><MessagesSquare size={19} aria-hidden="true" /></span>
       <h2 id="history-request-title" className="mt-3 text-[17px] font-semibold">{tr("Send your chat history to your other device?")}</h2>
-      <p className="mt-2 text-[14px] leading-[1.55] text-[#4b4f3b]">{tr("One of your devices ({device}) asks for your earlier messages. Send them only if you just signed in on a new phone or computer yourself.", { device: `…${String(ask.inst).slice(-6)}` })}</p>
+      <p className="mt-2 text-[14px] leading-[1.55] text-[#4b4f3b]">{tr("One of your devices ({device}) asks for your earlier messages. Send them only if you just signed in on a new phone or computer yourself.", { device: `…${String(ask.inst).slice(-6)}` })} {tr("To know which one it is, open Settings → Linked devices on that device: it shows this same number.")}</p>
       <div className="mt-5 flex gap-2">
         <button type="button" onClick={() => answer(false)} className="flex-1 h-11 rounded-xl border border-[#e8e8e6] text-[14px] hover:bg-[#f2ede4]">{tr("Don't send")}</button>
         <button type="button" onClick={() => answer(true)} className="lg-ink flex-1 h-11 rounded-xl bg-[#141900] text-white text-[14px] font-medium">{tr("Send")}</button>

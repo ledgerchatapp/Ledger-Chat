@@ -222,8 +222,8 @@ describe('runtime end to end (one page, a message from another device)', () => {
     vi.spyOn(chatDB, 'getAll').mockResolvedValue([{ id: 'e'.repeat(64), conversationId: `dm-${peer}`, senderAddress: me, senderInboxId: '', content: 'hola', sentAtNs: Date.now() - 60_000, status: 'sent', isMe: true }]);
     const ours = group('g-ours', SYNC_GROUP_NAME, [SELF]);
     const theirs = group('g-pc', SYNC_GROUP_NAME, [SELF], 2); // the one the computer has just opened
-    const groups = [ours];
-    await rt.startDeviceSync(fakeClient(groups), me);
+    const groups = [ours], ids = ['1', 'c', 'd', 'f', '7'].map((x) => x.repeat(64)); // the devices of the account, all known here
+    await rt.startDeviceSync({ ...fakeClient(groups), installationId: ids[0], preferences: { inboxState: async () => ({ installations: ids.map((id) => ({ id })) }) } } as any, me);
     const capsules = () => [...ours.sent, ...theirs.sent].filter((t) => t.startsWith(DEVHIST_CAP_PREFIX));
     const pc = 'c'.repeat(64), other = 'd'.repeat(64);
     noteHistoryConsent(me, [pc], true);

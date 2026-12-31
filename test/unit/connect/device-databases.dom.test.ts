@@ -116,6 +116,15 @@ describe('after signing out', () => {
     await pressSignOut();
     await vi.waitFor(async () => expect(await names()).toEqual([...KEPT_DATABASES].sort()));
   });
+  it('the devices that nobody has said are mine stay, without the account they are of; «Delete all data» takes them too', async () => {
+    const { UNSETTLED_KEY, keepUnsettled, unsettled } = await import('@/lib/same-person/unsettled');
+    keepUnsettled(WHO, { ['d'.repeat(64)]: { at: 1, refused: true } });
+    await pressSignOut();
+    expect(unsettled(who)).toEqual({ ['d'.repeat(64)]: { at: 1, refused: true } });
+    expect(localStorage.getItem(UNSETTLED_KEY)!.toLowerCase()).not.toContain(who.slice(2));
+    const { shouldWipeLocalKey } = await import('@/lib/settings/localWipe');
+    expect(shouldWipeLocalKey(UNSETTLED_KEY)).toBe(true);
+  });
   it('nothing in the other two stores names the account', async () => {
     for (const k of ['system_wallet_addr', 'hl.g8.passkey-session', `hl_devsync_${who}`, `ledger_onboarded_${who}`, 'hl_vault_master_v2', 'hl.link.self.v1', 'hl.g8.passkey-creds.v1']) localStorage.setItem(k, WHO);
     sessionStorage.setItem('system_wallet_addr', WHO);

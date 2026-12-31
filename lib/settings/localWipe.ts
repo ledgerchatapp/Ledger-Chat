@@ -16,6 +16,7 @@ export function shouldWipeLocalKey(key: string): boolean {
   if (KEEP_LOCAL_PREFIXES.some(p => lower.startsWith(p))) return false;
   if (lower.startsWith('ledger_')) return true;
   if (lower.startsWith('hl_devsync')) return true;
+  if (lower.startsWith('hl.same-person')) return true; // signing out keeps a part of it (lib/same-person/unsettled.ts)
   return false;
 }
 

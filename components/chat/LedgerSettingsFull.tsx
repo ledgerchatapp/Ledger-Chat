@@ -81,6 +81,7 @@ import { findChatTheme } from '@/lib/chat/themes';
 import { resolveWallpaper } from '@/lib/chat/wallpapers';
 import { BUBBLE_STYLES } from '@/lib/chat/bubbleStyles';
 import { setStickerEffectsEnabled, stickerEffectsEnabled } from './StickerSceneHost';
+import { SignOutWords } from '@/components/chat/settings/SignOutWords';
 import { LinkedDevicesPanel } from '@/components/link/LinkedDevicesPanel';
 import { LastAccessPanel } from '@/components/link/LastAccessPanel';
 import { ServerSeesPanel } from '@/components/chat/settings/ServerSeesPanel';
@@ -2267,7 +2268,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 <div className="px-6 pb-6">
                   <h3 className="text-[20px] font-semibold text-[#141900] mb-2">{tr("Sign out?")}</h3>
                   <p className="text-[14px] text-[#626554] mb-6 leading-relaxed">
-                    {tr("This ends your session on this device and disconnects your wallet. Your chats stay in your encrypted inbox; sign in again with the same wallet to see them.")}
+                    <SignOutWords address={myAddress} />
                   </p>
                   <button
                     type="button"

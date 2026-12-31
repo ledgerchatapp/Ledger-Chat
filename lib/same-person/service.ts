@@ -10,6 +10,7 @@ import {
   type ContactStatement, type DeviceStatement, type PassportStatement, type Person, type Statement, type Status, type World,
 } from './core';
 import type { PassportBlob } from './passport';
+import { keepUnsettled, unsettled } from './unsettled';
 
 export const SAME_PERSON_KEY = 'hl.same-person.v1';
 /** A statement arrived, or something was decided here: whoever is on the screen looks again. */
@@ -168,8 +169,11 @@ let lastMine: { owner: string; mine: MyDevices } | null = null;
 export const myDevicesNow = (owner: string): MyDevices | null => (lastMine?.owner === low(owner) ? lastMine.mine : null);
 
 /** My own devices, seen from this one. Throws when the network does not say which they are: that is not «there is nothing to ask». */
-export async function myDevices(client: any, owner: string, now = Date.now()): Promise<MyDevices> {
-  const none: MyDevices = { asks: [], self: null, passport: false };
+export const myDevices = async (client: any, owner: string, now = Date.now()): Promise<MyDevices> => (await look(client, owner, now)).mine;
+
+/** `ids`: what is in the account now. `open`: what waits for an answer in it, or was said not to be mine. */
+async function look(client: any, owner: string, now = Date.now()): Promise<{ mine: MyDevices; ids: string[]; open: Person['pending'] }> {
+  const none = { mine: { asks: [], self: null, passport: false } as MyDevices, ids: [], open: {} };
   const inbox = inboxOf(client), here = idOf(client);
   if (!inbox || !here || !owner) return none;
   const state = await client.preferences?.inboxState?.(true);
@@ -179,6 +183,8 @@ export async function myDevices(client: any, owner: string, now = Date.now()): P
   if (!ids.includes(here)) return none;
   const k = kept(owner), first = !k.mine.me;
   let me = observe(k.mine.me ?? null, inbox, ids, now);
+  // Signed out and back: what was not settled does not become mine by being there (unsettled.ts).
+  if (first) for (const [id, x] of Object.entries(unsettled(owner))) if (me.known[id]) { delete me.known[id]; me.pending[id] = { at: x.at }; }
   if (first && others.length) {
     const bornNs = Number(list.find((i) => cleanIds([i?.id])[0] === here)?.clientTimestampNs ?? 0);
     if (bornNs && now - bornNs / 1e6 < 86_400_000) change(owner, (x) => { x.mine.fresh = true; });
@@ -200,7 +206,8 @@ export async function myDevices(client: any, owner: string, now = Date.now()): P
     x.mine.me = me;
     x.mine.said = x.mine.said.filter((s) => ids.includes(s.id));
   });
-  const mine = kept(owner).mine, refused = (id: string) => mine.said.some((s) => s.k === 'deny' && s.id === id && s.by === here), about = mine.said.filter((s) => s.id === here);
+  const mine = kept(owner).mine, before = unsettled(owner), refused = (id: string) => !!before[id]?.refused || mine.said.some((s) => s.k === 'deny' && s.id === id && s.by === here), about = mine.said.filter((s) => s.id === here);
+  keepUnsettled(owner, Object.fromEntries(Object.entries(me.pending).map(([id, x]) => [id, { at: x.at, ...(refused(id) ? { refused: true as const } : {}) }])));
   const contacts = new Set(about.flatMap((s) => (s.k === 'contact' ? [s.from] : []))).size;
   const byDevice = (await Promise.all(about.map(async (s) => s.k === 'device' && s.by !== here && ids.includes(s.by) && await checks(client, s)))).includes(true);
   const found: MyDevices = {
@@ -211,13 +218,27 @@ export async function myDevices(client: any, owner: string, now = Date.now()): P
   };
   lastMine = { owner: low(owner), mine: found };
   tell(MY_DEVICES_EVENT);
-  return found;
+  return { mine: found, ids, open: me.pending };
 }
 
 /** Devices I said here are not mine, since the application opened: what is said of a device that is gone is not kept. */
 const refusedNow = new Set<string>();
 /** I said on this device that that one is not mine: nothing else is asked about it, and nothing is given to it (HistoryRequestSheet). */
 export const refusedHere = (id: string): boolean => cleanIds([id]).some((i) => refusedNow.has(i));
+
+/**
+ * Whether a device that asks for my earlier messages may be offered them (lib/sync/runtime.ts). false: never, it is not in my account or
+ * was said not to be mine. null: not now. What is sent to my devices reaches all of them, so one that nobody has said is mine
+ * holds it for the others too. Throws like myDevices.
+ */
+export async function mayHaveHistory(client: any, owner: string, id: string): Promise<boolean | null> {
+  if (!samePersonOn()) return true;
+  const [it] = cleanIds([id]);
+  if (!it || refusedHere(it)) return false;
+  const { ids, open } = await look(client, owner);
+  if (!ids.includes(it) || open[it]?.denied || unsettled(owner)[it]?.refused) return false;
+  return Object.keys(open).length ? null : true;
+}
 
 /**
  * Yes or no, about a device that joined my account. Signed with the key of this device and told to my chats, which goes on behind:
@@ -232,6 +253,8 @@ export async function answerFor(client: any, owner: string, id: string, yes: boo
     if (yes && k.mine.me?.pending[id]) { delete k.mine.me.pending[id]; k.mine.me.known[id] = { how: 'me', at: s.at }; }
   });
   if (yes) refusedNow.delete(id); else refusedNow.add(id);
+  const { [id]: _it, ...rest } = unsettled(owner);
+  keepUnsettled(owner, yes ? rest : { ...rest, [id]: { at: s.at, refused: true } });
   tell();
   void tellAll(client, owner);
   // Out of my inbox too, so it stops receiving my messages. XMTP asks for the signature of the account.

@@ -9,6 +9,7 @@ import { isWalletRecordKey } from '@/lib/aztec/wallet/history';
 import { forgetGiftNotes } from '@/lib/gifts/forget';
 import { forgetThisBrowser } from '@/lib/push/this-browser';
 import { leaveWake } from '@/lib/push/wake/mine';
+import { UNSETTLED_KEY } from '@/lib/same-person/unsettled';
 import { accountsHere, databasesToWipe } from '@/lib/connect/device-databases';
 
 /**
@@ -124,6 +125,10 @@ export function useSystemSignOut() {
                     // 22 Dec 2026: what was won in Overlap (/play): scores and levels, nothing about the
                     // account. Signing out of the chat must not erase hours of a game that needs no account.
                     if (lower.startsWith('hl.play.')) return;
+
+                    // 31 Dec 2026: the devices that nobody has said are yours, by their number only. Without it, the
+                    // next sign-in took them for yours and offered them the history (lib/same-person/unsettled.ts).
+                    if (key === UNSETTLED_KEY) return;
 
                     // Nuke EVERYTHING else. If clearing browsing history works, this will mimic it precisely.
                     localStorage.removeItem(key);

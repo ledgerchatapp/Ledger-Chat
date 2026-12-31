@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isPasskeySession } from '@/lib/g8/passkeySession';
 import { getSelfLink } from '@/lib/link/channel';
 import type { Status } from '@/lib/same-person/core';
-import { SAME_PERSON_EVENT, answerFor, askDocument, checkPeer, confirmPeer, finishTelling, lastStatus, myDevices, samePersonOn, setCurrent, shareWith, type MyDevices } from '@/lib/same-person/service';
-import { LATER_MS, isPutOff, putOff } from '@/lib/same-person/later';
+import { SAME_PERSON_EVENT, answerFor, askDocument, checkPeer, confirmPeer, finishTelling, lastStatus, myDevices, myDevicesNow, samePersonOn, setCurrent, shareWith, type MyDevices } from '@/lib/same-person/service';
+import { ANSWER_NOW_EVENT, LATER_MS, isPutOff, putOff } from '@/lib/same-person/later';
 
 type Devices = { inboxId: string; ids: string[] };
 export interface SamePerson {
@@ -61,6 +61,12 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
   const asks = useRef<MyDevices['asks']>([]);
   asks.current = mine.asks;
   const open = useCallback((list: MyDevices['asks']) => !holdsAccount(me) ? [] : [...list, ...[...failed.current.values()].filter((f) => !list.some((a) => a.id === f.id))].filter((a) => !((closed.current.get(a.id) ?? 0) > Date.now()) && !isPutOff(me, a.id)), [me]);
+
+  useEffect(() => {
+    const now = (e: Event) => { closed.current.delete((e as CustomEvent<string>).detail); setMine((m) => ({ ...m, asks: open(myDevicesNow(me)?.asks ?? m.asks) })); };
+    window.addEventListener(ANSWER_NOW_EVENT, now);
+    return () => window.removeEventListener(ANSWER_NOW_EVENT, now);
+  }, [me, open]);
 
   const check = useCallback((who: string, devices: Devices, before: { inbox: string; ids: string[] } | null) => {
     if (!on) return;

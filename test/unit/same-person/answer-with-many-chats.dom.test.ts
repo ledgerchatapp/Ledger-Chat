@@ -217,7 +217,7 @@ describe('the question on the screen', () => {
     const { client } = await withNew(1);
     client.revokeInstallations.mockReturnValueOnce(new Promise(() => {}));
     await press(NO); await press('Remove it');
-    expect(button('Remove it')!.disabled).toBe(true);
+    expect(button('Removing…')!.disabled).toBe(true);
     await press('Not now');
     expect(sheets()).toEqual([]);
   });

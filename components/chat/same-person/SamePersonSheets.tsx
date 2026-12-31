@@ -37,12 +37,12 @@ export function MyNewDeviceSheet({ at, id, refused = false, waiting = 1, busy, o
           <p className="ld-meta" style={{ margin: '0 0 8px' }}>{t('We noticed it on {date}. It can read what you are sent from now on.', { date: moment(at) })}</p>
           <p className="ld-meta" style={{ margin: '0 0 16px' }}>{t('If it is yours, say so from here: your contacts will see that you are still the same person.')}</p>
         </>}
-        {/* With several, all the questions look the same: which one it is, as in «Send your chat history…». */}
-        {waiting > 1 && id ? <p className="ld-small" style={{ margin: '0 0 16px' }}>{t('Device')} …{id.slice(-6)}</p> : null}
+        {/* Which one it is, as in «Send your chat history…» and in Linked devices of that one. What it is, nobody has told us. */}
+        {id ? <p className="ld-small" style={{ margin: '0 0 16px' }}><b>{t('Device')} …{id.slice(-6)}</b><br />{t('To know which one it is, open Settings → Linked devices on that device: it shows this same number.')}</p> : null}
         <div style={column}>
           {sure ? <>
             {/* Red is never the main button (NORMA): on ink it read at 2.4 to 1. */}
-            <button type="button" className="ld-btn ld-btn--secondary ld-btn--danger" style={{ height: 48 }} onClick={onNo} disabled={busy} data-testid="same-person-remove">{t('Remove it')}</button>
+            <button type="button" className="ld-btn ld-btn--secondary ld-btn--danger" style={{ height: 48 }} onClick={onNo} disabled={busy} data-testid="same-person-remove">{busy ? t('Removing…') : t('Remove it')}</button>
             <button type="button" className="ld-btn ld-btn--secondary" onClick={() => setSure(false)} disabled={busy}>{t('Back')}</button>
             {/* Also a way out while the signature is waited for, or if it cannot be given here. */}
             {busy || refused ? <button type="button" className="ld-btn ld-btn--text" onClick={onClose} data-testid="same-person-later">{t('Not now')}</button> : null}
