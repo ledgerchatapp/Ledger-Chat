@@ -77,9 +77,12 @@ export function storeProblem(env: Record<string, string | undefined> = process.e
 /** One store and not another: what names it, without its keys. */
 export const storeName = (c: R2Config) => `${c.endpoint ?? `https://${c.accountId}.r2.cloudflarestorage.com`}/${c.bucket}`;
 
-/** The store that the files are being moved from. Null when nothing is being moved, which is nearly always. */
+/**
+ * The store that the files are being moved from. Null when nothing is being moved, which is nearly always. They go to another store, or, with
+ * FILES_HERE=1, to the disk of this server (`./ledgerchat files-home`).
+ */
 export function oldStoreFromEnv(env: Record<string, string | undefined> = process.env): R2Config | null {
-  return r2ConfigFromEnv(env) ? configFrom(env, 'old') : null;
+  return r2ConfigFromEnv(env) || env.FILES_HERE === '1' ? configFrom(env, 'old') : null;
 }
 
 const sha256Hex = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');

@@ -1,0 +1,39 @@
+# ledgerchat.org itself, whole, on this machine (`./ledgerchat bring`, docs/runbooks/mudanza.md). It goes over docker-compose.yml, and changes two
+# parts: the app is the one that production builds, with everything that production was told, and the door has the names of ledgerchat.org.
+services:
+  door:
+    environment:
+      RELAY_SITE: ${DOOR_RELAY:?run ./ledgerchat bring}
+    command: ["caddy", "run", "--config", "/etc/caddy/site.Caddyfile", "--adapter", "caddyfile"]
+
+  app:
+    # What production was told is in SITE. What this machine says goes over it: every name here is also in OVER (site/run.cjs).
+    environment: !override
+      SITE: ${SITE:?run ./ledgerchat bring}
+      OVER: >-
+        PORT NODE_OPTIONS COUNTRIES_FILE STRICT_START MIGRATIONS_IN_PREDEPLOY DATABASE_URL DATABASE_URL_UNPOOLED REDIS_URL
+        WIRE_JWT_PRIVATE_JWK TURN_URLS TURN_SECRET CALL_SFU_URL CALL_SFU_TOKEN
+      PORT: "8080"
+      # Who comes in from where is said by a table of our own, and without it the app does not start (site/countries.cjs).
+      NODE_OPTIONS: --max-old-space-size=${APP_HEAP:-1024} --require=/site/countries.cjs
+      COUNTRIES_FILE: /countries/countries.bin
+      STRICT_START: "1"
+      # On Railway the tables are changed before the app starts, by an order of its own. Here, by the app when it starts.
+      MIGRATIONS_IN_PREDEPLOY: "0"
+      DATABASE_URL: postgresql://app:${APP_DB_PASSWORD:?run ./ledgerchat install}@postgres:5432/app?sslmode=disable
+      DATABASE_URL_UNPOOLED: postgresql://app:${APP_DB_PASSWORD}@postgres:5432/app?sslmode=disable
+      REDIS_URL: redis://:${REDIS_PASSWORD:?run ./ledgerchat install}@redis:6379
+      WIRE_JWT_PRIVATE_JWK: ${WIRE_JWT_PRIVATE_JWK:?run ./ledgerchat install}
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:?run ./ledgerchat install}
+      CALL_SFU_URL: ${CALL_SFU_URL:-}
+      CALL_SFU_TOKEN: ${SFU_TOKEN:?run ./ledgerchat install}
+    command: ["node", "/site/run.cjs"]
+    volumes:
+      - ./site:/site:ro
+      - ${STATE_DIR:-./state}/countries:/countries:ro
+
+  relay:
+    environment:
+      RELAY_VAPID_PUBLIC_KEY: ${RELAY_VAPID_PUBLIC_KEY:-}
+      RELAY_VAPID_PRIVATE_KEY: ${RELAY_VAPID_PRIVATE_KEY:-}

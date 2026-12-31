@@ -7,6 +7,8 @@
  * is already there and is the same is not sent twice. Everything here is ciphertext: neither store, nor this, can open it.
  */
 import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { r2Delete, r2GetTyped, r2Has, r2List, r2Put, type R2Config } from './r2';
 
 /** Everything that Ledger Chat keeps in a store (objectKeyForScope). */
@@ -27,11 +29,26 @@ export interface Moved {
  */
 export interface Flight { left(): string[]; add(key: string): void; done(key: string): void }
 
+/** Where they go: another store, or a disk. */
+export interface Place { get(key: string): Promise<{ bytes: Uint8Array; contentType?: string } | null>; put(key: string, bytes: Uint8Array, contentType: string): Promise<void>; delete(key: string): Promise<void> }
+const inStore = (c: R2Config): Place => ({ get: (k) => r2GetTyped(c, k), put: (k, b, t) => r2Put(c, k, b, t), delete: (k) => r2Delete(c, k) });
+const none = (e: unknown) => { if ((e as { code?: string }).code === 'ENOENT') return null; throw e; };
+/** The disk of the app, with the names that it gives them (lib/storage/chat-attachment-store.ts). Each file is whole there, or it is not there. */
+export function onDisk(dir: string): Place {
+  const at = (key: string) => { const [scope, id] = key.split('/'); return path.join(dir, scope === 'chat-attachments' ? '' : scope, `${id}.bin`); };
+  return {
+    get: async (k) => { const bytes = await readFile(at(k)).catch(none); return bytes && { bytes }; },
+    put: async (k, b) => { const f = at(k); await mkdir(path.dirname(f), { recursive: true }); await writeFile(`${f}.new`, b); await rename(`${f}.new`, f); },
+    delete: (k) => rm(at(k), { force: true }),
+  };
+}
+
 const OURS = new RegExp(`^(?:${PREFIXES.join('|')})[0-9a-f]{32}$`);
 const hash = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
-export async function moveStore(from: R2Config, to: R2Config, o: { prefixes?: readonly string[]; at?: number; tries?: number; flight?: Flight; wait?: (ms: number) => Promise<void>; said?: (so: Moved) => void } = {}): Promise<Moved> {
+export async function moveStore(from: R2Config, place: R2Config | Place, o: { prefixes?: readonly string[]; at?: number; tries?: number; flight?: Flight; wait?: (ms: number) => Promise<void>; said?: (so: Moved) => void } = {}): Promise<Moved> {
   const { prefixes = PREFIXES, at = 8, tries = 3, flight, wait = (ms) => new Promise((r) => setTimeout(r, ms)), said } = o;
+  const to = 'put' in place ? place : inStore(place);
   const out: Moved = { seen: 0, copied: 0, bytes: 0, same: 0, gone: 0, other: 0, bad: [] };
   const again = async <T>(f: () => Promise<T>): Promise<T> => { for (let n = 1; ; n++) try { return await f(); } catch (e) { if (n >= tries) throw e; await wait(500 * 2 ** n); } };
 
@@ -39,16 +56,16 @@ export async function moveStore(from: R2Config, to: R2Config, o: { prefixes?: re
   const one = async (key: string, sent: boolean): Promise<void> => {
     // What is written there may have to be taken away again, also when the question that decides it fails: so each one is asked again
     // by itself, and not the whole from the beginning.
-    const forget = () => again(() => r2Delete(to, key));
+    const forget = () => again(() => to.delete(key));
     const file = await again(() => r2GetTyped(from, key));
     if (!file) { if (sent) await forget(); out.gone++; return; }
-    const want = hash(file.bytes), there = await again(() => r2GetTyped(to, key));
+    const want = hash(file.bytes), there = await again(() => to.get(key));
     let written = false;
     if (there && hash(there.bytes) === want) out.same++;
     else {
       flight?.add(key);
-      await again(() => r2Put(to, key, file.bytes, file.contentType));
-      const back = await again(() => r2GetTyped(to, key));
+      await again(() => to.put(key, file.bytes, file.contentType));
+      const back = await again(() => to.get(key));
       if (!back || hash(back.bytes) !== want) {
         // Better none than a wrong one: without it the app reads it from the old store.
         await forget();

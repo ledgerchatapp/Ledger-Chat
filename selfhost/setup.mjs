@@ -6,6 +6,7 @@
  *   node setup.mjs get <state/.env> NAME …           those values, one on each line
  *   node setup.mjs rotate <state/.env> NAME …        new secrets, only the ones that lose nothing (CHANGE)
  *   node setup.mjs build-args <any>                  what the images for every server are built with
+ *   node setup.mjs site <state/.env> <open folder> …  ledgerchat.org itself, moved here (site/bring.mjs). site-args <state/.env>, what it is built with
  *
  * It prints no secret, except the ones that `get` is asked for.
  */
@@ -14,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { BUILD } from '../scripts/selfhost/stamp.mjs';
 import { newKey } from '../scripts/wire/new-key.mjs';
+import { buildArgs, databaseOutside, filesHome, openKey, pack, RELAY_HOST, services, SITE_HOST, SITE_NAMES, siteFrom, unpack } from './site/bring.mjs';
 
 const hex = (n = 32) => randomBytes(n).toString('hex');
 const SECRETS = {
@@ -61,7 +63,9 @@ const line = (v, most) => String(v ?? '').replace(/'/g, '’').replace(/[\s\p{Cc
 export function settings(said) {
   const host = String(said.domain ?? '').trim().toLowerCase().replace(/\.$/, '');
   if (!NAME.test(host)) throw new Error(`The domain has to be a name, such as chat.example.org: ${said.domain || '(nothing)'}`);
-  if (host === 'ledgerchat.org' || host.endsWith('.ledgerchat.org')) throw new Error('ledgerchat.org is not yours');
+  const site = said.profile === 'site';
+  // Only with the secrets of ledgerchat.org in hand (bring).
+  if (site ? host !== SITE_HOST : host === SITE_HOST || host.endsWith(`.${SITE_HOST}`)) throw new Error('ledgerchat.org is not yours');
   const mode = said.mode || 'public', access = said.access || 'invite', contact = line(said.contact, 200), email = String(said.email ?? '').trim();
   if (!['public', 'lan', 'behind'].includes(mode)) throw new Error(`mode: public, lan or behind, not ${mode}`);
   if (!['invite', 'open'].includes(access)) throw new Error(`access: invite or open, not ${access}`);
@@ -73,8 +77,9 @@ export function settings(said) {
   const calls = said.calls !== 'no', tell = said.tell === 'nobody' ? '' : String(said.tell ?? '').trim();
   if (tell && !/^https?:\/\/[^\s'"<>]+$/.test(tell)) throw new Error(`tell has to be an address, such as https://ntfy.sh/a-name-that-nobody-guesses, not ${tell}`);
   return {
+    PROFILE: site ? 'site' : '', DOOR_RELAY: !site ? '' : mode === 'behind' ? `http://${RELAY_HOST}:80` : RELAY_HOST, ORIGINS: (site ? SITE_NAMES : [host]).map((n) => `https://${n}`).join(','),
     HOST: host, ORIGIN: `https://${host}`, WIRE_URL: `wss://${host}/wire`,
-    MODE: mode, DOOR_SITE: mode === 'behind' ? 'http://:80' : host, DOOR_TLS: mode === 'lan' ? 'tls internal' : '',
+    MODE: mode, DOOR_SITE: mode === 'behind' ? 'http://:80' : site ? SITE_NAMES.join(', ') : host, DOOR_TLS: mode === 'lan' ? 'tls internal' : '',
     DOOR_TRUSTED: mode === 'behind' ? 'trusted_proxies static private_ranges' : '', DOOR_EMAIL: email ? `email ${email}` : '', DOOR_PORT: String(port), DOOR_PACE: said.pace === 'bbr' ? 'bbr' : 'system',
     ACCESS: access, HUMAN_GATE: access === 'open' ? '1' : '', TELL: tell, OPERATOR: line(said.operator, 80), CONTACT: contact,
     CALLS: calls ? 'yes' : 'no',
@@ -93,17 +98,24 @@ export function fit(megabytes) {
   return { PG_SHARED: within(mb / 8, 96, 2048), PG_CACHE: within(mb / 2, 256, 32_768), APP_HEAP: heap, APP_LIMIT: within(heap * 2, 900, 4096) };
 }
 /** What was said before, to change one thing and leave the rest. */
-const before = (v) => (v.HOST ? { domain: v.HOST, mode: v.MODE, access: v.ACCESS, contact: v.CONTACT, operator: v.OPERATOR, email: v.DOOR_EMAIL?.replace(/^email /, ''), port: v.DOOR_PORT, calls: v.CALLS, tell: v.TELL, keep_days: v.KEEP_DAYS, pace: v.DOOR_PACE } : {});
+const before = (v) => (v.HOST ? { profile: v.PROFILE, domain: v.HOST, mode: v.MODE, access: v.ACCESS, contact: v.CONTACT, operator: v.OPERATOR, email: v.DOOR_EMAIL?.replace(/^email /, ''), port: v.DOOR_PORT, calls: v.CALLS, tell: v.TELL, keep_days: v.KEEP_DAYS, pace: v.DOOR_PACE } : {});
 
 /** Written into what a browser downloads (scripts/selfhost/stamp.mjs): if one of these changes, it is written again. */
 export const STAMPED = ['HOST', 'VAPID_PUBLIC_KEY'];
 
-export async function write(file, said) {
+export async function write(file, said, moved = null) {
   const was = read(file), now = { ...settings({ ...before(was), ...said }), ...(said.memory || !was.APP_HEAP ? fit(said.memory) : Object.fromEntries(Object.keys(fit(0)).map((k) => [k, was[k]]))) };
   if (was.HOST && was.HOST !== now.HOST && said.new_domain !== 'yes') throw new Error(`This server is ${was.HOST}. The passkeys of its people belong to that name and would open nothing at ${now.HOST}`);
   for (const [k, make] of Object.entries(SECRETS)) now[k] = was[k] || make();
   Object.assign(now, was.VAPID_PRIVATE_KEY ? { VAPID_PUBLIC_KEY: was.VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY: was.VAPID_PRIVATE_KEY } : vapid());
   Object.assign(now, was.WIRE_JWT_PRIVATE_JWK ? { WIRE_JWT_PRIVATE_JWK: was.WIRE_JWT_PRIVATE_JWK, WIRE_TOKEN_KEYS: was.WIRE_TOKEN_KEYS } : await wire());
+  for (const k of ['SITE', 'RELAY_VAPID_PUBLIC_KEY', 'RELAY_VAPID_PRIVATE_KEY']) if (was[k]) now[k] = was[k];
+  if (moved) {
+    now.SITE = pack(moved.site);
+    if (moved.alerts) [now.VAPID_PUBLIC_KEY, now.VAPID_PRIVATE_KEY] = moved.alerts;
+    if (moved.relayAlerts) [now.RELAY_VAPID_PUBLIC_KEY, now.RELAY_VAPID_PRIVATE_KEY] = moved.relayAlerts;
+    if (moved.wire) Object.assign(now, { WIRE_JWT_PRIVATE_JWK: JSON.stringify(moved.wire), WIRE_TOKEN_KEYS: JSON.stringify(openKey(moved.wire)) });
+  }
   save(file, now);
   return { stamp: STAMPED.some((k) => was[k] !== now[k]) };
 }
@@ -116,6 +128,17 @@ async function main([what, file, ...rest]) {
   } else if (what === 'get') {
     const v = read(file);
     for (const k of rest) console.log(v[k] ?? '');
+  } else if (what === 'site') {
+    const { short, ...said } = Object.fromEntries(rest.slice(1).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])), all = services(rest[0]), moved = siteFrom(all, { short: short === 'yes' });
+    await write(file, { operator: moved.site.NEXT_PUBLIC_OPERATOR || 'Ledger Chat', contact: 'https://ledgerchat.org/contact', ...said, domain: SITE_HOST, profile: 'site' }, moved);
+    console.log(`${Object.keys(moved.site).length} values of «${moved.app}»`);
+    for (const [why, names] of [['of the place where it was, said here by this kit', moved.left.place], ['with nothing in them', moved.left.unsaid], ['that lead inside Railway, where nobody answers from here. LOOK AT THEM', moved.left.inside]]) if (names.length) console.log(`  left out, ${why}: ${names.join(', ')}`);
+  } else if (what === 'site-files') {
+    const v = read(file); v.SITE = pack(filesHome(unpack(v.SITE), rest[0])); save(file, v);
+  } else if (what === 'outside') {
+    console.log(databaseOutside(services(file)));
+  } else if (what === 'site-args') {
+    const { SITE } = read(file); for (const a of buildArgs(unpack(SITE), fs.readFileSync(path.join(import.meta.dirname, '../Dockerfile'), 'utf8'))) console.log(a);
   } else if (what === 'build-args') {
     for (const [k, v] of Object.entries({ ...BUILD, NEXT_OUTPUT_STANDALONE: 'true' })) console.log(`${k}=${v}`);
   } else if (what === 'rotate') {

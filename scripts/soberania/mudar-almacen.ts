@@ -3,6 +3,7 @@
  *
  *   npx tsx scripts/soberania/mudar-almacen.ts           only counts what there is in each. Changes nothing
  *   npx tsx scripts/soberania/mudar-almacen.ts --move    copies. It can be stopped and started again
+ *   … --to-disk <folder> [--move]                        to the disk of a server of ours, where the app looks for them (./ledgerchat files-home)
  *
  * It reads the same variables as the app: R2_* is where they go, R2_OLD_* where they come from. It never prints a key, and
  * it ends in 1 while something is left to move, and when there was nothing to move at all.
@@ -11,7 +12,8 @@
  * looks at those first.
  */
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { moveStore, PREFIXES, type Flight } from '../../lib/storage/move';
+import path from 'node:path';
+import { moveStore, onDisk, PREFIXES, type Flight } from '../../lib/storage/move';
 import { oldStoreFromEnv, r2ConfigFromEnv, r2List, storeName, storeProblem, type R2Config } from '../../lib/storage/r2';
 
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
@@ -33,13 +35,15 @@ function flightOn(file: string): Flight {
 }
 
 async function main(): Promise<number> {
-  const wrong = storeProblem(), to = r2ConfigFromEnv(), from = oldStoreFromEnv();
+  const disk = process.argv.includes('--to-disk') ? path.resolve(process.argv[process.argv.indexOf('--to-disk') + 1] || '.') : '';
+  if (disk && !existsSync(disk)) { console.error(`No existe la carpeta ${disk}.`); return 2; }
+  const wrong = storeProblem(), to = disk ? null : r2ConfigFromEnv(), from = oldStoreFromEnv(disk ? { ...process.env, FILES_HERE: '1' } : process.env);
   if (wrong) { console.error(`${wrong}. Es https://… sin nada detrás.`); return 2; }
-  if (!to || !from) { console.error('Faltan variables: R2_* es el almacén nuevo y R2_OLD_* el antiguo (docs/runbooks/mudar-almacen.md).'); return 2; }
-  if (storeName(to) === storeName(from)) { console.error('El nuevo y el antiguo son el mismo.'); return 2; }
-  console.log(`De ${storeName(from)}\n   ${await count(from)}\nA ${storeName(to)}\n   ${await count(to)}`);
+  if (!(to || disk) || !from) { console.error('Faltan variables: R2_* es el almacén nuevo y R2_OLD_* el antiguo (docs/runbooks/mudar-almacen.md).'); return 2; }
+  if (to && storeName(to) === storeName(from)) { console.error('El nuevo y el antiguo son el mismo.'); return 2; }
+  console.log(`De ${storeName(from)}\n   ${await count(from)}\nA ${to ? `${storeName(to)}\n   ${await count(to)}` : disk}`);
   if (!process.argv.includes('--move')) { console.log('No se ha copiado nada. Para copiar: --move'); return 0; }
-  const m = await moveStore(from, to, { flight: flightOn('.mudanza-en-vuelo'), said: (s) => console.log(`${s.seen} vistos · ${s.copied} copiados (${mb(s.bytes)}) · ${s.same} ya estaban · ${s.gone} borrados mientras tanto · ${s.bad.length} mal`) });
+  const m = await moveStore(from, to ?? onDisk(disk), { flight: flightOn(disk ? path.join(disk, '..', '.mudanza-en-vuelo') : '.mudanza-en-vuelo'), said: (s) => console.log(`${s.seen} vistos · ${s.copied} copiados (${mb(s.bytes)}) · ${s.same} ya estaban · ${s.gone} borrados mientras tanto · ${s.bad.length} mal`) });
   for (const b of m.bad.slice(0, 20)) console.error(`MAL ${b.key}: ${b.why}`);
   if (m.other) console.log(`${m.other} con un nombre que no es de Ledger Chat. Se quedan donde están.`);
   if (m.bad.length) { console.log('Queda algo por copiar. Repite la misma orden.'); return 1; }

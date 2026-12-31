@@ -9,6 +9,9 @@ case $1 in
   image) [ "$2" = inspect ] || exit 0; n=$3; [ "$3" != -f ] || n=$5; [ -f "$(t "$n")" ] || exit 1; case "$4" in *org.ledgerchat.of*) cat "$FAKE/of" ;; *) cat "$(t "$n")" ;; esac ;;
   inspect) case $3 in *Status*Health*) echo 'running healthy' ;; *Health*) echo healthy ;; *RestartCount*) echo 0 ;; *) echo same ;; esac ;;
   pull) exit 1 ;;
+  volume) [ ! -f "$FAKE/data" ] || echo ledgerchat_postgres-data ;;
+  # What reads a database from outside, and what looks whether a copy is whole.
+  run) case "$*" in *server_version_num*) cat "$FAKE/version" 2>/dev/null || exit 1 ;; *pg_dump*) echo "copy of $URL" ;; *pg_restore*) grep -q '^copy' || exit 1 ;; esac ;;
   build) n=$(sed 's#.* -t \([^ ]*\).*#\1#' <<< "$*"); echo new > "$(t "$n")" ;;
   compose) shift; [ "$1" != version ] || { echo 5.8.1; exit 0; }
     # As compose does: a variable asked for with :? that is not there stops everything.

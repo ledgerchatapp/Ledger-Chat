@@ -4,10 +4,13 @@
  * lib/storage/move.ts). The stores here are small and misbehave on purpose. A real one, that checks each signature with code that is
  * not ours, is in test/storage/real.test.ts.
  */
+import fs from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { moveStore, type Flight } from '@/lib/storage/move';
+import { moveStore, onDisk, type Flight } from '@/lib/storage/move';
 import { oldStoreFromEnv, r2ConfigFromEnv, r2List, r2PresignGet, storeName, storeProblem, type R2Config } from '@/lib/storage/r2';
 
 const KEYS = { R2_BUCKET_NAME: 'files', R2_ACCESS_KEY_ID: 'id', R2_SECRET_ACCESS_KEY: 'secret' };
@@ -204,5 +207,40 @@ describe('the app while files are being moved', () => {
     const s = await env(false);
     expect(await where(await s.readUrl('attachment', id(1)))).toBe('new');
     expect([now.asked, old.asked]).toEqual([[], []]);
+  });
+});
+
+describe('the files come to the disk of a server of ours', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'files-home-'));
+  afterAll(() => { vi.unstubAllEnvs(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const home = async () => {
+    vi.unstubAllEnvs(); vi.resetModules();
+    for (const [k, v] of Object.entries({ CHAT_ATTACHMENTS_DIR: dir, FILES_HERE: '1', R2_OLD_STORE_ENDPOINT: old.cfg.endpoint!, R2_OLD_BUCKET_NAME: 'files', R2_OLD_ACCESS_KEY_ID: 'id', R2_OLD_SECRET_ACCESS_KEY: 'secret', R2_BUCKET_NAME: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '' })) vi.stubEnv(k, v);
+    return import('@/lib/storage/chat-attachment-store');
+  };
+  const text = (b: Uint8Array | null) => b && Buffer.from(b).toString();
+
+  it('while they come, the app reads each one from where it is; what is sent stays here', async () => {
+    const s = await home(); old.put(`chat-attachments/${id(1)}`, 'one'); old.put(`avatars/${id(2)}`, 'face');
+    expect(s.isR2Enabled()).toBe(false);
+    expect([text(await s.getChatAttachment(id(1))), text(await s.getAvatarObject(id(2))), await s.getChatAttachment(id(9))]).toEqual(['one', 'face', null]);
+    await s.putChatAttachment(id(3), Buffer.from('new')); old.asked = [];
+    expect(text(await s.getChatAttachment(id(3)))).toBe('new'); expect(old.asked).toEqual([]);
+    old.hook = () => 503; expect(await s.getChatAttachment(id(1))).toBeNull();
+  });
+  it('all of them come, are looked at one by one, and then the store is not asked for anything', async () => {
+    const s = await home();
+    for (let i = 10; i < 40; i++) old.put(`${['chat-attachments', 'avatars', 'status-media'][i % 3]}/${id(i)}`, `file ${i}`);
+    const go = () => moveStore(old.cfg, onDisk(dir), { wait: async () => {} });
+    expect(await go()).toMatchObject({ seen: 30, copied: 30, bad: [] }); expect(await go()).toMatchObject({ seen: 30, copied: 0, same: 30, bad: [] });
+    old.hook = () => 503; old.asked = [];
+    for (let i = 10; i < 40; i++) expect(text(await [s.getChatAttachment, s.getAvatarObject, s.getStatusMediaObject][i % 3](id(i)))).toBe(`file ${i}`);
+    expect(old.asked).toEqual([]); expect(fs.readdirSync(dir).filter((f) => f.endsWith('.new'))).toEqual([]);
+  });
+  it('when the disk is full nothing of before is deleted to make room: here it is the only copy', async () => {
+    const s = await home(); await s.putChatAttachment(id(50), Buffer.from('of before')); const before = fs.readdirSync(dir).length;
+    const real = fs.promises.writeFile, full = vi.spyOn(fs.promises, 'writeFile').mockImplementation(async () => { throw Object.assign(new Error('no space'), { code: 'ENOSPC' }); });
+    try { await expect(s.putChatAttachment(id(51), Buffer.from('x'))).rejects.toThrow('no space'); } finally { full.mockRestore(); }
+    expect(fs.promises.writeFile).toBe(real); expect(fs.readdirSync(dir).length).toBe(before); expect(text(await s.getChatAttachment(id(50)))).toBe('of before');
   });
 });
