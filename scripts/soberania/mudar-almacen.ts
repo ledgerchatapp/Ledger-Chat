@@ -47,4 +47,8 @@ async function main(): Promise<number> {
   console.log(`Los ${m.seen} archivos del antiguo están en el nuevo, comprobados uno a uno.`);
   return 0;
 }
-main().then((code) => { process.exitCode = code; }, (e) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1; });
+main().then((code) => { process.exitCode = code; }, (e) => {
+  const why = (e as { cause?: { code?: string } })?.cause?.code;
+  console.error(why ? `Un almacén no contesta (${why}). Mira su dirección.` : e instanceof Error ? e.message : e);
+  process.exitCode = 1;
+});

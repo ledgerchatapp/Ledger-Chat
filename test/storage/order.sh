@@ -5,8 +5,9 @@ set -euo pipefail
 S3S=$1; dir=$(mktemp -d); mkdir -p "$dir/old/files/avatars" "$dir/old/files/chat-attachments" "$dir/new/files"
 for i in $(seq 1 25); do head -c $((i * 1000)) /dev/urandom > "$dir/old/files/chat-attachments/$(printf '%032x' "$i")"; done
 head -c 5000 /dev/urandom > "$dir/old/files/avatars/$(printf '%032x' 1)"
-"$S3S" --port 8024 --access-key a --secret-key secret-one "$dir/old" >/dev/null 2>&1 & "$S3S" --port 8025 --access-key b --secret-key secret-two "$dir/new" >/dev/null 2>&1 &
-trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$dir"' EXIT; sleep 2
+"$S3S" --host 127.0.0.1 --port 8024 --access-key a --secret-key secret-one "$dir/old" >/dev/null 2>&1 & "$S3S" --host 127.0.0.1 --port 8025 --access-key b --secret-key secret-two "$dir/new" >/dev/null 2>&1 &
+trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$dir"' EXIT
+for port in 8024 8025; do for _ in $(seq 50); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.2; done; done
 export R2_STORE_ENDPOINT=http://127.0.0.1:8025 R2_STORE_REGION=us-east-1 R2_BUCKET_NAME=files R2_ACCESS_KEY_ID=b R2_SECRET_ACCESS_KEY=secret-two
 here=$PWD; order() { (cd "$dir" && "$here/node_modules/.bin/tsx" "$here/scripts/soberania/mudar-almacen.ts" "$@" 2>&1 | tee -a "$dir/all"; exit "${PIPESTATUS[0]}"); }
 if order >"$dir/said" 2>&1; then echo 'It went on without an old store'; exit 1; fi; grep -q 'R2_OLD_' "$dir/said"
