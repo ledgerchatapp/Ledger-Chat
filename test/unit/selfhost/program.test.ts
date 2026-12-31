@@ -43,3 +43,31 @@ describe('from the version without a server of the group calls to the one that h
     const s = m.run('start'); expect(s.code).toBe(1); expect(s.said).toContain('The server of the group calls: no answer');
   });
 });
+
+describe('ledgerchat.org, brought to a machine with nothing (docs/runbooks/mudanza.md)', () => {
+  const SECRET = 'a-value-that-is-nobodys-business', APP = Object.fromEntries(['JWT_SECRET', 'NEXTAUTH_SECRET', 'ENCRYPTION_KEY', 'PII_ENCRYPTION_KEY', 'ENCLAVE_PIN_PEPPER', 'ENCLAVE_PIN_SECRET', 'PERSONHOOD_ID_SECRET'].map((k) => [k, SECRET]));
+  /** The lists of the registries, invented: as many countries and blocks as there are. */
+  const lists = () => { const cc = ['US', 'CU', 'IR', 'KP', 'SY', 'RU', 'BY', 'ES', 'RO', 'CN', 'BR', 'NG', ...Array.from({ length: 230 }, (_, i) => `${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`)]; let t = ''; for (let i = 0; i < 110_000; i++) t += `x|${cc[i % cc.length]}|ipv4|${1 + (i >> 16)}.${(i >> 8) & 255}.${i & 255}.0|256|2000|allocated|h\n`; for (let i = 0; i < 45_000; i++) t += `x|${cc[i % cc.length]}|ipv6|2a00:${i.toString(16)}::|32|2000|allocated|h\n`; return t; };
+  function empty() {
+    const m = machine(), at = path.dirname(path.dirname(m.file)); fs.rmSync(path.join(at, 'state'), { recursive: true }); fs.rmSync(path.join(at, 'tags'), { recursive: true }); fs.mkdirSync(path.join(at, 'tags'));
+    const open = path.join(at, 'open'), copy = path.join(at, 'app.dump'), list = path.join(at, 'lists'); fs.mkdirSync(open); fs.writeFileSync(copy, 'copy of a database'); fs.writeFileSync(list, lists());
+    fs.writeFileSync(path.join(open, 'web.json'), JSON.stringify({ ...APP, DATABASE_URL: 'postgresql://p:w@pg.railway.internal/x' })); const state = () => (fs.existsSync(path.join(at, 'state')) ? fs.readdirSync(path.join(at, 'state')) : []);
+    return { ...m, at, open, copy, list, state, outside: (version: string) => { fs.writeFileSync(path.join(open, 'pg.json'), JSON.stringify({ DATABASE_PUBLIC_URL: `postgresql://p:${SECRET}@there.example/x` })); fs.writeFileSync(path.join(at, 'version'), version); } };
+  }
+  it('builds the one of production, puts its database in place, and leaves no open secret behind nor on the screen', () => {
+    const m = empty(), r = m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--mode', 'lan', '--yes'); expect(r.code, r.said).toBe(0);
+    expect(r.asked).toMatch(/^build .*--target runner/m); expect(r.asked).toMatch(/--build-arg LEDGER_IMAGE=whole/); expect(r.asked).toMatch(/exec -T postgres sh -ec cat > \/tmp\/dump/); expect(m.state().filter((f) => f.startsWith('bring.'))).toEqual([]);
+    expect(r.said).not.toContain(SECRET); expect(r.asked).not.toContain(SECRET); expect(fs.statSync(path.join(m.at, 'state/.env')).mode & 0o77).toBe(0); expect(fs.statSync(path.join(m.at, 'state/countries/countries.bin')).mode & 0o44).toBe(0o44);
+  });
+  it('reads the database where it is, and says so when it cannot', () => {
+    const m = empty(); m.outside('160004\n'); const r = m.run('bring', m.open, '--countries', m.list, '--yes'); expect(r.code, r.said).toBe(0); expect(r.said).toContain('Reading the database where it is'); expect(r.said + r.asked).not.toContain(SECRET);
+    for (const [version, why] of [['180001\n', 'is PostgreSQL 18'], ['', 'does not answer from here']]) { const n = empty(); n.outside(version); const q = n.run('bring', n.open, '--countries', n.list, '--yes'); expect(q.code).toBe(1); expect(q.said).toContain(why); expect(n.state().includes('.env')).toBe(false); }
+    const n = empty(), q = n.run('bring', n.open, '--countries', n.list, '--yes'); expect(q.code).toBe(1); expect(q.said).toContain('no address of the database that can be reached');
+  });
+  it('stops before writing anything where there is a server already, with a copy that does not open, or with a secret missing', () => {
+    const taken = empty(); fs.writeFileSync(path.join(taken.at, 'data'), ''); expect(taken.run('bring', taken.open, '--database', taken.copy, '--yes').said).toContain('There is a server here already');
+    const broken = empty(); fs.writeFileSync(broken.copy, 'half of a'); const b = broken.run('bring', broken.open, '--database', broken.copy, '--yes'); expect(b.code).toBe(1); expect(b.said).toContain('does not open'); expect(broken.state().includes('.env')).toBe(false);
+    const short = empty(); fs.writeFileSync(path.join(short.open, 'web.json'), JSON.stringify({ ...APP, PII_ENCRYPTION_KEY: '', DATABASE_URL: 'x' })); const s = short.run('bring', short.open, '--database', short.copy, '--yes'); expect(s.code).toBe(1); expect(s.said).toContain('PII_ENCRYPTION_KEY'); expect(short.state().filter((f) => f === '.env' || f.startsWith('bring.'))).toEqual([]);
+    const nothing = empty(); fs.rmSync(path.join(nothing.open, 'web.json')); expect(nothing.run('bring', nothing.open, '--empty', '--yes').said).toContain('has no .json');
+  });
+});

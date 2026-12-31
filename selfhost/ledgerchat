@@ -474,7 +474,7 @@ bring() {
   if [ -z "$data$empty" ]; then
     url=$(setup outside "$work/said"); [ -n "$url" ] || stop "The folder has no address of the database that can be reached from outside. Give me a copy: --database file" "La carpeta no tiene una dirección de la base de datos a la que se llegue desde fuera. Dame una copia: --database fichero"
     say "Reading the database where it is. Nothing is changed there." "Leo la base de datos donde está. Allí no se cambia nada."
-    major=$(URL=$url docker run --rm -e URL postgres:17-alpine sh -c 'psql "$URL" -XAtqc "show server_version_num"') || stop "The database does not answer from here." "La base de datos no contesta desde aquí."
+    major=$(URL=$url docker run --rm -e URL postgres:17-alpine sh -c 'psql "$URL" -XAtqc "show server_version_num"') || major=; [[ $major =~ ^[0-9]{5,6}$ ]] || stop "The database does not answer from here." "La base de datos no contesta desde aquí."
     [ "${major%????}" -le 17 ] || stop "That database is PostgreSQL ${major%????}, and this kit has the 17: raise the number in selfhost/docker-compose.yml first." "Esa base de datos es PostgreSQL ${major%????}, y este kit lleva el 17: sube antes el número en selfhost/docker-compose.yml."
     data=$work/app.dump; URL=$url docker run --rm -e URL postgres:17-alpine sh -c 'pg_dump -Fc --no-owner --no-acl "$URL"' > "$data"
   fi
