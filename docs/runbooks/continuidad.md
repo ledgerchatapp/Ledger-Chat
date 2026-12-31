@@ -7,7 +7,7 @@
 En papel o en un gestor de contraseñas con acceso de emergencia, **fuera de Railway, de GitHub y de este chat**:
 
 - [ ] Por cada cuenta: con qué correo se entra, qué segundo factor usa, dónde están los códigos de recuperación y qué tarjeta la paga. Son: el dominio, Railway, GitHub, Cloudflare, fly.io, el correo, Resend, WalletConnect, Apple y Google.
-- [ ] Los secretos que no se pueden rehacer (`backup.md`).
+- [ ] Los secretos que no se pueden rehacer (`backup.md`), con la carpeta de emergencia (`carpeta-de-emergencia.md`).
 - [ ] Una segunda llave física o un segundo aparato para el segundo factor de Railway, GitHub y el dominio.
 - [ ] A quién llamar: tu abogado y la persona de confianza.
 
