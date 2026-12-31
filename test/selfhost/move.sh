@@ -6,7 +6,7 @@
 set -euo pipefail
 work=$1; here=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); cd "$here"; mkdir -p "$work/people"; kit=selfhost/ledgerchat; export LEDGERCHAT_LANG=en
 ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; exit 1; }
-for h in ledgerchat.org www.ledgerchat.org relay.ledgerchat.org; do a=$(getent ahostsv4 $h | awk '{ print $1; exit }'); hostname -I | tr ' ' '\n' | grep -qx "$a" || { echo "$h is $a, which is not this machine. Nothing is done."; exit 2; }; done
+for h in ledgerchat.org www.ledgerchat.org relay.ledgerchat.org; do a=$(getent ahostsv4 $h | awk '{ print $1; exit }'); [[ " $(hostname -I) " == *" $a "* ]] || { echo "$h is $a, which is not this machine. Nothing is done."; exit 2; }; done
 of() { docker ps -q --filter "name=ledgerchat-$1-" | head -1; }
 status() { curl -sk --noproxy '*' -m 20 -o /dev/null -w '%{http_code}' "$@"; }
 from_country() { docker exec "$(of app)" curl -s -m 20 -o /dev/null -w '%{http_code}' -H "X-Forwarded-For: $1" "${@:3}" "http://127.0.0.1:8080$2"; }
@@ -32,7 +32,7 @@ for _ in $(seq 1 60); do docker exec railway pg_isready -q -U postgres -d railwa
 docker exec "$(of postgres)" pg_dump -U postgres --no-owner --no-acl app | grep -v '^SET transaction_timeout' | docker exec -i railway psql -qX -v ON_ERROR_STOP=1 -U postgres -d railway >/dev/null
 docker exec "$(of postgres)" pg_dump -U postgres -Fc --no-owner --no-acl wire > "$work/wire.dump"
 mkdir "$work/files"; docker cp -q "$(of app):/app/.data/." "$work/files/"
-own=$(hostname -I | tr ' ' '\n' | grep -m1 -E '^[0-9.]+$'); python3 - "$work/open/Postgres.json" "postgresql://postgres:pw@$own:5544/railway" <<'P'
+own=$(getent ahostsv4 ledgerchat.org | awk '{ print $1; exit }'); python3 - "$work/open/Postgres.json" "postgresql://postgres:pw@$own:5544/railway" <<'P'
 import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['DATABASE_PUBLIC_URL']=sys.argv[2]; json.dump(d,open(p,'w'))
 P
 touch "$work/people/copied"; said after
