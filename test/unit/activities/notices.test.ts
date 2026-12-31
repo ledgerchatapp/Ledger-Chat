@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  buttonLabel, NOTICE_DEFAULT_MS, NOTICE_ERROR_MS, noticeDuration, noticeId, noticeSignature, noticeState, noticeTone, progressOf, textOf,
+  buttonLabel, NOTICE_DEFAULT_MS, NOTICE_ERROR_MS, noticeDuration, noticeId, noticeLength, noticeSignature, noticeState, noticeTone, progressOf, textOf,
 } from '@/lib/activities/notices';
 import { cancelNotice, holdNotices, resetNoticeClock, scheduleNotice } from '@/lib/activities/notice-clock';
 import { NOTICE_TEXT_MAX, toNoticeText } from '@/lib/activities/values';
+import { readDictionary } from '@/lib/i18n/fragments';
 
 /** What a React element looks like to textOf: an object with props.children. */
 const el = (children: unknown) => ({ $$typeof: Symbol.for('react.element'), type: 'span', props: { children } });
@@ -86,6 +88,21 @@ describe('toasts become notices', () => {
     expect(noticeDuration({ id: 1 }, 'loading')).toBe(Infinity);
     expect(noticeDuration({ id: 1, duration: 10_000 }, 'loading')).toBe(10_000);
     expect(noticeDuration({ id: 1, duration: Infinity }, 'success')).toBe(Infinity);
+  });
+
+  it('a long one is there whole, and for as long as it takes to read it (31 Dec 2026)', () => {
+    // Every text that the chat puts in a notice, in the five languages: until that day the longer ones ended in «…», before saying what to do.
+    const chat = readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8');
+    const texts = [...chat.matchAll(/toast\.\w+\(\s*tr\("((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string);
+    expect(texts.length).toBeGreaterThan(100);
+    const books = (['es', 'de', 'ru', 'zh'] as const).map((l) => readDictionary(l));
+    for (const t of texts) for (const said of [t, ...books.map((b) => b[t] ?? t)]) expect(toNoticeText(said), said).toBe(said.replace(/\s+/g, ' ').trim());
+    const long = 'Hiding your IP address in calls needs a relay, and none is available right now. Turn it off in Settings, Calls, to call.';
+    expect(noticeDuration({ id: 1, title: long }, 'info')).toBe(long.length * 60);
+    expect(noticeDuration({ id: 1, title: 'x'.repeat(900) }, 'info')).toBe(13_000);
+    expect(noticeLength('离线')).toBe(4); // as wide as four Latin letters: one line of the island is 38
+    expect(readFileSync('components/activities/activities.module.css', 'utf8')).toMatch(/\.labelTall \{[^}]*-webkit-line-clamp: 8;/);
+    expect(readFileSync('components/activities/activities.module.css', 'utf8')).toMatch(/\.islandWrap \{[^}]*width: max-content;/); // not half of the phone
   });
 
   it('toNoticeText gives null for nothing, so no notice is blank', () => {

@@ -12,6 +12,12 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 31-Dic-MEJORAS (Claude, asked by the operator: find what fails and make it better, with what the self-hosted server taught) | claude/mejoras-31-dic
+  - Done: the whole app built and used by two people in a laboratory; each fault seen there before and after. The timer is the chat's (`lib/chat/chat-timer.ts`), deleted means deleted (outbox and list of chats), the text field draws alone (`lib/chat/compose-box.ts`), a deploy keeps the pieces of the version before (`scripts/deploy/keep-before.mjs`).
+  - Pitfall: two screens had a timer with the same name and only one was obeyed by what is not text. One value, one place, and read it where everything is sent.
+  - Pitfall: `left: 50%` with a transform gives an element half of the screen to grow in. `width: max-content`.
+  - Pitfall: the tests that read the source did not see any of these; using the app did, in minutes. The laboratory needs the Prisma client, which cannot be downloaded here: a driver adapter instead.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_LO_BORRADO_Y_EL_TEMPORIZADOR.md. Not verified: any real phone, the XMTP network, the first deploy on Railway.
 - [~] SESSION 31-Dic-PIN-Y-LLAMADAS (Claude, asked by the operator: a chat locked with a PIN could not be opened, calls with the app closed, and old pictures and files out) | claude/pin-llamadas-limpieza
   - Done: a lock is put on only after a PIN that works, or a new one; a chat locked without one opens; «Forgot your PIN?» with the passkey; a wrong PIN is no longer «session ended»; every way to a chat asks for the PIN. The token that wakes a phone is given also on calling and answering, and again to a contact's new device. 719 unused files deleted (92 MB).
   - Pitfall: a 401 meant two things in one route (no session, wrong PIN), and the screen heard only one. And a read of the database with `.catch(() => null)` said «there is none» when it was down.

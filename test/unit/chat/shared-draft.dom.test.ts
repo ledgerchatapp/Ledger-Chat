@@ -7,6 +7,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useSharedDraft } from '@/hooks/useSharedDraft';
+import { makeComposeBox } from '@/lib/chat/compose-box';
 import { DEVICE_SYNC_EVENT, getDeviceStore, getSynced, type DeviceSyncEventDetail } from '@/lib/sync/runtime';
 
 const PHONE = `0x${'a'.repeat(40)}`, PC = `0x${'b'.repeat(40)}`, BEN = `0x${'c'.repeat(40)}`, EVA = `0x${'d'.repeat(40)}`;
@@ -16,9 +17,9 @@ const boxes: Record<string, Box> = {};
 const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(600); });
 
 function Device({ me }: { me: string }) {
-  const [text, setText] = React.useState(''), [peer, setPeer] = React.useState<string | null>(BEN);
-  useSharedDraft(me, peer, text, setText);
-  boxes[me] = { text, set: setText, type: async (t) => { await act(async () => setText(t)); await tick(); }, open: async (p) => { await act(async () => setPeer(p)); await tick(); } };
+  const [box] = React.useState(makeComposeBox), [peer, setPeer] = React.useState<string | null>(BEN);
+  useSharedDraft(me, peer, box);
+  boxes[me] = { get text() { return box.get(); }, set: box.set, type: async (t) => { await act(async () => box.set(t)); await tick(); }, open: async (p) => { await act(async () => setPeer(p)); await tick(); } };
   return null;
 }
 const travel = (e: Event) => {

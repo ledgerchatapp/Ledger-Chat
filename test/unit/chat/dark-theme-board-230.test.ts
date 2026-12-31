@@ -158,7 +158,7 @@ describe('where the tone goes (230)', () => {
     const row = code(chat.slice(chat.indexOf('{/* ── Main input row ── */}'), chat.indexOf('</form>', chat.indexOf('{/* ── Main input row ── */}'))));
     expect(row).toMatch(/className="lg-composer-row [^"]*"\s+data-ld-tone=\{chromeDark\}/);
     expect(row).not.toMatch(/text-\[#141900\]|placeholder:text-\[#757869\]|'text-\[#c0362c\]'/);
-    expect(row).toContain("'ld-counter--over'");
+    expect(row).toContain('<ComposerField');
     // Behaviour stays: the same buttons, the same field, the same Pay rule.
     expect(row).toContain('showsComposerPay(');
     expect(row).toContain('<StickerIcon size={22} strokeWidth={1.9} />');

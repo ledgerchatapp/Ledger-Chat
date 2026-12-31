@@ -43,7 +43,7 @@ describe('composer commands', () => {
   it('the chat runs commands before sending and shows one menu', () => {
     const c = read('components/terminal/LedgerChatV2.tsx');
     expect(c).toMatch(/const typedCommand = parseComposerCommand\(inputText, commandCtx\);\s*if \(typedCommand\) \{\s*setInputText\(''\);\s*runComposerCommand\(typedCommand\.id, typedCommand\.amount\);\s*return;/);
-    expect(c).toMatch(/const list = commandMenu\(inputText, commandCtx\);/);
+    expect(c).toMatch(/const list = commandMenu\(look\.command, commandCtx\);/);
     expect(c).not.toMatch(/showBotSuggestions|transformClientCommand|executeBotCommand|SLASH_COMMANDS/);
   });
 });

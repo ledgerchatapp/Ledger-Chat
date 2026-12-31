@@ -34,7 +34,7 @@ describe('chat on a phone', () => {
   });
 
   it('what you type is sent as typed, never passed through the translator', () => {
-    expect(read('components/terminal/LedgerChatV2.tsx')).toContain('setInputText(val);');
+    expect(read('components/chat/ComposerField.tsx')).toContain('box.set(e.target.value); onWrite(e.target.value);');
   });
 
   it('text fields are at least 16 px, so focusing one never zooms', () => {

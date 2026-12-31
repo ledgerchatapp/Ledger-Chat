@@ -36,11 +36,11 @@ async function at(width: number, html = document.body.innerHTML) {
 const styleOf = (sel: string) => getComputedStyle(document.querySelector(sel)!);
 
 describe('the message field', () => {
-  const pill = between(chat, 'ref={inputRef as any}', '</form>');
+  const pill = between(chat, 'fieldRef={inputRef as any}', '</form>');
   const button = (label: string) => pill.slice(pill.indexOf(`aria-label={tr("${label}")}`)).match(/className=(?:"|\{`)([^"`]*)/)![1];
 
   it('at 240 px leaves the words their room: only the microphone stays beside them', async () => {
-    const field = pill.match(/className="([^"]*resize-none[^"]*)"/)![1];
+    const field = read('components/chat/ComposerField.tsx').match(/className="([^"]*resize-none[^"]*)"/)![1];
     host.innerHTML = `<textarea class="${field}"></textarea>` + ['Emojis, stickers and GIFs', 'Camera', 'Record a voice message'].map((l, i) => `<button id="b${i}" class="${button(l).replace(/\$\{.*/, '')}"></button>`).join('');
     await at(360);
     expect([0, 1, 2].map((i) => styleOf(`#b${i}`).display)).toEqual(['flex', 'flex', 'flex']);

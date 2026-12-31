@@ -272,6 +272,11 @@ RUN npx next build && npx tsc --noEmit && npx next lint
 ARG RAILWAY_GIT_COMMIT_SHA
 RUN node scripts/repro/write-release.mjs
 
+# Step 2c: the pieces of the version that is serving now, for whoever has its page open when this one takes its place. After the list: they
+# are not of this build. It never fails: without them this version has only its own. KEEP_BEFORE=off leaves them out.
+ARG KEEP_BEFORE
+RUN node scripts/deploy/keep-before.mjs
+
 # Step 3: Remove build cache to keep final image compact
 RUN rm -rf .next/cache
 
@@ -334,6 +339,8 @@ COPY --from=builder /app ./
 
 # Fast permission setup: only .next cache and local attachment fallback need write access at runtime, NEVER chown 200,000+ files in node_modules
 RUN mkdir -p /app/.next/cache /app/.data/chat-attachments && chown -R nextjs:nodejs /app/.next/cache /app/.data 2>/dev/null || true
+# Room for the pieces of the version before (scripts/deploy/keep-before.mjs, in start.sh). The folders only: the files of this version stay as they were built.
+RUN mkdir -p /app/public/.well-known && find /app/.next/static /app/public/.well-known -type d -exec chown nextjs:nodejs {} +
 
 # 29 Nov 2026: the ZKPassport verifier (Barretenberg, @aztec/bb.js) downloads its reference string to
 # $HOME/.bb-crs. A --system user has no home folder, so every local check failed with "Permission denied

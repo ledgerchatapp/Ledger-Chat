@@ -18,7 +18,7 @@ La única tabla de números del proyecto. Se actualiza aquí y no se copia en ot
 | M-10 | Llamadas que conectan entre dos móviles en redes distintas | **En móviles, nunca** | 60 de 60 |
 | M-11 | PR que se fusionan sin esperar a sus comprobaciones | **25 de 30** con alguna sin acabar, 15 con una obligatoria sin acabar y 6 con una ya en rojo (29-dic; el 28, 25, 17 y 5) | 0 |
 | M-12 | Minutos hasta que acaban las obligatorias | **7** de mediana en 30 PR (28-dic). El 23-dic eran 142 | 30: cumplida |
-| M-13 | Redibujados del chat al escribir 20 letras | **Nunca.** `perf-baseline.yml` no se ha ejecutado ni una vez | 70 % menos que la línea base |
+| M-13 | Redibujados del chat al escribir 20 letras | **De 23 a 1** (31-dic, Chromium en laboratorio, ordenador y móvil simulado). `perf-baseline.yml` sigue sin ejecutarse | 70 % menos que la línea base: 96 % en laboratorio |
 | M-14 | Sabotajes que notan las pruebas de la app: 20 rutas sin control de sesión y 10 controles de `lib/security` que dicen sí a todo | **30 de 30** (28-dic). Tres solo los notaba una prueba que lee el código; #987 añade la que los ejecuta | 30 de 30: cumplida |
 | M-15 | Defectos puestos a propósito que ve el enjambre de agentes (`docs/audit/ENJAMBRE.md`) | **8 de 12** (30-dic, 6 conversaciones en un ordenador). A dos no llegó. No son personas | 10 de 12, con otros doce defectos |
 
