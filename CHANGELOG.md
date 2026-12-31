@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The list of chats does not wait for the messages (31 December 2026)
+
+- Your chats are on the screen as soon as they are read from your device, while the messages open behind. If those took six seconds, the list
+  came after seven, and now after one. Nothing is painted before the lock of the app is opened.
+- Until they are open the list is there to be read. A chat that you tap opens by itself as soon as it can.
+- A file of more than 20 MB said «File sent» also when it was not. It does not.
+- A reaction and the key to call again answer to a whole finger, 44 pixels, and look the same.
+- `docs/audit/VERIFICATION_2026-12-31_LA_LISTA_ANTES.md`. Not tried on real phones yet.
+
 ### The whole of ledgerchat.org can live on a machine of our own (31 December 2026)
 
 - `selfhost/ledgerchat bring` makes ledgerchat.org again on an empty machine from the emergency folder: the app, its database, the messages that wait, the

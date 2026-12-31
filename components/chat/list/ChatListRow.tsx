@@ -54,7 +54,7 @@ export interface ChatListRowProps {
 }
 
 export function ChatListRow({
-  displayLabel, verified, isMuted, isPinned, isActive, online, timeLabel, preview, isDm, lastMine,
+  peerAddress, displayLabel, verified, isMuted, isPinned, isActive, online, timeLabel, preview, isDm, lastMine,
   readReceipts, unreadCount, avatar, onClick, onContextMenu, selected,
 }: ChatListRowProps) {
   const tr = useT();
@@ -71,6 +71,7 @@ export function ChatListRow({
       role={selecting ? 'checkbox' : undefined}
       aria-checked={selecting ? selected : undefined}
       data-chat-row=""
+      data-peer={peerAddress}
     >
       <div className="flex items-center gap-3 w-full">
         {selecting && (

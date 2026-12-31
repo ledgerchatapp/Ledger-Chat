@@ -222,6 +222,7 @@ import { DirectWay } from '@/components/direct/DirectWay';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
 import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
+import { useListFirst } from '@/lib/chat/useListFirst';
 import { confirmOwner } from '@/lib/same-person/its-me';
 import { StoriesRow } from '@/components/chat/list/StoriesRow';
 import { SharedTextBanner } from '@/components/chat/SharedTextBanner';
@@ -5017,7 +5018,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     if (callStateRef.current !== 'idle' || callPreparingRef.current) return;
     const targetPeer = targetPeerOverride || activePeer;
     lastCallAskRef.current = targetPeer ? { type, peer: targetPeer } : null;
-    if (!targetPeer) return;
+    if (!targetPeer || stillOpening()) return; // the reminder of a meeting has its «Join» outside the list
     if (blockedPeersRef.current.has(targetPeer.toLowerCase())) {
       toast.error(tr("You blocked this contact. Unblock to call."));
       return;
@@ -6417,6 +6418,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // The text being written: loaded when its chat opens, kept, and the same on your other devices.
   useSharedDraft(address, activePeer, box);
 
+  const { readHere, stillOpening, ...listFirst } = useListFirst({ client, account: address, chats: conversations.length, onboarded: isOnboarded, settings: pxeLoaded ? ledgerSettings : null, failed: !!initError, signing: isWaitingForSignature,
+    busy: !!activePeer || showFullSettings, inCall: callState !== 'idle', open: (peer) => { if (askPinFirstRef.current(peer)) return; setActiveCommunity(null); setActivePeer(peer); setShowList(false); } });
   const loadConversations = useCallback(async () => {
     try {
       let merged: ConversationMeta[] = [];
@@ -6429,8 +6432,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
       // Paint cached conversations immediately on first frame while server sync runs in parallel.
       if (merged.length > 0) {
+        const blockedHere = await readHere();
         const quick = merged
-          .filter(c => !blockedPeersRef.current.has((c.peerAddress || '').toLowerCase()))
+          .filter(c => !blockedPeersRef.current.has((c.peerAddress || '').toLowerCase()) && !blockedHere.has((c.peerAddress || '').toLowerCase()))
           .map(c => previewAfterClear(c, clearedAtMs(c.peerAddress, [effectiveAddress, address])))
           .filter(c => !hiddenAfterDelete(c, deletedAtMs(c.peerAddress, [effectiveAddress, address])))
           .sort((a, b) => compareChats(a, b));
@@ -6558,7 +6562,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       console.warn('[Ledger Chat] chat list could not load', e);
       diag('chat_list_load_failed', { reason: String((e as Error)?.message ?? e).slice(0, 80) });
     }
-  }, [address, effectiveAddress]);
+  }, [address, effectiveAddress, readHere]);
 
   // getDeterministicSeed removed as it produces invalid XMTP signatures.
   // The XMTP SDK automatically caches session keys in IndexedDB.
@@ -10043,8 +10047,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             }
           : {},
       );
-      await executeSend(message, targetPeer ? { to: targetPeer } : {});
-      if (progressId) toast.success(tr("File sent"), { id: progressId, description: tr("{formatBytes}, end-to-end encrypted", { formatBytes: formatBytes(file.size) }) });
+      const sent = await executeSend(message, targetPeer ? { to: targetPeer } : {}); // «File sent» was said also when it was not
+      if (progressId) toast[sent ? 'success' : 'error'](sent ? tr("File sent") : tr("Could not attach the file"), { id: progressId, description: sent ? tr("{formatBytes}, end-to-end encrypted", { formatBytes: formatBytes(file.size) }) : undefined });
     } catch (err) {
       console.error('[Attachment] send failed:', err instanceof Error ? err.message : err);
       const text = err instanceof AttachmentError ? err.message : 'Could not attach the file';
@@ -10383,8 +10387,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     );
   }
 
-  //  Loading / Padlock Auth Screen
-  if (!client) {
+  //  Loading / Padlock Auth Screen. Not while the list can be seen (lib/chat/useListFirst.ts)
+  if (!client && !listFirst.show) {
     return (
       <>
       <NearbyWayIn />
@@ -10602,15 +10606,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       {/* [LAYOUT FIX] This wrapper must be h-full flex-col so that `flex-1 min-h-0`
           children (the two-panel layout) can resolve their height against the viewport.
           Without this, TuringShieldGate's Fragment return gives no height context. */}
-      <div className="flex flex-col h-full w-full min-h-0 overflow-hidden">
+      <div className="flex flex-col h-full w-full min-h-0 overflow-hidden" onClick={listFirst.onTap}>
+      {!client && <p role="status" className="sr-only">{tr("Opening Ledger Chat")}</p>}
       {/* Phone: approves what linked computers ask to sign (WhatsApp/Signal model). */}
-      <LinkedDeviceApprover wallet={address} />
+      {client && <LinkedDeviceApprover wallet={address} />}
       {/* Another device of the person asks for the earlier messages: nothing is sent without a yes here. */}
-      <HistoryRequestSheet />
+      {client && <HistoryRequestSheet />}
       {/* The device with the passkey: adds a new device of the same person (ZKPassport + pairing code). */}
       <DeviceKeyApprover wallet={address} />
       {/* Design 037: a computer linked from another of your devices, with It was me and Unlink. */}
-      <NewDeviceNotice wallet={address} />
+      {client && <NewDeviceNotice wallet={address} />}
       {/* Design 214, form A (27 Dec 2026): the app lock with the account's passkey, a curtain on this device. */}
       <PasskeyLock on={passkeyLockOn(ledgerSettings?.passkey_lock, passkeyLockAvailable(address))} ready={pxeLoaded} after={ledgerSettings?.app_lock_after} />
       {/* "Is this new device yours?" and "is it still them?" (docs/design/SAME_PERSON.md). */}
@@ -10725,7 +10730,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     <audio ref={remoteAudioRef} autoPlay playsInline style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }} />
 
     {/* The workspace: rail, list and conversation, edge to edge, separated by hairlines. */}
-      <div className={`lg-canvas relative flex flex-row flex-1 min-h-0 w-full h-full overflow-hidden ${(showScanner || showMyQR || showProfile) ? 'overflow-visible' : ''}`} style={{ 
+      <div inert={!client} className={`lg-canvas relative flex flex-row flex-1 min-h-0 w-full h-full overflow-hidden ${(showScanner || showMyQR || showProfile) ? 'overflow-visible' : ''}`} style={{ 
       fontFamily,
     }}>
       {/* ── Rail: the app's sections on wide screens (phones keep the tab bar) ── */}
@@ -11016,7 +11021,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               if (list.length === 0) return <ChatListFilterEmpty filter={chatFilter} onCommunities={openCommunities} onAddChats={activeFolder ? () => setFolderEdit(activeFolder.id) : undefined} />;
               // Pinned chats come first (compareChats): two cards, "Pinned · n" and "Chats" (designs 040, 057).
               const renderRow = (conv: ConversationMeta) => {
-              const isActive = activePeer?.toLowerCase() === conv.peerAddress.toLowerCase();
+              const isActive = (listFirst.tapped ?? activePeer)?.toLowerCase() === conv.peerAddress.toLowerCase();
               const verifiedName = verifiedNameOf(conv.peerAddress);
               const displayLabel = getDisplayName(conv.peerAddress);
               const isPinned = pinnedPeers.has(conv.peerAddress.toLowerCase());
@@ -12286,6 +12291,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           }}
           // Design 179: one of the short replies goes to the caller's chat, then the call is declined.
           onQuickReply={(text) => {
+            if (stillOpening()) return; // it declined the call, and the reply did not go out
             const caller = callPeerAddrRef.current;
             void declineCall();
             if (caller && /^0x[0-9a-f]{40}$/i.test(caller)) {
@@ -13192,7 +13198,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
          return (
            <>
              <div className="lg-bar fixed top-0 inset-x-0 z-[90000] h-[64px] pt-[env(safe-area-inset-top)] px-2 flex items-center gap-2" role="toolbar" aria-label={tr("Selected messages")}>
-               <button type="button" onClick={() => setSelection(null)} className="icon-btn lg-orb w-11 h-11 rounded-full flex items-center justify-center" aria-label={tr("Stop selecting")}><X size={20} strokeWidth={1.9} /></button>
+               <button type="button" onClick={() => setSelection(null)} className="icon-btn tap-b lg-orb w-11 h-11 rounded-full flex items-center justify-center" aria-label={tr("Stop selecting")}><X size={20} strokeWidth={1.9} /></button>
                <span className="text-[17px] font-semibold text-[#141900]" aria-live="polite">{selection.size === 1 ? tr("1 message") : tr("{count} messages", { count: selection.size })}</span>
              </div>
              <div className="lg-bar fixed bottom-0 inset-x-0 z-[90000] px-3 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] flex gap-1">
