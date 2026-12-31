@@ -166,14 +166,13 @@ ARG NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
 ARG NEXT_PUBLIC_WC_PROJECT_ID
 ARG NEXT_PUBLIC_ONE_CLICK_AUTH
 # Calls: our own PeerJS signalling server (docs/CALLS.md). Without these ARGs the Railway variables never
-# reach `next build`, and every call goes through the public PeerJS cloud, which is best effort.
+# reach `next build`, and calls are set up on relay.ledgerchat.org, the default of lib/calls/media.ts. Never on the public PeerJS cloud.
 ARG NEXT_PUBLIC_PEERJS_HOST
 ARG NEXT_PUBLIC_PEERJS_PORT
 ARG NEXT_PUBLIC_PEERJS_PATH
 ARG NEXT_PUBLIC_PEERJS_KEY
 # Ledger Relay (relay/README.md): switch, the organisation's relays, and the optional pin. Without these
-# ARGs the Railway variables never reach `next build`: the relay is never used and, with no PeerJS host,
-# calls go through the public PeerJS cloud.
+# ARGs the Railway variables never reach `next build`, and an organisation's own relay is never used.
 ARG NEXT_PUBLIC_LEDGER_RELAY
 ARG NEXT_PUBLIC_LEDGER_RELAYS
 ARG NEXT_PUBLIC_LEDGER_RELAY_PIN
@@ -191,6 +190,7 @@ ARG NEXT_PUBLIC_LEDGER_RELAY_LIST_KEY
 ARG NEXT_PUBLIC_R2_PUBLIC_URL
 ARG NEXT_PUBLIC_RP_ID
 ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_STUN_URLS
 ARG NEXT_PUBLIC_TURN_DOMAIN
 ARG NEXT_PUBLIC_TURN_URLS
 ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY

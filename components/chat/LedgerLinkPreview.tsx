@@ -26,8 +26,8 @@ interface LinkPreviewCardProps {
 export function LinkPreviewCard({ preview, compact = false, onDismiss }: LinkPreviewCardProps) {
   const t = useT();
   const [imageError, setImageError] = useState(false);
-  // The setting says that the picture and the icon load from the linked site, or where its page says. For a site without an
-  // icon our server gives an address of Google's, which would be told of the link and of who sees it: no icon then.
+  // The setting says that the picture and the icon load from the linked site, or where its page says. Until 31 Dec 2026 our
+  // server gave an address of Google's for a site without an icon, which would be told of the link and of who sees it: no icon then.
   const icon = preview.favicon?.startsWith('https://www.google.com/') ? undefined : preview.favicon;
 
   const domain = (() => {

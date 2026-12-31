@@ -11,6 +11,7 @@ on:
     paths:
       - 'selfhost/**'
       - 'scripts/selfhost/**'
+      - 'scripts/soberania/sin-nadie.sh'
       - 'scripts/self-host.js'
       - 'scripts/railway-pre-deploy.js'
       - 'lib/selfhost/**'
@@ -65,7 +66,7 @@ jobs:
           cache: npm
       - name: The program itself
         run: |
-          shellcheck -S warning selfhost/ledgerchat selfhost/databases.sh selfhost/one/ledgerchat test/selfhost/one.sh
+          shellcheck -S warning selfhost/ledgerchat selfhost/databases.sh selfhost/one/ledgerchat test/selfhost/one.sh scripts/soberania/sin-nadie.sh
       - name: Room for the images
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h /
       - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund && npx prisma generate
@@ -99,6 +100,15 @@ jobs:
           npm install --no-save --no-audit --no-fund --legacy-peer-deps playwright@1.57.0 && npx playwright install --with-deps chromium
           link() { selfhost/ledgerchat invite | grep -o 'https://[^ ]*' | head -1; }
           node scripts/selfhost/two-people.mjs "$SELFHOST" "$(link)" "$(link)" "$RUNNER_TEMP/two-people" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The same two people with the way out of every server shut: they talk, send a file and call, and nobody outside is asked (docs/plan/soberania).
+      - name: The day with nobody outside
+        run: |
+          link() { selfhost/ledgerchat invite | grep -o 'https://[^ ]*' | head -1; }
+          scripts/soberania/sin-nadie.sh shut
+          selfhost/ledgerchat restart | tail -3
+          node scripts/selfhost/two-people.mjs "$SELFHOST" "$(link)" "$(link)" "$RUNNER_TEMP/two-people-nobody" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/soberania/sin-nadie.sh said app | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/soberania/sin-nadie.sh open
       # It counts who is in and puts copies back, so it is on a server with nobody inside.
       - name: Another one, empty
         run: |

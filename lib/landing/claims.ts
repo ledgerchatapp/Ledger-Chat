@@ -225,7 +225,7 @@ export const CLAIMS = [
     topic: 'Ledger Relay',
     label: 'In design',
     // Call set-up has run on Ledger Relay for users since 22 November 2026 (relay.ledgerchat.org,
-    // lib/calls/media.ts pickPeerServer, with a fallback to the public PeerJS cloud). Files and
+    // lib/calls/media.ts peerServerOptions), and on nothing else since 31 December 2026. Files and
     // notifications through it are still in design, so the row keeps its label.
     may: 'Call set-up already runs on our own Ledger Relay. Running every server Ledger Chat needs, encrypted files and notifications included, on software anyone can run is in design.',
     mustNot: 'That files or notifications run on it today, that it carries payments, or any number of users, calls or transfers.',

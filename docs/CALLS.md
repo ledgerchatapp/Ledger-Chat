@@ -187,7 +187,8 @@ working TURN.
 
 **Without any of these there is no relay at all.** The public `openrelayproject` relay that used to
 be the fallback no longer allocates (every URL answers error 701, checked from ledgerchat.org on
-12 Nov 2026), so it was removed: browsers get STUN only. Two people on the same network, or behind
+12 Nov 2026), so it was removed: browsers get STUN only, ours if `NEXT_PUBLIC_STUN_URLS` names it (for instance
+`stun:turn.example.org:3478`, with `relay/coturn`), else Cloudflare's. Google's was taken out on 31 December 2026. Two people on the same network, or behind
 friendly routers, still connect directly; a phone on a mobile carrier usually does not. Such a call
 now stays on "Connecting" and ends after 40 s with "The call couldn't connect through this
 network" instead of a running clock over silence. The browser console says
@@ -203,14 +204,15 @@ Cloudflare Realtime TURN, step by step (free tier: 1,000 GB a month):
 
 ### Own signalling server (required before heavy traffic)
 
-It is `relay/` in this repository. The steps, the check (`scripts/calls/check-signalling.mjs`) and how to go back are in
+It is `relay/` in this repository, and since 31 December 2026 the only one: a call never goes out to the public PeerJS cloud, also
+when ours does not answer. The app keeps trying, and whoever calls meanwhile reads «Calling is reconnecting. Try again in a moment.»; the other phone does not ring. The steps, the check (`scripts/calls/check-signalling.mjs`) and how to go back are in
 `docs/runbooks/senal-propia.md`.
 
 #### Background
 
 
-By default PeerJS uses its free public cloud server (shared, best effort). One small service removes that
-dependency. The build variables are `NEXT_PUBLIC_PEERJS_HOST`, and if needed `NEXT_PUBLIC_PEERJS_PORT` (default 443),
+The PeerJS library goes to its own free cloud when it is given no server, so the app always gives it one: `relay.ledgerchat.org`
+unless the build says another (`peerServerOptions`, lib/calls/media.ts). The build variables are `NEXT_PUBLIC_PEERJS_HOST`, and if needed `NEXT_PUBLIC_PEERJS_PORT` (default 443),
 `NEXT_PUBLIC_PEERJS_PATH` (default `/`; `/peerjs/` for our relay) and `NEXT_PUBLIC_PEERJS_KEY`. TLS is always used. All clients must use the same server: during the
 switch, people on a page loaded before the deploy cannot reach people on the new one until they
 reload.

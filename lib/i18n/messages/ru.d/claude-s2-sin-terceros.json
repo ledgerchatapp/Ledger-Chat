@@ -1,0 +1,6 @@
+{
+  "Calls across two strict networks depend on the TURN relay, and every call is set up through one server of ours: while it is down, no new call can start.": "Звонки между двумя строгими сетями зависят от ретранслятора TURN, и каждый звонок устанавливается через один наш сервер: пока он недоступен, новый звонок начать нельзя.",
+  "Our signalling relay": "Наш ретранслятор сигнализации",
+  "Open the map on OpenStreetMap": "Открыть карту на OpenStreetMap",
+  "Sets up calls": "Устанавливает звонки"
+}

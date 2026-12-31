@@ -5,6 +5,7 @@ const testCopy = require('./scripts/test-copy.js')(process.env.LEDGER_TEST_COPY)
 // The app on somebody else's server (lib/site/self-host.ts, selfhost/README.md). Its address wins over the one that the image is built with.
 const selfHost = require('./scripts/self-host.js')(process.env.LEDGER_SELF_HOST, testCopy);
 if (selfHost) process.env.NEXT_PUBLIC_APP_URL = selfHost;
+require('./scripts/signal-host.js')(process.env);
 
 // Build floor (lib/aztec/value-mode.ts, 9 Dec 2026): one epoch per `next build`, inlined below as
 // NEXT_PUBLIC_BUILD_EPOCH into the client and the server. It lives in the environment so that build

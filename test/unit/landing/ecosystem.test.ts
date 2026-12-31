@@ -1,6 +1,6 @@
 /**
  * Aztec ecosystem section of the landing (28 Nov 2026): every app listed on aztec.network/apps,
- * each linking out with its favicon and a letter tile when the icon does not load.
+ * each linking out, with a tile of the first letter of its name (its favicon came from DuckDuckGo until 31 Dec 2026).
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -20,19 +20,18 @@ describe('Aztec ecosystem on the landing', () => {
     expect(ECOSYSTEM.more.href).toBe('https://aztec.network/apps');
   });
 
-  it('links over https and names icon hosts without a scheme or path', () => {
+  it('links over https', () => {
     for (const a of ECOSYSTEM.apps) {
       expect(a.url, a.slug).toMatch(/^https:\/\/[a-z0-9.-]+\//);
-      expect(a.icon, a.slug).toMatch(/^([a-z0-9-]+\.)+[a-z]{2,}$|^$/);
       expect(['Available', 'Alpha', 'Check availability']).toContain(a.availability);
     }
   });
 
-  it('opens each app in a new tab without a referrer and keeps a letter fallback', () => {
-    expect(site).toContain('id="ecosystem"');
-    expect(site).toMatch(/target="_blank" rel="noopener noreferrer"/);
-    expect(site).toContain('referrerPolicy="no-referrer"');
-    expect(site).toContain('data-l=');
-    expect(css).toMatch(/\.ecoIcon img::after \{ content: attr\(data-l\)/);
+  it('opens each app in a new tab without a referrer, and the page asks nobody for a picture of it', () => {
+    const section = site.slice(site.indexOf('id="ecosystem"'), site.indexOf('ECOSYSTEM.source'));
+    expect(section).toMatch(/target="_blank" rel="noopener noreferrer"/);
+    expect(section).toContain('a.brand.slice(0, 1).toUpperCase()');
+    expect(section).not.toMatch(/<img|https?:/);
+    expect(css).not.toMatch(/\.ecoIcon img/);
   });
 });

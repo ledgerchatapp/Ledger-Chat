@@ -34,9 +34,9 @@ describe('screens that look finished', () => {
     expect(px('.board', 'border-radius')).toBe(px('.boardWrap', 'border-radius') - 1);
   });
 
-  it('an app the icon service does not know shows its letter, not a grey arrow', () => {
-    const icon = Object.fromEntries(ECOSYSTEM.apps.map((a) => [a.slug, a.icon]));
-    for (const slug of ['aztecscan', 'galactica', 'nulo', 'nyx', 'olla']) expect(icon[slug], slug).toBe('');
+  it('every app of the ecosystem shows its letter, and no icon is asked of anybody', () => {
+    for (const a of ECOSYSTEM.apps) expect(Object.keys(a), a.slug).not.toContain('icon');
+    expect(read('components/landing/site/SiteLanding.tsx')).not.toMatch(/duckduckgo|favicon/i);
   });
 
   it('/brief asks for the translation of each thing in its list, and its columns can be narrower than a long word', () => {

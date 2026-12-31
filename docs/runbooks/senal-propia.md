@@ -58,12 +58,12 @@ Quien tenga la app abierta desde antes sigue en el servidor público hasta que r
 
 ## 5. Si algo va mal
 
-Quita las tres variables y vuelve a desplegar la web. Todo queda como hoy.
+Quitar las tres variables ya no lleva a nadie a la nube pública: sin ellas, la app usa `relay.ledgerchat.org` igualmente. Para volver a otro servidor, ponlo en ellas y despliega.
 
-Si nuestro servidor cae y la web funciona, la app se pasa sola a la nube pública y vuelve cuando contesta (`pickPeerServer`). Esa vuelta a un tercero es la decisión D-04, abierta.
+**Decisión D-04, cerrada el 31-dic-2026.** Si nuestro servidor cae, la app ya no se pasa a la nube pública de PeerJS. Sigue intentándolo y las llamadas en curso no se cortan. Quien llama mientras tanto lee «Calling is reconnecting. Try again in a moment.», y al otro no le suena. Con la nube pasaba algo peor que esperar: quien veía caído el relay se iba a otro servidor y quien no, se quedaba, así que sonaba y no conectaba nunca. Además, un tercero sabía qué cuenta abría el chat.
 
 ## 6. Qué mirar
 
 - `https://relay.ledgerchat.org/health` en el vigilante que ya mira la web.
-- Un solo servidor: dos no se ven entre sí. Aguantó 18.000 personas en el laboratorio (`docs/audit/VERIFICATION_2026-12-26_LLAMADAS.md`).
+- Un solo servidor: dos no se ven entre sí. **Si cae, no empieza ninguna llamada nueva:** es lo primero que tiene que vigilar la alarma. Aguantó 18.000 personas en el laboratorio (`docs/audit/VERIFICATION_2026-12-26_LLAMADAS.md`).
 - Cada despliegue lo reinicia. Las llamadas en curso no se cortan; las nuevas esperan unos segundos.

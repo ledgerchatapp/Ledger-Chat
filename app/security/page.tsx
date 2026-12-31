@@ -52,7 +52,7 @@ export default async function SecurityPage() {
     COMMUNITY_MLS_ON
       ? 'Contacts, Status and the posts of public communities and of those created before 24 November 2026 are stored on our server and are not end-to-end encrypted today. Our server also knows the name, description and members of every community.'
       : 'Contacts, community posts and Status are stored on our server and are not end-to-end encrypted today.',
-    'Calls across two strict networks depend on the TURN relay; signalling uses the public PeerJS cloud unless our own server is configured.',
+    'Calls across two strict networks depend on the TURN relay, and every call is set up through one server of ours: while it is down, no new call can start.',
     'Aztec Alpha is an early network; payments on it have a cap per payment.',
   ], (x) => __t(x));
 

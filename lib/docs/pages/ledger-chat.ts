@@ -239,8 +239,8 @@ export const calls: DocPage = {
       t: "steps",
       items: [
         { title: "Ringing", text: "The ring, the answer, a decline and a hang up travel as encrypted XMTP messages, so a call reaches the other person wherever they are in the app, without the conversation open." },
-        { title: "Signalling", text: "The two browsers exchange connection details through our own signalling server, Ledger Relay, which speaks the PeerJS protocol. If it does not answer, the public PeerJS service is used instead, so the call still connects. Either one sees an identifier for each side and when the call is set up, not the audio or video." },
-        { title: "Finding a route", text: "Each browser asks a STUN server, operated by Google or Cloudflare, for its public network address so the two can try to connect directly." },
+        { title: "Signalling", text: "The two browsers exchange connection details through our own signalling server, Ledger Relay, which speaks the PeerJS protocol. No other server is used: while it does not answer, the app keeps trying and no new call starts. It sees an identifier for each side and when the call is set up, not the audio or video." },
+        { title: "Finding a route", text: "Each browser asks a STUN server, operated by Cloudflare, for its public network address so the two can try to connect directly." },
         { title: "Direct or relayed", text: "If a direct connection is not possible, for example on a mobile network or behind a strict company network, the call goes through a relay (a TURN server). Ledger Chat uses Cloudflare's TURN service, over UDP, TCP and TLS on port 443, with short lived credentials issued by our server for each call. The relay passes encrypted packets and cannot decode them." },
       ],
     },

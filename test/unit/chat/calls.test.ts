@@ -135,9 +135,10 @@ describe('call media: loss resilience and long sessions', () => {
   });
 
   it('uses our own PeerServer only when one is configured, always over TLS', () => {
-    expect(peerServerOptions({})).toEqual({});
+    const ours = { host: 'relay.ledgerchat.org', port: 443, path: '/peerjs/', key: 'peerjs', secure: true };
+    expect(peerServerOptions({})).toEqual(ours);
     expect(peerServerOptions({ NEXT_PUBLIC_PEERJS_HOST: 'peer.ledgerchat.org' })).toEqual({ host: 'peer.ledgerchat.org', port: 443, path: '/', secure: true });
-    expect(peerServerOptions({ NEXT_PUBLIC_PEERJS_HOST: 'evil.example/x?' })).toEqual({});
+    expect(peerServerOptions({ NEXT_PUBLIC_PEERJS_HOST: 'evil.example/x?' })).toEqual(ours);
     expect(peerServerOptions({ NEXT_PUBLIC_PEERJS_HOST: 'p.example', NEXT_PUBLIC_PEERJS_PORT: '99999', NEXT_PUBLIC_PEERJS_KEY: 'k' })).toMatchObject({ port: 443, key: 'k' });
   });
 });

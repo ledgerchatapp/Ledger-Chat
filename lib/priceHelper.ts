@@ -1,7 +1,4 @@
-/**
- * Ledger-Grade Price Helper
- * ZERO-LATENCY Binance/DexScreener Hybrid Fetcher
- */
+/** The price of a coin, from Binance, or from DexScreener for the ones that Binance does not have. Server only. */
 
 interface PriceCache {
   [symbol: string]: {
@@ -12,7 +9,7 @@ interface PriceCache {
 }
 
 const priceCache: PriceCache = {};
-const CACHE_DURATION = 15 * 1000; // 15 seconds cache for backend reads (UI uses 0ms WS)
+const CACHE_DURATION = 15 * 1000;
 
 // Binance Symbol Mapping (Ledger-Grade Core Assets)
 const BINANCE_MAP: Record<string, string> = {
@@ -35,123 +32,9 @@ Object.entries(BINANCE_MAP).forEach(([key, val]) => {
 
 export const STEEL_DOME_FALLBACKS: Record<string, number> = {};
 
-//  WSS ENGINE  Multi-endpoint with exponential backoff 
-// HTTP 451 = geo-block on stream.binance.com from some Railway regions.
-// We cycle through multiple known endpoints before falling back to REST.
-const WSS_ENDPOINTS = [
-  'wss://data-stream.binance.vision/ws/!miniTicker@arr',
-  'wss://stream.binance.com:9443/ws/!miniTicker@arr',
-  'wss://stream.binance.com/ws/!miniTicker@arr',
-];
-
-let isWsConnected = false;
-let wsConnection: any = null;
-let wsReconnectAttempts = 0;
-let wsEndpointIndex = 0;
-let wsRestFallbackInterval: ReturnType<typeof setInterval> | null = null;
-const WSS_MAX_ATTEMPTS_BEFORE_REST = 6; // after 6 failed WS attempts, switch to REST polling
-
-function startRestFallback() {
-  if (wsRestFallbackInterval) return; // already running
-  console.log('[PriceHelper] Switching to Binance REST polling (WSS geo-blocked)');
-  wsRestFallbackInterval = setInterval(async () => {
-    try {
-      const symbols = Object.values(BINANCE_MAP).slice(0, 20); // top 20 to avoid rate-limit
-      const q = encodeURIComponent(JSON.stringify(symbols));
-      const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${q}`, {
-        signal: AbortSignal.timeout(8000),
-        cache: 'no-store',
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        data.forEach((item: any) => {
-          const sym = REVERSE_MAP[item.symbol];
-          if (sym) {
-            priceCache[sym] = {
-              price: parseFloat(item.lastPrice),
-              change24h: parseFloat(item.priceChangePercent),
-              timestamp: Date.now(),
-            };
-          }
-        });
-      }
-    } catch { /* silent  REST may also be rate-limited */ }
-  }, 30_000); // poll every 30 seconds
-}
-
-function connectBinanceWs() {
-  if (isWsConnected || typeof window !== 'undefined') return;
-
-  // If every WSS endpoint has failed repeatedly, fall back to REST polling
-  if (wsReconnectAttempts >= WSS_MAX_ATTEMPTS_BEFORE_REST) {
-    startRestFallback();
-    return;
-  }
-
-  isWsConnected = true;
-  const endpoint = WSS_ENDPOINTS[wsEndpointIndex % WSS_ENDPOINTS.length];
-
-  try {
-    const WS = globalThis.WebSocket || require('ws');
-    const ws = new WS(endpoint);
-    wsConnection = ws;
-
-    ws.onopen = () => {
-      console.log(`[PriceHelper] WSS Connected  ${endpoint}`);
-      wsReconnectAttempts = 0; // reset on success
-    };
-
-    ws.onmessage = (event: any) => {
-      try {
-        const dataStr = typeof event.data === 'string' ? event.data : event.data.toString();
-        const payload = JSON.parse(dataStr);
-        if (Array.isArray(payload)) {
-          payload.forEach((data: any) => {
-            const symbol = REVERSE_MAP[data.s];
-            if (symbol) {
-              priceCache[symbol] = {
-                price: parseFloat(data.c),
-                change24h: parseFloat(data.P),
-                timestamp: Date.now(),
-              };
-            }
-          });
-        }
-      } catch { /* silent parse error */ }
-    };
-
-    ws.onerror = (e: any) => {
-      // 451 = geo-block. Log once per endpoint, then rotate silently.
-      const msg = e?.message || String(e);
-      if (msg.includes('451') || msg.includes('403')) {
-        console.warn(`[PriceHelper] WSS geo-blocked (${endpoint}). Rotating endpoint`);
-        wsEndpointIndex++;
-      }
-      isWsConnected = false;
-    };
-
-    ws.onclose = () => {
-      isWsConnected = false;
-      wsConnection = null;
-      wsReconnectAttempts++;
-      // Exponential backoff: 5s, 10s, 20s, 40s, 60s (cap)
-      const delay = Math.min(5_000 * Math.pow(2, wsReconnectAttempts - 1), 60_000);
-      setTimeout(connectBinanceWs, delay);
-    };
-  } catch {
-    isWsConnected = false;
-    wsReconnectAttempts++;
-    const delay = Math.min(5_000 * Math.pow(2, wsReconnectAttempts - 1), 60_000);
-    setTimeout(connectBinanceWs, delay);
-  }
-}
-
-// Auto-initialize background WSS stream (server-side only)
-if (typeof window === 'undefined') {
-  setTimeout(connectBinanceWs, 2000);
-}
-// 
+// Prices are asked for when somebody needs one, and kept for fifteen seconds. Until 31 Dec 2026 this file opened a connection to Binance
+// two seconds after it was loaded, and Next.js loads every route when the server starts: each server of Ledger Chat, also the ones of other
+// people, was receiving every price of the market all day, with nobody looking. The day with nobody outside found it.
 
 async function getDexScreenerPrice(symbol: string): Promise<number> {
   try {
