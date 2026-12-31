@@ -7,6 +7,8 @@
  * upon conversation reloads, page refreshes, or XMTP network re-fetches.
  */
 
+import { isTombstone } from './revoked-tombstone';
+
 export const MAX_DELETED_IDS = 2000;
 /**
  * D14 (18 Dec 2026): what leaves the list of full ids is kept as a 64-bit digest instead of being
@@ -146,6 +148,14 @@ export function markDeletedForMe(
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a row of the chat is left out. A message deleted for everyone is hidden by its id. The line that says so in its place (design 077,
+ * lib/chat/revoked-tombstone.ts) has that same id, and until 31 Dec 2026 it was hidden with it: nobody ever saw one.
+ */
+export function rowHidden(peer: string | null | undefined, m: { id?: unknown; content?: unknown }, storage: Storage | undefined = getStorage()): boolean {
+  return isTombstone(m) ? deletedForMe(String(m.id ?? ''), storage) : isHidden(peer, m.id, storage);
 }
 
 /** Deleted by the person on this device, only for themselves: not a deletion for everyone. */

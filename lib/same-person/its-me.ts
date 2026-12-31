@@ -30,14 +30,19 @@ export async function confirmOwner(address: string | null | undefined): Promise<
   (await unlockPasskeyFor(api, lockRpId(window.location.hostname), address)).fill(0);
 }
 
-/** Why a yes did not get through, in words for the person. */
-export function whyNotConfirmed(t: (text: string) => string, e: unknown): string {
-  const { name, message } = (e ?? {}) as { name?: string; message?: string };
-  const m = String(message ?? '');
-  if (name === 'NotAllowedError' || name === 'AbortError' || /not allowed|cancel|abort|reject/i.test(m)) return t('Not confirmed.');
+/** What went wrong with a passkey, in words for the person. Our own codes are not for them. Null: it is none of these. */
+export function passkeyTrouble(t: (text: string) => string, e: unknown): string | null {
+  const m = String((e as { message?: string } | null)?.message ?? '');
   if (/different Ledger Chat account/.test(m)) return t('That passkey belongs to a different Ledger Chat account.');
   if (m === 'DEVICE_RECORD_UNAVAILABLE') return t('Ledger Chat could not be reached to open the key of this passkey. Check your connection and try again.');
   if (m === 'DEVICE_RECORD') return t("This passkey's saved key could not be opened. Add this device again from your other device.");
   if (m === 'NO_PRF') return t('This passkey cannot derive a secret. Use iCloud Keychain, Google Password Manager, 1Password or a security key with PRF.');
-  return t('It could not be confirmed. Try again.');
+  return null;
+}
+
+/** Why a yes did not get through. */
+export function whyNotConfirmed(t: (text: string) => string, e: unknown): string {
+  const { name, message } = (e ?? {}) as { name?: string; message?: string };
+  if (name === 'NotAllowedError' || name === 'AbortError' || /not allowed|cancel|abort|reject/i.test(String(message ?? ''))) return t('Not confirmed.');
+  return passkeyTrouble(t, e) ?? t('It could not be confirmed. Try again.');
 }

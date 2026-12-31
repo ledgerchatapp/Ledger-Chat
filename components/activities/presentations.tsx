@@ -13,6 +13,7 @@ import type { AnyActivity, NoticeTone, ProofStep } from '@/lib/activities/types'
 import type { CallControls } from '@/lib/activities/call-media';
 import type { ActionName } from '@/lib/activities/actions';
 import { formatAmount, formatElapsed, spokenDuration } from '@/lib/activities/values';
+import { noticeLength } from '@/lib/activities/notices';
 import { Wave } from './Wave';
 import { Ring } from './Ring';
 import { LIVE_STEPS, liveProofProgress } from '@/lib/activities/proof-timing';
@@ -386,7 +387,7 @@ function presentNotice(a: Extract<AnyActivity, { kind: 'notice' }>, c: PresentCo
     : undefined;
   return {
     tone: NOTICE_TONE[tone],
-    tall: Array.from(title).length > NOTICE_ONE_LINE,
+    tall: noticeLength(title) > NOTICE_ONE_LINE,
     leading: mark,
     label: title,
     quick,

@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### What you delete is deleted, and the timer is the chat's (31 December 2026)
+
+- «Messages will disappear after 10 seconds» was true of one text. The next one stayed for good on both sides, and so did a photo or a voice
+  message. The time belongs to the chat now: it is for everything you send there, on all your devices, until you turn it off.
+- A message written offline and deleted before the connection came back was sent anyway. It is not.
+- A message deleted for everyone, or edited, went on being read in the list of chats, on both sides.
+- Your own message can be edited or deleted for everyone as soon as it is sent. Its menu stays inside the screen of a phone.
+- An emoji goes where the cursor is, and no longer cuts a long text. A photo or a sticker no longer loses what you were writing.
+- The notices at the top are read whole, on a phone and in every language, and stay as long as they take to read.
+- Writing draws the text field and not the whole chat: 23 redraws for 20 letters are one, and a letter takes 24 ms instead of 56 on a slow phone.
+- A deploy keeps the files of the version before for three days (`scripts/deploy/keep-before.mjs`, off with `KEEP_BEFORE=off`), so an app that
+  was open goes on working.
+- `docs/audit/VERIFICATION_2026-12-31_LO_BORRADO_Y_EL_TEMPORIZADOR.md`. Not tried on real phones yet.
+
 ### A chat locked with a PIN opens again, and a phone rings for more calls (31 December 2026)
 
 - Locking a chat asks for your PIN first, or for a new one if your account has none. It could be locked with no PIN, and then nobody could

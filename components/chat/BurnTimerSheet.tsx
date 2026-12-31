@@ -4,11 +4,14 @@
  *
  * Structure of the design: one choice in a radio card, what it means, and Save. The app keeps all
  * eight durations it had (NORMA §1.6). The words under the list say what the timer cannot stop.
+ * It is the chat's own time (lib/chat/chat-timer.ts), the same that Contact info shows: one of 7 or
+ * 90 days, chosen there, is in the list while it is on.
  */
 import React, { useEffect, useState } from 'react';
 import { Sheet, PrimaryButton } from './ui/kit';
 import { LdNote, LdRadioGroup } from '@/components/ledger-ds';
 import { useT } from '@/lib/i18n/client';
+import { timerWords } from '@/lib/chat/chat-timer';
 
 export const TIMER_OPTIONS: ReadonlyArray<{ label: string; value: number | null }> = [
   { label: 'Off', value: null },
@@ -40,8 +43,9 @@ export function BurnTimerSheet({ isOpen, currentTimer, onSelect, onClose, isGrou
   const [picked, setPicked] = useState<string>(key(currentTimer));
   useEffect(() => { if (isOpen) setPicked(key(currentTimer)); }, [isOpen, currentTimer]);
 
+  const options = currentTimer && !TIMER_OPTIONS.some(o => o.value === currentTimer) ? [...TIMER_OPTIONS, { label: timerWords(currentTimer), value: currentTimer }] : TIMER_OPTIONS;
   const save = () => {
-    const opt = TIMER_OPTIONS.find(o => key(o.value) === picked);
+    const opt = options.find(o => key(o.value) === picked);
     onSelect(opt ? opt.value : null);
     onClose();
   };
@@ -59,7 +63,7 @@ export function BurnTimerSheet({ isOpen, currentTimer, onSelect, onClose, isGrou
           label={t("Disappearing messages")}
           value={picked}
           onChange={setPicked}
-          options={TIMER_OPTIONS.map(o => ({ value: key(o.value), label: t(o.label) }))}
+          options={options.map(o => ({ value: key(o.value), label: t(o.label) }))}
         />
         <LdNote icon="clock">
           {t("The time starts when the other person reads the message. Your own copy goes that long after you send it. Until then they can still copy it or photograph the screen, and a modified app could ignore the timer.")}

@@ -31,6 +31,7 @@ A web page is given again every time it is opened. Whoever controls the server c
 - **What is written inside a page.** The scripts of the page itself change with each visit and are not in the list. The Content Security Policy of the server limits them, and it is the server that sends it.
 - **Scripts that only people who are signed in can load.** `check-site.mjs` names them. Their hash is in the list, and building again covers it.
 - **Files of other sites.** The page can load them only from the places of that policy.
+- **The files of the version before.** For three days the site also serves the ones that the new version does not have. They are not in its list: they are in `/.well-known/ledgerchat-before.json`, with the hash that they had in the list of their own version.
 - **A bad commit.** Equal files say that the site runs this code, not that this code is right.
 
 An app that is installed, or a browser extension that knows the root, closes the first two. Neither exists yet.

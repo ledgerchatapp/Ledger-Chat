@@ -89,7 +89,7 @@ describe('076 delete for everyone asks first', () => {
     expect(v2).toContain('if (contextMenu?.id) { setConfirmRevokeId(contextMenu.id); setContextMenu(null); }');
     const at = v2.indexOf('open={!!confirmRevokeId}');
     expect(at).toBeGreaterThan(0);
-    expect(v2.slice(at, at + 1200)).toContain('executeSend(`__REVOKE__${id}`);');
+    expect(v2.slice(at, at + 1600)).toContain('if (!stopped) revokeAt(id);');
     expect(v2.match(/executeSend\(`__REVOKE__\$\{contextMenu\.id\}`\)/g)).toBeNull();
   });
   it('the dialog starts on Cancel and closes with Escape', () => {

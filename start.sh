@@ -82,6 +82,12 @@ echo "[start.sh] Booting Ledger Network - ledgerchat.org / www.ledgerchat.org"
 echo "[start.sh] NODE_ENV=${NODE_ENV:-production}"
 echo "[start.sh] Binding Next.js server to port ${APP_PORT} on 0.0.0.0..."
 
+# Whoever has the page open goes on with the pieces of their version (scripts/deploy/keep-before.mjs). Before Next.js, which looks at the
+# folder only when it starts. The version before is still serving, so nobody waits for this; twenty seconds at most.
+if [ -f scripts/deploy/keep-before.mjs ]; then
+  node scripts/deploy/keep-before.mjs 20 || true
+fi
+
 # scripts/serve.js: Next.js as a direct child, with a graceful stop on SIGTERM (no request cut
 # off at each deploy). Falls back to npx if the script is missing.
 export PORT="${APP_PORT}"

@@ -16,10 +16,11 @@ export function toDisplayName(raw: string | null | undefined): DisplayName {
   return (oneLine(raw, DISPLAY_NAME_MAX) || 'Unknown') as DisplayName;
 }
 
-export const NOTICE_TEXT_MAX = 120;
+/** The longest notice of the app has 207 letters, in German. With 120, until 31 Dec 2026, it ended before saying what to do. */
+export const NOTICE_TEXT_MAX = 240;
 
 /**
- * A notice's text (interface copy from a toast() call): one line, at most 120 characters, with the
+ * A notice's text (interface copy from a toast() call): one paragraph, at most 240 characters, with the
  * same cleaning as names. Empty input gives null, so a notice never shows a blank line.
  */
 export function toNoticeText(raw: string | null | undefined): NoticeText | null {

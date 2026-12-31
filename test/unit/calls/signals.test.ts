@@ -148,7 +148,9 @@ describe('the chat wiring', () => {
     const ring = chat.slice(chat.indexOf('const ringForOffer = ('), chat.indexOf('const ringForOffer = (') + 9000);
     expect(ring.indexOf('remotePeerIdRef.current = callerPeerId')).toBeGreaterThan(ring.indexOf('processedCallOfferIds.current.add(offerId)'));
   });
-  it('a signal does not wipe the draft of the chat it goes to', () => {
-    expect(chat).toMatch(/if \(address && !isSignal\) \{\n\s+localStorage\.removeItem\(`ledger_draft_/);
+  it('nothing that is sent wipes the draft of the chat it goes to: only the box does, when it is emptied', () => {
+    // A signal did not, since then; a photo, a sticker or something forwarded did until 31 Dec 2026.
+    expect(chat).not.toMatch(/removeItem\(`ledger_draft_/);
+    expect(chat).toMatch(/const inputText = box\.get\(\);[^]{0,4000}?setInputText\(''\);\n    setLinkPreview\(null\);/); // handleSend empties it
   });
 });

@@ -11,6 +11,7 @@ import { usePostQuantum } from './usePostQuantum';
 import { useNearContact } from '@/components/nearby/useNear';
 import { wasVerified } from '@/lib/chat/verified-contacts';
 import { setSynced, DEVICE_SYNC_EVENT, type DeviceSyncEventDetail } from '@/lib/sync/runtime';
+import { setChatTimer, timerWords, useChatTimer } from '@/lib/chat/chat-timer';
 import { WALLPAPER_OPTIONS } from './WallpaperPickerSheet';
 import { agreementMessageKind, isAgreementMessage } from '@/lib/aztec/agreement-message';
 import { GiftShelf } from '@/components/gifts/GiftShelf';
@@ -55,7 +56,9 @@ const initials = (name: string, addr: string) => {
 };
 
 const ICON = { size: 17, strokeWidth: 1.75, 'aria-hidden': true } as const;
-const TIMER_LABEL: Record<string, string> = { off: 'Off', '24h': '24 hours', '7d': '7 days', '90d': '90 days' };
+/** The long times. A short one, chosen next to the text field, is the same time of the same chat: it is shown here too, first in the list. */
+const TIMER_LABEL: Record<number, string> = { 0: 'Off', 86_400: '24 hours', 604_800: '7 days', 7_776_000: '90 days' };
+const timerLabel = (s: number) => TIMER_LABEL[s] ?? timerWords(s);
 const PAYMENT_PREFIXES = ['__PAYMENT__', '__ZK_MONEY_PAYMENT__', '__ZK_INVOICE__', '__ZK_TIP__', '__TIP__', '__ZK_STREAM__'];
 
 function inner(content: string): string {
@@ -255,7 +258,7 @@ export function ContactInfoSections({
   const [pinAsk, setPinAsk] = useState<'looking' | 'enter' | 'create' | null>(null);
   const [mutedLocal, setMutedLocal] = useState(false);
   const [isFav, setIsFav] = useState(false);
-  const [disappearing, setDisappearing] = useState<'off' | '24h' | '7d' | '90d'>('off');
+  const disappearing = useChatTimer(peerAddress);
   const [toast, setToast] = useState<string | null>(null);
   const [modal, setModal] = useState<'disappearing' | 'wallpaper' | 'encryption' | 'export' | 'permissions' | 'add' | null>(null);
   // Designs 108 and 109: the group's policy and your role, read once on this device to offer «Add people».
@@ -311,7 +314,6 @@ export function ContactInfoSections({
     try {
       setLockChat(chatIsLocked(key));
       setMutedLocal(!!localStorage.getItem('ledger_muted_' + key));
-      setDisappearing((localStorage.getItem('ledger_disappearing_' + key) as any) || 'off');
       let favs: string[] = [];
       try { favs = JSON.parse(localStorage.getItem('ledger_favourites') || '[]'); } catch {}
       setIsFav(favs.includes(key));
@@ -411,12 +413,10 @@ export function ContactInfoSections({
     navigator.clipboard?.writeText(peerAddress).then(() => setToast(tr("Wallet address copied")), () => setToast(tr("Copy is not available here")));
   };
 
-  const chooseTimer = (opt: 'off' | '24h' | '7d' | '90d') => {
-    setDisappearing(opt);
-    try { localStorage.setItem('ledger_disappearing_' + key, opt); } catch {}
-    if (myAddress) setSynced(myAddress, { [`disappearing:${key}`]: opt === 'off' ? null : opt });
+  const chooseTimer = (seconds: number) => {
+    const kept = setChatTimer(myAddress, key, seconds || null);
     setModal(null);
-    setToast(opt === 'off' ? tr("Timer is off") : tr("Timer saved"));
+    setToast(!kept ? tr("Could not save.") : seconds ? tr("Timer saved") : tr("Timer is off"));
   };
 
   const g = { variant } as const;
@@ -455,7 +455,7 @@ export function ContactInfoSections({
 
         <Group title={tr("Privacy")} footer={tr("Mute, timer and lock apply on every device signed in to this account.")} {...g}>
           <Row compact={compact} icon={<Bell {...ICON} />} label={tr("Mute notifications")} toggle={isMuted} onTap={toggleMute} />
-          <Row compact={compact} icon={<Clock {...ICON} />} label={tr("Disappearing messages")} value={tr(TIMER_LABEL[disappearing])} onTap={() => setModal('disappearing')} />
+          <Row compact={compact} icon={<Clock {...ICON} />} label={tr("Disappearing messages")} value={tr(timerLabel(disappearing))} onTap={() => setModal('disappearing')} />
           <Row compact={compact} icon={<Lock {...ICON} />} label={tr("Lock chat with PIN")} toggle={lockChat} onTap={() => void toggleLock()} />
           {near && <Row compact={compact} icon={<Bluetooth {...ICON} />} label={tr("Nearby messages")} sublabel={nearSublabel} toggle={near.with === 'turn-on' ? undefined : near.with === 'ready' || near.with === 'asked'} onTap={() => void tapNear()} />}
           {pq && <Row compact={compact} icon={<KeyRound {...ICON} />} label={tr("Post-quantum encryption")} sublabel={pqSublabel} toggle={pq.status?.state !== 'off'} onTap={pq.busy ? undefined : togglePq} />}
@@ -494,7 +494,7 @@ export function ContactInfoSections({
                   ? tr("Messages you send in this group from now on disappear for everyone after the time you choose. Messages already sent are not affected.")
                   : tr("New messages in this chat disappear for both of you after the time you choose. Messages already sent are not affected.")}
               </p>
-              {(['off', '24h', '7d', '90d'] as const).map((opt) => (
+              {[...new Set([0, disappearing, 86_400, 604_800, 7_776_000])].map((opt) => (
                 <button
                   type="button"
                   key={opt}
@@ -502,7 +502,7 @@ export function ContactInfoSections({
                   aria-pressed={disappearing === opt}
                   className="flex items-center justify-between min-h-[52px] px-4 rounded-xl lg-card hover:border-[#141900] transition-colors"
                 >
-                  <span className="text-[15px] font-semibold text-[#141900]">{tr(TIMER_LABEL[opt])}</span>
+                  <span className="text-[15px] font-semibold text-[#141900]">{tr(timerLabel(opt))}</span>
                   <span className={`icon-btn w-5 h-5 rounded-full border-2 flex items-center justify-center ${disappearing === opt ? 'border-[#141900]' : 'border-[#d3d4ce]'}`}>
                     {disappearing === opt && <span className="w-2.5 h-2.5 bg-[#141900] rounded-full" />}
                   </span>
