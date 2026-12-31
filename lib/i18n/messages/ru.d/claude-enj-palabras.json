@@ -1,0 +1,19 @@
+{
+  "cUSDC, a dollar token issued by human.tech": "cUSDC (долларовый токен, выпущенный human.tech)",
+  "cUSDC, a dollar token issued by human.tech, for members of the closed beta": "cUSDC (долларовый токен, выпущенный human.tech, для участников закрытой беты)",
+  "Private payments in {phrase}": "Приватные платежи в {phrase}",
+  "{remaining} of {capacity} places left. Join with your invitation code.": "Осталось мест: {remaining} из {capacity}. Присоединяйтесь по коду приглашения.",
+  "Private Notes": "Личные заметки",
+  "Group Chat": "Групповой чат",
+  "Private wallet (testnet)": "Приватный кошелёк (тестовая сеть)",
+  "To talk with several people, create a community and send them its link.": "Чтобы общаться с несколькими людьми, создайте сообщество и отправьте им ссылку на него.",
+  "To talk with several people": "Чтобы общаться с несколькими людьми",
+  "See communities": "Посмотреть сообщества",
+  "Nobody sees this status until you save someone and they save you.": "Этот статус никто не увидит, пока вы не сохраните кого-нибудь, а этот человек — вас.",
+  "A passkey is kept by your phone or computer, for example in iCloud Keychain or Google Password Manager. Other devices signed in to the same Apple or Google account may be able to use it: check the list of devices of that account.": "Ключ доступа хранится на вашем телефоне или компьютере, например в Связке ключей iCloud или Google Менеджере паролей. Другие устройства с тем же аккаунтом Apple или Google, возможно, тоже могут его использовать: проверьте список устройств этого аккаунта.",
+  "Sending your recent messages to your other device. Keep Ledger Chat open here.": "Отправляем недавние сообщения на ваше другое устройство. Не закрывайте здесь Ledger Chat.",
+  "Your recent messages were sent to your other device.": "Недавние сообщения отправлены на ваше другое устройство.",
+  "Keep your messages, or bring them to a new phone": "Сохраните сообщения или перенесите их на новый телефон",
+  "On a new phone, first sign in to this same account, the same way as here. Then take this file there and open it in Settings › Chat history backup › Restore a backup.": "На новом телефоне сначала войдите в этот же аккаунт, тем же способом, что и здесь. Затем перенесите туда этот файл и откройте его в «Настройки › Резервная копия истории чатов › Восстановить копию».",
+  "Who pays": "Кто платит"
+}

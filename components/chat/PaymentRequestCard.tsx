@@ -39,7 +39,7 @@ function useSettlementInputs(): { activity: WalletSnapshot['activity']; tick: nu
   return { activity, tick };
 }
 
-export const PaymentRequestCard = React.memo(function PaymentRequestCard({ raw, isMe, sentAtMs }: { raw: string; isMe: boolean; /** Network time of the message (W04: a request's lifetime is measured from it). */ sentAtMs?: number }) {
+export const PaymentRequestCard = React.memo(function PaymentRequestCard({ raw, isMe, sentAtMs, peerName }: { raw: string; isMe: boolean; /** The other person of this chat, who was asked. */ peerName?: string; /** Network time of the message (W04: a request's lifetime is measured from it). */ sentAtMs?: number }) {
   const tr = useT();
   const locale = useLocale();
   const req = useMemo(() => parsePaymentRequest(raw), [raw]);
@@ -82,7 +82,7 @@ export const PaymentRequestCard = React.memo(function PaymentRequestCard({ raw, 
           : settlement === 'failed' ? { tone: 'bad', label: tr("Failed") }
             : settlement === 'probable' && isMe ? { tone: 'wait', label: tr("Probably paid") }
               : settlement === 'announced' && isMe ? { tone: 'wait', label: tr("Announced") }
-                : { tone: 'neutral', label: tr("Open") };
+                : { tone: 'neutral', label: tr("Unpaid") };
 
   const pay = () => {
     if (!token) return;
@@ -96,6 +96,7 @@ export const PaymentRequestCard = React.memo(function PaymentRequestCard({ raw, 
       {req.memo && <p className="mt-2 break-words text-[13.5px] leading-snug text-[#141900]">{req.memo}</p>}
       <p className={`mt-1.5 text-[12.5px] leading-snug ${incoherent ? 'text-[#c0362c]' : state.kind === 'paid' ? 'text-[#3d6b00]' : state.kind === 'open' ? 'text-[#4b4f3b]' : 'text-[#c0362c]'}`}>{status}</p>
       <dl className="mt-3 border-t border-[#f2ede4] pt-1.5">
+        {isMe && peerName ? <SpecRow label={tr("Who pays")}>{peerName}</SpecRow> : null}
         <SpecRow label={tr("Network")}>{tr(networkLabel())}</SpecRow>
         <SpecRow label={tr("Open until")}>{expires.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}</SpecRow>
       </dl>

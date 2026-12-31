@@ -1,0 +1,19 @@
+{
+  "cUSDC, a dollar token issued by human.tech": "cUSDC（human.tech 发行的美元代币）",
+  "cUSDC, a dollar token issued by human.tech, for members of the closed beta": "cUSDC（human.tech 发行的美元代币，面向封闭测试成员）",
+  "Private payments in {phrase}": "使用 {phrase} 进行私密付款",
+  "{remaining} of {capacity} places left. Join with your invitation code.": "剩余 {remaining} 个名额，共 {capacity} 个。使用你的邀请码加入。",
+  "Private Notes": "私人笔记",
+  "Group Chat": "群聊",
+  "Private wallet (testnet)": "私密钱包（测试网）",
+  "To talk with several people, create a community and send them its link.": "想和多人聊天，请新建一个社区并把链接发给他们。",
+  "To talk with several people": "用于和多人聊天",
+  "See communities": "查看社区",
+  "Nobody sees this status until you save someone and they save you.": "在你保存某人并且对方也保存你之前，没有人能看到这条状态。",
+  "A passkey is kept by your phone or computer, for example in iCloud Keychain or Google Password Manager. Other devices signed in to the same Apple or Google account may be able to use it: check the list of devices of that account.": "通行密钥由你的手机或电脑保存，例如保存在 iCloud 钥匙串或 Google 密码管理器中。登录同一 Apple 或 Google 账户的其他设备可能也能使用它：请查看该账户的设备列表。",
+  "Sending your recent messages to your other device. Keep Ledger Chat open here.": "正在把你最近的消息发送到你的另一台设备。请让这里的 Ledger Chat 保持打开。",
+  "Your recent messages were sent to your other device.": "你最近的消息已发送到你的另一台设备。",
+  "Keep your messages, or bring them to a new phone": "保存你的消息，或带到新手机上",
+  "On a new phone, first sign in to this same account, the same way as here. Then take this file there and open it in Settings › Chat history backup › Restore a backup.": "在新手机上，先用与这里相同的方式登录同一个账户。然后把此文件传过去，并在“设置 › 聊天记录备份 › 恢复备份”中打开。",
+  "Who pays": "付款人"
+}

@@ -1,5 +1,7 @@
 {
  "closed": [
+  "cUSDC, a dollar token issued by human.tech",
+  "cUSDC, a dollar token issued by human.tech, for members of the closed beta",
   " If your iPhone asks “Open in MetaMask?”, tap Open.",
   " Private payments on Aztec hide the amount and the recipient; the account that pays the network fee is public.",
   ", or your private wallet is closed",
@@ -89,6 +91,7 @@
   "Private payments run on Aztec Alpha in {asset}, with a cap per payment and no external audit.",
   "Private tip (legacy message)",
   "Private wallet",
+  "Private wallet (testnet)",
   "Public payment",
   "Public tip token",
   "Receive only, limits per payment, a 30-day summary and a CSV report.",

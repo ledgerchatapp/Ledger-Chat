@@ -7,7 +7,8 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { MessagesSquare } from 'lucide-react';
-import { HISTORY_REQUEST_EVENT, type HistoryRequestDetail } from '@/lib/sync/history-relay-runtime';
+import { toast } from 'sonner';
+import { HISTORY_REQUEST_EVENT, HISTORY_SENT_EVENT, type HistoryRequestDetail } from '@/lib/sync/history-relay-runtime';
 import { HISTORY_APPROVAL_TIMEOUT_MS } from '@/lib/sync/history-relay';
 import { TopSheet } from '@/components/link/TopSheet';
 import { useSheetTurn } from '@/lib/chat/sheet-turn';
@@ -33,10 +34,12 @@ export function HistoryRequestSheet() {
       for (const a of out) a.respond(false);
       setAsks((all) => all.filter((a) => !out.includes(a)));
     };
+    const onSent = () => toast.success(tr("Your recent messages were sent to your other device."));
     window.addEventListener(HISTORY_REQUEST_EVENT, onRequest);
     window.addEventListener(SAME_PERSON_EVENT, onSaid);
-    return () => { window.removeEventListener(HISTORY_REQUEST_EVENT, onRequest); window.removeEventListener(SAME_PERSON_EVENT, onSaid); };
-  }, []);
+    window.addEventListener(HISTORY_SENT_EVENT, onSent);
+    return () => { window.removeEventListener(HISTORY_REQUEST_EVENT, onRequest); window.removeEventListener(SAME_PERSON_EVENT, onSaid); window.removeEventListener(HISTORY_SENT_EVENT, onSent); };
+  }, [tr]);
 
   const ask = asks[0];
   useEffect(() => {
@@ -49,7 +52,11 @@ export function HistoryRequestSheet() {
   // «Is this new device yours?» comes for the same device, and it is the question to answer first.
   const myTurn = useSheetTurn('history-request', !!ask);
   if (!ask || !myTurn) return null;
-  const answer = (ok: boolean) => { ask.respond(ok); setAsks((all) => all.filter((a) => a !== ask)); };
+  const answer = (ok: boolean) => {
+    ask.respond(ok);
+    setAsks((all) => all.filter((a) => a !== ask));
+    if (ok) toast.message(tr("Sending your recent messages to your other device. Keep Ledger Chat open here."));
+  };
   return (
     <TopSheet key={`${ask.inst}-${ask.at}`} labelledBy="history-request-title" testId="history-request">
       <span className="lg-recessed w-10 h-10 rounded-xl bg-[#f2ede4] flex items-center justify-center"><MessagesSquare size={19} aria-hidden="true" /></span>

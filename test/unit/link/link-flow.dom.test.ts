@@ -33,9 +33,10 @@ vi.mock('@/lib/scan/sessionHandshake', () => ({
 import { LinkedDeviceApprover } from '@/components/link/LinkedDeviceApprover';
 import { LinkComputerScanner } from '@/components/link/LinkComputerScanner';
 import { HistoryRequestSheet } from '@/components/link/HistoryRequestSheet';
+import { toast } from 'sonner';
 import { addPeer, newChannelKey, open as unseal, seal } from '@/lib/link/channel';
 import { historyConsent } from '@/lib/sync/history-consent';
-import { HISTORY_REQUEST_EVENT } from '@/lib/sync/history-relay-runtime';
+import { HISTORY_REQUEST_EVENT, HISTORY_SENT_EVENT } from '@/lib/sync/history-relay-runtime';
 
 const ME = '0x' + 'a'.repeat(40);
 const DEV = 'dev_' + '1'.repeat(24);
@@ -159,5 +160,18 @@ describe('any other device that asks for the history', () => {
     await click(button('Send'));
     expect(second).toHaveBeenCalledWith(true);
     expect(document.querySelector('[data-testid="history-request"]')).toBeNull();
+  });
+  it('and Send says so, when it starts and when it is done', async () => {
+    const said = vi.spyOn(toast, 'message'), done = vi.spyOn(toast, 'success');
+    await act(async () => root.render(React.createElement(HistoryRequestSheet)));
+    const ask = () => act(async () => { window.dispatchEvent(new CustomEvent(HISTORY_REQUEST_EVENT, { detail: { inst: INST, at: 1, respond: vi.fn() } })); });
+    // Each question leaves a moment after the last one (lib/chat/sheet-turn.ts).
+    await ask(); await until(() => !!button("Don't send")); await click(button("Don't send"));
+    expect(said).not.toHaveBeenCalled();
+    await ask(); await until(() => !!button('Send')); await click(button('Send'));
+    expect(said).toHaveBeenCalledWith('Sending your recent messages to your other device. Keep Ledger Chat open here.');
+    expect(done).not.toHaveBeenCalled();
+    await act(async () => { window.dispatchEvent(new Event(HISTORY_SENT_EVENT)); });
+    expect(done).toHaveBeenCalledWith('Your recent messages were sent to your other device.');
   });
 });

@@ -164,7 +164,7 @@ export function AlphaInfoBox({ className = '' }: { className?: string }) {
   const t = useT();
   if (!ALPHA) return null;
   const rows: { icon: React.ReactNode; text: string; warn?: boolean }[] = [
-    { icon: <Coins size={15} strokeWidth={1.9} />, text: `Private payments in ${PRIVATE_ASSET.phrase}` },
+    { icon: <Coins size={15} strokeWidth={1.9} />, text: t("Private payments in {phrase}", { phrase: t(PRIVATE_ASSET.phrase) }) },
     { icon: <Cpu size={15} strokeWidth={1.9} />, text: t("Every transfer is proven on this device; amount and recipient stay private") },
     { icon: <Fuel size={15} strokeWidth={1.9} />, text: t("Network fees in Fee Juice, bridged from Ethereum, paid by your own account") },
     { icon: <AlertTriangle size={15} strokeWidth={1.8} />, text: t("No external audit yet. Each payment has a cap; keep amounts small"), warn: true },

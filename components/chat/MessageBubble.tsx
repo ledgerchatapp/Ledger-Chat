@@ -958,7 +958,7 @@ const MessageBubbleBody = React.memo(({
             ) : agentLink && agentMessage ? (
               <AgentMessageCard message={agentMessage} linkName={agentLink.name} peerAddress={agentLink.agentAddress} />
             ) : isAgreement ? (
-              <AgreementCard raw={content} isMe={isMe} dmPeerInboxId={dmPeerInboxId} senderInboxId={msg.senderInboxId} selfInboxId={clientInboxId} sentAtMs={typeof msg.sentAtNs === 'number' ? (msg.sentAtNs > 1e15 ? msg.sentAtNs / 1e6 : msg.sentAtNs) : undefined} />
+              <AgreementCard raw={content} isMe={isMe} dmPeerInboxId={dmPeerInboxId} dmPeerName={dmPeerName} senderInboxId={msg.senderInboxId} selfInboxId={clientInboxId} sentAtMs={typeof msg.sentAtNs === 'number' ? (msg.sentAtNs > 1e15 ? msg.sentAtNs / 1e6 : msg.sentAtNs) : undefined} />
             ) : meeting ? (
               <MeetingCard invite={meeting} isMe={isMe} />
             ) : contactCard ? (

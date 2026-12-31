@@ -10,6 +10,7 @@ import { Bell, MoreHorizontal, Search, X } from 'lucide-react';
 import { BellIcon, PlusIcon } from '@/components/chat/icons/LedgerIcons';
 import { GoldTick } from '@/components/personhood/GoldTick';
 import { useT } from '@/lib/i18n/client';
+import type { Translate } from '@/lib/i18n/runtime';
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141900]';
 
@@ -55,11 +56,18 @@ export function ChatListDesktopTitle({ title, showActions, pendingRequestCount, 
   );
 }
 
+/** You, at the top of the list: your name or else your @username, and the same words as Settings while you have neither. */
+export function barNames(me: { name: string; address: string; username: string | null; /** False while it loads or could not be read: then nothing is asked for. */ known: boolean }, tr: Translate): { name: string; subtitle: string } {
+  const name = me.name || (me.username ? `@${me.username}` : '');
+  if (name) return { name, subtitle: me.address };
+  return { name: me.address, subtitle: me.known ? tr("Choose a username") : ' ' };
+}
+
 export function ChatListMobileBar(p: {
   avatar: React.ReactNode;
   name: string;
   verified: boolean;
-  /** The address once a name is known, else "Add your name". */
+  /** From barNames. */
   subtitle: string;
   /** Tooltip: the full address. */
   addressTitle?: string;

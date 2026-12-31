@@ -25,7 +25,7 @@ import { coverOwnInstallations, normInstallation } from '@/lib/xmtp/own-installa
 import { handleProbe, installProbeConsole, isProbeContent } from './latency-probe';
 import { HISTORY_APPROVAL_TIMEOUT_MS, isDevHistContent } from './history-relay';
 import { historyConsent } from './history-consent';
-import { HistoryRelay, HISTORY_RELAYED_EVENT, HISTORY_REQUEST_EVENT, type HistoryRelayDeps, type HistoryRequestDetail } from './history-relay-runtime';
+import { HistoryRelay, HISTORY_RELAYED_EVENT, HISTORY_REQUEST_EVENT, HISTORY_SENT_EVENT, type HistoryRelayDeps, type HistoryRequestDetail } from './history-relay-runtime';
 import { reportSyncCode } from './telemetry-report';
 import { clearedAtMs, deletedAtMs } from '@/lib/chat/cleared-chats';
 import { isHidden } from '@/lib/chat/deleted-messages';
@@ -257,7 +257,10 @@ function historyRelayDeps(client: Client, account: string, send: (text: string) 
     emit: (detail) => {
       try { window.dispatchEvent(new CustomEvent(HISTORY_RELAYED_EVENT, { detail })); } catch { /* no window */ }
     },
-    report: (code) => reportSyncCode(code),
+    report: (code) => {
+      reportSyncCode(code);
+      if (code === 'devhist_answered') { try { window.dispatchEvent(new Event(HISTORY_SENT_EVENT)); } catch { /* no window */ } }
+    },
   };
 }
 
