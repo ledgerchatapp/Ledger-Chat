@@ -21,7 +21,6 @@
  * signed-in person's own linked agents (lib/agents/linked-agents.ts): text alone proves nothing.
  */
 
-export const AGENT_PROTOCOL_VERSION = 1;
 export const AGENT_CODE_RE = /^[A-HJ-NP-Z2-9]{4}$/;
 export const MAX_AGENT_OPTIONS = 6;
 

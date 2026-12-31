@@ -21,7 +21,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, ExternalLink, Fuel, Loader2, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { useAccount, useBalance, useChainId, useDisconnect, usePublicClient, useReadContract, useSwitchChain, useWalletClient } from 'wagmi';
 import { useWalletWindow } from '@/lib/wallet/walletWindow';
 import { fundingLinks, selfFundLink } from '@/lib/aztec/fund-links';
@@ -29,7 +29,6 @@ import { formatUnits, type WalletClient } from 'viem';
 import { typedAmount } from '@/lib/aztec/wallet/amounts';
 import { toast } from 'sonner';
 
-import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
 import { useAztecWallet } from '@/lib/aztec/wallet/useAztecWallet';
 import { fmtAztecExact, getPrivateWallet, humanError } from '@/lib/aztec/wallet/client';
 import { ERC20_ABI, pinnedFeeJuice, type BridgeStep } from '@/lib/aztec/fee-juice';
@@ -40,47 +39,10 @@ import { useReading } from '@/lib/aztec/deposits/useReading';
 import { ADD_MONEY_TEXT as SAID } from '@/lib/aztec/add-money/texts';
 import { useT } from '@/lib/i18n/client';
 
-interface ZkBridgePortalProps {
-  userAddress: string;
-  onClose?: () => void;
-  className?: string;
-}
 
 const MAINNET_CHAIN_ID = 1;
 
 const shortHash = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : '');
-
-export function ZkBridgePortal({ userAddress, onClose, className = '' }: ZkBridgePortalProps) {
-  const t = useT();
-  const alpha = AZTEC_WALLET_CONFIG.network === 'mainnet';
-  return (
-    <div className={`bg-white rounded-3xl border border-[#E8E8E6] shadow-sm overflow-hidden flex flex-col ${className}`}>
-      <div className="px-5 py-4 flex items-center justify-between border-b border-[#E8E8E6] bg-[#F9F3EA]">
-        <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xl bg-[#F9F3EA] border border-[#E8E8E6] text-[#141900] flex items-center justify-center" aria-hidden="true">
-            <Fuel size={18} strokeWidth={1.75} />
-          </span>
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#141900] leading-tight">{t("Network fees")}</h2>
-            <p className="text-[12px] text-[#626554]">{t(networkLabel())}</p>
-          </div>
-        </div>
-        {onClose && (
-          <button type="button" onClick={onClose} aria-label={t("Close")} className="lg-orb w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#141900]">
-            <X size={18} />
-          </button>
-        )}
-      </div>
-      {alpha ? (
-        <FeeJuiceStation userAddress={userAddress} />
-      ) : (
-        <div className="p-5 text-[14px] leading-relaxed text-[#4b4f3b]">
-          {t("On the Aztec test network every transaction is paid by the network's sponsor, so there is nothing to top up. On Aztec Alpha you pay fees in Fee Juice, which you add here from your Ethereum wallet.")}
-        </div>
-      )}
-    </div>
-  );
-}
 
 /** Fee Juice for the private wallet on Aztec Alpha: balance, bridge from Ethereum, deposits on their way. Also shown inside the wallet panel. */
 export function FeeJuiceStation({ userAddress }: { userAddress: string }) {

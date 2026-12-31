@@ -32,7 +32,6 @@ import './smooth-scroll.css'
 
 
 
-import { ReactNode } from "react";
 
 
 

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from 'react';
-import dynamic from 'next/dynamic';
 import { useSystemAccount } from '@/hooks/useSystemAccount';
 
 // No mobile news shell anymore

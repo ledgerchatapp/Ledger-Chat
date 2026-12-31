@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Search, X, UserPlus, MessageCircle, AlertCircle, UserX, ScanQrCode, QrCode } from 'lucide-react';
-import { getLocalContacts, saveLocalContact } from '@/lib/wallet/localAddressBook';
+import { saveLocalContact } from '@/lib/wallet/localAddressBook';
 import { toast } from 'sonner';
 import { useT } from '@/lib/i18n/client';
 import { serverWords } from '@/lib/i18n/server-words';

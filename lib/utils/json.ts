@@ -41,16 +41,3 @@ export function safeJsonParse<T>(json: string | null | undefined, fallback: T, c
     }
 }
 
-/**
- * Intenta parsear un objeto, si falla retorna un objeto vacío tipado.
- */
-export function safeParseObject<T extends object>(json: string | null | undefined, context = 'OBJECT'): T {
-    return safeJsonParse(json, {} as T, context);
-}
-
-/**
- * Intenta parsear un array, si falla retorna un array vacío.
- */
-export function safeParseArray<T>(json: string | null | undefined, context = 'ARRAY'): T[] {
-    return safeJsonParse(json, [] as T[], context);
-}

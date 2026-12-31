@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { discoverTokens, searchTokens, getTokenMetadata, getTokenBalance } from '@/lib/wallet/tokens';
+import { discoverTokens, searchTokens, getTokenMetadata } from '@/lib/wallet/tokens';
 import { readJson } from '@/lib/security/readJson';
 
 /**

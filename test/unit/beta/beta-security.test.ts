@@ -117,7 +117,7 @@ describe('cUSDC for everyone', () => {
 
 describe('the private wallet texts', () => {
   it('have no dashes between words', () => {
-    for (const f of ['components/zk/AlphaNetworkBanner.tsx', 'components/zk/WalletCreation.tsx', 'components/zk/ZkWalletPanel.tsx', 'components/zk/PaymentProgress.tsx', 'components/zk/ZkPrivacyScore.tsx']) {
+    for (const f of ['components/zk/AlphaNetworkBanner.tsx', 'components/zk/WalletCreation.tsx', 'components/zk/ZkWalletPanel.tsx', 'components/zk/PaymentProgress.tsx']) {
       const code = fs.readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l)).join('\n');
       expect(code, f).not.toMatch(/[—–]/);
     }

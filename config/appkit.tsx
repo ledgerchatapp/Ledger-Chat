@@ -1,6 +1,6 @@
 "use client";
 
-import { CreateConnectorFn, WagmiProvider } from 'wagmi';
+import { WagmiProvider } from 'wagmi';
 import { AppKitNetwork, mainnet, base, arbitrum, polygon, optimism, bsc, linea, avalanche, zksync } from "@reown/appkit/networks";
 import { WagmiAdapter } from '@reown/appkit-adapter-wagmi';
 import { cookieToInitialState, createStorage, cookieStorage } from 'wagmi';

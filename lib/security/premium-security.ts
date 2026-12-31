@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import crypto from 'crypto';
@@ -170,55 +170,6 @@ export function verifyCSRFToken(token: string, userId: string): boolean {
 // SECURITY LAYER 8: Security Event Logging
 // ============================================
 
-export async function logSecurityEvent(
-  event: string,
-  details: any
-): Promise<void> {
-  console.error(`[SECURITY EVENT] ${event}`, details);
-  try {
-    await prisma.securityEvent.create({
-      data: {
-        type: event,
-        ipAddress: details.ip || 'unknown',
-        details: JSON.stringify(details) || null,
-        severity: details.severity || 'INFO',
-      },
-    });
-  } catch (error) {
-    console.error('[SECURITY] Failed to log security event:', error);
-  }
-}
-
-export async function logAuditEvent(log: {
-  userId: string;
-  action: string;
-  resource: string;
-  metadata?: any;
-  ip?: string;
-  userAgent?: string;
-}): Promise<void> {
-  // AuditLog table does not exist in schema.prisma  log to native Log model
-  try {
-    await prisma.log.create({
-      data: {
-        level: 'info',
-        message: `AUDIT: ${log.action} on ${log.resource}`,
-        source: 'premium-security',
-        metadata: {
-          userId: log.userId,
-          action: log.action,
-          resource: log.resource,
-          data: log.metadata || {},
-          ip: log.ip,
-          userAgent: log.userAgent,
-        },
-      },
-    });
-  } catch (error) {
-    console.error('[SECURITY] Audit log failed:', error);
-  }
-}
-
 // ============================================
 // SECURITY LAYER 9: Request Validation  Cryptographic SIWE
 // ============================================
@@ -262,14 +213,3 @@ export async function validateSecureRequest(
   return { valid: true, userId };
 }
 
-export function watermarkData(data: any, userId: string): any {
-  return { ...data, _ts: Date.now() };
-}
-
-export function sanitizeInput(input: string): string {
-  return input.replace(/[<>'"\\]/g, '').trim().slice(0, 1000);
-}
-
-export function validateWalletAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address) || /^(1|3|bc1)[a-zA-HJ-NP-Z0-9]{25,62}$/.test(address);
-}

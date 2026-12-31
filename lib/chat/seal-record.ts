@@ -9,11 +9,9 @@ import {
   encodeRecordMessage,
   handoffBody,
   sealFileBody,
-  sealHandoff,
   sealNote,
   wipeRecordKeys,
   type EpochSecret,
-  type HandoffAction,
 } from '@/vendor/ledger-record/src/index';
 import { toHex } from '@/vendor/ledger-record/src/hex';
 import { encodeRecordMessage as encodeLegacyMessage, sealNote as sealLegacyNote } from '@/vendor/ledger-record/src/v1';
@@ -51,19 +49,6 @@ export async function sealNoteInsideMessage(text: string, members: string[], lab
 
 export async function sealNoteMessage(text: string, members: string[], epoch: EpochSecret, label = 'Note'): Promise<string> {
   const sealed = await sealNote({ text, members: recordMembers(...members), epoch, label });
-  const message = sealed.message;
-  await keep(sealed.pointer.id, sealed.pointer.generation, sealed.contentKey);
-  return message;
-}
-
-export async function sealHandoffMessage(args: {
-  action: HandoffAction;
-  peer: string;
-  members: string[];
-  epoch: EpochSecret;
-  commitment?: string;
-}): Promise<string> {
-  const sealed = await sealHandoff({ ...args, members: recordMembers(...args.members) });
   const message = sealed.message;
   await keep(sealed.pointer.id, sealed.pointer.generation, sealed.contentKey);
   return message;

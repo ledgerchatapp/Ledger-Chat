@@ -59,39 +59,6 @@ function ep(
 //  CONSTRUCTOR FORMATO NUEVO (GB_TOKEN_NN → genera HTTPS + WSS)
 // =============================================================================
 
-function epToken(
-  slotBase: number,
-  account:  number,
-  chain:    GbChain,
-  envKey:   string,
-): GbEndpoint[] {
-  const raw   = (process.env[envKey] ?? '').trim().replace(/^["']|["']$/g, '');
-  const token = raw
-    .replace(/^https?:\/\/go\.getblock\.io\//i, '')
-    .replace(/^wss?:\/\/go\.getblock\.io\//i, '');
-  const isActive = token.length > 10 && !token.includes(' ') && !token.startsWith('PEGA_');
-
-  return [
-    {
-      slot:     slotBase,
-      account,
-      chain,
-      protocol: 'rpc',
-      isActive,
-      envKey,
-      url: isActive ? `https://go.getblock.io/${token}` : '',
-    },
-    {
-      slot:     slotBase + 1,
-      account,
-      chain,
-      protocol: 'wss',
-      isActive,
-      envKey,
-      url: isActive ? `wss://go.getblock.io/${token}` : '',
-    },
-  ];
-}
 
 // =============================================================================
 //  BLOQUE A — 22 CUENTAS EXISTENTES (NO MODIFICAR)
@@ -265,32 +232,10 @@ interface CuState {
 
 const cuState = new Map<string, CuState>();
 
-function msUntilMidnightUtc(): number {
-  const now      = new Date();
-  const midnight = new Date(Date.UTC(
-    now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0
-  ));
-  return midnight.getTime() - now.getTime();
-}
 
 function getOrCreateCuState(url: string): CuState {
   if (!cuState.has(url)) cuState.set(url, { exhausted: false, exhaustedAt: 0, quota402Count: 0 });
   return cuState.get(url)!;
-}
-
-export function markCuExhausted(url: string): void {
-  const state = getOrCreateCuState(url);
-  state.exhausted     = true;
-  state.exhaustedAt   = Date.now();
-  state.quota402Count += 1;
-  const resetIn = Math.round(msUntilMidnightUtc() / 60000);
-  const ep      = GB_REGISTRY.find(e => e.url === url);
-  const label   = ep ? `[${ep.envKey} | ${ep.chain.toUpperCase()} | ${ep.protocol.toUpperCase()}]` : url.slice(0, 40);
-  console.warn(`[GetBlock CB] CU AGOTADO ${label} | Reset en ~${resetIn} min | Rotando al siguiente.`);
-  setTimeout(() => {
-    const s = cuState.get(url);
-    if (s) { s.exhausted = false; console.info(`[GetBlock CB] CU RESET ${label}`); }
-  }, msUntilMidnightUtc());
 }
 
 export function isCuAvailable(url: string): boolean {
@@ -320,21 +265,6 @@ export function getGbWss(chain: GbChain): string { return getGbAllWss(chain)[0] 
 // =============================================================================
 //  PRESUPUESTO CU
 // =============================================================================
-
-export const CU_BUDGET: Record<GbChain, number> = {
-  base:     17 * 550_000,  // 2 existentes + 15 nuevas = 17 cuentas → 9,350,000 CU
-  eth:      21 * 550_000,  // 6 existentes + 15 nuevas = 21 cuentas → 11,550,000 CU
-  polygon:   8 * 550_000,  // 4 existentes +  4 nuevas =  8 cuentas →  4,400,000 CU
-  bsc:       6 * 550_000,  // 4 existentes +  2 nuevas =  6 cuentas →  3,300,000 CU
-  arb:       5 * 550_000,  // 2 existentes +  3 nuevas =  5 cuentas →  2,750,000 CU
-  sol:       4 * 550_000,  // 4 existentes +  0 nuevas =  4 cuentas →  2,200,000 CU
-  op:        2 * 550_000,  // 1 existente  +  1 nueva  =  2 cuentas →  1,100,000 CU
-  avax:      1 * 550_000,
-  world:     1 * 550_000,
-  hyperevm:  1 * 550_000,
-  bera:      1 * 550_000,
-  spare:     0,
-};
 
 export function getTotalCuBudget(): number {
   return 62 * 550_000; // 22 existentes + 40 nuevas = 62 cuentas → 34,100,000 CU/dia
@@ -372,7 +302,6 @@ export function getEndpointSummary(): EndpointSummary[] {
 }
 
 export function getActiveCount(): number    { return GB_REGISTRY.filter(e => e.isActive).length; }
-export function getAvailableCount(): number { return GB_REGISTRY.filter(e => e.isActive && isCuAvailable(e.url)).length; }
 
 export function getCoveredChains(): GbChain[] {
   return [...new Set(

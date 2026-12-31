@@ -16,8 +16,6 @@
 export const ARCHIVED_REASON = 'This channel is archived. You can read it, but not write.';
 export const ARCHIVED_ENFORCEMENT_MLS = 'In an encrypted community each member\'s app keeps it closed. A modified or older app could still post.';
 
-export interface ArchivableChannel { id: string; archivedAt?: string | Date | null; position?: number | null }
-
 /** A channel is archived when it has a valid archivedAt. */
 export function isArchived(ch: { archivedAt?: unknown } | null | undefined): boolean {
   const v = ch?.archivedAt;

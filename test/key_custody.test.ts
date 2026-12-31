@@ -95,6 +95,18 @@ describe('T3 / A5 — Zero Server Key Custody & Compromise Resistance', () => {
     expect(keys.signingKey).toBeLessThan(BN254_FQ_MODULUS);
   });
 
+  it('P5.2b: the 65 bytes of the signature are overwritten with zeros, seen from outside', async () => {
+    const wiped: Uint8Array[] = [];
+    const fill = vi.spyOn(Uint8Array.prototype, 'fill').mockImplementation(function (this: Uint8Array, v: number) {
+      if (v === 0 && this.length === 65) wiped.push(this);
+      for (let i = 0; i < this.length; i++) this[i] = v;
+      return this;
+    } as never);
+    try { await deriveAccountKeys('0x' + 'ff'.repeat(65), BN254_FR_MODULUS, BN254_FQ_MODULUS); } finally { fill.mockRestore(); }
+    expect(wiped).toHaveLength(1);
+    expect(wiped[0].every((b) => b === 0)).toBe(true);
+  });
+
   it('P5.3: Server database and server logs contain ZERO private keys under full inspection', () => {
     // Collect all string values stored across all tables in the compromised database
     const allStoredValues: string[] = [];

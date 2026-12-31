@@ -469,7 +469,6 @@
 }
 .stepMarkDone { background: var(--live); border-color: var(--live); color: #141900; }
 .stepMarkNow { border-color: var(--violet); }
-.stepMarkFail { background: var(--danger); border-color: var(--danger); color: #fff9f2; }
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -34,9 +34,6 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 /** Value for <html lang>: screen readers, hyphenation and the CJK font fallback read it. */
 export const HTML_LANG: Record<Locale, string> = { en: 'en', es: 'es', ru: 'ru', de: 'de', zh: 'zh-Hans' };
 
-/** Locale tag for Intl (dates, numbers). */
-export const INTL_LOCALE: Record<Locale, string> = { en: 'en-US', es: 'es-ES', ru: 'ru-RU', de: 'de-DE', zh: 'zh-CN' };
-
 export function isLocale(v: unknown): v is Locale {
   return typeof v === 'string' && (LOCALES as readonly string[]).includes(v);
 }

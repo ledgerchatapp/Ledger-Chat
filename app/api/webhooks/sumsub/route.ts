@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sumsubProvider } from '@/lib/identity/sumsub-provider';
-import { encryptionService } from '@/lib/security/encryption';
 
 /**
  * WEBHOOK: Sumsub Identity Verification

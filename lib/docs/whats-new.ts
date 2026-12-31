@@ -16,7 +16,6 @@ import { KIND_LABEL, RELEASES, type ChangeKind, type Release } from './pages/cha
 
 /** How many releases the screen shows; the rest is one tap away on /docs/changelog. */
 export const WHATS_NEW_RELEASES = 3;
-export const WHATS_NEW_CHANGELOG_HREF = '/docs/changelog';
 
 export interface WhatsNewChange { kind: ChangeKind; label: string; text: string }
 export interface WhatsNewRelease { id: string; title: string; note?: string; changes: WhatsNewChange[] }

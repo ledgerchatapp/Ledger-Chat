@@ -4,7 +4,6 @@ import { signInAndReturn } from '@/lib/auth/session-check';
 import { isMissingPage } from '@/lib/seo/routes';
 import React, { useState, useEffect } from 'react';
 import { SafeErrorBoundary } from '@/components/ui/SafeErrorBoundary';
-import { createContext, useContext } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePagePath } from '@/lib/routing/usePagePath';
 import { useAccount } from 'wagmi';
@@ -41,14 +40,6 @@ const PUBLIC_PAGES = [
 /** Exact path or one of its sub-paths: '/u' must not make '/unknown' public. */
 export const isPublicPath = (pathname: string | null) =>
     PUBLIC_PAGES.some(path => path === pathname || (path !== '/' && !!pathname?.startsWith(path + '/')));
-
-interface GateContextType {
-    state: GateState;
-    hasPlayedIntro: boolean;
-}
-
-const GateStateContext = createContext<GateContextType>({ state: 'INTRO', hasPlayedIntro: false });
-export const useGateState = () => useContext(GateStateContext);
 
 interface TitaniumGateProps {
     children: React.ReactNode;
@@ -195,7 +186,7 @@ export function TitaniumGate({ children, requiredTier = 'PRO' }: TitaniumGatePro
     // the provider structure immediately to avoid React Tree mismatch crashes.
 
     return (
-        <GateStateContext.Provider value={{ state, hasPlayedIntro: true }}>
+        <>
             {/* THE APPLICATION (or EMERGENCY BYPASS)  zero loading UI */}
             {(state === 'APP' || forceVisible) ? (
                 <div 
@@ -207,7 +198,7 @@ export function TitaniumGate({ children, requiredTier = 'PRO' }: TitaniumGatePro
                     </SafeErrorBoundary>
                 </div>
             ) : null}
-        </GateStateContext.Provider>
+        </>
     );
 }
 

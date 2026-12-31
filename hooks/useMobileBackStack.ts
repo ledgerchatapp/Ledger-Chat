@@ -84,11 +84,6 @@ function install(): void {
   window.addEventListener('popstate', onPopState);
 }
 
-/** Number of layers currently registered (tests and diagnostics). */
-export function backStackDepth(): number {
-  return stack.length;
-}
-
 /**
  * Register a layer while `open` is true. `onClose` must only update state (it runs when the user
  * goes back); closing from the UI is detected automatically when `open` turns false.

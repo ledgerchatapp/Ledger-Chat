@@ -327,8 +327,6 @@
   border-radius: 999px;
   flex: none;
 }
-
-.dotWait { background: #b6b8b0; box-shadow: 0 0 0 3px rgba(182, 184, 176, 0.18); }
 .dotLive { background: #6f9400; box-shadow: 0 0 0 3px rgba(111, 148, 0, 0.16); }
 .dotWarn { background: #8f5b00; box-shadow: 0 0 0 3px rgba(143, 91, 0, 0.18); }
 

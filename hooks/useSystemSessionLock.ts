@@ -1,8 +1,7 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef } from 'react';
 import { useSettingsStore } from '@/lib/store/useSettingsStore';
-import { useSystemAccount } from '@/hooks/useSystemAccount';
 import { useDisconnect } from 'wagmi';
 
 export function useSystemSessionLock() {

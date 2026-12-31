@@ -235,17 +235,6 @@ export function postsByDay(posts: ReadonlyArray<{ createdAt?: When }>, days = 14
   return Object.fromEntries(activityByDay(posts.map((p) => p?.createdAt), days, now).map((d) => [d.key, d.count]));
 }
 
-/** Authors (lower-cased) active in the last `days` days. */
-export function activeAddresses(posts: ReadonlyArray<{ authorAddress?: string | null; createdAt?: When }>, days = 7, now: number = Date.now()): Set<string> {
-  const since = now - days * DAY;
-  return new Set(posts.filter((p) => { const t = toTime(p?.createdAt); return t !== null && t >= since; }).map((p) => String(p?.authorAddress ?? '').toLowerCase()).filter(Boolean));
-}
-
-/** periodGrowthPct, with 0 instead of null for callers that need a number. */
-export function growthRate(memberHistory: ReadonlyArray<GrowthPoint>): number {
-  return periodGrowthPct(memberHistory) ?? 0;
-}
-
 /** CSV with a header row; every field quoted, so names with commas or quotes stay intact. */
 export function toCsv(rows: ReadonlyArray<ReadonlyArray<string | number | null | undefined>>): string {
   return rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');

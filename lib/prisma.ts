@@ -284,10 +284,5 @@ if (hasDedicatedReadReplica) {
   (globalForPrisma as unknown as { prismaRead: SystemPrismaClient }).prismaRead = prismaRead;
 }
 
-/** Named accessor — preferred import for new code (avoids default import ambiguity). */
-export function getPrisma(): SystemPrismaClient {
-  return prisma;
-}
-
 export default prisma;
 

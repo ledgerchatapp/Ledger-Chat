@@ -129,9 +129,3 @@ export function checkRateLimit(
   return true; // allowed
 }
 
-/**
- * Resets rate limit for a specific user (e.g., admin override).
- */
-export function resetRateLimit(userId: string): void {
-  rateLimitStore.delete(userId);
-}

@@ -19,7 +19,7 @@
  */
 
 import { isScrolling } from "@/lib/landing/scrollActivity";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   InvoiceChatScreen,
   VideoCallScreen,
@@ -39,7 +39,6 @@ import { WALLPAPERS } from "@/lib/chat/wallpapers";
 import { BUBBLE_STYLES } from "@/lib/chat/bubbleStyles";
 import "@/app/ledger-chat-settings.css";
 import s from "./PhoneShowcase.module.css";
-import { useT } from '@/lib/i18n/client';
 
 interface Phone {
   id: string;
@@ -143,49 +142,10 @@ const SCREENS: Record<string, React.ComponentType<ScreenProps>> = {
   studio: StudioScreen,
 };
 
-const N = PHONES.length;
-/** Share of each step spent playing its screen before moving to the next. */
-const DWELL = 0.66;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (x: number) => x * x * (3 - 2 * x);
 
-/** The diagonal: upcoming photos wait below and to the right, past ones leave up and to the left. */
-function tileStyle(d: number) {
-  const a = Math.abs(d);
-  let tx: number, ty: number, sc: number, op: number;
-  if (d >= 0) {
-    tx = d * 46;
-    ty = d * 30;
-    sc = 1 - 0.13 * d;
-    // Opaque while it arrives, so it covers the one leaving instead of blending with it.
-    op = clamp(1 - 0.55 * (d - 1));
-  } else {
-    tx = d * 34;
-    ty = d * 44;
-    sc = 1 - 0.06 * a;
-    op = clamp(1 - 1.25 * a);
-  }
-  const rx = d * 5;
-  const ry = d * -9;
-  const rz = d * -1.2;
-  return {
-    transform: `perspective(1800px) translate3d(${tx}%, ${ty}%, 0) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`,
-    opacity: op,
-    zIndex: 100 - Math.round(a * 10) - (d < 0 ? 20 : 0),
-    visibility: op < 0.01 ? "hidden" : "visible",
-  } as const;
-}
 
-function scrollParent(el: HTMLElement | null): HTMLElement | null {
-  let n = el?.parentElement ?? null;
-  while (n) {
-    const oy = getComputedStyle(n).overflowY;
-    if ((oy === "auto" || oy === "scroll") && n.scrollHeight > n.clientHeight) return n;
-    n = n.parentElement;
-  }
-  return (document.scrollingElement as HTMLElement) ?? null;
-}
 
 function PhoneTile({
   ph,
@@ -211,213 +171,6 @@ function PhoneTile({
       <DeviceFrame island={active || progress >= 1 ? island : "idle"} callSeconds={seconds} fit={fit}>
         <Screen p={progress} active={active} />
       </DeviceFrame>
-    </div>
-  );
-}
-
-export function PhoneShowcase() {
-  const tr = useT();
-  const [mode, setMode] = useState<"scroll" | "stack">("stack");
-  const [reduced, setReduced] = useState(false);
-  const [progress, setProgress] = useState<number[]>(() => PHONES.map(() => 0));
-  const [active, setActive] = useState(0);
-
-  const trackRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const deckRef = useRef<HTMLDivElement>(null);
-  const tileRefs = useRef<(HTMLElement | null)[]>([]);
-  const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
-  const last = useRef({ prog: "", active: -1 });
-
-  // Choose the layout.
-  useEffect(() => {
-    const wide = window.matchMedia("(min-width: 980px) and (min-height: 620px)");
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => {
-      setReduced(motion.matches);
-      setMode(wide.matches && !motion.matches ? "scroll" : "stack");
-    };
-    apply();
-    wide.addEventListener?.("change", apply);
-    motion.addEventListener?.("change", apply);
-    return () => {
-      wide.removeEventListener?.("change", apply);
-      motion.removeEventListener?.("change", apply);
-    };
-  }, []);
-
-  // Size the tiles. The device inside scales itself (DeviceFrame).
-  const layout = useCallback(() => {
-    const deck = deckRef.current;
-    if (!deck || mode !== "scroll") return;
-    const dw = deck.clientWidth;
-    const dh = deck.clientHeight;
-    const aspect = 1.25;
-    const tw = Math.min(dw, dh * 0.84 * aspect);
-    deck.style.setProperty("--tw", `${tw}px`);
-    deck.style.setProperty("--th", `${tw / aspect}px`);
-  }, [mode]);
-
-  useEffect(() => {
-    layout();
-    const deck = deckRef.current;
-    if (!deck || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => layout());
-    ro.observe(deck);
-    return () => ro.disconnect();
-  }, [layout]);
-
-  // Follow the scroll.
-  useEffect(() => {
-    if (reduced) {
-      setProgress(PHONES.map(() => 1));
-      return;
-    }
-    let raf = 0;
-
-    const commit = (prog: number[], act: number) => {
-      const key = prog.map((v) => v.toFixed(2)).join(",");
-      if (key !== last.current.prog) {
-        last.current.prog = key;
-        setProgress(prog.map((v) => Math.round(v * 100) / 100));
-      }
-      if (act !== last.current.active) {
-        last.current.active = act;
-        setActive(act);
-      }
-    };
-
-    const frame = () => {
-      raf = 0;
-      const track = trackRef.current;
-      const stage = stageRef.current;
-      if (!track || !stage) return;
-      const vh = window.innerHeight;
-
-      if (mode === "scroll") {
-        const rect = track.getBoundingClientRect();
-        const top = parseFloat(getComputedStyle(stage).top) || 84;
-        const dist = Math.max(1, rect.height - stage.offsetHeight);
-        const p = clamp((top - rect.top) / dist);
-        const seg = Math.min(p * N, N - 1e-6);
-        const i0 = Math.floor(seg);
-        const local = seg - i0;
-        const isLast = i0 === N - 1;
-        const t = i0 + (isLast ? 0 : smooth(clamp((local - DWELL) / (1 - DWELL))));
-        const prog = PHONES.map((_, i) => (i < i0 ? 1 : i > i0 ? 0 : clamp(local / (isLast ? 0.8 : DWELL))));
-
-        tileRefs.current.forEach((el, i) => {
-          if (!el) return;
-          const st = tileStyle(i - t);
-          el.style.transform = st.transform;
-          el.style.opacity = String(st.opacity);
-          el.style.zIndex = String(st.zIndex);
-          el.style.visibility = st.visibility;
-        });
-        stepRefs.current.forEach((el, i) => el?.style.setProperty("--fill", String(prog[i])));
-        commit(prog, Math.round(t));
-      } else {
-        const prog = PHONES.map((_, i) => {
-          const el = tileRefs.current[i]?.querySelector<HTMLElement>("[data-photo]");
-          if (!el) return 0;
-          const r = el.getBoundingClientRect();
-          return clamp((vh * 0.82 - r.top) / (r.height * 0.95));
-        });
-        const act = prog.reduce((best, v, i) => (v > 0 && v < 1 ? i : best), 0);
-        commit(prog, act);
-      }
-    };
-
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(frame);
-    };
-    // Capture catches the scroll of the app shell as well as the window.
-    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    frame();
-    return () => {
-      window.removeEventListener("scroll", onScroll, { capture: true });
-      window.removeEventListener("resize", onScroll);
-      if (raf) cancelAnimationFrame(raf);
-      tileRefs.current.forEach((el) => {
-        if (!el) return;
-        el.style.transform = "";
-        el.style.opacity = "";
-        el.style.zIndex = "";
-        el.style.visibility = "";
-      });
-    };
-  }, [mode, reduced]);
-
-  // Jump to a step from the list on the left.
-  const go = (i: number) => {
-    const track = trackRef.current;
-    const stage = stageRef.current;
-    if (!track || !stage) return;
-    const scroller = scrollParent(track);
-    if (!scroller) return;
-    const rect = track.getBoundingClientRect();
-    const top = parseFloat(getComputedStyle(stage).top) || 84;
-    const dist = rect.height - stage.offsetHeight;
-    const target = ((i + 0.62 * (i === N - 1 ? 1.2 : 1)) / N) * dist;
-    scroller.scrollTo({ top: scroller.scrollTop + rect.top - top + target, behavior: "smooth" });
-  };
-
-  return (
-    <div ref={trackRef} className={s.track} data-mode={mode} style={{ ["--n" as string]: N } as React.CSSProperties}>
-      <div ref={stageRef} className={s.stage}>
-        <div className={s.captions}>
-          <span className={s.counter} aria-hidden="true">
-            <b>{String(active + 1).padStart(2, "0")}</b> / {String(N).padStart(2, "0")}
-          </span>
-          <ol className={s.steps}>
-            {PHONES.map((ph, i) => (
-              <li
-                key={ph.id}
-                ref={(el) => {
-                  stepRefs.current[i] = el;
-                }}
-                className={`${s.step} ${i === active ? s.stepOn : ""}`}
-              >
-                <button type="button" className={s.stepBtn} onClick={() => go(i)} aria-current={i === active ? "step" : undefined}>
-                  <span className={s.stepHead}>
-                    <span className={s.stepNum}>{String(i + 1).padStart(2, "0")}</span>
-                    <span className={s.stepTitle}>{tr(ph.title)}</span>
-                  </span>
-                  <span className={s.stepBody}>
-                    <span>
-                      <span className={s.stepText}>{tr(ph.text)}</span>
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div ref={deckRef} className={s.deck}>
-          {PHONES.map((ph, i) => (
-            <figure
-              key={ph.id}
-              ref={(el) => {
-                tileRefs.current[i] = el;
-              }}
-              className={s.tile}
-              aria-label={`${ph.label}: ${ph.title}`}
-            >
-              <PhoneTile ph={ph} i={i} progress={progress[i]} active={reduced ? false : i === active} fit={mode === "scroll" ? 0.9 : 0.88} />
-              <figcaption className={s.figcap}>
-                <span className={s.figNum}>
-                  {String(i + 1).padStart(2, "0")}
-                  <span className={s.figLabel}>{tr(ph.label)}</span>
-                </span>
-                <span className={s.figTitle}>{tr(ph.title)}</span>
-                <span className={s.figText}>{tr(ph.text)}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

@@ -9,7 +9,6 @@ import jsQR from 'jsqr';
 import { useSecureCamera } from '@/hooks/useSecureCamera';
 import { useSystemAccount } from '@/hooks/useSystemAccount';
 import { useWalletWindow } from '@/lib/wallet/walletWindow';
-import { ATOM_PNGTREE } from '@/lib/constants/systemAssets';
 import { parseScanPayload } from '@/lib/scan/parseScanPayload';
 import { completeSessionHandshake, previewLink } from '@/lib/scan/sessionHandshake';
 import { useSignMessage, useAccount } from 'wagmi';

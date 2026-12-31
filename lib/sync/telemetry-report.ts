@@ -28,6 +28,3 @@ export function reportSyncCode(code: string, now = Date.now()): void {
   } catch { /* reporting never breaks sync */ }
 }
 
-export function __resetSyncReportsForTests(): void {
-  lastReport.clear();
-}

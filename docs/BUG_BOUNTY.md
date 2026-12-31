@@ -22,14 +22,13 @@ Security researchers are invited to inspect and analyze the following monorepo c
 
 | Monorepo Path | Domain | Description |
 |---|---|---|
-| `circuits/escrow/` | Noir Circuit | Escrow release constraint satisfaction and nullifier derivation |
-| `circuits/identity/` | Noir Circuit | Membership proofs and anonymous sanction screening constraints |
-| `circuits/streams/` | Noir Circuit | Temporal monotonicity and continuous stream accrual constraints |
+| `contracts/aztec/escrow/` | Aztec contract | Escrow release and nullifier derivation. Not live on Aztec Alpha |
+| `contracts/aztec/identity/` | Aztec contract | Membership proofs. Not live on Aztec Alpha |
+| `contracts/aztec/streams/` | Aztec contract | Stream accrual over time. Not live on Aztec Alpha |
 | `contracts/HumanityTimeLockVault.sol` | Smart Contract | Non custodial vault timelock mechanisms and balance conservation |
 | `contracts/security/LedgerDeadmanSwitch.sol` | Smart Contract | Dead man switch threshold logic and backup transfer controls |
-| `lib/aztec/verifier.ts` | Protocol | Verification key lifecycle transitions and hash verification |
-| `lib/security/constant-time.ts` | Cryptography | Timing invariant preservation and side channel elimination |
-| `lib/security/zeroize.ts` | Memory | Ephemeral buffer wiping and secret destruction |
+| `lib/alpha/invites.ts`, `lib/agents/keys.ts`, `lib/admin-guard.ts` | Cryptography | Comparison of secrets in constant time |
+| `lib/aztec/wallet/keys.ts` | Memory | Derivation of the keys, and the signature overwritten after it |
 
 ---
 

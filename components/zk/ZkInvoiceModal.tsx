@@ -2,29 +2,21 @@
 
 import { FEE_PRIVACY } from '@/lib/landing/content';
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   FileText,
   Plus,
   Trash2,
   Shield,
   Check,
-  CheckCircle,
   X,
-  CreditCard,
-  QrCode,
-  DollarSign,
-  Calendar,
-  Lock
-} from 'lucide-react';
+  CreditCard} from 'lucide-react';
 import { isPrivateFeeUnavailable } from '@/lib/aztec/private-fees';
 import { PublicFeeConsent } from '@/components/zk/wallet/PublicFeeConsent';
 import {
   createShieldedInvoice,
   markInvoicePaid,
-  ZkInvoice,
-  CreateInvoiceParams
-} from '@/lib/zk/zkInvoice';
+  ZkInvoice} from '@/lib/zk/zkInvoice';
 import { getPrivateWallet, humanError } from '@/lib/aztec/wallet/client';
 import { UNCONFIRMED_MESSAGE, isUnconfirmedError } from '@/lib/aztec/wallet/unconfirmed';
 import { AZTEC_WALLET_CONFIG, networkLabel, type TokenKey } from '@/lib/aztec/wallet/config';

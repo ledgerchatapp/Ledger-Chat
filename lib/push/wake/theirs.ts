@@ -16,7 +16,6 @@ const low = (v: unknown) => String(v ?? '').toLowerCase();
 const place = (inbox: string) => `hl.wake.theirs.v1.${low(inbox)}`;
 /** On the window: somebody gave a token from a device that this one had not heard of (`inbox`, `at`). */
 export const WAKE_MET = 'hl-wake-met';
-export const isTheirsKey = (k: string): boolean => k.startsWith('hl.wake.theirs.v1.');
 function read(inbox: string): Kept {
   try { const k = JSON.parse(localStorage.getItem(place(inbox)) || 'null'); return k && typeof k === 'object' && !Array.isArray(k) ? k : {}; } catch { return {}; }
 }

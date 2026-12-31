@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { AgentsSettingsPanel } from '@/components/agents/AgentsSettingsPanel';
 import { pinLockEnabled } from '@/lib/auth/pin-lock';
 import { APP_LOCK_AFTER, APP_LOCK_AFTER_LABEL, appLockAfter, passkeyLockAvailable } from '@/lib/security/app-lock';
@@ -28,13 +28,13 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Ban,
-  ArrowLeft, Lock, Shield, ShieldAlert, Eye, Bell, Database, Palette, Key, Trash2, UserX, X,
+  Lock, Shield, ShieldAlert, Eye, Bell, Database, Palette, Trash2, UserX, X,
   ChevronRight, User, Wallet, Copy, Check, LogOut, Camera, Phone,
   MessageSquare, Volume2, Vibrate, Moon, Globe, Download, ShieldCheck,
   Fingerprint, Zap, RefreshCw, AlertTriangle, Smartphone, Monitor,
-  QrCode, Link, Unlink, Sun, Sliders, HardDrive, Archive, Clock,
-  Mic, Video, VideoOff, WifiOff, BellOff, BellRing, EyeOff, FileText, Star, Hash,
-  ChevronDown, Info, Send, ArrowDownToLine, ArrowUpFromLine, Cpu, ChevronLeft, BadgeCheck, Bot, Activity, BookOpen, LifeBuoy,
+  QrCode, Link, Sun, Sliders, HardDrive, Archive, Clock,
+  Mic, VideoOff, BellOff, BellRing, EyeOff, FileText, Star,
+  Info, Send, ChevronLeft, BadgeCheck, Bot, Activity, BookOpen, LifeBuoy,
   Pencil, History, Gamepad2, Smile, Server, Bluetooth,
 } from 'lucide-react';
 import { IdentitySettingsPanel, IdentitySummary } from '@/components/personhood/IdentitySettingsPanel';
@@ -49,9 +49,7 @@ import { usePushNotifications } from '@/lib/push/usePushNotifications';
 import { InstallSteps } from '@/components/push/InstallSteps';
 import { TryAlerts } from '@/components/push/TryAlerts';
 import { PUSH_DEVICE_COPY, isAppleMobile, needsHomeScreenForPush, pushDeviceState, pushDeviceText } from '@/lib/push/pushStatus';
-import { completeSessionHandshake } from '@/lib/scan/sessionHandshake';
 
-import { ZkPrivacyScore } from '@/components/zk/ZkPrivacyScore';
 import { PrivateWalletStatus } from '@/components/zk/PrivateWalletStatus';
 import { PaymentsAvailability } from '@/components/beta/PaymentsAvailability';
 import { BetaMembership } from '@/components/beta/BetaMembership';
@@ -89,7 +87,7 @@ import { MaximumPrivacyPanel } from '@/components/chat/settings/MaximumPrivacyPa
 import { MAXIMUM_PRIVACY, maximumMissing } from '@/lib/privacy/maximum';
 import { ProfileHeaderCard, ProfilePanel, ProfileSharePanel, UsernameEditor } from './profile/ProfileShare';
 import { useT } from '@/lib/i18n/client';
-import { moneyOnly, useMoneyInApp } from '@/components/edition/useMoneyInApp';
+import { useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { pageInMessaging } from '@/lib/edition/pages';
 import { appHasNear } from '@/lib/edition/play';
 import { AVATAR_RADIUS, UserAvatar } from '@/components/chat/UserAvatar';
@@ -331,56 +329,6 @@ const BlockListModal: React.FC<{ onClose: () => void; account: string }> = ({ on
 };
 
 // ─── Modal Subcomponents (Extracting out of render to adhere to React Hook Rules) ─────
-const CustomRpcModalContent: React.FC<{
-  currentRpc: string;
-  onSave: (url: string) => void;
-  onClose: () => void;
-}> = ({ currentRpc, onSave, onClose }) => {
-  const tr = useT();
-  const [rpcVal, setRpcVal] = useState(currentRpc || '');
-  const [rpcErr, setRpcErr] = useState<string | null>(null);
-
-  return (
-    <div className="px-6 pb-6">
-      <h3 className="text-[20px] font-semibold text-[#141900] mb-5">{tr("Custom RPC URL")}</h3>
-      <p className="text-[13px] text-[#626554] mb-4 leading-relaxed">{tr("Use your own Ethereum RPC provider for transactions and contract interactions.")}</p>
-      <input
-        type="url"
-        value={rpcVal}
-        onChange={e => { setRpcVal(e.target.value); setRpcErr(null); }}
-        placeholder={tr("https://mainnet.infura.io/v3/your-key")}
-        className={`w-full lg-card rounded-2xl px-4 py-4 text-[14px] tabular-nums text-[#141900] outline-none focus:ring-2 mb-1 ${rpcErr ? 'ring-2 ring-red-400 focus:ring-red-400' : 'focus:ring-black/30'}`}
-      />
-      {rpcErr && <p className="text-[12px] text-[#c0362c] mb-3 px-1">{rpcErr}</p>}
-      <div className="flex gap-3 mt-4">
-        <button
-          type="button"
-          onClick={() => { setRpcVal(''); onSave(''); onClose(); toast.success(tr("Restored default RPC")); }}
-          className="flex-1 py-4 border border-[#e8e8e6] rounded-2xl text-[#626554] font-semibold text-[15px]"
-        >
-          {tr("Reset to Default")}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!rpcVal) { onSave(''); onClose(); toast.success(tr("Restored default RPC")); return; }
-            try {
-              const u = new URL(rpcVal);
-              if (u.protocol !== 'https:' && u.protocol !== 'http:') { setRpcErr('Only https:// and http:// URLs are allowed.'); return; }
-              if (!u.hostname.includes('.') || u.hostname === 'localhost') { setRpcErr('Local network URLs are not allowed.'); return; }
-            } catch { setRpcErr('Please enter a valid URL.'); return; }
-            onSave(rpcVal.slice(0, 512));
-            onClose();
-            toast.success(tr("RPC URL saved"));
-          }}
-          className="flex-1 py-4 bg-[#141900] lg-ink rounded-2xl text-white font-semibold text-[15px]"
-        >
-          {tr("Save")}
-        </button>
-      </div>
-    </div>
-  );
-};
 
 const NukeModalContent: React.FC<{
   onClose: () => void;

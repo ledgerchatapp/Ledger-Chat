@@ -292,11 +292,3 @@ export function drawCrossing(c: C, from: readonly [number, number, number, numbe
   c.globalAlpha = 1;
 }
 
-/** The logo, centred, `s` units tall, on the grid like everything else. */
-export function logo(c: C, s: number, a = '#fff9f2', b = '#c9ccd4'): void {
-  const u = Math.max(1, Math.round(s / 12));
-  const box = (x: number, y: number, w: number, h: number, col: string): void => { c.fillStyle = col; c.fillRect(Math.round(x * u), Math.round(y * u), w * u, h * u); };
-  box(-5, -5, 7, 6, b); box(-5, 1, 2, 1, b);
-  box(-2, -1, 7, 6, a); box(3, 5, 2, 1, a);
-  box(-2, -1, 3, 2, GOLD);
-}

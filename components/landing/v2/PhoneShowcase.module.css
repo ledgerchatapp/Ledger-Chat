@@ -43,20 +43,6 @@
   overflow: visible;
 }
 
-.captions {
-  display: none;
-}
-
-.track[data-mode="scroll"] .captions {
-  position: relative;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  min-width: 0;
-  overflow: hidden;
-}
-
 .counter {
   font-size: 13px;
   font-weight: 600;
@@ -105,27 +91,6 @@
   transform: scaleY(var(--fill, 0));
 }
 
-.stepBtn {
-  all: unset;
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  padding: 12px 0;
-  cursor: pointer;
-  border-radius: 10px;
-}
-
-.stepBtn:focus-visible {
-  outline: 2px solid var(--hl-ink);
-  outline-offset: 4px;
-}
-
-.stepHead {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
 .stepNum {
   font-size: 13px;
   font-weight: 600;
@@ -142,20 +107,6 @@
   transition: color 0.4s var(--hl-ease, ease);
   overflow-wrap: break-word;
   word-break: break-word;
-}
-
-.stepBody {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.45s ease;
-}
-
-.stepBody > span {
-  overflow: hidden;
-  min-height: 0;
 }
 
 .stepText {
@@ -180,19 +131,6 @@
 
 .stepOn .stepNum {
   color: var(--hl-ink);
-}
-
-.stepOn .stepBody {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.deck {
-  position: relative;
-}
-
-.track[data-mode="scroll"] .deck {
-  height: 100%;
 }
 
 /* ── The photographs ─────────────────────────────────────────── */
@@ -258,59 +196,9 @@
   background: none;
 }
 
-.figcap {
-  display: none;
-}
-
-.track[data-mode="stack"] .deck {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-}
-
 .track[data-mode="stack"] .tile {
   width: 100%;
   max-width: 460px;
-  margin-inline: auto;
-}
-
-.track[data-mode="stack"] .figcap {
-  display: block;
-  padding: 20px 8px 0;
-  text-align: center;
-}
-
-.figNum {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--hl-ink-3);
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 6px;
-}
-
-.figLabel {
-  margin-left: 10px;
-  color: var(--hl-ink-2);
-}
-
-.figTitle {
-  display: block;
-  font-size: 22px;
-  line-height: 1.25;
-  font-weight: 640;
-  letter-spacing: -0.02em;
-  color: var(--hl-ink);
-}
-
-.figText {
-  display: block;
-  margin-top: 8px;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--hl-ink-2);
-  text-wrap: pretty;
-  max-width: 400px;
   margin-inline: auto;
 }
 
@@ -846,37 +734,6 @@
     linear-gradient(180deg, #bdb6ab 0%, #948e86 52%, #5f5c58 100%);
 }
 
-.bokeh,
-.bokeh2 {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 249, 238, 0.6);
-  filter: blur(16px);
-}
-
-.bokeh {
-  width: 130px;
-  height: 130px;
-  top: 120px;
-  right: 34px;
-}
-
-.bokeh2 {
-  width: 80px;
-  height: 80px;
-  top: 250px;
-  left: 30px;
-  background: rgba(250, 255, 230, 0.55);
-}
-
-.videoLive .bokeh {
-  animation: drift 8s ease-in-out infinite alternate;
-}
-
-.videoLive .bokeh2 {
-  animation: drift 10s ease-in-out infinite alternate-reverse;
-}
-
 @keyframes drift {
   to {
     transform: translate(-14px, 10px) scale(1.08);
@@ -1012,76 +869,6 @@
   }
 }
 
-/* ── Realistic Photographic Portrait for Video Call ── */
-.photoPortraitBg {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 65% 55% at 50% 28%, #f8dfcb 0%, #ebb996 35%, #9e755b 70%, #2a221f 100%);
-  filter: blur(2px);
-}
-
-.photoPortraitSubject {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.portraitHairBack {
-  position: absolute;
-  top: 155px;
-  width: 172px;
-  height: 196px;
-  border-radius: 90px 90px 70px 70px;
-  background: #181210;
-  filter: blur(4px);
-}
-
-.portraitNeck {
-  position: absolute;
-  top: 290px;
-  width: 68px;
-  height: 90px;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #d89874 0%, #c48260 100%);
-  filter: blur(3px);
-}
-
-.portraitHead {
-  position: absolute;
-  top: 175px;
-  width: 144px;
-  height: 170px;
-  border-radius: 72px / 85px;
-  background:
-    radial-gradient(ellipse 60% 50% at 50% 40%, #ffeedd 0%, #f1be9e 45%, #d89976 80%, #aa6d4c 100%);
-  box-shadow: 0 10px 30px rgba(20, 25, 0, 0.25);
-  filter: blur(3.5px);
-}
-
-.portraitHairFront {
-  position: absolute;
-  top: 155px;
-  width: 160px;
-  height: 80px;
-  border-radius: 80px 80px 40px 40px;
-  background: #1d1512;
-  filter: blur(4px);
-}
-
-.portraitShoulders {
-  position: absolute;
-  bottom: -30px;
-  width: 380px;
-  height: 240px;
-  border-radius: 190px 190px 0 0;
-  background: linear-gradient(180deg, #292e17 0%, #141900 100%);
-  filter: blur(5px);
-}
-
 .selfCam {
   width: 100%;
   height: 100%;
@@ -1092,14 +879,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-}
-
-.selfPerson {
-  width: 70px;
-  height: 90px;
-  border-radius: 35px 35px 10px 10px;
-  background: radial-gradient(circle at 50% 35%, #f2c7ab 0%, #bd8668 70%);
-  filter: blur(2px);
 }
 
 /* ── Ledger Chat Native Invoice Card ── */
@@ -1250,16 +1029,6 @@
   color: #141900;
 }
 
-.commAction {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #f2ede4;
-  display: grid;
-  place-items: center;
-  color: #292e17;
-}
-
 .commList {
   display: flex;
   flex-direction: column;
@@ -1281,12 +1050,6 @@
 .commSub {
   font-size: 12px;
   color: #626554;
-}
-
-.updateTitle {
-  font-size: 14.5px;
-  font-weight: 650;
-  color: #141900;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1341,56 +1104,6 @@
   gap: 1px;
 }
 
-.commTabs {
-  display: flex;
-  gap: 18px;
-  padding: 12px 20px 0;
-  border-bottom: 1px solid rgba(20, 25, 0, 0.06);
-  font-size: 14px;
-  font-weight: 500;
-  color: #626554;
-  white-space: nowrap;
-}
-
-.commTabs > span {
-  padding-bottom: 11px;
-}
-
-.commTabOn {
-  color: #141900;
-  font-weight: 600;
-  box-shadow: inset 0 -2px 0 #141900;
-}
-
-.chanRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 6px;
-  color: #4b4f3b;
-  font-size: 16px;
-}
-
-.chanName {
-  flex: 1;
-  color: #141900;
-  font-weight: 500;
-}
-
-.chanCount {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 11px;
-  background: #141900;
-  color: #fff9f2;
-  font-size: 12px;
-  font-weight: 600;
-  display: grid;
-  place-items: center;
-  font-variant-numeric: tabular-nums;
-}
-
 .pinCard {
   display: flex;
   flex-direction: column;
@@ -1401,8 +1114,7 @@
   border: 1px solid #e8e8e6;
 }
 
-.pinTag,
-.propTag {
+.pinTag {
   font-size: 11.5px;
   font-weight: 560;
   letter-spacing: 0.1em;
@@ -1413,80 +1125,6 @@
 .pinText {
   font-size: 15px;
   color: #141900;
-}
-
-.propCard {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 14px 16px 16px;
-  border-radius: 16px;
-  background: #fff9f2;
-  border: 1px solid #e8e8e6;
-  box-shadow: 0 2px 10px rgba(20, 25, 0, 0.04);
-}
-
-.propTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.propRule {
-  font-size: 12px;
-  font-weight: 600;
-  color: #141900;
-  background: #faffe6;
-  padding: 2px 8px;
-  border-radius: 10px;
-}
-
-.propTitle {
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  color: #141900;
-}
-
-.propBar {
-  height: 8px;
-  border-radius: 4px;
-  background: #f2ede4;
-  overflow: hidden;
-}
-
-.propBar > span {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: #6f9400;
-  transition: width 0.4s ease;
-}
-
-.propNums {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: #4b4f3b;
-}
-
-.propVote {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 2px;
-  padding: 8px 16px;
-  border-radius: 12px;
-  background: #141900;
-  color: #fff9f2;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.propVoted {
-  background: #faffe6;
-  color: #3d6b00;
 }
 
 /* Communities: the reading screen (one field, Send), with Manage as the only other control. */

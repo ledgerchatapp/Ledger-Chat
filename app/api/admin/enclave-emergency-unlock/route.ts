@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
-import crypto from 'crypto';
 import { readJson } from '@/lib/security/readJson';
 
 export const dynamic = 'force-dynamic';

@@ -604,12 +604,6 @@
   }
 }
 
-.headerRule {
-  height: 1px;
-  background: var(--hl-border);
-  margin: 32px 0 8px;
-}
-
 /* ── Prose ──────────────────────────────────────────────────────────────── */
 
 .prose {
@@ -1802,29 +1796,10 @@ ol.list li::marker {
   flex-direction: column;
 }
 
-.laneTitle {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--hl-ink-2);
-}
-
-.laneTitleWarn {
-  margin-top: 28px;
-  color: var(--hl-warning);
-}
-
 .pathRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr) 92px minmax(0, 1fr);
   align-items: stretch;
-}
-
-.pathRowFallback .node {
-  border-style: dashed;
-  border-color: var(--hl-warning-border);
-  background: #fff9f2;
-  box-shadow: none;
 }
 
 .arrow {
@@ -1839,10 +1814,6 @@ ol.list li::marker {
   color: var(--hl-ink-3);
   text-align: center;
   line-height: 1.25;
-}
-
-.pathRowFallback .arrow {
-  color: var(--hl-warning);
 }
 
 .arrowLine {
@@ -1931,32 +1902,6 @@ ol.list li::marker {
   }
 }
 
-.releaseTitle {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--hl-ink);
-  scroll-margin-top: calc(var(--doc-header) + 24px);
-  position: sticky;
-  top: calc(var(--doc-header) + 24px);
-  align-self: start;
-}
-
-@media (max-width: 640px) {
-  .releaseTitle {
-    position: static;
-  }
-}
-
-.releaseNote {
-  display: block;
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--hl-ink-3);
-  line-height: 1.5;
-}
-
 .changes {
   list-style: none;
   margin: 0;
@@ -1985,26 +1930,6 @@ ol.list li::marker {
   white-space: nowrap;
 }
 
-.kind_new {
-  color: var(--hl-accent);
-  background: var(--hl-accent-subtle);
-}
-
-.kind_improved {
-  color: var(--hl-ink-2);
-  background: var(--hl-bg-muted);
-}
-
-.kind_fixed {
-  color: var(--hl-success);
-  background: var(--hl-success-subtle);
-}
-
-.kind_security {
-  color: var(--hl-warning);
-  background: var(--hl-warning-subtle);
-}
-
 /* ── Blog index ─────────────────────────────────────────────────────────── */
 
 .posts {
@@ -2021,16 +1946,6 @@ ol.list li::marker {
   border-top: 0;
 }
 
-.postLink {
-  display: block;
-  padding: 22px 0;
-}
-
-.postDate {
-  font-size: 13.5px;
-  color: var(--hl-ink-3);
-}
-
 .postTitle {
   margin: 4px 0 6px;
   font-size: 20px;
@@ -2041,17 +1956,6 @@ ol.list li::marker {
   transition: color var(--hl-dur-fast) var(--hl-ease);
 }
 
-.postLink:hover .postTitle {
-  color: var(--hl-accent);
-}
-
-.postSummary {
-  margin: 0;
-  font-size: 15.5px;
-  line-height: 1.6;
-  color: var(--hl-ink-2);
-}
-
 .byline {
   margin: 14px 0 0;
   font-size: 14px;
@@ -2059,59 +1963,6 @@ ol.list li::marker {
 }
 
 /* ── Status panel ───────────────────────────────────────────────────────── */
-
-.statusBanner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 28px 0 16px;
-  padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--hl-border);
-}
-
-.statusBanner p {
-  margin: 0;
-}
-
-.statusBannerTitle {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--hl-ink);
-}
-
-.statusBannerMeta {
-  font-size: 13.5px;
-  color: var(--hl-ink-3);
-}
-
-.statusBannerOk {
-  background: var(--hl-success-subtle);
-  border-color: #e8e8e6;
-  color: var(--hl-success);
-}
-
-.statusBannerWarn {
-  background: var(--hl-warning-subtle);
-  border-color: var(--hl-warning-border);
-  color: var(--hl-warning);
-}
-
-.statusBannerDown {
-  background: var(--hl-danger-subtle);
-  border-color: #f1c7c3;
-  color: var(--hl-danger);
-}
-
-.statusBannerIdle {
-  background: var(--hl-bg-subtle);
-  color: var(--hl-ink-3);
-}
-
-.statusBannerBody {
-  flex: 1;
-  min-width: 0;
-}
 
 .recheck {
   display: inline-flex;
@@ -2157,44 +2008,6 @@ ol.list li::marker {
 
 .component:first-child {
   border-top: 0;
-}
-
-.componentName {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--hl-ink);
-}
-
-.componentHint {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--hl-ink-3);
-}
-
-.componentState {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.stateOk {
-  color: var(--hl-success);
-}
-
-.stateWarn {
-  color: var(--hl-warning);
-}
-
-.stateDown {
-  color: var(--hl-danger);
-}
-
-.stateIdle {
-  color: var(--hl-ink-3);
 }
 
 .spin {
@@ -2457,25 +2270,6 @@ ol.list li::marker {
   display: grid;
   gap: 20px;
   margin: 20px 0 32px;
-}
-
-.galleryCols1 {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.galleryCols2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.galleryCols3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (max-width: 720px) {
-  .galleryCols2,
-  .galleryCols3 {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .galleryItem {

@@ -5,7 +5,6 @@
  * tokens is one millionth of a dollar per token, so every price here is in micro-dollars per token and every
  * amount in whole micro-dollars. Anthropic can change them: what the person pays is what their Console says.
  */
-export const PRICES_READ_ON = '2026-12-24';
 
 export type ModelId = 'claude-haiku-5-5' | 'claude-sonnet-5-6' | 'claude-opus-5-6';
 export type Effort = 'low' | 'medium';

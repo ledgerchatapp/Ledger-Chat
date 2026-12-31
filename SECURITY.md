@@ -57,8 +57,8 @@ We will not pursue legal action against research that stays within this policy, 
 | Proofs are built by the PXE on the device; no simulated or mock proofs in the tested paths | [`lib/aztec/wallet/client.ts`](lib/aztec/wallet/client.ts) | [`test/aztec_e2e_no_simulation.test.ts`](test/aztec_e2e_no_simulation.test.ts) |
 | The payee is the Aztec address verified in the conversation (G7), never typed or taken from a request | [`lib/aztec/peer-binding.ts`](lib/aztec/peer-binding.ts) | `test/unit/aztec/peer-binding*.test.ts` |
 | Client-supplied identity headers are removed before the server sets its own | [`middleware.ts`](middleware.ts) (`x-wallet-address`) | [`test/unit/security/resolve-caller.test.ts`](test/unit/security/resolve-caller.test.ts) |
-| Secret comparisons in constant time | [`lib/security/constant-time.ts`](lib/security/constant-time.ts) | [`test/adversarial_inputs.test.ts`](test/adversarial_inputs.test.ts) |
-| Key buffers wiped after use | [`lib/security/zeroize.ts`](lib/security/zeroize.ts) | [`test/property_fuzz.test.ts`](test/property_fuzz.test.ts) |
+| Secret comparisons in constant time (`crypto.timingSafeEqual`) | [`lib/alpha/invites.ts`](lib/alpha/invites.ts), [`lib/agents/keys.ts`](lib/agents/keys.ts), [`lib/admin-guard.ts`](lib/admin-guard.ts) | [`test/unit/alpha/gate-and-invites.test.ts`](test/unit/alpha/gate-and-invites.test.ts), for the invitations |
+| The bytes of the wallet's signature are overwritten once the keys are derived (JavaScript cannot erase the text it came in) | [`lib/aztec/wallet/keys.ts`](lib/aztec/wallet/keys.ts) | [`test/key_custody.test.ts`](test/key_custody.test.ts) |
 | No claim the code does not support reaches the README, docs or UI | [`scripts/check-forbidden-copy.mjs`](scripts/check-forbidden-copy.mjs) | CI |
 
 ## Known limits

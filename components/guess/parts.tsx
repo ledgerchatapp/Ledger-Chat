@@ -2,7 +2,7 @@
 /** The pieces of Guess me that the page, the sheet and the card of the chat draw the same way (docs/product/guess.md). */
 import React from 'react';
 import { useT } from '@/lib/i18n/client';
-import { hitsOf, roundsOf, type Picks } from '@/lib/guess/game';
+import { roundsOf, type Picks } from '@/lib/guess/game';
 import { peopleByMe, useGuessData, type Tally } from '@/lib/guess/store';
 import s from './guess.module.css';
 
@@ -42,7 +42,6 @@ export function Bands({ hits, day, picks, guess }: { hits: readonly boolean[]; d
     </ul>
   );
 }
-export const bandsFor = (guess: Picks, picks: Picks, day: number) => ({ hits: hitsOf(guess, picks), day, picks, guess });
 
 /** Five that nobody has guessed yet: with their pictures for whoever picked them, covered for the rest. */
 export function Covered({ day, picks }: { day: number; picks?: Picks }) {

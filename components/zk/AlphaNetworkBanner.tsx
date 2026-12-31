@@ -134,29 +134,6 @@ export function AlphaNetworkBanner({ className = '', variant = 'strip' }: AlphaN
 }
 
 /**
- * Inline network status pill — used in settings panels and footers.
- * Shows "Aztec Alpha · mainnet" or "Aztec test network" with an appropriate dot.
- */
-export function NetworkStatusPill({ className = '' }: { className?: string }) {
-  const t = useT();
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full border ${
-        ALPHA
-          ? 'bg-[#FDF5E6] border-[#F1DCB0] text-[#8F5B00]'
-          : 'bg-[#FAFFE6] border-[#FAFFE6] text-[#3d6b00]'
-      } ${className}`}
-    >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${ALPHA ? 'bg-[#8F5B00]' : 'bg-[#6F9400]'}`}
-        aria-hidden="true"
-      />
-      {ALPHA ? t("Aztec Alpha · Ethereum mainnet") : t("Aztec test network")}
-    </span>
-  );
-}
-
-/**
  * How the private wallet works on Aztec Alpha, in five plain lines: rendered inside the
  * ZkWalletPanel overview. The token line follows the build (cUSDC for beta members, or for everyone).
  */

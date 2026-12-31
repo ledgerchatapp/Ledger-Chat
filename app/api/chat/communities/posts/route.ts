@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { postBodyColumns } from '@/lib/communities/postBody';
 import { legacyPostsClosed, legacyReadOnlyBody } from '@/lib/communities/legacy';
 import { isOpenCommunity, OPEN_CODE } from '@/lib/communities/open';

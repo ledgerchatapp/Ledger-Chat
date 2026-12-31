@@ -16,7 +16,7 @@ import { WebOnly } from '@/components/edition/WebOnly';
 import { AZTEC_WALLET_CONFIG } from '@/lib/aztec/wallet/config';
 import { NAV } from '@/lib/landing/chapters';
 import s from './site.module.css';
-import { getServerLocale, getT } from '@/lib/i18n/server';
+import { getT } from '@/lib/i18n/server';
 import { getHref, pageLanguages } from '@/lib/seo/url-language';
 import { LanguageLinks } from './LanguageLinks';
 import type { Translate } from '@/lib/i18n/runtime';

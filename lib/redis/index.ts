@@ -1,4 +1,4 @@
-import { redisClient, safeRedisGet, safeRedisSet } from './client';
+import { redisClient } from './client';
 
 export async function getRedisClient() {
   return redisClient;

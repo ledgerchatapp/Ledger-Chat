@@ -251,8 +251,7 @@ body:has([data-site="public"]) {
 [class*="overflow-y-auto"],
 [class*="overflow-y-scroll"],
 [class*="overflow-auto"],
-[class*="overflow-scroll"],
-.custom-scrollbar {
+[class*="overflow-scroll"] {
   -webkit-overflow-scrolling: touch;
   /* NOTE: transform:translate3d removed  it forced ALL scroll containers into
      separate GPU stacking contexts, which caused the OS native scrollbar to
@@ -486,12 +485,10 @@ body,
  
 
 /* Hide scrollbar while maintaining functionality */
-.no-scrollbar::-webkit-scrollbar,
-.hide-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-.no-scrollbar,
-.hide-scrollbar {
+.no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -512,9 +509,7 @@ body,
      This is the #1 cause of 60fps drops on mobile WebKit.
      Components define their own solid background fallbacks. */
   .backdrop-blur-sm,
-  .backdrop-blur-md,
-  .glass-vault,
-  .glass-system {
+  .backdrop-blur-md {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -685,15 +680,6 @@ html.hide-balances [data-balance]:active {
    Critical additions for bug-free production rendering.
    ============================================================ */
 
-/* scrollbar-hide  used across dashboard tab containers */
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
 /* animate-float  gentle vertical oscillation for HLLogo in CTA */
 
 /* ============================================================
@@ -736,15 +722,7 @@ html.hide-balances [data-balance] {
   pointer-events: none;
 }
 
-/*  UI DENSITY  RELAXED (default) */
-html:not(.ui-compact):not(.ui-dense) .card-pad   { padding: 1.5rem; }
-html:not(.ui-compact):not(.ui-dense) .row-gap    { gap: 1rem; }
-html:not(.ui-compact):not(.ui-dense) .table-row  { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-
 /*  UI DENSITY  COMPACT  */
-html.ui-compact .card-pad                        { padding: 0.875rem; }
-html.ui-compact .row-gap                         { gap: 0.5rem; }
-html.ui-compact .table-row                       { padding-top: 0.4rem; padding-bottom: 0.4rem; }
 html.ui-compact table td,
 html.ui-compact table th                         { padding-top: 0.4rem !important; padding-bottom: 0.4rem !important; }
 html.ui-compact .p-4                             { padding: 0.65rem !important; }
@@ -758,9 +736,6 @@ html.ui-compact .mb-6                            { margin-bottom: 0.75rem !impor
     The app keeps the default spacing (the same values as ui-compact, the default) and only the
     conversation tightens. Until now these rules shrank every .p-4, .gap-4 and .mb-4 in the app,
     wallet included, below the 44 px touch size; no screen wrote the value, so nobody chose that. */
-html.ui-dense .card-pad                          { padding: 0.875rem; }
-html.ui-dense .row-gap                           { gap: 0.5rem; }
-html.ui-dense .table-row                         { padding-top: 0.4rem; padding-bottom: 0.4rem; }
 html.ui-dense table td,
 html.ui-dense table th                           { padding-top: 0.4rem !important; padding-bottom: 0.4rem !important; }
 html.ui-dense .p-4                               { padding: 0.65rem !important; }

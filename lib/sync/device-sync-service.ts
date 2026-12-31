@@ -32,7 +32,7 @@ import { syncBucket } from '@/lib/sync/telemetry-codes';
 import { reportSyncCode } from '@/lib/sync/telemetry-report';
 import { inRollout, ROLLOUT_SALT } from '@/lib/flags/rollout';
 
-export { reportSyncCode, REPORT_EVERY_MS, __resetSyncReportsForTests } from '@/lib/sync/telemetry-report';
+export { reportSyncCode, REPORT_EVERY_MS } from '@/lib/sync/telemetry-report';
 
 export type HistoryResult = 'sent' | 'unsupported' | 'disabled' | 'failed';
 export type PullResult = 'pulled' | 'none' | 'unsupported' | 'disabled' | 'failed';

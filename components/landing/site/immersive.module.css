@@ -12,7 +12,6 @@
 .show { --chip: 0; --chipOut: 0; --face: 0; --faceOut: 0; --proof: 0; --card: 0;
   position: relative; display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: clamp(32px, 5vw, 72px); margin-top: 32px; }
 .steps { padding-bottom: 8vh; }
-.storyTitle { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(32px, 3.4vw, 44px); line-height: 1.06; letter-spacing: -0.05em; color: var(--ink); text-wrap: balance; }
 .storyLead { margin: 14px 0 0; font-size: 17px; line-height: 1.55; color: var(--ink-3); max-width: 34em; }
 .stepList { list-style: none; margin: 28px 0 0; padding: 0; }
 .step { display: flex; gap: 16px; align-items: flex-start; min-height: 46vh; padding: 22px 0; border-top: 1px solid var(--line); opacity: 0.84; transform: translateX(0); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }

@@ -351,28 +351,6 @@ export async function safeRedisDel(...keys: string[]): Promise<void> {
     } catch {}
 }
 
-export async function safeRedisSAdd(key: string, member: string): Promise<void> {
-    try {
-        if ((redisClient as any).__isMock || (redisClient as any).__isBuildMock) {
-            await (redisClient as any).sadd(key, member);
-            return;
-        }
-        await inTime(() => redisClient.sadd(key, member), 2500, undefined, 'write');
-    } catch {}
-}
-
-export async function safeRedisSMembers(key: string): Promise<string[]> {
-    try {
-        if ((redisClient as any).__isMock || (redisClient as any).__isBuildMock) {
-            return await (redisClient as any).smembers(key);
-        }
-        const members = await inTime<string[], string[]>(() => redisClient.smembers(key), 2500, [], 'read');
-        return Array.isArray(members) ? members : [];
-    } catch {
-        return [];
-    }
-}
-
 /**
  * Health check  use in /api/health-check to verify Redis connectivity
  */

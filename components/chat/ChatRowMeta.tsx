@@ -25,8 +25,6 @@ export function RowLock() {
   );
 }
 
-export type RowTickState = 'sending' | 'scheduled' | 'sent' | 'delivered' | 'read';
-
 /** Which glyph a status draws, or null for none. Exported for the tests. */
 export function rowTickGlyph(status: string | undefined, readReceipts: boolean): 'clock' | 'one' | 'two' | 'read' | null {
   if (status === 'sending' || status === 'scheduled') return 'clock';

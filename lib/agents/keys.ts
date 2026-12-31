@@ -17,10 +17,6 @@ export function newAgentKey(): string {
   return AGENT_KEY_PREFIX + randomBytes(32).toString('base64url');
 }
 
-export function isAgentKey(v: unknown): v is string {
-  return typeof v === 'string' && AGENT_KEY_RE.test(v);
-}
-
 /** The pepper, or null: agents stay off until the operator sets AGENT_KEY_PEPPER (32+ characters). */
 export function agentPepper(env: Record<string, string | undefined> = { AGENT_KEY_PEPPER: process.env.AGENT_KEY_PEPPER }): string | null {
   const p = env.AGENT_KEY_PEPPER;

@@ -1,6 +1,5 @@
 import { providerKey } from '@/lib/server/provider-keys';
 import { safeJsonParse } from '../utils/json';
-import { alchemyClient } from '../wallet/alchemy-client';
 import { getBulkPricesWithChange, STEEL_DOME_FALLBACKS } from '../priceHelper';
 import { LRUCache } from 'lru-cache';
 

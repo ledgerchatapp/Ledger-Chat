@@ -31,7 +31,6 @@ NODE_ENV="development"
 
 # Deja el guard de texto plano en modo informe mientras los clientes
 # no sellen el cuerpo del mensaje. Ponlo a true solo cuando lo hagan.
-CHAT_REQUIRE_SEALED_ENVELOPE="false"
 ```
 
 Si usas un puerto distinto del 3000, añade `APP_ALLOWED_ORIGINS="http://localhost:PUERTO"` o las mutaciones responderán 403: el CSRF del middleware ahora falla cerrado.
