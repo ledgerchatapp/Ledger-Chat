@@ -12,6 +12,13 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 31-Dic-LA-MUDANZA (Claude, asked by the operator: self-hosted whole, with no plan B) | claude/s2-la-mudanza-repasada
+  - Done: ledgerchat.org whole on a machine of our own with one order (`selfhost/ledgerchat bring`), its files on the disk (`files-home`), its settings (`set`, `unset`) and its own table of countries (`selfhost/site/countries.cjs`).
+  - Pitfall: two databases with the same tables, and the wrong one looks right. It is told by the user and password with which the app comes in, not by its name; and the screen says how many accounts there are and when the last one came.
+  - Pitfall: the country came from Cloudflare without anybody having decided it. On a machine of our own, with no table, everybody would have come in.
+  - Pitfall: a draft that says «do not merge» gets merged. What cannot go in stays out of GitHub.
+  - For the operator: a machine, and the day.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_LA_MUDANZA.md. Not verified: real data, a machine on the internet, the real R2.
 - [~] SESSION 31-Dic-LLAMADAS-DE-GRUPO (Claude, asked by the operator: self-hosted whole, with no plan B) | claude/s2-llamadas-de-grupo
   - Done: a server of our own for the calls of three or more (`relay/sfu`), in the kit of `selfhost/` with no new port, in the app with `CALL_SFU_URL` (before Cloudflare's, and never to Cloudflare in silence), and the screen says whose it is. A sealed piece is not heard twice.
   - Pitfall: a new part of the kit has to be thought from the version before it: `start` after a `git pull`, going back, the watch and the copies all met a part that was not there.

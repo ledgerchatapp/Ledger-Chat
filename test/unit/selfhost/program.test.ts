@@ -101,6 +101,11 @@ describe('ledgerchat.org, brought to a machine with nothing (docs/runbooks/mudan
     const short = empty(); fs.writeFileSync(path.join(short.open, 'web.json'), JSON.stringify({ ...APP, PII_ENCRYPTION_KEY: '', DATABASE_URL: 'x' })); const s = short.run('bring', short.open, '--database', short.copy, '--yes'); expect(s.code).toBe(1); expect(s.said).toContain('PII_ENCRYPTION_KEY'); expect(short.state().filter((f) => f === '.env' || /^bring/.test(f))).toEqual([]);
     const nothing = empty(); fs.rmSync(path.join(nothing.open, 'web.json')); expect(nothing.run('bring', nothing.open, '--empty', '--yes').said).toContain('has no .json');
   });
+  it('the table of countries gets old, and it is said once', () => {
+    const m = empty(); expect(m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--yes').code).toBe(0); expect(m.run('watch').said).not.toContain('table of countries');
+    const at = path.join(m.at, 'state/countries/countries.bin'), t = fs.readFileSync(at); t.writeDoubleLE(Date.now() - 40 * 86_400_000, 4); fs.writeFileSync(at, t);
+    expect(m.run('watch').said).toContain('the table of countries is 40 days old'); expect(m.run('watch').said).not.toContain('days old');
+  });
   it('an order that the power cut leaves its open copy there, and the next one takes it away', () => {
     const m = empty(); fs.mkdirSync(path.join(m.at, 'state/bring.Ab12Cd'), { recursive: true }); fs.writeFileSync(path.join(m.at, 'state/bring.Ab12Cd/x'), SECRET); m.run('bring', m.open, '--database', m.copy, '--countries', m.list, '--yes'); expect(m.state().filter((f) => /^bring/.test(f))).toEqual([]);
   });
