@@ -25,6 +25,6 @@ La seguridad de la pregunta es la misma: verificación de la persona con una pas
 - `tsc`, `eslint`, `check:patterns`, `check:copy`, `check:brand` y `check:traceability`: sin fallos en lo tocado. `check:chrome` da los mismos 2 avisos sin el cambio.
 
 ## Sin verificar
-- Cuál de las causas fue en ese iPhone: la foto no lo dice, y el error no se guardaba. Ahora la hoja lo dice, y con `/chat?debug=delivery` abierto se ve el error entero. No se envía a nadie.
+- Cuál de las causas fue en ese iPhone: la foto no lo dice, y el error no se guardaba. Encaja el despliegue: `6f4049a` entró en producción a las 10:40 y la foto es de las 10:53. Ahora la hoja lo dice, y con `/chat?debug=delivery` abierto se ve el error entero. No se envía a nadie.
 - Un iPhone de verdad.
 - `next build` y la suite entera: en GitHub.
