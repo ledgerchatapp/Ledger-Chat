@@ -18,12 +18,12 @@ async function countLeft(r: Rule, before: Date): Promise<number> {
 
 /** The encrypted photo of a status in the file store goes before the row that names it; if it cannot, the row stays for the next time. */
 async function deleteStatusFiles(before: Date): Promise<number> {
-  const { deleteStatusMediaObject, isR2Enabled } = await import('@/lib/storage/chat-attachment-store');
+  const { deleteStatusMediaObject } = await import('@/lib/storage/chat-attachment-store');
   const rows = await prisma.story.findMany({ where: { expiresAt: { lt: before } }, select: { id: true, contentUrl: true }, orderBy: { expiresAt: 'asc' }, take: BATCH });
   const gone: string[] = [];
   for (const row of rows) {
     const media = /\/api\/chat\/stories\/media\/([0-9a-f]{32})(?:#|$)/.exec(row.contentUrl)?.[1];
-    if (media && isR2Enabled() && !(await deleteStatusMediaObject(media).then(() => true, () => false))) continue;
+    if (media && !(await deleteStatusMediaObject(media).then(() => true, () => false))) continue;
     gone.push(row.id);
   }
   if (!gone.length) return 0;

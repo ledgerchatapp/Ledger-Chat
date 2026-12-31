@@ -10,7 +10,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { moveStore, onDisk, type Flight } from '@/lib/storage/move';
+import { bytesOn, moveStore, moveUntilStill, onDisk, type Flight } from '@/lib/storage/move';
 import { oldStoreFromEnv, r2ConfigFromEnv, r2List, r2PresignGet, storeName, storeProblem, type R2Config } from '@/lib/storage/r2';
 
 const KEYS = { R2_BUCKET_NAME: 'files', R2_ACCESS_KEY_ID: 'id', R2_SECRET_ACCESS_KEY: 'secret' };
@@ -236,6 +236,19 @@ describe('the files come to the disk of a server of ours', () => {
     old.hook = () => 503; old.asked = [];
     for (let i = 10; i < 40; i++) expect(text(await [s.getChatAttachment, s.getAvatarObject, s.getStatusMediaObject][i % 3](id(i)))).toBe(`file ${i}`);
     expect(old.asked).toEqual([]); expect(fs.readdirSync(dir).filter((f) => f.endsWith('.new'))).toEqual([]);
+  });
+  it('one that was sent with an address of before arrives late to the old store, and comes too: only then is that one left', async () => {
+    const to = fs.mkdtempSync(path.join(os.tmpdir(), 'late-')); let t = 0, pass = 0; old.files.clear(); old.put(`chat-attachments/${id(70)}`, 'first');
+    const once = async () => { pass++; if (pass === 3) old.put(`chat-attachments/${id(71)}`, 'late'); return moveStore(old.cfg, onDisk(to), { wait: async () => {} }); };
+    const r = await moveUntilStill(once, { settleMs: 960_000, now: () => t, wait: async (ms) => { t += ms; } });
+    expect(r.still).toBe(true); expect(t).toBeGreaterThanOrEqual(960_000); expect(fs.readdirSync(to).sort()).toEqual([`${id(70)}.bin`, `${id(71)}.bin`]); expect(await bytesOn(to)).toBe(9);
+    // One that cannot come is not «all».
+    old.hook = (m, k) => (m === 'GET' && k.endsWith(id(72)) ? 500 : undefined); old.put(`chat-attachments/${id(72)}`, 'x'); expect((await moveUntilStill(once, { settleMs: 0, now: () => t, wait: async () => {}, passes: 3 })).still).toBe(false); fs.rmSync(to, { recursive: true });
+  });
+  it('a disk with no room left keeps no halves, neither of what comes nor of what is sent', async () => {
+    const to = fs.mkdtempSync(path.join(os.tmpdir(), 'full-')), s = await home(), real = fs.promises.rename; const no = vi.spyOn(fs.promises, 'rename').mockImplementation(async () => { throw Object.assign(new Error('no space'), { code: 'ENOSPC' }); });
+    try { await expect(s.putChatAttachment(id(60), Buffer.from('x'))).rejects.toThrow('no space'); } finally { no.mockRestore(); } expect(fs.promises.rename).toBe(real); expect(fs.readdirSync(dir).filter((f) => f.includes(id(60)))).toEqual([]);
+    fs.mkdirSync(path.join(to, `${id(61)}.bin`)); await expect(onDisk(to).put(`chat-attachments/${id(61)}`, Buffer.from('x'), 't')).rejects.toThrow(); expect(fs.readdirSync(to)).toEqual([`${id(61)}.bin`]); fs.rmSync(to, { recursive: true });
   });
   it('when the disk is full nothing of before is deleted to make room: here it is the only copy', async () => {
     const s = await home(); await s.putChatAttachment(id(50), Buffer.from('of before')); const before = fs.readdirSync(dir).length;

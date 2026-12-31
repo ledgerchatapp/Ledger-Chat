@@ -11,7 +11,7 @@ import { prisma } from '@/lib/prisma';
 import { getVerifiedCaller } from '@/lib/security/verifiedCaller';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter } from '@/lib/security/retryAfter';
-import { isR2Enabled, readUrl } from '@/lib/storage/chat-attachment-store';
+import { getStatusMediaObject, isR2Enabled, readUrl } from '@/lib/storage/chat-attachment-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,8 +42,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     }
 
     const row = await prisma.statusMedia.findUnique({ where: { id }, select: { bytes: true, expiresAt: true } });
-    if (!row || row.expiresAt.getTime() <= Date.now()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    const body = new Uint8Array(row.bytes);
+    if (row && row.expiresAt.getTime() <= Date.now()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    // One that came from a store to the disk of this server (docs/runbooks/mudanza.md). It goes from there when the status ends (lib/ops/clean.ts).
+    const kept = row ? null : await getStatusMediaObject(id);
+    if (!row && !kept) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const body = new Uint8Array(row ? row.bytes : kept!);
     return new NextResponse(body as BodyInit, {
       status: 200,
       headers: {

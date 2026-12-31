@@ -12,7 +12,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { afterAll, describe, expect, it } from 'vitest';
 import { read, write } from '../../../selfhost/setup.mjs';
-import { buildArgs, databaseOutside, filesHome, services, siteFrom, unpack } from '../../../selfhost/site/bring.mjs';
+import { buildArgs, change, databaseOutside, filesHome, said, services, siteFrom, unpack } from '../../../selfhost/site/bring.mjs';
 import { geoClosed } from '@/lib/security/geoPolicy';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-')); afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -32,14 +32,23 @@ describe('from the emergency folder to this kit', () => {
     expect(site).toMatchObject({ ...NEEDED, ...odd });
   });
   it('what says where things are does not come, and what leads inside Railway is said by its name', async () => {
-    const got = siteFrom({ app: { ...APP, RAILWAY_PROJECT_ID: 'x', PORT: '3000', REDIS_URL: 'redis://r.railway.internal', DATABASE_READ_URL: 'postgres://x', CLOUDFLARE_TURN_KEY_ID: 'k', CLOUDFLARE_SFU_APP_ID: 'k', TURN_URLS: 'turn:x', XMTP_GATEWAY: 'http://xmtp.railway.internal', SEALED: '*****', EMPTY: '', REF: '${{Postgres.URL}}', NODE_OPTIONS: '--x', LEDGER_TEST_COPY: 'https://t.example' } });
+    const got = siteFrom({ app: { ...APP, RAILWAY_PROJECT_ID: 'x', PORT: '3000', REDIS_URL: 'redis://r.railway.internal', DATABASE_READ_URL: 'postgres://x', CLOUDFLARE_TURN_KEY_ID: 'k', CLOUDFLARE_SFU_APP_ID: 'k', TURN_URLS: 'turn:x', XMTP_GATEWAY: 'http://xmtp.railway.internal', SEALED: '*****', EMPTY: '', REF: '${{Postgres.URL}}', NODE_OPTIONS: '--x', MAINTENANCE_MODE: 'on' } });
     expect(Object.keys(got.site).sort()).toEqual([...Object.keys(NEEDED), 'NEXT_PUBLIC_HUMAN_GATE', 'NEXT_PUBLIC_STUN_URLS'].sort());
-    expect(got.left.inside).toEqual(['XMTP_GATEWAY']); expect(got.left.unsaid.sort()).toEqual(['EMPTY', 'REF', 'SEALED']);
+    expect(got.left.inside).toEqual(['XMTP_GATEWAY']); expect(got.left.unsaid).toEqual(['EMPTY']);
+    // What the app had and Railway does not give is not the same as what was empty: it is said apart, and first.
+    expect(got.left.hidden.sort()).toEqual(['REF', 'SEALED']); expect(got.left.closed).toEqual(['MAINTENANCE_MODE']);
+    expect(said(got)).toMatch(/LOOK: Railway keeps them sealed[^\n]*SEALED/); expect(said(got)).toMatch(/LOOK: they lead inside Railway[^\n]*XMTP_GATEWAY/); for (const v of Object.values(NEEDED)) expect(said(got)).not.toContain(v);
   });
   it('without a secret that cannot be made again it stops, and names it; and it knows the app among the services', () => {
     const { PII_ENCRYPTION_KEY: _, ...short } = APP;
     expect(() => siteFrom({ app: short })).toThrow(/does not have PII_ENCRYPTION_KEY/); expect(() => siteFrom({ app: { ...APP, PERSONHOOD_ID_SECRET: '****' } })).toThrow(/PERSONHOOD_ID_SECRET/);
-    expect(siteFrom({ app: short }, { short: true }).app).toBe('app');
+    // One that production may live without, but had: the same.
+    expect(() => siteFrom({ app: { ...APP, ALPHA_INVITE_PEPPER: '*****' } })).toThrow(/ALPHA_INVITE_PEPPER/); expect(() => siteFrom({ app: { ...APP, VAPID_PRIVATE_KEY: '${{x.y}}' } })).toThrow(/VAPID_PRIVATE_KEY/);
+    // If nobody has it, a new one, and it is said: the app does not start without.
+    const made = siteFrom({ app: { ...APP, ENCRYPTION_KEY: '' } }, { short: true }); expect(made.made).toEqual(['ENCRYPTION_KEY']); expect(made.site.ENCRYPTION_KEY).toMatch(/^[0-9a-f]{96}$/); expect(said(made)).toMatch(/LOOK: made new[^\n]*ENCRYPTION_KEY/);
+    expect(() => siteFrom({ trial: { ...APP, MORE: 'x', LEDGER_TEST_COPY: 'https://t.example' } })).toThrow(/copy for trials/); expect(siteFrom({ trial: { ...APP, MORE: 'x', LEDGER_TEST_COPY: 'https://t.example' }, web: APP }).app).toBe('web');
+    expect(() => siteFrom({ app: { ...APP, WIRE_JWT_PRIVATE_JWK: 'not-a-key-but-secret' } })).toThrow(/^WIRE_JWT_PRIVATE_JWK is not a private key(?!.*secret)/);
+    expect(() => siteFrom({ app: { ...APP, NEXT_PUBLIC_AZTEC_TOKENS: 'a\nb' } })).toThrow(/NEXT_PUBLIC_AZTEC_TOKENS.*line break/);
     expect(() => siteFrom({ relay: { RELAY_PUSH: '1' } })).toThrow(/None of its services is the app/);
     expect(siteFrom({ Postgres: { DATABASE_URL: 'x', PGPASSWORD: 'x' }, job: { DATABASE_URL: 'x', JWT_SECRET: 'y' }, web: APP }).app).toBe('web');
   });
@@ -62,12 +71,42 @@ describe('from the emergency folder to this kit', () => {
     for (const m of fs.readFileSync('Dockerfile', 'utf8').matchAll(/^ARG ([A-Z0-9_]+)/gm)) expect(m[1], m[1]).not.toMatch(/SECRET|PRIVATE_KEY|PASSWORD|PEPPER|DATABASE_URL|API_KEY/);
   });
   it('the database is read from outside only with an address that reaches it', () => {
-    expect(databaseOutside({ web: APP })).toBe(''); expect(databaseOutside({ web: APP, Postgres: { DATABASE_PUBLIC_URL: 'postgresql://p:w@mono.proxy.rlwy.net:1/railway' } })).toBe('postgresql://p:w@mono.proxy.rlwy.net:1/railway');
+    const at = (host: string, who = 'postgres:pw', name = 'railway') => ({ DATABASE_PUBLIC_URL: `postgresql://${who}@${host}/${name}` });
+    expect(() => databaseOutside({ web: APP })).toThrow(/no address of the database of the app/);
+    // The one of trials has the same tables, and comes first by its name: it is not the one of the app.
+    const all = { '1-trial-web': { ...APP, LEDGER_TEST_COPY: 'https://t.example', DATABASE_URL: 'postgresql://postgres:other@pt.railway.internal/railway' }, '2-Postgres-prueba': at('trial.proxy.rlwy.net:222', 'postgres:other'), '3-xmtp': at('xmtp.proxy.rlwy.net:333', 'postgres:pw', 'xmtp'), '4-Postgres': at('mono.proxy.rlwy.net:111'), web: APP };
+    expect(databaseOutside(all)).toEqual({ service: '4-Postgres', env: { PGHOST: 'mono.proxy.rlwy.net', PGPORT: '111', PGUSER: 'postgres', PGPASSWORD: 'pw', PGDATABASE: 'railway', PGSSLMODE: 'prefer' } });
+    // Two that could be, or none that is: nobody guesses.
+    expect(() => databaseOutside({ ...all, '5-other': at('another.proxy.rlwy.net:1') })).toThrow(/said in 2 places \(4-Postgres, 5-other\)/); expect(() => databaseOutside({ web: APP, x: at('mono.proxy.rlwy.net:111', 'postgres:nope') })).toThrow(/no address/);
+    expect(() => databaseOutside({ web: { ...APP, DATABASE_URL: '${{Postgres.DATABASE_URL}}', DATABASE_URL_UNPOOLED: 'postgresql:///x' }, x: at('mono.proxy.rlwy.net:111') })).toThrow(/does not say which its database is/);
+  });
+  it('a rehearsal can reach nobody: neither the files of people, nor their alerts, nor their mail', async () => {
+    const had = { ...APP, R2_BUCKET_NAME: 'b', RESEND_API_KEY: 'x', NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'open', VAPID_PRIVATE_KEY: 'shut', FEE_PAYER_PRIVATE_KEY: 'x', OPS_ALERT_EMAIL: 'x', SOME_WEBHOOK_URL: 'x', NEXT_PUBLIC_NAME: 'n' }, got = siteFrom({ web: had, relay: { RELAY_PUSH: '1', RELAY_VAPID_PUBLIC_KEY: 'a', RELAY_VAPID_PRIVATE_KEY: 'b' } }, { rehearsal: true });
+    expect(got.left.reaches.sort()).toEqual(['FEE_PAYER_PRIVATE_KEY', 'OPS_ALERT_EMAIL', 'R2_BUCKET_NAME', 'RESEND_API_KEY', 'SOME_WEBHOOK_URL', 'VAPID_PRIVATE_KEY']); expect([got.alerts, got.relayAlerts]).toEqual([null, null]);
+    // And it is built with the same as on the day, so what the rehearsal built is used then.
+    const docker = fs.readFileSync('Dockerfile', 'utf8'); expect(buildArgs(got.site, docker)).toEqual(buildArgs(siteFrom({ web: had }).site, docker));
+  });
+  it('of the relay comes who may use it, and the rest is said', async () => {
+    const { v } = await moved({ web: APP, relay: { RELAY_PUSH: 'token', RELAY_ACCESS_TOKENS: 'abc,def', RELAY_ALLOWED_ORIGINS: 'https://ledgerchat.org,https://other.example', RELAY_BLOB_DIR: '/x', RELAY_NAME: 'n' } });
+    expect([v.RELAY_PUSH, v.RELAY_ACCESS_TOKENS, v.RELAY_ALLOWED_ORIGINS]).toEqual(['token', 'abc,def', 'https://ledgerchat.org,https://www.ledgerchat.org,https://other.example']);
+    expect(siteFrom({ web: APP, relay: { RELAY_PUSH: '1', RELAY_BLOB_DIR: '/x' } }).left.relay).toEqual(['RELAY_BLOB_DIR']);
+  });
+  it('the operator can still change what the app is told, one by one, and knows when it has to be built again', () => {
+    const docker = fs.readFileSync('Dockerfile', 'utf8'), site = siteFrom({ web: APP }).site;
+    expect(change(site, 'MAINTENANCE_MODE', 'on', docker)).toEqual({ site: { ...site, MAINTENANCE_MODE: 'on' }, build: false }); expect(change({ ...site, X: '1' }, 'X', null, docker)).toEqual({ site, build: false }); expect(change(site, 'NEXT_PUBLIC_AZTEC_VALUE_MODE', 'exits-only', docker).build).toBe(true);
+    for (const [k, v, why] of [['DATABASE_URL', 'x', /said by this kit/], ['JWT_SECRET', null, /does not start/], ['NOPE', null, /not told any/], ['lower', 'x', /not the name/], ['X', ' ', /empty/]] as const) expect(() => change(site, k, v, docker), k).toThrow(why);
+  });
+  it('a secret that is changed is changed where the app reads it', async () => {
+    const { file, v } = await moved({ web: APP }); execFileSync(process.execPath, ['selfhost/setup.mjs', 'rotate', file, 'JWT_SECRET', 'NEXTAUTH_SECRET', 'ENCRYPTION_KEY'], { stdio: 'pipe' }); const now = read(file), site = unpack(now.SITE);
+    for (const k of ['JWT_SECRET', 'NEXTAUTH_SECRET', 'ENCRYPTION_KEY']) { expect(site[k]).toBe(now[k]); expect(site[k]).not.toBe(APP[k as keyof typeof APP]); } expect(site.PII_ENCRYPTION_KEY).toBe(unpack(v.SITE).PII_ENCRYPTION_KEY);
+  });
+  it('a machine with IPv6 does not hide who comes: the door is only on IPv4', () => {
+    expect(fs.readFileSync('selfhost/door.site.yml', 'utf8').match(/"[\d.:]+(?:\/udp)?"/g)).toEqual(['"0.0.0.0:80:80"', '"0.0.0.0:443:443"', '"0.0.0.0:443:443/udp"']);
   });
   it('the files come home in two steps, and the keys of the store go at the end', () => {
     const site = { A: '1', R2_ACCOUNT_ID: 'acc', R2_BUCKET_NAME: 'b', R2_OLD_BUCKET_NAME: 'older', NEXT_PUBLIC_R2_PUBLIC_URL: 'u' }, both = filesHome(site, 'both');
     expect(both).toEqual({ A: '1', NEXT_PUBLIC_R2_PUBLIC_URL: 'u', R2_OLD_ACCOUNT_ID: 'acc', R2_OLD_BUCKET_NAME: 'b', FILES_HERE: '1' }); expect(filesHome(both, 'both')).toEqual(both);
-    expect(filesHome(both, 'here')).toEqual({ A: '1', NEXT_PUBLIC_R2_PUBLIC_URL: 'u', FILES_HERE: '1' }); expect(() => filesHome(site, 'here')).toThrow('not on their way');
+    expect(filesHome(both, 'here')).toEqual({ A: '1', NEXT_PUBLIC_R2_PUBLIC_URL: 'u', FILES_HERE: '1' }); expect(() => filesHome(site, 'here')).toThrow('not on their way'); expect(() => filesHome({ A: '1' }, 'both')).toThrow('here already');
   });
   it('a folder with a file that is not whole stops it', () => {
     const at = fs.mkdtempSync(path.join(dir, 'y-')); fs.writeFileSync(path.join(at, 'web.json'), '{"A":'); expect(() => services(at)).toThrow('web.json is not whole'); expect(() => services(path.join(at, 'no'))).toThrow('is not a folder');
@@ -99,6 +138,10 @@ describe('from which country somebody comes in, without asking anybody', () => {
     expect(said(['2.255.255.255', '3.0.0.0', '3.0.255.255', '3.1.0.0', '3.1.255.255', '3.2.0.0', '3.255.255.255', '4.0.0.0', '255.255.255.255'])).toBe('-- US US ES ES US US -- US');
     expect(said(['5.8.0.0', '5.8.7.255', '5.8.8.1', '5.8.9.1', '::ffff:5.8.1.1'])).toBe('RU RU -- -- RU');
     expect(said(['2600:1::1', '2a00:1::1', '2a00:1450:4001::1', '2a00:1451::', '2a10::', '::1', '', 'x', '1.2.3', '1.2.3.4.5'])).toBe('US RU DE RU -- -- -- -- -- --');
+  });
+  it('a company says where its own are, and never of a large block; what is not a line of a list is nothing', () => {
+    const t = open(make([...lists, '# ip,country\n3.0.7.0/28,ES,ES-MD,Madrid,\n3.0.8.0/28,,,,\n3.0.0.0/8,RU,,\n2600:1:2:3::/64,RO,RO-B,Bucharest,\n2600::/12,RU,,\n5.8.0.0/99,ES,,']));
+    expect(['3.0.7.0', '3.0.7.15', '3.0.7.16', '3.0.8.1', '3.9.9.9', '2600:1:2:3::9', '2600:1:2:4::9', '5.8.0.1'].map((ip) => t.of(ip))).toEqual(['ES', 'ES', 'US', 'US', 'US', 'RO', 'US', 'RU']);
   });
   it('a table that is not whole does not open, and one without the world in it does not take the place of the one of before', () => {
     const b = fs.readFileSync(file); expect(() => open(b.subarray(0, b.length - 1))).toThrow('not whole'); expect(() => open(Buffer.from('hello there, this is something else'))).toThrow('not a table');
