@@ -299,11 +299,11 @@ describe('Supply Chain Attack Hardening', () => {
 
   // SC-09: Malicious postinstall simulation
   it('SC-09: Malicious postinstall simulation — detects processes attempting to write outside project directory', () => {
-    const projectRoot = '/workspace/humanity-ledger';
+    const projectRoot = '/workspace/ledger-chat';
     const guard = new PostinstallFileSystemGuard(projectRoot);
 
     // Path traversal attack
-    const r1 = guard.checkWriteTarget('/workspace/humanity-ledger/../../../etc/cron.d/backdoor');
+    const r1 = guard.checkWriteTarget('/workspace/ledger-chat/../../../etc/cron.d/backdoor');
     expect(r1.allowed).toBe(false);
     expect(r1.violation).toContain('resolves outside project directory');
 
@@ -312,7 +312,7 @@ describe('Supply Chain Attack Hardening', () => {
     expect(r2.allowed).toBe(false);
 
     // Write inside project — allowed
-    const r3 = guard.checkWriteTarget('/workspace/humanity-ledger/node_modules/.cache/build.log');
+    const r3 = guard.checkWriteTarget('/workspace/ledger-chat/node_modules/.cache/build.log');
     expect(r3.allowed).toBe(true);
   });
 

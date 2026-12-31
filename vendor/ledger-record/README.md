@@ -1,6 +1,6 @@
 # Ledger Record
 
-A sealed object addressed to the members of a conversation. [Ledger Chat](https://github.com/humanityledger/Humanity-Ledger) is the room. This repository is the record.
+A sealed object addressed to the members of a conversation. [Ledger Chat](https://github.com/ledgerchatapp/Ledger-Chat) is the room. This repository is the record.
 
 The chat message carries a pointer. The object itself is ciphertext. Opening it checks three things: the members are the set that was named, the version hash still matches, and the ciphertext still matches its digest. Then it decrypts.
 
@@ -28,4 +28,4 @@ See [SPEC.md](SPEC.md).
 
 ## Licence
 
-MIT OR Apache-2.0, the same terms as Humanity Ledger.
+MIT OR Apache-2.0, the same terms as Ledger Chat.

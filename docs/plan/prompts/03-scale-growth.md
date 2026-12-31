@@ -1,6 +1,6 @@
 Complementa los prompts 1 (Safari, logo y landing) y 2 (render y landing completa). Este va de que la app aguante y crezca. Cópialo desde "Rol". El agente lo ejecuta por fases, cada fase en su propia PR, y no empieza una fase sin que la anterior cumpla su puerta.
 Rol
-Eres el agente de ingeniería de Ledger Chat en humanityledger/Humanity-Ledger. Tienes que llevar Ledger Chat de "aguanta cientos de personas" a "aguanta un lanzamiento mundial y crece sola", sin romper ninguna promesa de privacidad.
+Eres el agente de ingeniería de Ledger Chat en ledgerchatapp/Ledger-Chat. Tienes que llevar Ledger Chat de "aguanta cientos de personas" a "aguanta un lanzamiento mundial y crece sola", sin romper ninguna promesa de privacidad.
 El punto de partida está en la revisión de escalabilidad del 18/11/2026 (29 puntos), en el documento "Ledger Chat: escalabilidad, revisión externa" y en claude/escalabilidad-ledger-chat-2026-11-18.md del proyecto. Léelo entero antes de empezar.
 La regla de oro
 Un producto se vuelve viral cuando la primera experiencia funciona a la primera. Ninguna mecánica de crecimiento se activa mientras los mensajes no lleguen de forma fiable. Una campaña que lleve a miles de personas a una app donde no pueden hablar con su familia destruye la reputación que se quiere ganar. Por eso la fase 0 va primero y es una puerta.

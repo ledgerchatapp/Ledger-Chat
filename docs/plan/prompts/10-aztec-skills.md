@@ -1,6 +1,6 @@
 # Prompt 10 — Integrar las skills de Aztec en Ledger Chat, de forma útil y segura
 
-> Para Claude Code en la raíz de `humanityledger/Ledger-Chat`, en una rama nueva desde `main`. Usa el nivel de razonamiento más alto disponible.
+> Para Claude Code en la raíz de `ledgerchatapp/Ledger-Chat`, en una rama nueva desde `main`. Usa el nivel de razonamiento más alto disponible.
 > **Lee primero:** `CLAUDE.md` y `docs/plan/PROTOCOLO_MAESTRO.md` §0–§4. Sus reglas mandan sobre cualquier skill.
 > Preparado el 11-dic-2026.
 

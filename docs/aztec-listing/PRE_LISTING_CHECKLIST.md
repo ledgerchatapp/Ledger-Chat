@@ -23,7 +23,7 @@
    - [`docs/outreach/AZTEC_STANDARDS_A06_RFC.md`](../outreach/AZTEC_STANDARDS_A06_RFC.md) → `aztec-standards` repo.
    - [`docs/outreach/OXIDE_B4_AND_B3_ISSUE.md`](../outreach/OXIDE_B4_AND_B3_ISSUE.md) → `aztec-labs-eng/oxide` / forum.
 5. [ ] **Merge & deploy** the verified PR (after reviewing the `VERIFICATION_2026-12-21.md` report, keeping `"audit": null` and `OD-8` legal proposal separate).
-6. [ ] **Publish [`X_LAUNCH_THREAD.md`](X_LAUNCH_THREAD.md)** from `@humanityledger` (with clean screenshots — no private keys, no DOB, no invite codes).
+6. [ ] **Publish [`X_LAUNCH_THREAD.md`](X_LAUNCH_THREAD.md)** from `@ledgerchatapp` (with clean screenshots — no private keys, no DOB, no invite codes).
 7. [ ] **Send [`SIGNAL_TO_ZAC.md`](SIGNAL_TO_ZAC.md)** once steps 1 and 6 are live (paste the real X thread URL).
 8. [ ] **Submit [`AZTEC_APPS_SUBMISSION.md`](AZTEC_APPS_SUBMISSION.md)** via `"Submit a Project"` on `https://aztec.network` (prepare 2 dedicated beta invite codes privately for reviewers — never commit them).
 9. [ ] **Set `[BUDGET_BY_OPERATOR]` and post [`GRANT_RFGP_PROPOSAL.md`](GRANT_RFGP_PROPOSAL.md)** on `forum.aztec.network` (disclose NLnet `2027-01-04e` overlap honestly).

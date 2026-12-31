@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
                         amount: amountTotal,
                         token: 'USD',
                         fromAddress: finalUserId,
-                        toAddress: 'HumanityLedger'
+                        toAddress: 'LedgerChat'
                     }
                 });
 
@@ -232,7 +232,7 @@ export async function POST(req: NextRequest) {
                                 amount: amountPaid,
                                 token: 'USD',
                                 fromAddress: subUserId,
-                                toAddress: 'HumanityLedger'
+                                toAddress: 'LedgerChat'
                             }
                         });
                     }

@@ -152,7 +152,7 @@ git clone https://github.com/ledgerchatapp/Ledger-Chat.git && cd Ledger-Chat
 npm ci
 POSTGRES_PASSWORD=postgres docker compose up -d postgres redis
 cat > .env.local <<EOF
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/humanity_ledger"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/ledger_chat"
 REDIS_URL="redis://localhost:6379"
 JWT_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))")"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"

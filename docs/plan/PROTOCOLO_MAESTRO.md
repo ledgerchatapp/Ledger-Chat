@@ -210,7 +210,7 @@ Cuando sea relevante:
   - proving client-side;
   - abstracción de comisiones;
   - Oxide más allá de los puentes.
-- **Fuentes:** github.com/humanityledger/Ledger-Chat, ledgerchat.org, la documentación de Aztec, aztec.network/blog, forum.aztec.network, los repos de AztecProtocol (aztec-packages, barretenberg), github.com/aztec-labs-eng/oxide, blog.ethereum.org (aviso BN254), pq.ethereum.org, RFC 9420, la documentación de XMTP y la de ZKPassport.
+- **Fuentes:** github.com/ledgerchatapp/Ledger-Chat, ledgerchat.org, la documentación de Aztec, aztec.network/blog, forum.aztec.network, los repos de AztecProtocol (aztec-packages, barretenberg), github.com/aztec-labs-eng/oxide, blog.ethereum.org (aviso BN254), pq.ethereum.org, RFC 9420, la documentación de XMTP y la de ZKPassport.
 
 ## 8. Verificación previa a cada PR
 

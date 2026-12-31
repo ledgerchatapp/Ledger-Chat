@@ -1,4 +1,4 @@
-Eres el agente de ingeniería de Ledger Chat en humanityledger/Humanity-Ledger. La landing ya tiene su historia y su sistema de diseño (prompt anterior). Ahora tienes dos trabajos:
+Eres el agente de ingeniería de Ledger Chat en ledgerchatapp/Ledger-Chat. La landing ya tiene su historia y su sistema de diseño (prompt anterior). Ahora tienes dos trabajos:
 • A. Que se pinte de forma impecable: nada borroso, nada que salte, ningún fotograma perdido a la frecuencia de cualquier pantalla, hasta 240 Hz.
 • B. Que esté completa: toda la información que Aztec publica para quien usa y construye apps en Aztec Alpha tiene que estar en Ledger Chat, clara, con fuente y aplicada a nuestro caso.
 Todas las reglas del prompt anterior siguen en vigor:

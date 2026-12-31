@@ -10,7 +10,7 @@
 import { letterHtml } from '@/lib/email-letter';
 
 /** Where requests go, unless BETA_REQUESTS_TO is set on the server. */
-export const DEFAULT_BETA_INBOX = 'humanityledger@gmail.com';
+export const DEFAULT_BETA_INBOX = 'help@ledgerchat.org';
 
 export type Application = {
   name: string;

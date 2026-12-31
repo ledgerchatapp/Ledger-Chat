@@ -46,7 +46,7 @@ describe('applicationEmail', () => {
   });
 
   it('goes to the beta inbox unless the server sets another', () => {
-    expect(DEFAULT_BETA_INBOX).toBe('humanityledger@gmail.com');
+    expect(DEFAULT_BETA_INBOX).toBe('help@ledgerchat.org');
     const route = read('app/api/beta/cusdc/apply/route.ts');
     expect(route).toMatch(/process\.env\.BETA_REQUESTS_TO \|\| DEFAULT_BETA_INBOX/);
     expect(route).toMatch(/replyTo: mail\.replyTo/);

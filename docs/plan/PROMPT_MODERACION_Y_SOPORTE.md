@@ -18,7 +18,7 @@ Todo sin romper el cifrado de extremo a extremo y sin tocar nada de lo que `CLAU
 
 **Lee antes de tocar nada:** `CLAUDE.md`; `docs/plan/PROTOCOLO_MAESTRO.md` §1 y §8; `docs/plan/RELEVO_OLAS_2026-12-16.md` (cómo compilar, arrancar y capturar en la sandbox Linux); `docs/design/NORMA.md` y `components/ledger-ds`.
 
-**Antes de empezar:** `gh api 'repos/humanityledger/Ledger-Chat/pulls?state=open'`. Si hay otra rama abierta que toque moderación, soporte o estos archivos, para y pregunta.
+**Antes de empezar:** `gh api 'repos/ledgerchatapp/Ledger-Chat/pulls?state=open'`. Si hay otra rama abierta que toque moderación, soporte o estos archivos, para y pregunta.
 
 ## 1. Estado de partida (verificado en el código el 16-12-2026)
 

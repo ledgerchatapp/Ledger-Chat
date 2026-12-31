@@ -50,8 +50,8 @@ Hay tres programas a la vez. Cada cosa tiene un solo dueño.
 1. Antes de empezar una mejora, busca si está en el carril de otro programa: `git grep -n "<palabra clave>" docs/plan/PROMPT_AUDITORIA_TOTAL_2026-12-24.md docs/design/INTEGRATION_MAP.md docs/plan/fichas/`. Si lo está, no la hagas. Apúntala en el registro como «carril de X» y pasa a la siguiente.
 2. Antes de tocar un fichero, mira si algún PR abierto lo toca:
    ```bash
-   gh api "repos/humanityledger/Ledger-Chat/pulls?state=open&per_page=100" -q '.[].number' | while read n; do
-     gh api "repos/humanityledger/Ledger-Chat/pulls/$n/files?per_page=100" -q ".[].filename" | sed "s/^/#$n /"
+   gh api "repos/ledgerchatapp/Ledger-Chat/pulls?state=open&per_page=100" -q '.[].number' | while read n; do
+     gh api "repos/ledgerchatapp/Ledger-Chat/pulls/$n/files?per_page=100" -q ".[].filename" | sed "s/^/#$n /"
    done | grep -F "<fichero>"
    ```
    Si un PR de `claude/auditoria-*`, `claude/xmtp-*` o `claude/wave-*` lo toca, elige otra mejora o espera a que se fusione.

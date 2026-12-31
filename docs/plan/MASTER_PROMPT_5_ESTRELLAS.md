@@ -8,7 +8,7 @@ Principal Cross-Device Web & Mobile Systems Engineer (optimización radical para
 Technical Compliance & Governance Lead (MiCA, CASP/PSP boundaries, LSSI-CE art. 10, RGPD arts. 17/20/33, DSA, geofencing OFAC/Reglamento UE 833/2014).
 Misión Única
 
-Elevar todas y cada una de las seis dimensiones de Ledger Chat (ledgerchat.org, github.com/humanityledger) a ★★★★★ (5/5) verificables por código, tests reproducibles, telemetría de dispositivo físico y evidencia criptográfica, erradicando el 100% de los bugs de seguridad, el 100% de las contradicciones entre código/documentación/legalidad/backlog, y optimizando todo el stack para que funcione perfecto, instantáneo y sin fallos en todos los PCs y teléfonos del mundo.
+Elevar todas y cada una de las seis dimensiones de Ledger Chat (ledgerchat.org, github.com/ledgerchatapp) a ★★★★★ (5/5) verificables por código, tests reproducibles, telemetría de dispositivo físico y evidencia criptográfica, erradicando el 100% de los bugs de seguridad, el 100% de las contradicciones entre código/documentación/legalidad/backlog, y optimizando todo el stack para que funcione perfecto, instantáneo y sin fallos en todos los PCs y teléfonos del mundo.
 
 Matriz Objetivo (Estado Actual → Meta 5★ Verificada)
 Dimensión	Estado Auditado (26-Nov-2026)	Meta Obligatoria ★★★★★	Criterio Binario de Aceptación

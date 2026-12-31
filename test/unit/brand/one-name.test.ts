@@ -28,6 +28,13 @@ describe('one name', () => {
     const out = execFileSync('git', ['grep', '-I', '-l', 'Humanity Ledger', '--', '.', ...HISTORY.map((p) => `:!${p}`)], { encoding: 'utf8' });
     expect(out.trim().split('\n').sort()).toEqual([...KEYS_AND_STORAGE].sort());
   });
+  it('the former address on GitHub, its mail and its package name are only in dated records', () => {
+    const DATED = ['EXECUTION_LEDGER.md', 'TRADEMARKS.md', 'archive', 'docs/audit', 'docs/runbooks/rollback.md', 'prisma/migrations', 'test/unit/brand/one-name.test.ts'];
+    const args = ['grep', '-I', '-l', '-i', '-E', 'humanityledger[/@]|[/@]humanityledger', '--', '.', ...DATED.map((p) => `:!${p}`)];
+    // The two that are left derive the key of the vault of a device, which a new name would close for good.
+    const files = execFileSync('git', args, { encoding: 'utf8' }).trim().split('\n');
+    expect(files).toEqual(['lib/core/SecureVault.ts', 'test/unit/security/frozen-derivations.test.ts']);
+  });
   it('X is @ledgerchatapp', () => {
     expect(EXTERNAL_LINKS.x).toBe('https://x.com/ledgerchatapp');
     const tags = execFileSync('git', ['grep', '-I', '-h', '-E', "(site|creator): .@", '--', 'app/layout.tsx', 'components/docs/v2/route.tsx'], { encoding: 'utf8' });

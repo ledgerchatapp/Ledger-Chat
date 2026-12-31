@@ -22,7 +22,7 @@ Eres el ingeniero responsable de las **Historias** (pestaña Novedades, «Estado
 - `docs/design/NORMA.md` y `components/ledger-ds`
 - las fichas de historias en `docs/design/INTEGRATION_MAP.md` (040, 147 a 158)
 
-**Antes de empezar:** `gh api 'repos/humanityledger/Ledger-Chat/pulls?state=open'`. Si otra rama abierta toca historias, para y pregunta.
+**Antes de empezar:** `gh api 'repos/ledgerchatapp/Ledger-Chat/pulls?state=open'`. Si otra rama abierta toca historias, para y pregunta.
 
 ## 1. Estado de partida (verificado en el código el 16-12-2026)
 

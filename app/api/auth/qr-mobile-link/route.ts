@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     const first = await setOnce(qrSessionKey(uuid), JSON.stringify({ v: 2, enc, encryptedPayload, iv }), QR_TTL_SEC);
     if (!first) return NextResponse.json({ error: 'This QR code was already used.' }, { status: 409 });
 
-    const jwt = await mintJWT({ sub: wallet, address: wallet, iss: 'humanity-ledger', source: 'linked-device', did: deviceId });
+    const jwt = await mintJWT({ sub: wallet, address: wallet, iss: 'ledger-chat', source: 'linked-device', did: deviceId });
     await setFor(qrClaimKey(uuid), JSON.stringify({ jwt, claimHash, wallet, deviceId, label: String(rec.label || 'Computer').slice(0, 60) }), QR_TTL_SEC);
 
     return NextResponse.json({ success: true, label: rec.label ?? null });

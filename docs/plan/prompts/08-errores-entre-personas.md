@@ -1,6 +1,6 @@
 # Prompt 08 — Verificar y ampliar el catálogo de fallos entre dos personas
 
-> Para Claude Code en la raíz de `humanity-ledger`. Usa el nivel de razonamiento más alto disponible.
+> Para Claude Code en la raíz del repositorio. Usa el nivel de razonamiento más alto disponible.
 > **Lee antes, en este orden:**
 > 1. `CLAUDE.md` (reglas §1–§5; ahorro de tokens §2; entorno Windows §4);
 > 2. `docs/plan/PROTOCOLO_MAESTRO.md` §0–§4;

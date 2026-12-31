@@ -1,6 +1,6 @@
 # Prompt maestro: dinero privado en el chat, pruebas de solvencia y atributos, y Ledger Chat post-cuántico
 
-**Versión 3 · 17-12-2026 · preparado para el operador.** Pégalo tal cual en una sesión de Claude Code abierta en este repositorio (`humanityledger/Ledger-Chat`). La sesión trabaja en la rama `claude/private-value-and-pq`, con commits pequeños y un PR por parte (A, B, C, D, E). Si la rama ya existe, continúa sobre ella: el estado de cada parte está en §17.
+**Versión 3 · 17-12-2026 · preparado para el operador.** Pégalo tal cual en una sesión de Claude Code abierta en este repositorio (`ledgerchatapp/Ledger-Chat`). La sesión trabaja en la rama `claude/private-value-and-pq`, con commits pequeños y un PR por parte (A, B, C, D, E). Si la rama ya existe, continúa sobre ella: el estado de cada parte está en §17.
 
 Este prompt es largo a propósito. No lo leas entero en cada sesión. Aplica `CLAUDE.md` §2 (Locate-Before-Read): lee §0 a §4 y §12A y §12B una vez, y después solo la parte activa y §17.
 
@@ -47,7 +47,7 @@ Una sola vez, y en este orden:
 5. `docs/plan/RELEVO_OLAS_2026-12-16.md`: cómo compilar, arrancar y capturar en la sandbox Linux.
 6. `docs/design/NORMA.md` y `components/ledger-ds`: el sistema de diseño (liquid glass, private wallet y ID card dorado intactos).
 
-**Antes de empezar:** `gh api 'repos/humanityledger/Ledger-Chat/pulls?state=open'`. Si otra rama abierta toca pagos, `lib/aztec`, `lib/xmtp`, `lib/crypto` o `lib/security/post-quantum.ts`, para y pregunta al operador.
+**Antes de empezar:** `gh api 'repos/ledgerchatapp/Ledger-Chat/pulls?state=open'`. Si otra rama abierta toca pagos, `lib/aztec`, `lib/xmtp`, `lib/crypto` o `lib/security/post-quantum.ts`, para y pregunta al operador.
 
 **Alineación con Aztec (comprobado en prensa el 17-12-2026; confírmalo en fuentes primarias de Aztec).**
 - **Calendario.** El 3-12-2026 Aztec adelantó su objetivo de seguridad post-cuántica completa a finales de 2027. La hoja de ruta del 15-10-2026 lo situaba a finales de 2030.

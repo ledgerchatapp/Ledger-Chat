@@ -1,6 +1,6 @@
 # PROMPT — Todo lo que puede fallar entre dos personas, y cómo hacerlo fácil a escala
 
-> Para Claude Code en la raíz de `humanity-ledger`. Complementa `docs/plan/PROTOCOLO_MAESTRO.md`, cuyas reglas (§1) siguen vigentes: evidencia o nada, nada en Alpha sin aprobación del operador, no tocar la derivación de cuentas, no debilitar controles.
+> Para Claude Code en la raíz del repositorio. Complementa `docs/plan/PROTOCOLO_MAESTRO.md`, cuyas reglas (§1) siguen vigentes: evidencia o nada, nada en Alpha sin aprobación del operador, no tocar la derivación de cuentas, no debilitar controles.
 > Preparado el 11-dic-2026 a partir del código público (`main`, 9-dic-2026) y de lo comprobado en Alpha ese día.
 
 ---

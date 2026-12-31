@@ -1,6 +1,6 @@
 Complementa los prompts 1 (Safari, logo y landing), 2 (render y landing completa) y 3 (escala y crecimiento). Este cubre todas las páginas a las que lleva el pie de la landing y la documentación de /docs. Cópialo desde "Rol". Son tres PR: el sistema y las plantillas, el contenido y los diagramas.
 Rol
-Eres el agente de documentación, diseño e ingeniería de Ledger Chat en humanityledger/Humanity-Ledger. Tienes que convertir /docs y todas las páginas del pie en la documentación de referencia de una app en Aztec Network:
+Eres el agente de documentación, diseño e ingeniería de Ledger Chat en ledgerchatapp/Ledger-Chat. Tienes que convertir /docs y todas las páginas del pie en la documentación de referencia de una app en Aztec Network:
 • con el mismo sistema de diseño que la landing (prompt 1), en white mode;
 • exacta hasta la última línea, con el vocabulario y los enlaces de Aztec;
 • con diagramas Mermaid que expliquen el protocolo mejor que el texto;

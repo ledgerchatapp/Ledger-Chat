@@ -499,7 +499,7 @@ interface EAFBridgeMessageEvent {
 
 class EAFBridgeOriginGuard {
   private static readonly ALLOWED_ORIGINS = new Set([
-    'https://wallet.humanityledger.id',
+    'https://wallet.ledgerchat.org',
     'eaf-sandboxed://humanity-core-app',
   ]);
 
@@ -664,18 +664,18 @@ describe('Social Engineering and Phishing Hardening', () => {
   // SE-02: Open redirect
   // ---------------------------------------------------------------------------
   it('SE-02: Open redirect — verify that a redirect validator only allows same-origin redirects', () => {
-    const TRUSTED_ORIGIN = 'https://wallet.humanityledger.id';
+    const TRUSTED_ORIGIN = 'https://wallet.ledgerchat.org';
     const validator = new OpenRedirectValidator(TRUSTED_ORIGIN);
 
     // Legitimate relative redirects
     const relativeRedirect = validator.validateRedirect('/dashboard/zk-assets');
     expect(relativeRedirect.allowed).toBe(true);
-    expect(relativeRedirect.safeUrl).toBe('https://wallet.humanityledger.id/dashboard/zk-assets');
+    expect(relativeRedirect.safeUrl).toBe('https://wallet.ledgerchat.org/dashboard/zk-assets');
 
     // Legitimate same-origin absolute redirect
-    const sameOriginRedirect = validator.validateRedirect('https://wallet.humanityledger.id/settings');
+    const sameOriginRedirect = validator.validateRedirect('https://wallet.ledgerchat.org/settings');
     expect(sameOriginRedirect.allowed).toBe(true);
-    expect(sameOriginRedirect.safeUrl).toBe('https://wallet.humanityledger.id/settings');
+    expect(sameOriginRedirect.safeUrl).toBe('https://wallet.ledgerchat.org/settings');
 
     // Attack 1: Direct external phishing origin
     const externalRedirect = validator.validateRedirect('https://evil-phishing-host.com/drain');
@@ -693,7 +693,7 @@ describe('Social Engineering and Phishing Hardening', () => {
     expect(backslashBypass.error).toContain('PROTOCOL_RELATIVE_REDIRECT_FORBIDDEN');
 
     // Attack 4: Subdomain confusion spoofing
-    const subdomainSpoof = validator.validateRedirect('https://wallet.humanityledger.id.attacker.com');
+    const subdomainSpoof = validator.validateRedirect('https://wallet.ledgerchat.org.attacker.com');
     expect(subdomainSpoof.allowed).toBe(false);
     expect(subdomainSpoof.error).toContain('CROSS_ORIGIN_REDIRECT_BLOCKED');
 
@@ -760,7 +760,7 @@ describe('Social Engineering and Phishing Hardening', () => {
     expect(intentAttack.error).toContain('UNAUTHORIZED_DEEPLINK_SCHEME');
 
     // Attack 3: Executable javascript scheme
-    const jsAttack = DeeplinkSecurityParser.parse('javascript://wallet.humanityledger.id?alert(1)');
+    const jsAttack = DeeplinkSecurityParser.parse('javascript://wallet.ledgerchat.org?alert(1)');
     expect(jsAttack.valid).toBe(false);
     expect(jsAttack.error).toContain('UNAUTHORIZED_DEEPLINK_SCHEME');
 
@@ -967,7 +967,7 @@ describe('Social Engineering and Phishing Hardening', () => {
   it('SE-09: Browser extension injection — verify that the EAF bridge rejects messages from unknown origins', () => {
     // 1. Authorized message from internal wallet host
     const authorizedEvent: EAFBridgeMessageEvent = {
-      origin: 'https://wallet.humanityledger.id',
+      origin: 'https://wallet.ledgerchat.org',
       data: {
         action: 'EXECUTE_ZK_ESCROW',
         payload: { escrowId: 'esc_1001' },
