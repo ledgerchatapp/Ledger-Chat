@@ -11,7 +11,7 @@ import { prisma } from '@/lib/prisma';
 import { getVerifiedCaller } from '@/lib/security/verifiedCaller';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter } from '@/lib/security/retryAfter';
-import { isR2Enabled, presignObjectGet } from '@/lib/storage/chat-attachment-store';
+import { isR2Enabled, readUrl } from '@/lib/storage/chat-attachment-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +29,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
   try {
     if (isR2Enabled()) {
-      const signed = presignObjectGet('status', id, 300);
+      const signed = await readUrl('status', id, 300);
       if (signed) {
         return NextResponse.redirect(signed, {
           status: 307,

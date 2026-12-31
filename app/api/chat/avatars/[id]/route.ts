@@ -3,7 +3,7 @@
  * Redirects straight to Cloudflare R2 presigned GET when configured; falls back to local object store.
  */
 import { NextResponse } from 'next/server';
-import { getAvatarObject, isR2Enabled, presignObjectGet } from '@/lib/storage/chat-attachment-store';
+import { getAvatarObject, isR2Enabled, readUrl } from '@/lib/storage/chat-attachment-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +22,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!ID_RE.test(id || '')) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   if (isR2Enabled()) {
-    const signed = presignObjectGet('avatar', id, 3600);
+    const signed = await readUrl('avatar', id, 3600);
     if (signed) {
       return NextResponse.redirect(signed, {
         status: 307,
