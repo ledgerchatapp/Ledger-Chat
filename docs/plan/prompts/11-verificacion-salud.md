@@ -1,6 +1,6 @@
 # Prompt 11 — Verificación de salud y optimización de Ledger Chat antes de cada subida
 
-> Para Claude Code en la raíz de `humanityledger/Ledger-Chat`. Úsalo antes de abrir o fusionar un PR, y después de cada fusión en `main`. Usa el nivel de razonamiento más alto disponible.
+> Para Claude Code en la raíz de `ledgerchatapp/Ledger-Chat`. Úsalo antes de abrir o fusionar un PR, y después de cada fusión en `main`. Usa el nivel de razonamiento más alto disponible.
 > **Lee primero:** `CLAUDE.md`, `docs/plan/PROTOCOLO_MAESTRO.md` §1 y §8, `docs/plan/MEJORAS_100.md`.
 > Escrito el 12-dic-2026.
 

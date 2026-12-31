@@ -2,7 +2,7 @@
 
 Estado: vigente como instrucción de trabajo · Fecha: 19/11/2026 · Dueño: el operador · Fuente de verdad: este archivo
 
-Copia las partes 1 a 5 enteras y pégalas en una sesión nueva de Claude Code sobre humanityledger/Humanity-Ledger. El agente trabaja en paquetes, abre un PR por paquete y se detiene en cada paso que necesite tu firma.
+Copia las partes 1 a 5 enteras y pégalas en una sesión nueva de Claude Code sobre ledgerchatapp/Ledger-Chat. El agente trabaja en paquetes, abre un PR por paquete y se detiene en cada paso que necesite tu firma.
 Tu consentimiento queda convertido en una autorización con límites claros:
 • Autorizas: cambiar código, contratos, configuración y documentación; desplegar en la red de pruebas de Aztec desde la CI; y preparar todo lo de Alpha.
 • Sigues firmando tú:

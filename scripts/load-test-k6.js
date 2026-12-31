@@ -42,7 +42,7 @@ export const options = {
 export default function () {
   const params = {
     headers: {
-      'User-Agent': 'HumanityLedger-LoadTest-k6/1.0',
+      'User-Agent': 'LedgerChat-LoadTest-k6/1.0',
       'Accept': 'application/json',
     },
     timeout: '5s',
@@ -73,7 +73,7 @@ export default function () {
   const cspRes = http.post(`${BASE_URL}/api/security/csp-report`, cspPayload, {
     headers: {
       'Content-Type': 'application/csp-report',
-      'User-Agent': 'HumanityLedger-LoadTest-k6/1.0',
+      'User-Agent': 'LedgerChat-LoadTest-k6/1.0',
     },
     timeout: '5s',
   });

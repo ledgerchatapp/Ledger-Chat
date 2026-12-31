@@ -568,6 +568,6 @@ Si solo se pudieran hacer cinco: **23** (no perder mensajes), **177** (que avise
 - Requisitos de envío: https://developer.apple.com/news/upcoming-requirements/
 - Cierre de la red de XMTP: https://blog.xmtp.org/self-hosted-xmtp/
 - Capacitor 9: https://capacitorjs.com/docs/updating/9-0
-- Repositorio `humanityledger/Ledger-Chat`, `main` en `e982af3`, 22-dic-2026. Los hallazgos de las fases S, K y L salen de leer ese código; solo S-01 y S-06 llevan además una prueba ejecutada
+- Repositorio `ledgerchatapp/Ledger-Chat`, `main` en `e982af3`, 22-dic-2026. Los hallazgos de las fases S, K y L salen de leer ese código; solo S-01 y S-06 llevan además una prueba ejecutada
 
 Esto no es asesoramiento legal. 3.1.5, 5.1.1(ix), cifrado, DSA y los pagos en cUSDC necesitan un profesional.

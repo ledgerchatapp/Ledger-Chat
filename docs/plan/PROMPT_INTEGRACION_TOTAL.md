@@ -113,7 +113,7 @@ Hazlo siempre en este orden y escribe el resultado en las 5 líneas del paso 3 d
 
 1. **Pon el repositorio al día.** `git fetch origin main` con profundidad acotada y `git log --oneline -10 origin/main`.
 2. **Mira los PR abiertos de olas.** Con la API REST (GraphQL no está disponible):
-   `gh api 'repos/humanityledger/ledger-chat/pulls?state=open' --jq '.[]|[.number,.head.ref]|@tsv'`.
+   `gh api 'repos/ledgerchatapp/Ledger-Chat/pulls?state=open' --jq '.[]|[.number,.head.ref]|@tsv'`.
    Para cada `claude/wave-*`, consulta `mergeable_state`. Si es `dirty`, **arréglalo antes que nada** con §8. Sus pantallas cuentan como ocupadas: no las repitas.
 3. **Ejecuta** `python3 scripts/design/map-status.py --list`.
 4. **Elige la primera ola de la tabla de §6** que cumpla todo esto:

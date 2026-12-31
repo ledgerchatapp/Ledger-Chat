@@ -1,6 +1,6 @@
 # PROMPT — 100 errores de chats duplicados, llamadas y private wallet, y su mejor solución
 
-> Para Claude Code en la raíz del repo `humanityledger/Ledger-Chat`. Complementa `CLAUDE.md` y
+> Para Claude Code en la raíz del repo `ledgerchatapp/Ledger-Chat`. Complementa `CLAUDE.md` y
 > `docs/plan/PROTOCOLO_MAESTRO.md`, cuyas reglas siguen vigentes: evidencia o nada, no debilitar
 > controles, no tocar `keys.ts`, `passkey.ts` ni la derivación de cuentas, ninguna transacción con
 > valor sin aprobación explícita del operador (cantidad y destino).

@@ -6,7 +6,7 @@ Ejecutar el Master Prompt completo en una única conversación larga de Claude d
 
 1. POR QUÉ SE QUEMAN LOS TOKENS EN ESTE REPO (Y CÓMO CORTARLO DE RAÍZ)
 
-Trampas reales detectadas directamente en d:\Humanity-Ledger-main:
+Trampas reales detectadas directamente en la carpeta del repositorio:
 
 Artefactos gigantes que NO deben entrar en contexto salvo consulta puntual:
 components/terminal/LedgerChatV2.tsx (9.881 líneas)
@@ -19,7 +19,7 @@ Re-ejecución ciega de suites pesadas: correr npm run build (NODE_OPTIONS="--max
 Amnesia por compactación en sesiones únicas: al llegar al 65% de ventana en una sesión única, /compact pierde detalles finos de líneas y obliga a Claude a releer los mismos archivos 3 o 4 veces.
 2. PREPARACIÓN OBLIGATORIA PREVIA (AHORRA ~65% DESDE EL MINUTO 0)
 
-Antes de abrir la primera sesión de Claude en d:\Humanity-Ledger-main, crea estos 3 archivos de control en la raíz del proyecto:
+Antes de abrir la primera sesión de Claude en la carpeta del repositorio, crea estos 3 archivos de control en la raíz del proyecto:
 
 2.1 Archivo 1: .claudeignore (Bloqueo físico de ruido)
 gitignore

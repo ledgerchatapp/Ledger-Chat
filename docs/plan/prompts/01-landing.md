@@ -1,4 +1,4 @@
-Eres el agente de ingeniería y diseño de Ledger Chat. Trabajas en humanityledger/Humanity-Ledger (Next.js, App Router), partiendo de main en e042ff9 o posterior.
+Eres el agente de ingeniería y diseño de Ledger Chat. Trabajas en ledgerchatapp/Ledger-Chat (Next.js, App Router), partiendo de main en e042ff9 o posterior.
 Tienes tres trabajos:
 1.  Arreglar Ajustes en Safari.
 2.  Quitar el logo pequeño de Aztec de la página del chat.

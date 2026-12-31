@@ -124,7 +124,7 @@ Members see their own state instead of the form: in the beta, notice to confirm 
 
 Anyone can ask for a code on `/beta`, signed in or not: **I don't have a code yet** (signed out) or **Request an invitation** (at the code step) opens a form with their name, email, and optionally their Ethereum wallet, X or Telegram and what they want to test, plus two confirmations (18 or older; consent to be contacted by email).
 
-- `POST /api/beta/cusdc/apply` sends one email to `BETA_REQUESTS_TO` (default `humanityledger@gmail.com`) with **Reply-To set to the person's email**, so replying to that message answers them with the code. It needs `RESEND_API_KEY`, and a sender domain verified in Resend (`RESEND_FROM_EMAIL`); without them the form says the request could not be sent.
+- `POST /api/beta/cusdc/apply` sends one email to `BETA_REQUESTS_TO` (default `help@ledgerchat.org`) with **Reply-To set to the person's email**, so replying to that message answers them with the code. It needs `RESEND_API_KEY`, and a sender domain verified in Resend (`RESEND_FROM_EMAIL`); without them the form says the request could not be sent.
 - Nothing from the form is saved in the database. When the person is signed in, their wallet address and the date are also kept as a request (below).
 - JSON only, a hidden field that bots fill in, and at most 5 requests an hour per network address.
 - Before replying with a code, check the person against the EU sanctions list and record it with `assign` (above).

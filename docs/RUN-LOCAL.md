@@ -12,14 +12,14 @@ POSTGRES_PASSWORD=postgres docker compose up -d postgres redis
 
 Solo esos dos servicios. El servicio `app` del compose construye el `Dockerfile` entero, que no necesitas para desarrollar, y `aztec-sandbox` descarga una imagen grande que solo hace falta si vas a tocar contratos.
 
-Levanta Postgres en `localhost:5432` (usuario `postgres`, contraseña `postgres`, base `humanity_ledger`) y Redis en `localhost:6379`.
+Levanta Postgres en `localhost:5432` (usuario `postgres`, contraseña `postgres`, base `ledger_chat`) y Redis en `localhost:6379`.
 
 ## 2. Variables de entorno
 
 Crea `.env.local` en la raíz:
 
 ```bash
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/humanity_ledger"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/ledger_chat"
 REDIS_URL="redis://localhost:6379"
 
 # Obligatoria: middleware.ts lanza al arrancar si falta.

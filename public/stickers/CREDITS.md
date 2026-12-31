@@ -2,8 +2,7 @@
 
 ## Hoops, Hammy and Noel (offered since 24 November 2026)
 
-Raster illustrations supplied by the operator from `D:\Humanity-Ledger-main\public\stickers`,
-`stickers2` and `stickers3`. The original file names (for example `15374836.png`, `9120678.png`,
+Raster illustrations supplied by the operator. The original file names (for example `15374836.png`, `9120678.png`,
 `jugador-de-baloncesto.png`) match the naming of a stock icon library, most likely Flaticon.
 
 The originals (`public/stickers/*.png`, `public/stickers2`, `public/stickers3`) were taken out of the repository on 31 December 2026:

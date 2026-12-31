@@ -72,7 +72,7 @@ Está terminado cuando se cumplen las ocho, cada una con su prueba enlazada:
 4. Antes de informar, vuelve a leer el estado del PR en GitHub. No informes de memoria.
 
 **Entorno en la nube: límites conocidos**
-- `gh pr create` no funciona. Usa `gh api repos/humanityledger/ledger-chat/pulls -f title=… -f head=… -f base=main -F body=@fichero`.
+- `gh pr create` no funciona. Usa `gh api repos/ledgerchatapp/Ledger-Chat/pulls -f title=… -f head=… -f base=main -F body=@fichero`.
 - El motor de Prisma no se descarga. Hay 10 ficheros de prueba que fallan también en `main` por eso; en la CI pasan. Compáralos siempre con `main`.
 - `ledgerchat.org` y `ledgerchat-xmtp.fly.dev` no son accesibles si el operador no los permite en la configuración de red. Las pruebas contra el backend real van en la CI o en el ordenador del operador.
 

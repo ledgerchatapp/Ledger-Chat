@@ -400,7 +400,7 @@ Ambos campos R-17 confirmados presentes en `prisma/schema.prisma`:
 ### CF-RW-02 — Migración creada ✅
 
 **Nombre:** `20261115230000_r17_mls_fields`
-**Ruta:** [`prisma/migrations/20261115230000_r17_mls_fields/migration.sql`](file:///d:/Humanity-Ledger-main/prisma/migrations/20261115230000_r17_mls_fields/migration.sql)
+**Ruta:** [`prisma/migrations/20261115230000_r17_mls_fields/migration.sql`](../prisma/migrations/20261115230000_r17_mls_fields/migration.sql)
 
 SQL aplicado (estrictamente aditivo, 3 operaciones):
 

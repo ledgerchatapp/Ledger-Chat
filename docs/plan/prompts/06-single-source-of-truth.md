@@ -4,7 +4,7 @@ Estado: vigente como instrucción de trabajo · Fecha: 19/11/2026 · Dueño: el 
 
 Cómo usarlo
 1.  Exporta a Markdown la nota jurídica preliminar y el prompt maestro. Un agente de Claude Code no puede abrir esos enlaces.
-2.  Abre una sesión nueva de Claude Code sobre humanityledger/Humanity-Ledger. Adjunta los dos archivos y pega el prompt de abajo.
+2.  Abre una sesión nueva de Claude Code sobre ledgerchatapp/Ledger-Chat. Adjunta los dos archivos y pega el prompt de abajo.
 3.  Este prompt sustituye a ejecutar el prompt maestro por separado: lo incluye como fase 2 y no repite su contenido. Así ahorra tokens.
 El prompt
 Objetivo. Deja el repositorio como única fuente de verdad de Ledger Chat. Cada hecho vive en un solo sitio y todo lo demás lo enlaza o lo lee de ahí. Usa los mismos términos en código, web, documentación y registros, sin ninguna contradicción entre ellos. Entradas:

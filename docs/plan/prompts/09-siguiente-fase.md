@@ -1,6 +1,6 @@
 # Prompt 09 — Siguiente fase: del PR actual al ida y vuelta sin fricción entre dos personas
 
-> Para Claude Code en la raíz de `humanity-ledger`, en Windows: PowerShell para Vitest, Next y tsx (`CLAUDE.md` §4). Usa el nivel de razonamiento más alto disponible.
+> Para Claude Code en la raíz del repositorio, en Windows: PowerShell para Vitest, Next y tsx (`CLAUDE.md` §4). Usa el nivel de razonamiento más alto disponible.
 > **Lee, en este orden y solo esto al empezar:**
 > 1. `CLAUDE.md`;
 > 2. `docs/plan/PROTOCOLO_MAESTRO.md` §0–§5;

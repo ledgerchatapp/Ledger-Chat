@@ -1,4 +1,4 @@
-# EXECUTION LEDGER — HUMANITY LEDGER 5★ UPGRADE
+# EXECUTION LEDGER — LEDGER CHAT 5★ UPGRADE
 
 Regla: actualizar SOLO al cerrar cada sesión con commit SHA + comando exacto verificado en verde. Prohibido marcar DONE sin test real ejecutado tras la última edición.
 Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: docs/plan/TOKEN_PROTOCOL.md

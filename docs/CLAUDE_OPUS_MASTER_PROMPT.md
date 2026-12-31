@@ -2,7 +2,7 @@
 **Target Model:** Claude 3.5 Sonnet / Claude 3.7 Sonnet / Claude Opus 5.5 (Maximum Reasoning & Cryptographic Rigor)  
 **Protocol Alignment:** Aztec Labs Standards & True zk.money Parity  
 **Target Environment:** Mobile Safari (iOS), Android Chrome, Desktop, Railway Production  
-**Repository:** `https://github.com/humanityledger/Humanity-Ledger` (main branch)
+**Repository:** `https://github.com/ledgerchatapp/Ledger-Chat` (main branch)
 
 ---
 

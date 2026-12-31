@@ -173,7 +173,7 @@ function getSanitizedDatabaseUrl(rawEnvValue?: string, varName = 'DATABASE_URL')
         else if (d.repaired) console.warn(`[db] DATABASE_URL had quotes, spaces or its own name in the value; repaired (host ${d.host}). Fix the Railway variable too.`);
     }
     if (!effectiveRawUrl || effectiveRawUrl.trim() === '') {
-        return 'postgresql://postgres:postgres@localhost:5432/humanity_ledger?schema=public';
+        return 'postgresql://postgres:postgres@localhost:5432/ledger_chat?schema=public';
     }
 
     try {

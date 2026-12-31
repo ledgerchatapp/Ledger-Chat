@@ -7,7 +7,7 @@ Cómo usarlo. Pégale al agente este prompt primero y, debajo, los otros cuatro 
 4.  Pie y documentación.
 Este manda sobre los cuatro cuando se contradicen. Para ahorrar tokens, el agente guarda los cuatro una sola vez en el repositorio y desde ahí los consulta por partes.
 Rol
-Eres el agente que integra cuatro encargos en Ledger Chat (humanityledger/Humanity-Ledger) como un solo proyecto coherente:
+Eres el agente que integra cuatro encargos en Ledger Chat (ledgerchatapp/Ledger-Chat) como un solo proyecto coherente:
 • Prompt 1: Ajustes en Safari, logo de Aztec en el chat y landing obra maestra.
 • Prompt 2: render impecable y landing completa para Aztec Alpha.
 • Prompt 3: escala mundial y crecimiento.

@@ -210,7 +210,7 @@ model User {
   watchedWallets    WatchedWallet[]
   exchangePositions ExchangePosition[]
 
-  // System Credits & Humanity Ledger (Node V4.0)
+  // System Credits
   creditsBalance Int             @default(2500)
   humanityScore  Int             @default(0)
   creditLedgers  CreditLedger[]
@@ -1529,7 +1529,7 @@ model ProvenanceEvent {
 }
 
 //
-// HUMANITY LEDGER — GLOBAL LOGIN INTELLIGENCE MAP
+// LEDGER CHAT — GLOBAL LOGIN INTELLIGENCE MAP
 // Records every authenticated session with geo context (GDPR: IP hashed, no PII stored)
 // Powers the /registry map — our live global activity intelligence layer.
 //
