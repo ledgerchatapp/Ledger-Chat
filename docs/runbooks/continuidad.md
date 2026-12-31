@@ -8,6 +8,7 @@ En papel o en un gestor de contraseñas con acceso de emergencia, **fuera de Rai
 
 - [ ] Por cada cuenta: con qué correo se entra, qué segundo factor usa, dónde están los códigos de recuperación y qué tarjeta la paga. Son: el dominio, Railway, GitHub, Cloudflare, fly.io, el correo, Resend, WalletConnect, Apple y Google.
 - [ ] Los secretos que no se pueden rehacer (`backup.md`), con la carpeta de emergencia (`carpeta-de-emergencia.md`).
+- [ ] Lo que solo está en GitHub, que no lo vuelve a enseñar: el archivo de firma de la app de Android y sus dos contraseñas (`android/README.md`).
 - [ ] Una segunda llave física o un segundo aparato para el segundo factor de Railway, GitHub y el dominio.
 - [ ] A quién llamar: tu abogado y la persona de confianza.
 
@@ -24,7 +25,7 @@ En papel o en un gestor de contraseñas con acceso de emergencia, **fuera de Rai
 | Publicar los mensajes de `oncall.md` | Hablar en nombre del operador ante una autoridad |
 | Pagar la factura que falte | |
 
-Para eso le basta entrar en Railway. **No le des** GitHub, los secretos ni las llaves de ninguna cartera.
+Para eso le basta entrar en Railway. **No le des** GitHub, los secretos ni las llaves de ninguna cartera. Una sola parte de la carpeta de emergencia no es un secreto que abra nada: esa sí, y dile dónde están la carpeta y la parte 3, para el día en que no estés (`carpeta-de-emergencia.md`).
 
 ## Si el operador no vuelve en un mes
 
