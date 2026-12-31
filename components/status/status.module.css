@@ -83,11 +83,6 @@
 .impact p + p { margin-top: 6px; }
 
 .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; }
-.dot_operational { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
-.dot_limited { background: var(--lim); box-shadow: 0 0 0 4px var(--lim-soft); }
-.dot_degraded { background: var(--deg); box-shadow: 0 0 0 4px var(--deg-soft); }
-.dot_outage { background: var(--out); box-shadow: 0 0 0 4px var(--out-soft); }
-.dot_info { background: #b6b8b0; }
 
 .pill { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 650; white-space: nowrap; }
 .pill_operational { background: var(--ok-soft); color: var(--ok-ink); }
