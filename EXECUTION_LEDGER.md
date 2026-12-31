@@ -1703,3 +1703,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `lib/wire/held-token.ts`: the web app is asked first and its "no" is obeyed; the permission in hand is only for when it does not answer.
 - Pitfall: a rule that asks who and when, and not what, is half a rule. Three paths applied it well, and all three let a card change.
 - Not verified: the whole app in a browser, a real phone, opening the app with the site down.
+
+## 31 Dec 2026 — Oxide: seven repairs that waited since 7 December in a branch without a pull request (claude/oxide-revision-del-7)
+- Found while looking at the 225 branches not merged: 166 were in by squash, and of the rest only `claude/oxide-self-review` had repairs that main lacked. The table: `docs/aztec/OXIDE_INTEGRATION.md` §11.
+- `OxideWallet.read` and `alone`: a payment and what the screen reads do not mix. The card is a protected surface and is not touched.
+- `JournalEntry.final`: mined and proved are not the same. A payment goes back to "on its way" if its block is undone.
+- Pitfall: a branch without a pull request is lost work. When a session ends, its branches have one, or its ledger entry says why not.
+- Not verified: a real payment. Oxide stays a pilot of two accounts of the operator.

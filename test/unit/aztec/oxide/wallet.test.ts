@@ -5,8 +5,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AztecAddress } from '@aztec-labs/aztec.js/addresses';
 import { Fr } from '@aztec-labs/aztec.js/fields';
-vi.mock('@/lib/aztec/oxide/token', () => ({ registerOxideToken: vi.fn(async () => ({})), oxideBalance: async () => 42n }));
-import { registerOxideToken } from '@/lib/aztec/oxide/token';
+vi.mock('@/lib/aztec/oxide/token', () => ({ registerOxideToken: vi.fn(async () => ({})), oxideBalance: vi.fn(async () => 42n) }));
+import { oxideBalance, registerOxideToken } from '@/lib/aztec/oxide/token';
 import { isPrivateFeeUnavailable } from '@/lib/aztec/private-fees';
 import { TX_LIFETIME_MS, storageJournal } from '@/lib/aztec/oxide/journal';
 import { DEPOSITS_FROM_BLOCK, SENT_MS, depositStore } from '@/lib/aztec/oxide/deposit';
@@ -148,6 +148,35 @@ describe('OxideWallet', () => {
     store.put({ id: 'd', index: 0, amount: '1', state: 'sent', l1TxHash: HASH, updatedAt: Date.now() - SENT_MS - 1 });
     await expect(s.w.deposits()).rejects.toBeTruthy();
     expect(store.list()).toMatchObject([{ id: 'd', state: 'sent' }]);
+  });
+  it('a payment waits for a read that had begun, and what is read meanwhile waits for the payment', async () => {
+    let endRead!: () => void;
+    const order: string[] = [];
+    vi.mocked(oxideBalance)
+      .mockImplementationOnce(async () => { await new Promise<void>((r) => { endRead = r; }); order.push('read'); return 5n; })
+      .mockImplementationOnce(async () => { order.push('read after'); return 4n; });
+    const s = setup();
+    const reading = s.w.balance();
+    await vi.waitFor(() => expect(endRead).toBeTypeOf('function'));
+    const sending = s.w.send({ to: THEM, amount: '1', onStep: (x) => order.push(x) }).finally(() => order.push('over'));
+    await new Promise((r) => setTimeout(r, 20));
+    const meanwhile = s.w.balance();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(order).toEqual([]);
+    endRead();
+    expect(await reading).toBe(5n);
+    await sending;
+    expect(await meanwhile).toBe(4n);
+    expect(order[0]).toBe('read');
+    expect(order[1]).toBe('simulate');
+    expect(order.indexOf('read after')).toBeGreaterThan(order.lastIndexOf('simulate'));
+    expect(order.at(-1) === 'read after' || order.at(-1) === 'over').toBe(true);
+  });
+  it('a payment that fails does not leave the screen waiting', async () => {
+    const s = setup();
+    await s.w.send({ to: THEM, amount: 'x' }).catch(() => {});
+    await s.w.send({ to: THEM, amount: '1', onStep: () => { throw new Error('screen'); } }).catch(() => {});
+    expect(await s.w.balance()).toBe(42n);
   });
   it('a token that could not be checked is checked again next time', async () => {
     const s = setup();
