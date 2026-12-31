@@ -14,7 +14,7 @@ import { NextResponse } from 'next/server';
 import { getVerifiedCaller } from '@/lib/security/verifiedCaller';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { retryAfter } from '@/lib/security/retryAfter';
-import { getChatAttachment, isR2Enabled, presignObjectGet } from '@/lib/storage/chat-attachment-store';
+import { getChatAttachment, isR2Enabled, readUrl } from '@/lib/storage/chat-attachment-store';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -35,7 +35,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   try {
     const forceProxy = new URL(req.url).searchParams.get('proxy') === '1';
     if (!forceProxy && isR2Enabled()) {
-      const directUrl = presignObjectGet('attachment', id, 300);
+      const directUrl = await readUrl('attachment', id, 300);
       if (directUrl) {
         return NextResponse.redirect(directUrl, {
           status: 307,
