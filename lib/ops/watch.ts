@@ -24,6 +24,7 @@ const WORDS: Record<string, string> = {
   payment_failures: 'Fallan pagos', delivery_failures: 'Fallan envíos de mensajes', node_stalled: 'El nodo de Aztec está parado',
   node_unreachable: 'El nodo de Aztec no responde', personhood_spike: 'Muchas verificaciones nuevas', job_late: 'Una tarea no ha corrido a su hora',
   database: 'La base de datos no responde', cache: 'Redis no responde', migrations: 'La base de datos no coincide con esta versión', signin: 'No se puede entrar',
+  zkpassport: 'Nadie puede verificarse con ZKPassport',
   database_size: 'La base de datos ocupa mucho', database_connections: 'Quedan pocas conexiones a la base de datos', cache_memory: 'Redis se queda sin memoria',
 };
 const word = (key: string) => WORDS[key] ?? (key.startsWith('github:') ? `Comprobación de GitHub «${key.slice(7)}»` : key);
@@ -48,12 +49,15 @@ export function message(told: readonly Problem[], ended: readonly string[], memo
   return { title, body: lines.join('\n').slice(0, 900) };
 }
 
+/** The parts of /status whose outage wakes the operator up. The verifier since 31 Dec 2026: it was down for half a day before anybody looked. */
+export const WATCHED: readonly string[] = ['database', 'cache', 'migrations', 'signin', 'zkpassport'];
+
 /** Everything that is wrong now. `late` are the jobs whose heartbeat did not come. */
 export async function problemsNow(late: readonly string[], store: Store, now: number): Promise<Problem[]> {
   const [{ statusSummary }, { GET }] = await Promise.all([import('@/lib/status/summary'), import('@/app/api/status/alpha/route')]);
   const [{ readRoom, roomProblems }, { githubProblems }] = await Promise.all([import('./room'), import('./github')]);
   const [status, alpha, room, github] = await Promise.all([statusSummary(), GET().then((r) => r.json() as Promise<{ alerts?: Problem[] }>), readRoom(), githubProblems(store, now)]);
-  const parts = status.components.filter((c) => c.group === 'app' && c.state === 'outage' && ['database', 'cache', 'migrations', 'signin'].includes(c.id)).map((c) => ({ key: c.id, detail: c.detail }));
+  const parts = status.components.filter((c) => c.group === 'app' && c.state === 'outage' && WATCHED.includes(c.id)).map((c) => ({ key: c.id, detail: c.detail }));
   const jobs = late.length ? [{ key: 'job_late', detail: late.join(', ') }] : [];
   const seen = new Set(parts.map((p) => p.key).concat(jobs.map((p) => p.key)));
   return [...parts, ...jobs, ...(room ? roomProblems(room) : []), ...github, ...(alpha.alerts ?? []).filter((a) => !seen.has(a.key)).map((a) => ({ key: a.key, detail: a.detail }))];

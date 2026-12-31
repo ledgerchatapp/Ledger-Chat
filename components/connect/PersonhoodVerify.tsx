@@ -370,8 +370,9 @@ export default function PersonhoodVerify({ embedded = false, onConfirm, confirmB
       case 'FACEMATCH': return t('The face check did not pass. Try again in good light, facing the camera.');
       case 'REQUEST_EXPIRED': return t('This request expired or was already used. Start again.');
       case 'REJECTED': return t('The request was declined in the ZKPassport app.');
-      case 'VERIFY_ERROR':
-      case 'SDK_MISSING': return t('Ledger Chat could not check the proof from ZKPassport. Start again; if it happens again, send us the detail below.');
+      // Nothing that the person does helps: the verifier of our server does not load (31 Dec 2026, lib/personhood/verifier-check.ts).
+      case 'SDK_MISSING': return t('ZKPassport checks are not working on our side right now. Your document is fine and nothing was saved. The status page says when they are back.');
+      case 'VERIFY_ERROR': return t('Ledger Chat could not check the proof from ZKPassport. Start again; if it happens again, send us the detail below.');
       case 'BRIDGE': return t('The connection with the ZKPassport app was lost. Start again.');
       case 'BUSY': return t('Many people are verifying right now. Wait a minute and start again.');
       case 'RATE_LIMITED': return t('Too many attempts. Try again in a few minutes.');
