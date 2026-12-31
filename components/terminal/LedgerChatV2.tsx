@@ -586,6 +586,7 @@ import { shortAddress as formatAddress } from '@/lib/ui/format';
 import { looksLikeUsername, parseProfileLink } from '@/lib/chat/usernames';
 import { lookupUsername, openProfileLink, useUsername } from '@/lib/chat/useUsername';
 import { linkPreviewsEnabled } from '@/lib/chat/link-previews';
+import { ownPicture } from '@/lib/chat/preview-picture';
 import { leaveOrTell, leaveWords } from '@/lib/chat/leave-group';
 import { holdWalletConnectAutoOpen, isIOSBrowser, peerWalletLinks, signRequestLink, watchSentSignRequest, type WalletOpenLink } from '@/lib/auth/wc-sign-request';
 import { relayDidNotTakeRequest } from '@/lib/auth/wallet-sign';
@@ -9956,7 +9957,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (res.ok) {
         const data = await res.json();
         // Sent or deleted while this was on its way: it would stay over the next message.
-        if (box.get().includes(url)) setLinkPreview({ url, title: data.title || url, description: data.description || '', image: data.image });
+        if (box.get().includes(url)) setLinkPreview({ url, title: data.title || url, description: data.description || '', image: ownPicture(data.image) });
       }
     } catch { /* silently ignore */ }
   }, [box]);
@@ -11779,7 +11780,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {/* Hito 4: Link Preview Card */}
               {linkPreview && !isRecording && (
                 <div className="flex items-start gap-3 mx-3 mt-2 p-2.5 rounded-xl lg-recessed border border-[var(--ld-line)]" data-ld-tone={chromeDark}>
-                  {linkPreview.image && <img src={linkPreview.image} alt="" className="w-14 h-14 object-cover rounded-lg shrink-0" />}
+                  {linkPreview.image && <img src={linkPreview.image} alt="" onError={() => setLinkPreview((p) => p && { ...p, image: undefined })} className="w-14 h-14 object-cover rounded-lg shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <p className="text-[13.5px] font-medium text-[var(--ld-ink)] truncate">{tr(linkPreview.title)}</p>
                     <p className="text-[12.5px] text-[var(--ld-text-3)] line-clamp-2">{tr(linkPreview.description)}</p>

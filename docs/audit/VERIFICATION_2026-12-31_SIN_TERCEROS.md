@@ -36,18 +36,17 @@ Antes de subirlo, y ya arreglado:
 
 `scripts/soberania/sin-nadie.sh` cierra la salida de todos los servidores y las dos personas del ensayo de siempre se escriben, se mandan un archivo y se llaman. Después cuenta quién ha intentado salir, y hace un intento a propósito para saber que lo habría visto. Va en «A server of one's own», en GitHub.
 
-**Primer ensayo (trabajo 164076508156, versión `3a09052`): la gente, bien; el servidor, no.**
+**La gente, bien desde la primera vez:** 13 comprobaciones de 13 con la salida cerrada: mensajes, archivo y llamada. **El servidor, no,** y el trabajo se puso en rojo, que es para lo que está:
 
-| Qué | Resultado |
-|---|---|
-| Las dos personas, con la salida cerrada | 13 comprobaciones de 13: mensajes, archivo y llamada |
-| Intentos de salir de los servidores | **55, todos del contenedor de la app.** El trabajo se puso en rojo, que es para lo que está |
+| Ensayo | Intentos del servidor | Quién era | Ahora |
+|---|---|---|---|
+| Primero (`3a09052`) | 55 | **Binance**, 44 de ellos. `lib/priceHelper.ts` abría una conexión dos segundos después de cargarse, y Next.js carga todas las rutas al arrancar. Cada servidor recibía todo el día los precios de todo el mercado sin que nadie los mirase | Un precio se pide cuando alguien lo necesita |
+| Segundo (`363f0de`) | 11 | **Un nodo público de Aztec**, 8: la vigilancia le preguntaba cada cinco minutos, también donde no hay wallet. **Prisma**, 3: su programa avisa en cada arranque de qué versión, qué sistema y qué orden, con una marca de la instalación | Un servidor propio no pregunta por Aztec. Prisma no recibe nada, tampoco de ledgerchat.org |
+| Tercero | En el PR | | |
 
-**Quién era.** `lib/priceHelper.ts` abría una conexión con Binance dos segundos después de cargarse, y la volvía a abrir siempre. Next.js carga todas las rutas al arrancar, así que cada servidor de Ledger Chat, también los de otras organizaciones, recibía todo el día los precios de todo el mercado sin que nadie los mirase. No mandaba nada de nadie, pero le decía a Binance qué servidores existen y desde cuándo.
+Nada de eso llevaba datos de personas. Sí decía a tres empresas qué servidores existen y desde cuándo.
 
-**Ahora** un precio se pide cuando alguien lo necesita y se guarda quince segundos. `test/unit/soberania/on-load.test.ts` lee todos los archivos del servidor y se pone en rojo si alguno hace algo fuera solo por cargarse: con el código de antes falla y señala esa línea.
-
-No está probado que los 55 fueran suyos: el registro guardaba direcciones y no nombres. Desde ahora guarda también los nombres que se buscaron, y el resultado del segundo ensayo está en el PR.
+**Para que no vuelva:** `on-load.test.ts` lee todos los archivos del servidor y se pone en rojo si alguno hace algo fuera solo por cargarse. `own-server-asks-nobody.test.ts` pone en marcha la vigilancia de un servidor propio y mira que no pregunte a nadie. Las dos fallan con el código de antes. Y el ensayo entero se repite en GitHub.
 
 ## Lo que cuesta
 

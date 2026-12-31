@@ -25,6 +25,7 @@ import { readCounters } from '@/lib/ops/counters';
 import { alphaAlerts } from '@/lib/ops/alerts';
 import { PAYMENT_STAGES } from '@/lib/aztec/wallet/payment-report';
 import { AZTEC_NETWORKS } from '@/lib/aztec/sequencer/networks';
+import { selfHost } from '@/lib/site/self-host';
 import { verifierState } from '@/lib/personhood/verifier-check';
 import { blockState, maintenanceDecision, overallOf, type DayCount, type Overall, type State } from './logic';
 
@@ -217,6 +218,8 @@ async function aztec(now: number): Promise<{ components: StatusComponent[]; fact
     pinnedRollupVersion: Number(PINS?.rollupVersion ?? 0), pinnedNodeVersion: String(PINS?.nodeVersion ?? ''),
     nodeVersion: null, rollupVersion: null, block: null, secondsSinceNewBlock: null,
   };
+  // On a server of one's own there is no wallet (lib/site/self-host.ts), so nobody is asked about Aztec.
+  if (selfHost()) return { facts, components: [] };
   const nodeImpact = 'The private wallet refuses to move value until the node matches the pinned network again. Messages are not affected.';
   try {
     const report = await withTimeout(currentReport(), 10_000);
@@ -308,7 +311,7 @@ export async function computeStatus(now = Date.now()): Promise<StatusSummary> {
   const [db, mig, redis, msg, pay, az] = await Promise.all([database(), migrations(), cache(), messaging(), payments(), aztec(now)]);
   // After the timed checks, so loading the SDK never inflates a measured latency.
   const zkp = zkpassport();
-  const components: StatusComponent[] = [web(), signIn(), zkp, db, mig, redis, msg, push(), ...az.components, pay];
+  const components: StatusComponent[] = [web(), signIn(), zkp, db, mig, redis, msg, push(), ...az.components, ...(selfHost() ? [] : [pay])];
   const [maint] = await Promise.all([maintenance(components), record(components, now)]);
   return {
     checkedAt: new Date(now).toISOString(),

@@ -1224,7 +1224,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 <Row
                   icon={<Link size={18} />}
                   label={tr("Link previews")}
-                  sublabel={tr("Our server reads the page. Its picture and icon load from that site, which sees your IP address.")}
+                  sublabel={tr("Our server reads the page and brings its picture. That site does not see your IP address.")}
                   toggle={settings.link_previews !== false}
                   onToggle={v => { setLinkPreviewsEnabled(v); updateSetting('link_previews', v); }}
                 />
