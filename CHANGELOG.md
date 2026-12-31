@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### What you saw is what stays: only words are edited (31 December 2026)
+
+- A payment request, a poll, a voice note or a file can no longer be changed with «Edit». Until today, whoever asked for 10 could turn the same card
+  into one for 100 after it was seen. The limit for each payment and the screen that asks before paying were always there.
+- Messages that mention «group is inactive», «from cursor» or a few words of the network are shown. They were thrown away.
+- Our own message engine (off): a phone that changes network while our site is down comes back, for as long as its permission lasts.
+- All 22 attacks of the plan have been tried against it: `docs/wire/ATAQUES.md`. `docs/audit/VERIFICATION_2026-12-31_ATAQUES_PENDIENTES.md`.
+
 ## [0.127.0] - 2026-12-31
 
 ### What you delete is deleted, and the timer is the chat's (31 December 2026)

@@ -90,6 +90,13 @@ export function isHlPayload(content: unknown): boolean {
 }
 
 /**
+ * What the SDK says of itself and an old version kept as a message: "synced 1 messages, 0 failed 1 succeeded from cursor Some(Cursor
+ * { sequence_id: … })", "GroupError: Group is inactive". The whole text, never a part of it: until 31 December 2026 the chat looked for
+ * these words anywhere, and "the old Telegram group is inactive" or "I moved from Cursor" never reached the screen.
+ */
+const SDK_NOISE = /^(?:\w*Error:\s*)?(?:\w+\()?(?:synced \d+ messages?,\s*\d+ failed,? \d+ succeeded from cursor\b.*|group is inactive|groupinactive)\)?\.?$/is;
+
+/**
  * True when a message's content is an XMTP control payload, whatever shape it reached us in:
  * the decoded object, or the same object already turned into text (a cached copy, a
  * `JSON.stringify` fallback). Ordinary text that only mentions one of these words is not
@@ -100,7 +107,7 @@ export function isControlContent(content: unknown): boolean {
   if (isProtocolContent(content)) return true;
   if (typeof content !== 'string') return false;
   const s = content.trim();
-  if (s === 'group is inactive') return true;
+  if (SDK_NOISE.test(s)) return true;
   // A payload that reached us wrapped in other text still names its key with JSON quotes.
   if (s.includes('"initiatedByInboxId":')) return true;
   if (!s.startsWith('{') || !s.endsWith('}')) return false;

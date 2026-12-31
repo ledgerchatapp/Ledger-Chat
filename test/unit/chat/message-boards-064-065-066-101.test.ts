@@ -64,7 +64,8 @@ describe('message menu on the board (064)', () => {
   });
 
   it('says under Edit how long it can still be edited, through t()', () => {
-    expect(menu).toMatch(/withinEditWindow\(targetMsg as any\) && \(\s*<>/);
+    // Only words, and only while they can be edited (lib/chat/words.ts, 31 Dec 2026).
+    expect(menu).toMatch(/canEdit\(targetMsg\) && \(\s*<>/);
     expect(menu).toContain('const left = editTimeLeft(targetMsg);');
     // No new casts (PROMPT_INTEGRACION_TOTAL §10): the message type already carries sentAtNs.
     expect(menu).not.toContain('editTimeLeft(targetMsg as any)');
