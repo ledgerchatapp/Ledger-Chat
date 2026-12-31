@@ -33,4 +33,31 @@ Ejecución [53008052296](https://github.com/ledgerchatapp/Ledger-Chat/actions/ru
 - Un chat con pocos mensajes. Falta la cuenta de 500 chats y 10.000 mensajes: la app frena a quien manda más de cinco en diez segundos.
 - Producción usa hoy XMTP y no el motor propio. Lo que se dibuja es el mismo código; lo que llega, no.
 - Chromium solo: la llave de acceso de prueba es suya.
-- Una sola medida. El ruido entre dos ejecuciones del mismo código se sabrá con la segunda.
+
+## Cuánto baila una medida
+
+Cuatro ejecuciones del mismo chat, en cuatro máquinas de GitHub ([1](https://github.com/ledgerchatapp/Ledger-Chat/actions/runs/53008052296), [2](https://github.com/ledgerchatapp/Ledger-Chat/actions/runs/53009725525), [3](https://github.com/ledgerchatapp/Ledger-Chat/actions/runs/53012989120), [4](https://github.com/ledgerchatapp/Ledger-Chat/actions/runs/53012337964)). La mitad de cada una:
+
+| Qué | Ordenador | Móvil simulado |
+|---|---|---|
+| Abrir la app y ver los chats | 971 · 1.048 · 982 · 982 ms | 1.719 · 1.919 · 1.750 · 1.593 ms |
+| Abrir un chat y ver sus mensajes | 97 · 118 · 100 · 92 ms | 419 · 475 · 442 · 384 ms |
+| De «enviar» a ver la burbuja | 39 · 21 · 39 · 39 ms | 82 · 74 · 71 · 55 ms |
+| Hasta que la otra persona lo ve | 185 · 244 · 190 · 171 ms | 333 · 394 · 305 · 290 ms |
+
+**Una diferencia de menos del 20 % entre dos ejecuciones no dice nada.** Para comparar un cambio hay que medir los dos en la misma máquina, uno detrás de otro.
+
+## Menos que bajar antes de ver el chat
+
+Medido con el chat entero en una máquina, sin nada guardado de antes.
+
+| Lo que se baja antes de poder pintar el chat | Antes | Ahora |
+|---|---:|---:|
+| JavaScript, comprimido | 1.473 KB | **1.349 KB** |
+| JavaScript que el móvil tiene que leer | 5.395 KB | **4.700 KB** |
+
+Una línea de la cartera, que casi nadie abre, pedía `viem/chains` de una forma que webpack no sabe recortar, y entonces lo mete entero: 800 redes, en la primera descarga de todos. Lo mismo pasaba con `viem` y con `@wagmi/core`. `test/unit/perf/only-what-is-used.test.ts` no deja que vuelva.
+
+Además, el código del chat se pide a la vez que se pregunta si hay sesión, y no después de la respuesta: con una red de móvil y sin nada guardado, ese código llega unos 0,3 s antes. Con todo guardado no se nota.
+
+**Lo siguiente que más pesa:** la librería que conecta wallets, 197 KB comprimidos, que hoy baja todo el mundo. Una cuenta con llave de acceso no la usa. Separarla toca cómo se entra con una wallet, y no se hace sin probarlo en dos teléfonos.

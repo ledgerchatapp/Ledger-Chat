@@ -214,7 +214,7 @@ export const isSafeNonce = (v: string): boolean => /^[A-Za-z0-9]{8,128}$/.test(v
 
 /** The text the person signs, as Shield's SDK writes it: this page's own domain, five minutes, and the Aztec address it is for. */
 export async function signInMessage(who: ShieldSigner, nonce: string, issuedAt: Date): Promise<string> {
-  const [{ createSiweMessage }, { getAddress }] = await Promise.all([import('viem/siwe'), import('viem')]);
+  const [{ createSiweMessage }, { getAddress }] = await Promise.all([import(/* webpackExports: ["createSiweMessage"] */ 'viem/siwe'), import(/* webpackExports: ["getAddress"] */ 'viem')]);
   const origin = new URL(who.origin);
   return createSiweMessage({
     domain: origin.host,

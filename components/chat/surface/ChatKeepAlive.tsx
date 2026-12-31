@@ -19,6 +19,8 @@ import dynamic from 'next/dynamic';
 import { retryImport } from '@/lib/errors/retry-import';
 import { ChatOpening } from '@/components/layout/ChatOpening';
 
+// Whoever opens /chat asks for it now, and not when the page has been put together (31 Dec 2026).
+if (typeof window !== 'undefined' && /^\/chat(\/|$)/.test(window.location.pathname)) void retryImport(() => import('./ChatSurface')).catch(() => { /* asked again below */ });
 // Loaded only when the chat is actually mounted: other routes parse 0 bytes of the chat bundle.
 const ChatSurface = dynamic(() => retryImport(() => import('./ChatSurface')).then(m => ({ default: m.ChatSurface })), {
   ssr: false,

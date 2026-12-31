@@ -109,7 +109,7 @@ export function withSpares<T extends LogServer>(l1: T, spares: readonly LogServe
 function publicServer(url: string): SpareServer {
   let client: Promise<LogServer> | null = null;
   const connect = async (): Promise<LogServer> => {
-    const [{ createPublicClient, http }, { mainnet }] = await Promise.all([import('viem'), import('viem/chains')]);
+    const [{ createPublicClient, http }, { mainnet }] = await Promise.all([import(/* webpackExports: ["createPublicClient", "http"] */ 'viem'), import(/* webpackExports: ["mainnet"] */ 'viem/chains')]);
     const c = createPublicClient({ chain: mainnet, transport: http(url, { timeout: 8_000, retryCount: 0 }) });
     return { getLogs: (q) => c.getLogs(q), getBlockNumber: () => c.getBlockNumber({ cacheTime: 0 }) };
   };

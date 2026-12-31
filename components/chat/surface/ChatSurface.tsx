@@ -55,6 +55,9 @@ function ChatLoading() {
   );
 }
 
+// Its download starts here, beside the question of whether somebody is signed in, and not after the answer (31 Dec 2026). It is code and
+// says nothing of anybody; what draws the chat still waits for the answer (TuringShieldGate).
+if (typeof window !== 'undefined' && !harnessName()) void retryImport(() => import('@/components/terminal/LedgerChatV2')).catch(() => { /* asked again below, and there it is said */ });
 const LedgerChat = dynamic(
   () => retryImport(() => import('@/components/terminal/LedgerChatV2')).then(m => ({ default: m.LedgerChat })),
   {

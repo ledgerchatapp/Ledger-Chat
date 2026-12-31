@@ -7,7 +7,7 @@ const TOKEN = /^[A-Za-z0-9_-]{40,2000}$/;
 
 async function signAsAccount(address: string, message: string): Promise<`0x${string}`> {
   if (isPasskeySession(address)) return (await signWithPasskey(address, message)) as `0x${string}`;
-  const [{ signMessage, getAccount }, { config }] = await Promise.all([import('@wagmi/core'), import('@/config/appkit')]);
+  const [{ signMessage, getAccount }, { config }] = await Promise.all([import(/* webpackExports: ["signMessage", "getAccount"] */ '@wagmi/core'), import('@/config/appkit')]);
   const acct = getAccount(config);
   if (!acct.address || acct.address.toLowerCase() !== address.toLowerCase()) throw new Error('Connect the wallet of this account to sign the invite.');
   return signMessage(config, { message });
