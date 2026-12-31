@@ -24,7 +24,7 @@ if [ -n "$people" ]; then
   node "$here/scripts/selfhost/two-people.mjs" "$at" "$(link)" "$(link)" "$people"
 fi
 sudo=$([ "$(id -u)" = 0 ] || echo sudo)
-for p in wire-server next-server 'caddy run' redis-server 'postgres -D' /relay/src turnserver; do
+for p in wire-server next-server 'caddy run' redis-server 'postgres -D' /relay/src /relay/sfu/ mediasoup-worker turnserver; do
   pid=$(of "$p"); [ -n "$pid" ] || { [ "$p" = next-server ] && pid=$(of server.js); }
   $sudo kill -9 "$pid"; for i in $(seq 1 100); do new=$(of "$p"); [ -z "$new" ] && [ "$p" = next-server ] && new=$(of server.js); [ -n "$new" ] && [ "$new" != "$pid" ] && break; sleep 0.1; done
   [ -n "$new" ] && [ "$new" != "$pid" ]; soon 40 "$p dies, and there is another"

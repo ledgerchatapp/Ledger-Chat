@@ -17,6 +17,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { threeAtOnce } from './three-at-once.mjs';
 
 const [base, inviteAna, inviteBen, outDir = 'selfhost-two-people'] = process.argv.slice(2);
 if (!inviteBen) { console.error('two-people.mjs <address> <invitation> <invitation> [folder]'); process.exit(1); }
@@ -191,6 +192,10 @@ try {
   const told = [...new Set(sound.flatMap((c) => c.servers))];
   check('the call only knows the relays of this server', told.length > 0 && told.every((u) => u.split(':')[1] === host), told.join(' '));
   await ana.page.getByRole('button', { name: 'End call', exact: true }).first().click({ timeout: 10_000 });
+
+  // The server of the calls of three people or more, from three pages: Ana's, Ben's and another one of Ana.
+  const again = await ana.page.context().newPage(); await again.goto(`${base}/docs/calls`, { waitUntil: 'load' });
+  await threeAtOnce([ana.page, ben.page, again], check); await again.close();
 
   for (const [page, words] of [['/wallet', null], ['/docs/terms', 'This server']]) {
     const other = await ana.page.context().newPage();
