@@ -12,7 +12,6 @@ import { useWalletWindow } from '@/lib/wallet/walletWindow';
 import { ATOM_PNGTREE } from '@/lib/constants/systemAssets';
 import { parseScanPayload } from '@/lib/scan/parseScanPayload';
 import { completeSessionHandshake, previewLink } from '@/lib/scan/sessionHandshake';
-import { useSignMessage, useAccount } from 'wagmi';
 import { useT } from '@/lib/i18n/client';
 import { LinkComputerScanner } from '@/components/link/LinkComputerScanner';
 import { LdButton, LdCard, LdNote } from '@/components/ledger-ds';
@@ -111,8 +110,6 @@ function UniversalScanModalInner({
   const router = useRouter();
   const { address } = useSystemAccount();
   const { open: openAppKit } = useWalletWindow();
-  const { signMessageAsync } = useSignMessage();
-  const { connector } = useAccount();
   const [status, setStatus] = useState<'idle' | 'scanning' | 'pin_required' | 'verifying_pin' | 'success' | 'error'>('idle');
   const [errMsg, setErrMsg] = useState('');
   const [needsWallet, setNeedsWallet] = useState(false);
@@ -315,7 +312,7 @@ function UniversalScanModalInner({
     setStatus('verifying_pin');
     try {
       setSuccessLabel(tr("Computer linked"));
-      const result = await completeSessionHandshake(pinScanData, getAddress, signMessageAsync, connector);
+      const result = await completeSessionHandshake(pinScanData, getAddress);
       if (!result.ok) {
         setErrMsg(tr(result.message));
         if ('needsWallet' in result && result.needsWallet) {
@@ -334,7 +331,7 @@ function UniversalScanModalInner({
       setStatus('error');
       hasScannedRef.current = false;
     }
-  }, [pinScanData, getAddress, signMessageAsync, connector]);
+  }, [pinScanData, getAddress]);
 
   useEffect(() => {
     if (!isOpen) return;

@@ -12744,9 +12744,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     toast.loading(tr("Signing in on your computer"), { id: 'link-device' });
                     const result = await completeSessionHandshake(
                       text,
-                      () => address as string,
-                      signMessageAsync as any,
-                      undefined
+                      () => address as string
                     );
                     toast.dismiss('link-device');
                     if (result.ok) {
