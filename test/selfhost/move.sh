@@ -34,6 +34,7 @@ docker exec "$(of postgres)" pg_dump -U postgres -Fc --no-owner --no-acl wire > 
 mkdir "$work/files"; docker cp -q "$(of app):/app/.data/." "$work/files/"
 own=$(getent ahostsv4 ledgerchat.org | awk '{ print $1; exit }'); python3 - "$work/open/Postgres.json" "postgresql://postgres:pw@$own:5544/railway" <<'P'
 import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['DATABASE_PUBLIC_URL']=sys.argv[2]; json.dump(d,open(p,'w'))
+q=p.replace('Postgres','humanity-ledger'); a=json.load(open(q)); a['DATABASE_URL_UNPOOLED']='postgresql://postgres:pw@postgres.railway.internal:5432/railway'; json.dump(a,open(q,'w'))
 P
 touch "$work/people/copied"; said after
 count() { docker exec "$(of postgres)" psql -XAtqU postgres -d app -c 'SELECT (SELECT count(*) FROM "User") || $$ $$ || (SELECT count(*) FROM "Community") || $$ $$ || (SELECT count(*) FROM _prisma_migrations)'; }; before=$(count)
@@ -48,6 +49,10 @@ begun=$SECONDS; $kit bring "$work/open" --wire "$work/wire.dump" --files "$work/
 [ "$(count)" = "$before" ] && ok "accounts, communities and changes of the tables: $before" || bad "before $before, and now $(count)"
 [ -z "$(find selfhost/state -maxdepth 1 -name 'bring.*')" ] && ok 'the open folder was not left there' || bad 'the open folder is still there'
 touch "$work/people/moved"; code=0; wait $people || code=$?; cat "$work/people.txt"; [ $code = 0 ] || bad 'the people'
+
+# ---- What Railway's screen of variables was for ---------------------------------------------------------------------------------------------
+echo 'RU,ES' | $kit set GEOBLOCK_RESTRICTED_COUNTRIES | tail -1; [ "$(from_country 150.214.5.83 /connect)$(from_country 8.8.8.8 /connect)" = 451200 ] && ok 'the operator changes the list of countries, and the app hears it' || bad 'the app did not hear it'
+$kit unset GEOBLOCK_RESTRICTED_COUNTRIES | tail -1; [ "$(from_country 150.214.5.83 /connect)$(from_country 8.8.8.8 /connect)" = 200451 ] && ok 'and back' || bad 'it did not go back'
 
 # ---- From here on it is one more server of the kit: its own copies, which bring everything back ----------------------------------------------
 copy=$($kit backup --quiet); $kit backup --check | tail -1; cp selfhost/state/backup.key "$work/key"; cp "$copy" "$work/copy.ledgerchat"
