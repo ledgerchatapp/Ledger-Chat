@@ -1,0 +1,14 @@
+ ✓ test/unit/chat/outside-media.test.ts > a GIF > from GIPHY is shown 520ms
+ ✓ test/unit/chat/outside-media.test.ts > a GIF > from anywhere else it is an address: nothing is asked of anybody, not even its preview 225ms
+ ✓ test/unit/chat/outside-media.test.ts > an attachment in the old format > is what the message carries, drawn as what its bytes are 130ms
+ ✓ test/unit/chat/outside-media.test.ts > an attachment in the old format > is never an address 217ms
+ ✓ test/unit/chat/outside-media.test.ts > a voice note, and the oldest photo > sound comes in the message or not at all 62ms
+ ✓ test/unit/chat/outside-media.test.ts > a voice note, and the oldest photo > a photo kept on another device is not looked for outside, and it is said 23ms
+ ✓ test/unit/chat/outside-media.test.ts > an attachment that does not open > says so, and never shows its key 79ms
+ ✓ test/unit/chat/outside-media.test.ts > the preview of a link > is of links that somebody wrote, and asks nothing of Google 16ms
+ ✓ test/unit/chat/outside-media.test.ts > the chat when it opens > does not put this device in a list of relays 4ms
+ ✓ test/unit/chat/outside-media.test.ts > an alert that passes through our server > says what the list of chats says 3ms
+ ✓ test/unit/chat/outside-media.test.ts > an alert that passes through our server > and nothing that is not words, wherever it is 1ms
+ ✓ test/unit/chat/outside-media.test.ts > a location > is drawn by the app: looking at it asks nobody, and its map opens only on a touch 37ms
+ ✓ test/unit/chat/outside-media.test.ts > a location > a place that is not on Earth draws nothing 60ms
+      Tests  13 passed (13)

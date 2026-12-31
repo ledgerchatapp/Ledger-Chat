@@ -21,6 +21,15 @@ const get = async (path, headers = {}) => {
 const health = await get('/api/health?strict=1'); let body = {}; try { body = JSON.parse(health.text); } catch { /* said below */ }
 check('health', health.status === 200 && body.ok === true, `${health.status} ${(body.degraded ?? []).join(', ')}`.trim());
 if (commit) check('version', String(body.version?.commit ?? '').startsWith(commit.slice(0, 12)), `serves ${body.version?.commit ?? 'unknown'}, expected ${commit.slice(0, 12)}`);
+// 31 Dec 2026: a version went out that could not check a ZKPassport proof, and this said that all was well. The verifier loads by itself in up
+// to 20 s, and /api/status/summary keeps its answer for as long: it is asked again until it says something.
+let verifier = null;
+for (let n = 0; n < 6; n++) {
+  if (n) await new Promise((r) => setTimeout(r, Number(process.env.SMOKE_WAIT_MS ?? 20_000)));
+  try { verifier = JSON.parse((await get('/api/status/summary')).text).components.find((c) => c.id === 'zkpassport'); } catch { verifier = null; }
+  if (verifier && verifier.state !== 'info') break;
+}
+check('ZKPassport verifier', ['operational', 'limited'].includes(verifier?.state), verifier ? `${verifier.state}, ${verifier.detail}` : 'the status page does not say');
 const alpha = await get('/api/status/alpha'); let state = {}; try { state = JSON.parse(alpha.text); } catch { /* said below */ }
 check('status', alpha.status === 200 && Array.isArray(state.alerts), String(alpha.status));
 

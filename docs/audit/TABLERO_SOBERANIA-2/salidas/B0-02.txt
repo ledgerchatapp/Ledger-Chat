@@ -1,0 +1,3 @@
+origin/main: 0f62099 2026-12-31 14:23:07 +0200
+Sin cambios en main desde 0f62099. PR abierto por otra sesión: #1063 (claude/mejoras-31-dic). Toca LedgerChatV2.tsx, Dockerfile y EXECUTION_LEDGER.md
+Filas de 2.1 corregidas: MoonPay y la puerta de Railway no estaban; OpenStreetMap y DuckDuckGo pasan a N0

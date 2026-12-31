@@ -27,6 +27,7 @@ const PATTERNS = [
   ['Resend key', /\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{20,}/],
   ['Private key block', /-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----/],
   ['Database URL with password', /\b(postgres(ql)?|mysql|mongodb(\+srv)?|rediss?):\/\/[^:@\s/'"]+:[^@\s'"$]{8,}@(?!localhost|127\.0\.0\.1|postgres:|redis:|host\b)/],
+  ['A part of the emergency folder', /^\s*[1-6] {2}(?:[0-9A-HJKMNP-TV-Z]{4}-){4}[0-9A-HJKMNP-TV-Z]{4} {2}[0-9A-HJKMNP-TV-Z]{2}\s*$/],
   ['Secret assignment', /\b(JWT_SECRET|NEXTAUTH_SECRET|ENCLAVE_PIN_PEPPER|ENCLAVE_PIN_SECRET|[A-Z_]*API_KEY|[A-Z_]*PRIVATE_KEY)\s*=\s*["']?(?![<$]|your|change|example|dummy|xxx|\.\.\.)[A-Za-z0-9_+/=-]{20,}/],
 ];
 

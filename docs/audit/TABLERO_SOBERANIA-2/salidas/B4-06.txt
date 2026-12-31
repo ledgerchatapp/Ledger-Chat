@@ -1,0 +1,12 @@
+ ✓ test/unit/design/finish.test.ts > screens that look finished > Settings is edge to edge on a computer, as the chat: no round corners against the window 2ms
+ ✓ test/unit/design/finish.test.ts > screens that look finished > a drop-down keeps the arrow of the device, and the one of the language draws its own 8ms
+ ✓ test/unit/design/finish.test.ts > screens that look finished > the board of the human check fits its frame, border included 1ms
+ ✓ test/unit/design/finish.test.ts > screens that look finished > every app of the ecosystem shows its letter, and no icon is asked of anybody 1ms
+ ✓ test/unit/design/finish.test.ts > screens that look finished > /brief asks for the translation of each thing in its list, and its columns can be narrower than a long word 0ms
+ ✓ test/unit/design/finish.test.ts > screens that look finished > the labels of a table on a phone are in the language of the page 1ms
+ ✓ test/unit/design/finish.test.ts > screens that look finished > on a phone held sideways the note of the stickers leaves them their place, and the one of the GIFs stays 0ms
+ ✓ test/unit/design/finish.test.ts > screens that look finished > with text at 200 % a way to sign in has the whole line for its words 0ms
+ ✓ test/unit/landing/ecosystem.test.ts > Aztec ecosystem on the landing > lists the thirteen apps of aztec.network/apps, once each 3ms
+ ✓ test/unit/landing/ecosystem.test.ts > Aztec ecosystem on the landing > links over https 1ms
+ ✓ test/unit/landing/ecosystem.test.ts > Aztec ecosystem on the landing > opens each app in a new tab without a referrer, and the page asks nobody for a picture of it 0ms
+      Tests  11 passed (11)

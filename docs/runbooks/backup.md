@@ -16,7 +16,7 @@ Comprobado el 24-12-2026 en local. Lo que depende de Railway lo confirma el oper
 
 ### Los secretos que no se pueden rehacer
 
-Guárdalos **fuera de Railway**, en un gestor de contraseñas. Con la base de datos restaurada pero sin ellos:
+Guárdalos **fuera de Railway**: `carpeta-de-emergencia.md` lo hace con una orden, y hacen falta dos personas para abrirla. Con la base de datos restaurada pero sin ellos:
 
 | Secreto | Qué deja de funcionar |
 |---|---|

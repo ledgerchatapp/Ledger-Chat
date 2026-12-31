@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { checkRedisHealth, isRedisRequiredInCluster } from '@/lib/redis/client';
 import { isR2Enabled } from '@/lib/storage/chat-attachment-store';
 import { storeProblem } from '@/lib/storage/r2';
+import { verifierState } from '@/lib/personhood/verifier-check';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { healthVerdict, latestMigrationName, migrationProgress, type HealthCheck as Check, type MigrationCheck } from '@/lib/health';
@@ -101,7 +102,11 @@ async function computeHealthPayload() {
   const wrongStore = storeProblem();
   if (wrongStore) degraded.push('storage');
 
-  const ok = rest && !wrongStore;
+  // 31 Dec 2026: nobody could verify for half a day and this said that all was well. Still loading is not broken.
+  const verifier = verifierState();
+  if (verifier === 'broken') degraded.push('zkpassport');
+
+  const ok = rest && !wrongStore && verifier !== 'broken';
 
   return {
     ok,
@@ -123,6 +128,7 @@ async function computeHealthPayload() {
       redis,
       migrations,
       storage: { ok: !wrongStore, status: wrongStore ?? 'OK', mode: r2Configured ? 'r2' : 'local' },
+      zkpassport: { ok: verifier !== 'broken', status: verifier.toUpperCase() },
     },
   };
 }
