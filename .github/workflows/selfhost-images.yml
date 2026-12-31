@@ -58,7 +58,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for p in app static wire relay one; do
+          for p in app static wire relay sfu one; do
             at="$LEDGERCHAT_IMAGES-$p:$GITHUB_SHA"
             docker buildx imagetools create -t "$at" "$at-amd64" "$at-arm64"
             docker buildx imagetools inspect "$at" | head -4 | tee -a "$GITHUB_STEP_SUMMARY"

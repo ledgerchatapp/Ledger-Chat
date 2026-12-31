@@ -2,7 +2,7 @@
 import type { Rid } from './layers';
 import type { SfuTrack } from './server';
 
-export interface Opened { session: string; ticket: string; sdp?: string }
+export interface Opened { session: string; ticket: string; sdp?: string; /** The server is ours (relay/sfu), and not Cloudflare's. */ ours?: boolean }
 export interface Wanted { session: string; name: SfuTrack; rid?: Rid }
 export type Pulled = { mid: string; error?: undefined } | { mid?: undefined; error: string };
 type Mine = Pick<Opened, 'session' | 'ticket'>;
@@ -11,7 +11,7 @@ export class SfuError extends Error {
   constructor(readonly status: number, readonly code: string) { super(`sfu ${status} ${code}`); }
   /** The server is not configured, or this app may not use it: there is nothing to try again. */
   get off() { return this.status === 503 && this.code === 'off'; }
-  /** Cloudflare, or our server, did not answer: it says nothing of the session. */
+  /** The media server, or the app's, did not answer: it says nothing of the session. */
   get nobody() { return this.status >= 500 && !this.off && (this.status !== 502 || /^(unreachable|http_5|internal_error|failed)/.test(this.code)); }
 }
 

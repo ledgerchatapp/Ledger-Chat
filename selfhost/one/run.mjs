@@ -26,7 +26,7 @@ import { WAITING, bring, putBack, remember } from '../vault.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), DATA = process.env.DATA ?? '/data', APP = process.env.APP_DIR ?? '/app', SRV = '/srv/now';
 export const STATE = path.join(DATA, 'state/.env');
 /** Where each one listens. Only the door is for outside; the relay of the calls has its own port, 3478. */
-const AT = { app: '127.0.0.1:8081', wire: '127.0.0.1:8083', relay: '127.0.0.1:8082' };
+const AT = { app: '127.0.0.1:8081', wire: '127.0.0.1:8083', relay: '127.0.0.1:8082', sfu: '127.0.0.1:8084' };
 
 /** What docker-compose.yml tells a part, with the values of this server in it. */
 export function told(part, values, compose = fs.readFileSync(path.join(HERE, '../docker-compose.yml'), 'utf8')) {
@@ -57,7 +57,9 @@ const own = (dir, name, mode = 0o700) => { fs.mkdirSync(dir, { recursive: true, 
 function parts(v) {
   const pg = fs.readdirSync('/usr/lib/postgresql').sort((a, b) => b - a)[0], bin = `/usr/lib/postgresql/${pg}/bin`, db = path.join(DATA, `postgres-${pg}`);
   const base = { PATH: `/usr/local/bin:/usr/bin:/bin:${bin}`, LANG: 'C.UTF-8', NODE_ENV: 'production' };
-  const app = { ...base, ...told('app', v), PORT: AT.app.split(':')[1], HOSTNAME: '0.0.0.0', HOME: '/home/nextjs', NEXT_TELEMETRY_DISABLED: '1', SERVE_CHILD: `${APP}/server.js`, SHUTDOWN_GRACE_MS: '1500' };
+  const app = { ...base, ...told('app', v), PORT: AT.app.split(':')[1], HOSTNAME: '0.0.0.0', HOME: '/home/nextjs', NEXT_TELEMETRY_DISABLED: '1', SERVE_CHILD: `${APP}/server.js`, SHUTDOWN_GRACE_MS: '1500' }, calls = v.CALLS === 'yes' && fs.existsSync('/usr/bin/turnserver');
+  // With one address for all, the relay of the calls and the server of the group ones are on the same machine: that one, and no other, may be reached.
+  app.CALL_SFU_URL = calls ? `http://${AT.sfu}` : '';
   const turn = ['-c', '/etc/coturn/turnserver.conf', `--static-auth-secret=${v.TURN_SECRET}`, `--realm=${v.HOST}`, '--no-tcp-relay', '--pidfile=/tmp/turn.pid', ...lan().flatMap((ip) => [`--relay-ip=${ip}`, `--allowed-peer-ip=${ip}`])];
   return [
     { name: 'postgres', run: [`${bin}/postgres`, '-D', db, '-c', 'listen_addresses=127.0.0.1', '-c', `shared_buffers=${v.PG_SHARED}MB`, '-c', `effective_cache_size=${v.PG_CACHE}MB`, '-c', 'random_page_cost=1.1', '-c', 'wal_compression=on', '-c', 'jit=off', '-c', 'unix_socket_directories=/tmp'], env: base, as: 'postgres', stop: 'SIGINT', patience: 25_000,
@@ -77,7 +79,7 @@ function parts(v) {
     { name: 'wire', run: ['/usr/local/bin/wire-server'], env: { ...base, ...told('wire', v), WIRE_LISTEN: AT.wire, WIRE_INSIDE: '127.0.0.1:9464' }, as: 'nobody', ready: () => answer(9464, GET('/')) },
     { name: 'relay', run: ['node', '/relay/src/server.mjs'], env: { ...base, ...told('relay', v), PORT: AT.relay.split(':')[1], RELAY_PUSH_DIR: own(path.join(DATA, 'relay'), 'nextjs'), RELAY_BLOB_DIR: '' }, as: 'nextjs', ready: async () => (await ask(AT.relay, '/health')).includes('"ok":true') },
     { name: 'app', run: ['sh', `${APP}/start.sh`], cwd: APP, env: app, as: 'nextjs', patience: 15_000, before: () => { const at = own(path.join(DATA, 'files'), 'nextjs'), there = path.join(APP, '.data'); if (!fs.lstatSync(there, { throwIfNoEntry: false })?.isSymbolicLink()) { fs.rmSync(there, { recursive: true, force: true }); fs.symlinkSync(at, there); } }, ready: async () => (await ask(AT.app, '/api/health')).includes('"ok":true') },
-    ...(v.CALLS === 'yes' && fs.existsSync('/usr/bin/turnserver') ? [{ name: 'turn', run: ['turnserver', ...turn], env: base, as: 'nobody', ready: () => answer(3478, WHO) }] : []),
+    ...(calls ? [{ name: 'sfu', run: ['node', '/relay/sfu/src/server.mjs'], env: { ...base, ...told('sfu', v), SFU_LISTEN: AT.sfu, SFU_MEDIA_IP: lan()[0] ?? '127.0.0.1' }, as: 'nobody', ready: async () => (await ask(AT.sfu, '/health')).includes('"ok":true') }, { name: 'turn', run: ['turnserver', ...turn], env: base, as: 'nobody', ready: () => answer(3478, WHO) }] : []),
     { name: 'door', run: ['caddy', 'run', '--config', '/etc/caddy/one.Caddyfile', '--adapter', 'caddyfile'], env: { ...base, SITE: v.DOOR_SITE, TLS: v.DOOR_TLS, TRUSTED: v.DOOR_TRUSTED, CLIENT_IP_HEADER: process.env.FLY_APP_NAME ? 'Fly-Client-IP' : 'X-Forwarded-For', EMAIL: v.DOOR_EMAIL, XDG_DATA_HOME: path.join(DATA, 'door'), XDG_CONFIG_HOME: '/tmp/door' }, ready: () => answer(80, GET('/_next/static/none')) },
   ];
 }

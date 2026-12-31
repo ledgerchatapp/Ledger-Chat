@@ -303,10 +303,10 @@ Measured on one machine with two processors (`scripts/load/signalling.mjs`, 26 D
 
 Two ways, chosen for each pair of people and not for the whole call:
 
-- **Through a server** (`lib/calls/sfu/`, since 28 Dec 2026), when both apps can and the server has its two keys.
+- **Through a server** (`lib/calls/sfu/`, since 28 Dec 2026), when both apps can and the app has the keys of a media server: ours or Cloudflare's.
 - **One with one**, as described after it, with anybody whose app or browser cannot, and for everybody without the keys.
 
-### Through Cloudflare Realtime SFU
+### Through a media server
 
 Each person sends once, however many they are, and the server hands it on. What it hands on is closed by the app first.
 
@@ -324,24 +324,32 @@ Each person sends once, however many they are, and the server hands it on. What 
   is said after: everybody makes a new one, in use some 3.5 s later. No external review yet.
 - **It starts with silence and black.** The microphone and the camera go in only when the browser has shown, stream by
   stream, that it passes them through the worker.
-- **What Cloudflare sees**: addresses, timing, how much each one sends and in which sizes, and the first bytes of each picture
+- **What the media server sees**, ours or Cloudflare's: addresses, timing, how much each one sends and in which sizes, and the first bytes of each picture
   (whether it is a whole one, its size). When somebody speaks can be told from how much they send. The browser's mark of how loud
   somebody speaks is taken out of the offer. **What our server sees**: which account opens a session and which it asks to
   receive; it writes neither down.
 - **It mends itself.** A lost road is opened again and told to the others in one post (`move`). A track the server forgot is
-  found out because the others say that they do not hear. When our server or Cloudflare's API do not answer, what is already
+  found out because the others say that they do not hear. When the app's server or the media server do not answer, what is already
   going goes on; when the sound stops too, the call goes on one with one.
 - **There is no limit of people or of spending in the code**, by the operator's decision. There is one of requests for each
   account (600 a minute). What grows with the people is the posts of the keys: 8 people coming in are 44 posts and 75 KB, and it
   grows with the square, so some hundred people is where a tree of keys would be needed. XMTP groups hold 250.
 
-**To turn it on.** Cloudflare dashboard → Realtime → SFU → Create. Copy the App ID and the App token (it is not the TURN key).
+- **Nothing said once is heard twice.** Whoever carries the call can keep a sealed frame and give it again; the app of who hears it
+  drops it (`lib/calls/seal/stream.ts`, 31 Dec 2026).
+
+**Our own (`relay/sfu`, 31 Dec 2026).** It speaks the same five orders as Cloudflare's, so nothing changes in the browser. `CALL_SFU_URL` and
+`CALL_SFU_TOKEN` in the app, and it goes before Cloudflare's; badly written, there is none, and the call does not go to another company in
+silence. The kit of `selfhost/` brings it. It needs a machine that takes UDP, and **Railway does not**, so ledgerchat.org needs one apart: how to set it up,
+what it holds and what was tried, in [`relay/sfu/README.md`](../relay/sfu/README.md).
+
+**Cloudflare's, to turn it on.** Cloudflare dashboard → Realtime → SFU → Create. Copy the App ID and the App token (it is not the TURN key).
 Try them with `scripts/calls/check-sfu.mjs`. Railway → `CLOUDFLARE_SFU_APP_ID`, `CLOUDFLARE_SFU_APP_TOKEN`, and deploy. To turn it
 off: delete either of them, which works at once, or `NEXT_PUBLIC_CALL_SFU=0` in the next build. Cost: $0.05 for each GB that goes
 out, after 1,000 GB a month shared with TURN (Cloudflare's prices on 28 Dec 2026). One person who watches four in 360 lines gets
 about 1.3 GB an hour.
 
-`CLOUD=1 PEOPLE=3 node scripts/calls/group-engines.mjs` plays it with real browsers and a server that speaks as Cloudflare does
+`CLOUD=own PEOPLE=3 node scripts/calls/group-engines.mjs` plays it with real browsers and our server; `CLOUD=1`, with one that speaks as Cloudflare does
 (`scripts/calls/sfu-lab.mjs`, on mediasoup); `CLOUD=real`, with the two keys in the environment, does it with Cloudflare.
 Results: `docs/audit/VERIFICATION_2026-12-28_LLAMADA_DE_GRUPO_CLOUDFLARE.md`.
 

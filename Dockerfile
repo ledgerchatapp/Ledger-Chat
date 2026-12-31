@@ -314,6 +314,9 @@ COPY --from=selfhost-packed /packed/static /srv/now
 COPY relay/package.json /relay/
 RUN cd /relay && npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY relay/src /relay/src
+COPY relay/sfu/package.json relay/sfu/package-lock.json relay/sfu/worker.mjs /relay/sfu/
+RUN cd /relay/sfu && npm ci --omit=dev --ignore-scripts --no-audit --no-fund && node worker.mjs && npm cache clean --force && find node_modules/mediasoup/worker -mindepth 1 -maxdepth 1 ! -name out -exec rm -rf {} +
+COPY relay/sfu/src /relay/sfu/src
 COPY relay/coturn/turnserver.conf /etc/coturn/turnserver.conf
 COPY selfhost ./selfhost
 COPY scripts/wire/new-key.mjs ./scripts/wire/

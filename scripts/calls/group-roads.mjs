@@ -39,7 +39,7 @@ const road = await (async () => {
 })();
 
 const root = path.resolve(import.meta.dirname, '../..');
-const js = (await build({ entryPoints: [path.join(root, 'scripts/calls/group-page.ts')], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': root }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error' })).outputFiles[0].text;
+const js = (await build({ entryPoints: [path.join(root, 'scripts/calls/group-page.ts')], bundle: true, write: false, format: 'iife', target: 'es2022', alias: { '@': root }, define: { 'process.env': '{}', 'process.env.NODE_ENV': '"production"' }, logLevel: 'error' })).outputFiles[0].text;
 const server = http.createServer((q, r) => { const j = q.url === '/page.js'; r.writeHead(200, { 'content-type': j ? 'text/javascript' : 'text/html' }); r.end(j ? js : '<!doctype html><meta charset=utf-8><body><script src="/page.js"></script>'); });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-gpu', '--mute-audio'] });

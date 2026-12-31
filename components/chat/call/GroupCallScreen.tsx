@@ -68,6 +68,8 @@ export interface GroupCallScreenProps {
   onOutput?: (id: string) => void;
   /** Through the server, and how large each person is drawn, for it. */
   cloud?: boolean;
+  /** That server is ours, and not Cloudflare's. */
+  ours?: boolean;
   onSizes?: (lines: Record<string, number>) => void;
   /** Absent where this browser cannot capture the screen. */
   onScreen?: () => void;
@@ -229,7 +231,7 @@ export function GroupCallScreen(p: GroupCallScreenProps) {
                 </select>
               </label>
             )}
-            <p className="ld-note"><Lock size={16} strokeWidth={2} aria-hidden="true" />{p.cloud ? tr('Through Cloudflare, so nobody in the call sees your IP address. Your app encrypts sound and picture before they leave, and only the apps in this call can open them. Leaving does not end the call for the others.') : tr('Through the relay, so nobody in the call sees your IP address. Sound and picture are encrypted between each two devices. Leaving does not end the call for the others.')}</p>
+            <p className="ld-note"><Lock size={16} strokeWidth={2} aria-hidden="true" />{p.cloud && p.ours ? tr('Through a server of this app, so nobody in the call sees your IP address. Your app encrypts sound and picture before they leave, and only the apps in this call can open them. Leaving does not end the call for the others.') : p.cloud ? tr('Through Cloudflare, so nobody in the call sees your IP address. Your app encrypts sound and picture before they leave, and only the apps in this call can open them. Leaving does not end the call for the others.') : tr('Through the relay, so nobody in the call sees your IP address. Sound and picture are encrypted between each two devices. Leaving does not end the call for the others.')}</p>
           </div>
           <div className={s.bar} role="toolbar" aria-label={tr('Call controls')}>
             <button type="button" className={`${s.key} ${p.mic ? '' : s.keyOff}`} onClick={p.onMic} disabled={p.micDenied} aria-pressed={!p.mic} aria-label={p.mic ? tr('Mute microphone') : tr('Unmute microphone')}>

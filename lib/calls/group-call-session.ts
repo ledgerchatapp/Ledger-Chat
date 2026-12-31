@@ -85,6 +85,8 @@ export interface GroupCallView {
   peers: GroupCallPeerView[];
   /** This device sends through the server, and not to each one. */
   cloud: boolean;
+  /** And that server is ours. */
+  ours: boolean;
 }
 
 export interface SessionDeps {
@@ -414,6 +416,7 @@ export class GroupCallSession {
         return { key: p.key, inbox: p.inbox, link: l?.link ?? 'connecting', stream: l?.stream ?? null, mic: l?.mic ?? null, cam: l?.cam ?? null, screen: !!l?.screen, screenAt: l?.screenAt ?? 0, held: !!l?.held };
       }),
       cloud: !!this.cloud,
+      ours: !!this.cloud?.ours,
     };
   }
 

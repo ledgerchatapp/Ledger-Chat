@@ -104,7 +104,6 @@ The pages of your server, and the programs that they leave running, can only tal
 ## What there is not
 
 - Payments, and the check of the passport or ID card.
-- Group calls: today they need Cloudflare. Calls between two people go through your own relay.
 - The app of Google Play: it opens ledgerchat.org. On a phone, open your address and add it to the Home Screen.
 - Talking to people of ledgerchat.org or of another server. Each one is apart.
 - More than one machine.
@@ -115,14 +114,19 @@ The pages of your server, and the programs that they leave running, can only tal
              80, 443                                   3478
                 │                                         │
               door (Caddy)                          turn (coturn)
-       ┌────────┼─────────┐
-      app     /wire     relay        app    the web app and its API
-       │      wire        │          wire   the messages, sealed (engine/)
-       └────┬───┘    alerts, calls   relay  sets calls up and wakes devices (relay/)
+       ┌────────┼─────────┐                               │
+      app     /wire     relay                            sfu
+       │      wire        │
+       └────┬───┘    alerts, calls
      postgres · redis
+
+  app    the web app and its API
+  wire   the messages, sealed (engine/)
+  relay  sets calls up and wakes devices (relay/)
+  sfu    the calls of three people or more: takes each voice and picture once and hands them on, sealed as they came (relay/sfu/)
 ```
 
-Only the door and the relay of the calls can be reached from outside. The databases have no way out to the internet.
+Only the door and the relay of the calls can be reached from outside. The databases have no way out to the internet, and neither has the server of the group calls: who is in one gets to it through the relay, by 3478.
 
 `.github/workflows/selfhost.yml` builds it from the public images, installs it, brings people in and looks after it, on a machine with nothing. It also breaks it: a version that does not start, a part that hangs.
 

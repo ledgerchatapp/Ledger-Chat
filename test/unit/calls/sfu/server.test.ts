@@ -19,10 +19,12 @@ function cloudflare(answers: Array<{ status?: number; body?: unknown } | Error>)
 }
 
 describe('what the log says of the group calls', () => {
-  it('whether they go through Cloudflare, once, and what is wrong each hour while it is', () => {
+  it('whether they go through a server and whose, once, and what is wrong each hour while it is', () => {
     forgetSfuNews(); const H = 3_600_000;
     expect(sfuNews({ is: 'off' }, 0)).toMatch(/CLOUDFLARE_SFU_APP_ID/); expect(sfuNews({ is: 'off' }, H - 1)).toBeNull(); expect(sfuNews({ is: 'off' }, H)).toMatch(/one with one/);
     expect(sfuNews({ is: 'refused', code: 'http_401' }, H + 1)).toMatch(/http_401.*check-sfu/); expect(sfuNews({ is: 'works' }, H + 2)).toBe('group calls: through Cloudflare'); expect(sfuNews({ is: 'works' }, 9 * H)).toBeNull();
+    // Whose server it is, and what to look at when it is ours.
+    expect(sfuNews({ is: 'works', ours: true }, 9 * H)).toBe('group calls: through our own server'); expect(sfuNews({ is: 'refused', code: 'unreachable', ours: true }, 9 * H)).toMatch(/our own server.*unreachable.*CALL_SFU_TOKEN/);
   });
 });
 
@@ -31,6 +33,21 @@ describe('the server of group calls', () => {
     expect(sfuApp({})).toBeNull(); expect(sfuApp({ CLOUDFLARE_SFU_APP_ID: 'abcdefgh12345678' })).toBeNull();
     expect(sfuApp({ CLOUDFLARE_SFU_APP_ID: '../other/app', CLOUDFLARE_SFU_APP_TOKEN: 'x' })).toBeNull();
     expect(sfuApp({ CLOUDFLARE_SFU_APP_ID: ' abcdefgh12345678 ', CLOUDFLARE_SFU_APP_TOKEN: ' t ' })).toEqual({ appId: 'abcdefgh12345678', token: 't' });
+  });
+
+  it('is ours before Cloudflare\'s, and with ours badly written there is none: a call never goes to another company in silence', async () => {
+    const theirs = { CLOUDFLARE_SFU_APP_ID: 'abcdefgh12345678', CLOUDFLARE_SFU_APP_TOKEN: 't' }, key = 'k'.repeat(32);
+    expect(sfuApp({ ...theirs, CALL_SFU_URL: ' http://sfu:8090 ', CALL_SFU_TOKEN: key })).toEqual({ appId: 'ledger-chat', token: key, base: 'http://sfu:8090/v1', ours: true });
+    for (const [CALL_SFU_URL, CALL_SFU_TOKEN] of [['http://sfu:8090', undefined], ['http://sfu:8090', 'short'], ['sfu:8090', key], ['http://sfu:8090/path', key], ['http://a:b@sfu:8090', key], ['ftp://sfu', key], ['http://calls.example.org', key], ['http://203.0.113.7:8090', key], ['http://172.32.0.1', key]])
+      expect(sfuApp({ ...theirs, CALL_SFU_URL, CALL_SFU_TOKEN }), String(CALL_SFU_URL)).toBeNull();
+    // The key goes with every order: outside the network of the house, only sealed.
+    for (const u of ['https://calls.example.org', 'http://sfu.railway.internal:8090', 'http://127.0.0.1:8084', 'http://10.0.0.2:8090', 'http://172.20.0.4:8090', 'http://192.168.1.9']) expect(sfuApp({ CALL_SFU_URL: u, CALL_SFU_TOKEN: key })?.base, u).toBe(`${u}/v1`);
+    expect(sfuApp({ ...theirs, CALL_SFU_URL: ' ', CALL_SFU_TOKEN: key })?.appId).toBe('abcdefgh12345678');
+    // And the screen can say whose it is, in both ways of opening one.
+    for (const [ours, say] of [[true, true], [undefined, undefined]] as const) {
+      const { app } = cloudflare([{ status: 201, body: { sessionId: S1 } }, { status: 201, body: { sessionId: S1 } }, { body: { sessionDescription: { type: 'answer', sdp: SDP }, tracks: [{ mid: '0' }] } }]); const a = { ...app, ours };
+      expect((await handleSfu(a, ANA, { op: 'open' })).body.ours).toBe(say); expect((await handleSfu(a, ANA, { op: 'open', sdp: SDP, tracks: [{ mid: '0', name: 'a' }] })).body.ours).toBe(say);
+    }
   });
 
   it('opens a session with the voice, the camera and the screen, and never hands on its token', async () => {

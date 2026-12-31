@@ -346,6 +346,11 @@ describe('the screen of the call', () => {
     expect(stageOf([tile('ana'), tile('bea', { screen: true, stream: null })])).toBeNull();
   });
 
+  it('says whose server the call goes through, and never names another company when it is ours', () => {
+    const said = (o: Partial<React.ComponentProps<typeof GroupCallScreen>>) => ['Through Cloudflare,', 'Through a server of this app,', 'Through the relay,'].filter((t) => draw({ tiles: [tile('Ana')], ...o }).includes(t));
+    expect([said({ cloud: true }), said({ cloud: true, ours: true }), said({}), said({ ours: true })]).toEqual([['Through Cloudflare,'], ['Through a server of this app,'], ['Through the relay,'], ['Through the relay,']]);
+  });
+
   it('says who shares, offers full screen, and keeps everybody under it', () => {
     const html = draw({ tiles: [tile('Ana', { screen: true, screenAt: 1 }), tile('Bea'), tile('You', { me: true, stream: null })] });
     expect(html).toContain('Ana is sharing their screen');
