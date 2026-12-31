@@ -1,0 +1,10 @@
+2026-12-31 20:54:39 UTC
+CI, ejecución 53027442449 claude/oxide-revision-del-7 774df24a8 2026-12-31T19:43:27Z, «Next.js Production Build»
+[36;1mnode scripts/ops/starts.mjs[0m
+ok   Node loads @aztec-labs/aztec.js/fields
+ok   Node loads @aztec-labs/foundation/crypto/poseidon
+ok   Node loads @reown/appkit-adapter-wagmi
+ok   Node loads @reown/appkit-siwe
+ok   Node loads @reown/appkit/networks
+ok   Node loads @reown/appkit/react
+ok   the app starts and its ZKPassport verifier loads

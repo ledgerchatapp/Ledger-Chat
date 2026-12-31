@@ -1,0 +1,30 @@
+2026-12-31 20:54:39 UTC
+$ node scripts/ui/superficies.mjs
+54 pages, 1 not looked at:
+  /server
+76 components that open a sheet, a dialog or a menu, 17 that no scene reaches:
+  components/chat/AgreementComposer.tsx
+  components/chat/ContactRequestsPanel.tsx
+  components/chat/KeyboardShortcutsModal.tsx
+  components/chat/LedgerChatUserSearch.tsx
+  components/chat/MessageDetailsSheet.tsx
+  components/chat/NativeCryptoSendModal.tsx
+  components/chat/PollComposerSheet.tsx
+  components/chat/SaveContactSheet.tsx
+  components/chat/SendTipModal.tsx
+  components/chat/ZkMoneyModal.tsx
+  components/personhood/AccessEnded.tsx
+  components/personhood/EthereumAccessNotice.tsx
+  components/personhood/IdentityWelcome.tsx
+  components/status/MaintenanceGate.tsx
+  components/terminal/LedgerChatV2.tsx
+  components/ui/ClientFortress.tsx
+  components/ui/glass/GlassRuntime.tsx
+
+$ npx vitest run test/unit/design/surfaces-have-a-scene.test.ts
+      Tests  4 passed (4)
+
+Control: una hoja nueva que ninguna escena mira
+      Tests  1 failed | 3 passed (4)
+ FAIL  test/unit/design/surfaces-have-a-scene.test.ts > every screen has a scene that the measures open > a new sheet, dialog or menu is reached by a harness (components/chat/e2e)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

@@ -25,7 +25,7 @@ concurrency:
 jobs:
   shots:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60 # the pictures take 25 and publishing them 11: with 40, some went on being cut at the end (31 Dec 2026)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7

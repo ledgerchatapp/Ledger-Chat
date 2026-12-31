@@ -14,7 +14,7 @@ Esta carpeta tiene más de sesenta planes y órdenes, y varios se contradicen po
 | Plan | De qué va | Dónde se ve cómo va |
 |---|---|---|
 | `soberania/PROMPT_1_MENSAJES_SOBERANOS.md` | Los mensajes, sin XMTP, antes del **1 de febrero de 2027** | `docs/wire/STATUS.md`, `docs/wire/DIA_DEL_PASO.md` |
-| `soberania/PROMPT_2_INFRAESTRUCTURA_SOBERANA.md` | Que la app siga en pie si desaparece una empresa | `soberania/CUENTA_2.md`, `soberania/DEPENDENCIAS.md` |
+| `soberania/PROMPT_2_UNIFICADO.md`, que sustituye a `PROMPT_2_INFRAESTRUCTURA_SOBERANA.md` | Que la app siga en pie si desaparece una empresa, que cada pantalla se vea bien y que vaya rápida | `soberania/CUENTA_2.md`, `soberania/DEPENDENCIAS.md`, y el tablero `docs/audit/TABLERO_SOBERANIA-2` |
 | `PROMPT_LIMPIEZA_Y_RENDIMIENTO.md` | Quitar lo que sobra y acelerar | `docs/cleanup/REGISTRO_LIMPIEZA.md` |
 | `PROMPT_INTEGRACION_TOTAL.md`, con `RELEVO_OLAS_2026-12-16.md` | Las pantallas de los 300 diseños | `docs/design/INTEGRATION_MAP.md`, `docs/plan/fichas/` |
 

@@ -1,0 +1,36 @@
+2026-12-31 20:54:39 UTC
+$ npx vitest run test/unit/chat/compose-box.dom.test.ts
+      Tests  7 passed (7)
+});
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+const field = () => host.querySelector('textarea')!;
+/** A letter from the keyboard, where the cursor is. */
+const type = (t: string) => act(async () => { const el = field(); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(el, t); el.dispatchEvent(new Event('input', { bubbles: true })); });
+
+describe('writing', () => {
+  it('twenty letters draw the chat once, and not twenty times', async () => {
+    const words = 'twenty letters typed';
+    for (let i = 1; i <= words.length; i++) await type(words.slice(0, i));
+    expect(field().value).toBe(words); expect(box.get()).toBe(words); expect(wrote).toHaveBeenCalledTimes(20);
+    expect(drawn).toBe(1); // there is something written: the Send button comes
+    await act(async () => box.set('')); expect(drawn).toBe(2); expect(field().value).toBe(''); expect(field().style.height).toBe('44px');
+  });
+  it('the chat hears what it shows: something written, more than a line, and the «/» command', async () => {
+    await type(' '); expect(look).toEqual({ has: false, tall: false, command: '' });
+    await type('/pa'); expect(look).toEqual({ has: true, tall: false, command: '/pa' });
+    await type('/pay 10'); expect(look.command).toBe('');
+    await type('one\ntwo'); expect(look.tall).toBe(true);
+  });
+  it('the field is as high as a text that nobody typed', async () => {
+    Object.defineProperty(field(), 'scrollHeight', { configurable: true, value: 120 });
+    await act(async () => box.set('a draft\nof three\nlines')); expect(field().style.height).toBe('120px');
+  });
+});
+
+
+Control: el chat oye el texto entero, y no solo si hay algo escrito
+      Tests  2 failed | 5 passed (7)
+ FAIL  test/unit/chat/compose-box.dom.test.ts > writing > the chat hears what it shows: something written, more than a line, and the «/» command
+ FAIL  test/unit/chat/compose-box.dom.test.ts > writing > twenty letters draw the chat once, and not twenty times
+AssertionError: expected 20 to be 1 // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯

@@ -1,0 +1,6 @@
+2026-12-31, primera lectura (docs/audit/VERIFICATION_2026-12-31_ZKPASSPORT.md) y segunda, de otro lector y en otra copia
+Node 22.24.0
+import('@zkpassport/sdk')   -> ERR_UNSUPPORTED_DIR_IMPORT
+require('@zkpassport/sdk')  después -> Unexpected module status 0 ... not yet fully loaded
+require('@zkpassport/sdk')  en un proceso limpio -> listo
+La segunda lectura no probó Node 22.19.0 ni 22.23.5, ni siguió el camino desde /nearby. La primera, sí.

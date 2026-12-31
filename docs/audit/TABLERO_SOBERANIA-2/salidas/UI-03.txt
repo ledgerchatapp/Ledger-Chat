@@ -1,0 +1,12 @@
+2026-12-31 20:54:39 UTC
+GitHub, «UI screenshots», ejecución 53026762460, paso «What can be read and pressed»
+ok   covered: [["covered","Send, by div"]]
+ok   outside: [["outside","Send, by 30 px"]]
+ok   finger: [["finger","x, 32 × 32, left"]]
+ok   room: [["room","36 px of 508 to read"]]
+ok   jump: [["jump","0.26, p"]]
+ok   nothing: []
+ok   nothing: []
+ok   nothing: []
+ok   nothing: []
+12 screens, 7 sizes, chromium: 0 to look at (0 causes), 32 known

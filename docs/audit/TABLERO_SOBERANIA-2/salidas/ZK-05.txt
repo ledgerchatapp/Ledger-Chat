@@ -1,0 +1,29 @@
+2026-12-31 20:54:39 UTC
+«After each deploy», ejecución 53020316178, sobre ledgerchat.org con e4e039dd1, 31-dic 18:51 UTC
+ok   health: 200
+ok   version: serves e4e039dd14cb, expected e4e039dd14cb
+ok   ZKPassport verifier: operational, Verifier ready
+ok   status: 200
+ok   /connect en: 200 in 353 ms
+ok   /connect es: 200 in 543 ms
+ok   texts es: 200, 845 KB
+ok   /connect de: 200 in 406 ms
+ok   texts de: 200, 873 KB
+ok   /connect ru: 200 in 394 ms
+ok   texts ru: 200, 832 KB
+ok   /connect zh: 200 in 382 ms
+ok   texts zh: 200, 584 KB
+ok   strict-transport-security
+ok   content-security-policy
+ok   x-content-type-options
+ok   Google Play /child-safety: 200
+ok   address to write to in /child-safety
+ok   Google Play /account/delete: 200
+ok   address to write to in /account/delete
+ok   Google Play /docs/privacy: 200
+ok   address to write to in /docs/privacy
+ok   Google Play assetlinks: names org.ledgerchat.app
+2026-12-31 21:14:27 UTC
+$ npx vitest run test/unit/ops/what-wakes-the-operator.test.ts
+      Tests  2 passed (2)
+Control: con el filtro al revés, 2 de 2 en rojo; las 12 de alerts y tell-operator seguían en verde, y por eso hacía falta.
