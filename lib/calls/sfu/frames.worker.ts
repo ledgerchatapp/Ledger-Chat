@@ -92,7 +92,7 @@ self.onmessage = (e: MessageEvent<SfuToWorker>) => {
   else if (m.op === 'peer') {
     const p = peerOf(m.id);
     // The same name with another secret for that turn is somebody who came back from nothing, and their numbers begin again.
-    if (!equal(p.secrets.get(m.epoch), m.secret)) { for (const of of [p.tops, p.came]) for (const k of of.keys()) if (k.startsWith(`${m.epoch}:`)) of.delete(k); if (m.epoch < p.epoch) p.epoch = m.epoch; }
+    if (!equal(p.secrets.get(m.epoch), m.secret)) { for (const map of [p.tops, p.came]) for (const k of map.keys()) if (k.startsWith(`${m.epoch}:`)) map.delete(k); if (m.epoch < p.epoch) p.epoch = m.epoch; }
     keep(p, m.epoch, m.secret); for (const k of p.keys.keys()) if (k.startsWith(`${m.epoch}:`)) p.keys.delete(k);
   }
   else if (m.op === 'gone') { const p = peers.get(m.id); for (const s of p?.secrets.values() ?? []) s.fill(0); peers.delete(m.id); }
