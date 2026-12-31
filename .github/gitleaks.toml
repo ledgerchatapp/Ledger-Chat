@@ -37,7 +37,7 @@ paths = [
   '''^docs/AZTEC_E2E\.md$''',
   '''^lib/aztec/standards-token\.ts$''',
   '''^lib/landing/content\.ts$''',
-  '''^scripts/(deploy\.js|genesis-deploy\.ts|ui/moderation-screens\.mjs)$''',
+  '''^scripts/(deploy\.js|ui/moderation-screens\.mjs)$''',
 ]
 
 [[rules.allowlists]]
