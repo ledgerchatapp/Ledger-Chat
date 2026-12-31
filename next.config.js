@@ -141,10 +141,6 @@ const nextConfig = {
 
     transpilePackages: [
         'three',
-        '@react-three/fiber',
-        '@react-three/drei',
-        '@react-three/postprocessing',
-        'postprocessing'
     ],
     webpack: (config, { isServer, dev }) => {
         // [LEGENDARY BUILD FIX] Force bypass for missing third-party SDK dependencies
@@ -318,8 +314,7 @@ const nextConfig = {
             // that import() leaves @noble/curves half loaded for the whole process: the require() of lib/personhood/verify.ts then
             // fails until the next restart, and after it too. On the server, the CommonJS build. Before Next's own rule: the first one wins.
             config.externals = [{ '@zkpassport/sdk': 'commonjs @zkpassport/sdk' }, ...(config.externals || []),
-                'three', '@react-three/fiber', '@react-three/drei',
-                '@react-three/postprocessing', 'postprocessing',
+                'three',
                 'pino-pretty', 'lokijs', 'encoding'
             ];
         }
@@ -463,7 +458,6 @@ const nextConfig = {
         '@prisma/client',
         'prisma',
         'ioredis',
-        'neo4j-driver',
         'pino',
         'pino-pretty',
         'lokijs',
@@ -478,7 +472,6 @@ const nextConfig = {
         '@walletconnect/sign-client',
         '@walletconnect/utils',
         '@walletconnect/core',
-        '@walletconnect/web3wallet',
         '@aztec/aztec.js',
         '@aztec/foundation',
         '@aztec/stdlib',
@@ -511,10 +504,6 @@ const nextConfig = {
         cssChunking: 'strict',
         optimizePackageImports: [
             'lucide-react',
-            '@radix-ui/react-slot',
-            '@radix-ui/react-switch',
-            '@radix-ui/react-tabs',
-            'date-fns',
         ],
         // The JS/WASM served to the browser is part of the trusted computing base (it builds proofs and
         // holds keys). Subresource Integrity pins every script chunk to its build-time sha256 hash, so a

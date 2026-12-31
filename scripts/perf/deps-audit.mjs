@@ -3,7 +3,7 @@
  * scripts/perf/deps-audit.mjs — phase 4 candidates: which `dependencies` are never imported by the
  * app's code, and whether a config, script, workflow or Dockerfile names them. Classifies each one:
  *
- *   keep        imported by app/ components/ lib/ hooks/ (or a subpath of it is)
+ *   keep        imported by app/ components/ lib/ hooks/ (or a subpath of it is), or by a program that the container starts
  *   config      not imported, but named by a config, a package.json script, a workflow or the Dockerfile
  *   dev         only used by scripts/, test/, contracts or hardhat: move to devDependencies
  *   candidate   named nowhere: remove, in small batches, with npm ci, build, tests and e2e after each
@@ -28,7 +28,28 @@ function walk(dir, exts, out = []) {
 }
 const read = (files) => files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const CODE = /\.(tsx?|jsx?|mjs|cjs)$/;
-const appSrc = read(['app', 'components', 'lib', 'hooks', 'contexts', 'store', 'providers', 'utils', 'types', 'middleware.ts', 'instrumentation.ts'].flatMap((d) => (fs.existsSync(d) && fs.statSync(d).isFile() ? [d] : walk(d, CODE))));
+const appSrc = read(['app', 'components', 'lib', 'hooks', 'config', 'contexts', 'store', 'providers', 'utils', 'types', 'middleware.ts', 'instrumentation.ts'].flatMap((d) => (fs.existsSync(d) && fs.statSync(d).isFile() ? [d] : walk(d, CODE))));
+/**
+ * The programs that production starts (start.sh, railway*.toml) and the files that they ask for. `pg` came out as a tool until 31 Dec
+ * 2026, and scripts/railway-pre-deploy.js needs it at every start: without it no migration runs.
+ */
+function started() {
+  const todo = ['start.sh', 'railway.toml', 'railway.purge.toml'].filter((f) => fs.existsSync(f))
+    .flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/^[^#\n]*\bnode (scripts\/[\w./-]+)/gm)].map((m) => m[1]));
+  const seen = new Set();
+  while (todo.length) {
+    const f = todo.pop();
+    if (seen.has(f) || !fs.existsSync(f)) continue;
+    seen.add(f);
+    for (const [, near] of fs.readFileSync(f, 'utf8').matchAll(/(?:from\s*|\()['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      const at = path.join(path.dirname(f), near);
+      const there = [at, `${at}.js`, `${at}.mjs`].find((x) => fs.existsSync(x) && fs.statSync(x).isFile());
+      if (there) todo.push(there);
+    }
+  }
+  return [...seen];
+}
+const startSrc = read(started());
 const devSrc = read(['scripts', 'test', 'tests', 'e2e', 'contracts', 'hardhat', 'circuits'].flatMap((d) => walk(d, CODE)));
 const configFiles = fs.readdirSync('.').filter((f) => /^(next|tailwind|postcss|vitest|playwright|hardhat|jest|babel|eslint|\.eslintrc|sentry|tsconfig|vercel|railway|nixpacks).*\.(js|cjs|mjs|ts|json)$/.test(f) || f === 'Dockerfile' || f === '.eslintrc.json' || f === '.babelrc');
 const configSrc = read(configFiles.filter((f) => fs.statSync(f).isFile()))
@@ -42,6 +63,7 @@ const TOOLING = /^(eslint|eslint-config-|hardhat|@nomicfoundation\/|@typechain\/
 
 const out = deps.map((d) => {
   if (imported(appSrc, d)) return { name: d, class: 'keep', why: 'imported by the app' };
+  if (imported(startSrc, d)) return { name: d, class: 'keep', why: 'imported by a program that production starts' };
   if (named(configSrc, d)) return { name: d, class: 'config', why: 'named by a config, script, workflow or Dockerfile' };
   if (imported(devSrc, d)) return { name: d, class: 'dev', why: 'only scripts/, tests or contracts import it' };
   if (d.startsWith('@types/')) return { name: d, class: 'dev', why: 'type package' };

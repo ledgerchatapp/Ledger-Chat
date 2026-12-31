@@ -97,8 +97,6 @@ export const DECISIONS = [
     use: 'On the server, under alchemy-sdk.' },
   { name: 'text-encoding-utf-8', licence: null, read: 'Public domain (Unlicense), in the LICENSE.md of the package.',
     use: 'On the server, under alchemy-sdk.' },
-  { name: 'webgl-constants', licence: null, read: 'MIT, in the LICENSE of the package.',
-    use: 'In the browser, under @react-three/drei.' },
   { name: 'xmlhttprequest-ssl', licence: null, read: 'MIT, in the LICENSE of the package. It uses the old field `licenses`.',
     use: 'Under the SDK of MetaMask, which is never sent.' },
   { name: 'memorystream', licence: null, read: 'MIT, in the LICENSE of the package. It uses the old field `licenses`.',
