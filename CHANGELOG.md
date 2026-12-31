@@ -6,7 +6,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
- claude/pin-llamadas-limpieza
 ### A chat locked with a PIN opens again, and a phone rings for more calls (31 December 2026)
 
 - Locking a chat asks for your PIN first, or for a new one if your account has none. It could be locked with no PIN, and then nobody could
@@ -26,7 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When it does not get through, it says why: another account's passkey, no connection, a request that was closed.
 - Opening your account with its passkey no longer forgets it because our server did not answer.
 - `docs/audit/VERIFICATION_2026-12-31_ES_MIO_SE_QUEDA.md`. Not tried on a real iPhone.
-main
 
 ### Ledger Chat on a server of your own (31 December 2026)
 
