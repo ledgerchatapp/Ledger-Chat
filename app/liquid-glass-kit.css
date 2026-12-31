@@ -78,6 +78,9 @@ input[type='checkbox']:not(.sr-only, [data-lg-plain]):focus-visible { outline: 2
   html [data-glass-host][data-glass-ready] { transition: none; }
 }
 
+/* The message field: the pill round it shows the focus (.lg-composer:focus-within); the ring drew a square inside the round shape. */
+.lg-composer > textarea:focus-visible { outline: none; box-shadow: none; }
+
 /* A field with its box round it: the ring goes round the box, not round the words inside (it was a square in a round field). */
 @supports selector(:has(*)) {
   :is(.lg-recessed, .lg-composer, [class*='rounded-'][class*='border']) > input.bg-transparent:focus-visible { outline: none; box-shadow: none; }

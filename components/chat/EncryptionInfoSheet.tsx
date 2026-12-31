@@ -77,6 +77,7 @@ export function EncryptionInfoSheet({
     [<Phone key="p" size={16} />, tr("Calls"), tr("WebRTC with DTLS SRTP, encrypted between your devices. With IP masking on, media goes through a relay but stays encrypted.")],
   ];
   // Design 072: the number first, in groups of five, four to a row, so two people can read it aloud.
+  // Four need 328 px; with large text the page is narrower and they covered each other: two to a row.
   const groups = (code.replace(/\s+/g, '').match(/.{1,5}/g) || []);
   return (
     <BodyPortal>
@@ -92,7 +93,7 @@ export function EncryptionInfoSheet({
           <p className="text-[13px] text-[#4b4f3b] leading-relaxed mb-2">{tr("Derived from both inboxes and every device on them. Compare it with {peerName} in person or on a call. If it matches, nobody has added a device to either side. It changes whenever one of you adds or removes a device.", { peerName })}</p>
           <div className="ld-card px-4 py-3.5" data-testid="safety-number" aria-label={code ? tr("Safety number {code}", { code: groups.join(' ') }) : undefined}>
             {code ? (
-              <div className="grid grid-cols-4 gap-x-3 gap-y-1.5 font-mono text-[17px] font-semibold tracking-[0.06em] tabular-nums text-[#141900]" aria-hidden="true">
+              <div className="grid grid-cols-4 max-[329px]:grid-cols-2 gap-x-3 gap-y-1.5 font-mono text-[17px] font-semibold tracking-[0.06em] tabular-nums text-[#141900]" aria-hidden="true">
                 {groups.map((g, i) => <span key={i}>{g}</span>)}
               </div>
             ) : (

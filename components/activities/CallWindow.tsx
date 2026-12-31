@@ -190,7 +190,7 @@ export function CallWindow({ announce }: { announce: (text: string) => void }) {
     <motion.div
       key="call-window"
       layoutId={CALL_SURFACE_ID}
-      className={`${s.window} ${video && !inBrowserPip ? s.video : s.voice} ${box.width < 240 ? s.narrow : ''}`}
+      className={`${s.window} ${video && !inBrowserPip ? s.video : `${s.voice} ${box.height > 64 ? s.voiceTall : ''}`} ${box.width < 240 ? s.narrow : ''}`}
       style={{ x, y, width: box.width, height: box.height, borderRadius: 20 }}
       drag
       dragMomentum={false}

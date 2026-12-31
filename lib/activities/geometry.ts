@@ -73,7 +73,12 @@ export const CORNER_LABEL: Record<Corner, string> = {
  */
 export type WindowSize = 'small' | 'large';
 export function windowBox(kind: 'video' | 'voice', size: WindowSize, vp: Pick<Viewport, 'width' | 'height'>, ratio?: number | null): Box {
-  if (kind === 'voice') return { width: Math.min(320, vp.width - 2 * EDGE), height: 64 };
+  if (kind === 'voice') {
+    const width = Math.min(320, vp.width - 2 * EDGE);
+    // Narrower than its 320 px (a phone with large text) the name has no room beside four keys: two rows,
+    // who and how long, then the keys (.voiceTall in activities.module.css).
+    return { width, height: width < 320 ? 104 : 64 };
+  }
   const phone = vp.width < 640;
   const r = ratio && Number.isFinite(ratio) && ratio > 0 ? ratio : null;
   const upright = r ? r < 1 : phone;

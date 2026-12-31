@@ -178,7 +178,7 @@ export function RemoteAttachmentBubble({
       );
     }
     return (
-      <div className={`${CARD} ${corner} ${att.kind === 'audio' ? 'px-3 py-3 w-[240px]' : 'w-[220px] h-[160px]'} flex items-center justify-center gap-1.5 text-[13px] text-[#626554]`} role="status">
+      <div className={`${CARD} ${corner} ${att.kind === 'audio' ? 'px-3 py-3 w-[240px]' : 'w-[220px] h-[160px]'} max-w-full flex items-center justify-center gap-1.5 text-[13px] text-[#626554]`} role="status">
         <Lock size={12} strokeWidth={2} aria-hidden="true" />{" "}{t("Decrypting")}{" "}{att.kind === 'audio' ? t("voice message") : att.kind}
       </div>
     );

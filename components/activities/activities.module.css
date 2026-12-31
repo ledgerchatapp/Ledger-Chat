@@ -658,6 +658,9 @@
 }
 .voiceLiveWarn { background: var(--warn); }
 .voiceText { min-width: 0; flex: 1; }
+/* Two rows on a narrow page (windowBox): the name takes the rest of the first, the four keys are the second. */
+.voiceTall { flex-wrap: wrap; align-content: center; justify-content: space-around; gap: 8px 0; }
+.voiceTall .voiceText { flex: 1 1 calc(100% - 46px); padding-left: 10px; box-sizing: border-box; }
 .voiceName { margin: 0; font-size: var(--t-ui); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .voiceTime { margin: 1px 0 0; font-size: var(--t-small); color: var(--text-2); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .vBtn {
