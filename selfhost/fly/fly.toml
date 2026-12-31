@@ -1,0 +1,68 @@
+# The whole of Ledger Chat on one machine of fly.io (../one/run.mjs). By hand, and by whoever pays for it: node selfhost/fly/deploy.mjs --app <name>
+# It is not the fly.toml of the root nor the one of infra/wire: those are of ledgerchat.org.
+primary_region = "fra"
+kill_signal = "SIGTERM"
+# It stops in some 3 seconds. This is how long it may take before it is cut.
+kill_timeout = 60
+
+# One machine and one disk: a machine is changed for another, not two at a time. What everybody shares is on that disk.
+[deploy]
+  strategy = "rolling"
+
+[mounts]
+  source = "data"
+  destination = "/data"
+  initial_size = "10gb"
+  snapshot_retention = 14
+  # It grows by itself as the files of the people do, and it does not go beyond the limit.
+  auto_extend_size_threshold = 85
+  auto_extend_size_increment = "5GB"
+  auto_extend_size_limit = "50GB"
+
+[http_service]
+  internal_port = 80
+  force_https = true
+  # Always on: a chat that is asleep gives no alert and rings no phone.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 4000
+    hard_limit = 5000
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "90s"
+
+    [http_service.checks.headers]
+      X-Forwarded-Proto = "https"
+
+# The calls: the port that every relay of calls has, over UDP and, for the networks that let none of it through, over TCP. UDP needs an IPv4
+# address of its own, which deploy.mjs asks for.
+[[services]]
+  internal_port = 3478
+  protocol = "udp"
+  auto_stop_machines = "off"
+
+  [[services.ports]]
+    port = 3478
+
+[[services]]
+  internal_port = 3478
+  protocol = "tcp"
+  auto_stop_machines = "off"
+
+  [[services.ports]]
+    port = 3478
+
+[[restart]]
+  policy = "always"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"

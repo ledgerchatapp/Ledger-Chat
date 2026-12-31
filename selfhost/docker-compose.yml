@@ -39,7 +39,18 @@ services:
     network_mode: none
     volumes:
       - door-files:/v
-    entrypoint: ["sh", "-ec", "rm -rf /v/next; cp -r /files /v/next; rm -rf /v/before; [ ! -d /v/now ] || mv /v/now /v/before; mv /v/next /v/now"]
+    # The same version once more (another address, a copy put back) leaves the ones of before as they were.
+    entrypoint: ["sh", "-ec", "rm -rf /v/next; cp -r /files /v/next; if [ \"$$(ls /files/_next/static)\" = \"$$(ls /v/now/_next/static 2>/dev/null)\" ]; then rm -rf /v/now; else rm -rf /v/before; [ ! -d /v/now ] || mv /v/now /v/before; fi; mv /v/next /v/now"]
+
+  # And then what changed in each one, for whoever has the version before (scripts/selfhost/deltas.mjs). Without it they get them whole.
+  changes:
+    image: ledgerchat-selfhost/app:${TAG:-current}
+    profiles: [never]
+    network_mode: none
+    user: "0:0"
+    volumes:
+      - door-files:/v
+    entrypoint: ["node", "scripts/selfhost/deltas.mjs", "/v/now", "/v/before"]
 
   # The web app and its API. It holds no key of anybody and no private message.
   app:
@@ -142,26 +153,25 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # Calls between networks that do not let each other through. It passes sealed packets. On the network of the machine itself: it uses
-  # thousands of ports.
+  # Calls. The app hides the address of each one from the other, so every call goes from one port of this relay to another of its own, and
+  # comes in and out by 3478 alone: nobody outside ever knocks at the rest. It passes sealed packets. The address that it gives to both is
+  # the one it has in here, which it may reach although it is one of the private ranges that it refuses.
   turn:
     <<: *hard
     image: coturn/coturn:4.6
     profiles: [calls]
-    network_mode: host
+    networks: [out]
+    ports: ["3478:3478/tcp", "3478:3478/udp"]
     volumes:
       - ../relay/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
-    # Every call goes through here (the app hides the address of each one from the other), so what it passes is from one of its own ports to
-    # another. For that it has to know which address of this machine is the one: Docker gives it several, and by itself it takes any of
-    # them. And it may reach that one, which on a home network or behind a provider's NAT is one of the private ranges that it refuses.
+    # The image writes in each argument what the order between $( ) says.
     command:
       - -c
       - /etc/coturn/turnserver.conf
       - --static-auth-secret=${TURN_SECRET}
       - --realm=${HOST}
-      - --external-ip=${PUBLIC_IP:-127.0.0.1}/${LOCAL_IP:-127.0.0.1}
-      - --relay-ip=${LOCAL_IP:-127.0.0.1}
-      - --allowed-peer-ip=${LOCAL_IP:-127.0.0.1}
+      - --relay-ip=$$(hostname -i)
+      - --allowed-peer-ip=$$(hostname -i)
       - --no-tcp-relay
 
   postgres:

@@ -1662,3 +1662,12 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - For the operator: decisions D1 to D6 of the plan. ADR 007 and the order of 27 December about an external audit say opposite things.
 - Not verified: the whole app built, real phones, load.
 
+## 31 Dec 2026 — A server of one's own: one container, fly.io, and what the research gave (claude/selfhost-2)
+- Asked for by the operator: the same prompt again, knowing that there is fly.io, with scientific research, all of it built and sent as a PR. The ideas, their sources and what was decided: `docs/plan/PROMPT_SERVIDOR_PROPIO_CIENCIA.md`.
+- Built: `selfhost/one` (everything in one container), `selfhost/fly` (one order, asks before it spends), `selfhost/vault.mjs` (copies that keep only what changed), differences between versions (`scripts/selfhost/deltas.mjs`), BBR where there is, one port for calls.
+- Repaired, of #1054: an address that anybody could make up behind another proxy, and 2 bytes too many in `/connect`.
+- Pitfall: a part that hangs still takes connections, because the system does it. Ask it something and wait for the answer.
+- Pitfall: Chrome uses compression dictionaries only with a certificate of a public authority, and keeps nothing of a page whose certificate it does not trust.
+- Pitfall: in a container, `net.ipv4.tcp_congestion_control` takes `bbr` or the one the machine already had; `cubic` can be refused.
+- For the operator: whether to spend some 17 $ a month on a trial at fly.io; publishing the images; `TRADEMARKS.md` for other people's servers.
+- Not verified: the real fly.io, a rented server, a real phone, Safari and Firefox.

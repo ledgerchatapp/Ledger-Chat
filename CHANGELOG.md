@@ -39,8 +39,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The page `/server` tells everybody who runs it, what it can see and what it cannot.
 - `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_OPTIMO.md`: before and after, and what has not been measured.
 - On ledgerchat.org one thing changes: after the site starts again, a session that was closed is good for one second at most, and not for fifteen.
+- All of it in one container too, for a Raspberry Pi or fly.io (`selfhost/one`, `selfhost/fly/deploy.mjs`): a sealed copy every quarter of an hour
+  that keeps only what changed, and a lost machine goes on from the copies on another. Not tried yet on the real fly.io.
+- Whoever comes back after a new version downloads what changed and not everything: 168 KB instead of 1,026 when every file is another (RFC 9842; in
+  Chrome, with a certificate that everybody knows). Over a network that loses 1 packet in 100, 1 MB arrives in 1.1 s instead of 3.0 (BBR).
+- Calls need one port open, 3478, and not 16,385.
+- `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_FLY.md`: what was measured, what was left out and what nobody has tried.
 - `selfhost/README.md`, `docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO.md`. Built from the public images and tried whole on
   GitHub, on both kinds of processor. Not tried yet on a rented server or a real phone.
+
+### The first visit weighs 1.7 KB less on every page (31 December 2026)
+
+- Each page began with a list of the codes of all the pieces of the app, which does not compress. The codes are shorter now. `/connect`, which had gone
+  2 bytes over its limit: 144,760 bytes, and the limit is the same.
 
 ### Our server is no longer told which chat you have open (30 December 2026)
 

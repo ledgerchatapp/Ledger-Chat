@@ -61,7 +61,7 @@ describe('what it is told', () => {
   });
   it('is refused, in words, when it cannot be', () => {
     for (const domain of ['', 'localhost', '192.168.1.4', 'ledgerchat.org', 'my.ledgerchat.org', 'a b.org', '-a.org', 'chat.example.org/x']) expect(() => settings({ domain }), domain).toThrow();
-    for (const bad of [{ mode: 'x' }, { access: 'all' }, { email: 'a b' }, { port: '0' }, { keep_days: '0' }, { public_ip: '999.1.1.1' }, { local_ip: 'eth0' }]) expect(() => settings({ domain: 'chat.example.org', ...bad }), JSON.stringify(bad)).toThrow();
+    for (const bad of [{ mode: 'x' }, { access: 'all' }, { email: 'a b' }, { port: '0' }, { keep_days: '0' }, { tell: 'nowhere' }]) expect(() => settings({ domain: 'chat.example.org', ...bad }), JSON.stringify(bad)).toThrow();
   });
   it('the name does not change by mistake: the passkeys of its people belong to it', async () => {
     await write(file, { domain: 'chat.example.org' });
@@ -71,7 +71,9 @@ describe('what it is told', () => {
 
 describe('what it starts', () => {
   it('only the door and the calls can be reached from outside, and the databases have no way out', () => {
-    expect(compose).not.toMatch(/^\s+ports:/m);
+    expect(compose.match(/^\s+ports:.*$/gm)).toEqual(['    ports: ["3478:3478/tcp", "3478:3478/udp"]']);
+    expect(part('turn')).toContain('ports:');
+    expect(compose).not.toMatch(/network_mode: host/);
     expect(readFileSync('selfhost/door.public.yml', 'utf8').match(/"[\d:.a-z/]+"/g)).toEqual(['"80:80"', '"443:443"', '"443:443/udp"']);
     expect(readFileSync('selfhost/door.behind.yml', 'utf8')).toContain('127.0.0.1:');
     for (const p of ['postgres', 'redis']) expect(part(p), p).toMatch(/networks: \[back\]/);
@@ -84,12 +86,13 @@ describe('what it starts', () => {
     for (const k of ['JWT_SECRET', 'ENCRYPTION_KEY', 'PII_ENCRYPTION_KEY', 'WIRE_JWT_PRIVATE_JWK', 'SELF_HOST_INVITE_KEY', 'TURN_SECRET']) expect(part('app')).toMatch(new RegExp(`${k}: \\$\\{${k}:\\?`));
     expect([settings({ domain: 'chat.example.org' }).HUMAN_GATE, settings({ domain: 'chat.example.org', access: 'open' }).HUMAN_GATE]).toEqual(['', '1']);
   });
-  it('the calls: one address of the machine, which it may reach, and nothing by TCP (31 Dec 2026: without them none connected at home)', () => {
-    for (const a of ['--external-ip=${PUBLIC_IP:-127.0.0.1}/${LOCAL_IP:-127.0.0.1}', '--relay-ip=${LOCAL_IP:-127.0.0.1}', '--allowed-peer-ip=${LOCAL_IP:-127.0.0.1}', '--no-tcp-relay']) expect(part('turn')).toContain(`- ${a}`);
-    const s = settings({ domain: 'chat.example.org', public_ip: '203.0.113.9', local_ip: '10.0.0.4' });
-    expect([s.PUBLIC_IP, s.LOCAL_IP]).toEqual(['203.0.113.9', '10.0.0.4']);
-    const home = settings({ domain: 'chat.example.org', local_ip: '192.168.1.4' });
-    expect([home.PUBLIC_IP, home.LOCAL_IP]).toEqual(['192.168.1.4', '192.168.1.4']);
+  it('the calls: from one port of the relay to another of its own, which it may reach, and nothing by TCP. Only 3478 is open', () => {
+    // It gives both the address that it has in there. One of outside would need all its 16,384 ports open (31 Dec 2026).
+    for (const a of ['--relay-ip=$$(hostname -i)', '--allowed-peer-ip=$$(hostname -i)', '--no-tcp-relay']) expect(part('turn')).toContain(`- ${a}\n`);
+    expect(part('turn')).not.toContain('--external-ip');
+    // The rest of the private addresses stay closed: a call does not get into the network of the house.
+    expect(readFileSync('relay/coturn/turnserver.conf', 'utf8')).toMatch(/^denied-peer-ip=192\.168\.0\.0-192\.168\.255\.255$/m);
+    expect(settings({ domain: 'chat.example.org' }).TURN_URLS).toBe('stun:chat.example.org:3478,turn:chat.example.org:3478?transport=udp,turn:chat.example.org:3478?transport=tcp');
   });
   it('each part has the memory that its machine can give, and none can take it all', () => {
     for (const mb of [1000, 2000, 4000, 16_000, 256_000]) {
@@ -109,11 +112,26 @@ describe('what it starts', () => {
     expect(door).not.toMatch(/^\s*admin (?!unix\/\/)/m);
     expect(door).toMatch(/Strict-Transport-Security/);
     expect(door).not.toContain('includeSubDomains');
+    // Behind another proxy, from the end: what that proxy wrote. From the beginning anybody was somebody else at each request (31 Dec 2026).
+    expect(door).toMatch(/\{\$TRUSTED\}\n(?:\s*#.*\n)*\s*trusted_proxies_strict\n/);
+  });
+  it('sends as fast as the road is, only where the system can', async () => {
+    expect(tool).toMatch(/--sysctl net\.ipv4\.tcp_congestion_control=bbr --entrypoint true \S+ >\/dev\/null 2>&1 && pace=bbr/);
+    expect(tool).toContain('[ "$PACE" = bbr ] && extra+=(-f "$here/door.bbr.yml")');
+    expect([settings({ domain: 'chat.example.org' }).DOOR_PACE, settings({ domain: 'chat.example.org', pace: 'bbr' }).DOOR_PACE]).toEqual(['system', 'bbr']);
+    await write(file, { domain: 'chat.example.org', pace: 'bbr' }); await write(file, { operator: 'Casa' }); expect(read(file).DOOR_PACE).toBe('bbr');
+  });
+  it('looks whether its ports are taken before it starts, and says by whom', () => {
+    expect(tool).toMatch(/if running; then renew; else ports_free; up; fi/); expect(tool).toContain('ports=(80 443); [ "$MODE" = behind ] && ports=("$DOOR_PORT")');
+  });
+  it('a new version learns the new settings, and its door changes at once (31 Dec 2026: from the version before it was closed 12 seconds)', () => {
+    expect(tool).toMatch(/local copy before; same_machine; images_here; stamp\n/);
+    expect(tool).toMatch(/dc up -d --no-deps -t 1 door/); expect(tool).toMatch(/^renew\(\) \{ roll app && roll wire && new_door && up && /m);
   });
   it('its secrets and its copies are neither in the repository nor in an image', () => {
     writeFileSync(path.join(dir, 'x'), '');
     expect(execFileSync('git', ['check-ignore', 'selfhost/state/.env'], { encoding: 'utf8' }).trim()).toBe('selfhost/state/.env');
-    expect(readFileSync('.dockerignore', 'utf8')).toMatch(/^\/?selfhost$/m);
+    expect(readFileSync('.dockerignore', 'utf8')).toMatch(/^\/?selfhost\/state$/m);
   });
   it('the program speaks both languages: every order of the help exists', () => {
     execFileSync('bash', ['-n', 'selfhost/ledgerchat']);

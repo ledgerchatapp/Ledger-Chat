@@ -153,8 +153,8 @@ export async function inProduction(origin = 'https://ledgerchat.org'): Promise<s
   const get = async (path: string) => { const r = await fetch(origin + path); return r.ok ? r.text() : ''; };
   const first = [...new Set([...(await get('/chat')).matchAll(/\/_next\/static\/chunks\/[^"'\\ ]+?\.js/g)].map((m) => m[0]))];
   const runtime = await get(first.find((f) => /\/webpack-/.test(f)) ?? '');
-  const name = new Map([...runtime.matchAll(/(\d+):"([^"]+)"/g)].filter((m) => !/^[0-9a-f]{16}$/.test(m[2])).map((m) => [m[1], m[2]]));
-  const later = [...runtime.matchAll(/(\d+):"([0-9a-f]{16})"/g)].flatMap(([, id, hash]) => [`/_next/static/chunks/${name.get(id) ?? id}.${hash}.js`, `/_next/static/chunks/${name.get(id) ?? id}-${hash}.js`]);
+  const name = new Map([...runtime.matchAll(/(\d+):"([^"]+)"/g)].filter((m) => !/^(?:[0-9a-f]{10}|[0-9a-f]{16})$/.test(m[2])).map((m) => [m[1], m[2]]));
+  const later = [...runtime.matchAll(/(\d+):"([0-9a-f]{10}|[0-9a-f]{16})"/g)].flatMap(([, id, hash]) => [`/_next/static/chunks/${name.get(id) ?? id}.${hash}.js`, `/_next/static/chunks/${name.get(id) ?? id}-${hash}.js`]);
   const all = [...new Set([...first, ...later])];
   for (let i = 0; i < all.length; i += 12) {
     for (const code of await Promise.all(all.slice(i, i + 12).map(get))) {

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Orders for a server in one container (run.mjs): docker exec <name> ledgerchat …, or on fly.io, fly ssh console -C 'ledgerchat …'
+set -eu
+export DATA="${DATA:-/data}"; app="${APP_DIR:-/app}"; cd "$app"
+in_app() { exec node "$app/selfhost/one/with.mjs" "$@"; }
+case "${1:-help}" in
+  invite) shift; in_app scripts/selfhost/invite.mjs "${1:-1}" "${2:-7}" ;;
+  members) shift; in_app scripts/selfhost/members.mjs "${@:-list}" ;;
+  backup | restore | copies) in_app "$app/selfhost/vault.mjs" "$@" ;;
+  *) cat <<'HELP'
+ledgerchat invite [people] [days]         a link to open an account
+ledgerchat members [list | remove 0x… or @name | readmit …]
+ledgerchat backup                         a sealed copy now. They are also made by themselves
+ledgerchat copies                         the ones there are, and whether the last one is whole
+ledgerchat restore [which]                puts one back. It starts again by itself
+HELP
+  ;;
+esac

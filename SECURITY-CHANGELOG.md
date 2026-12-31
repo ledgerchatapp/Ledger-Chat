@@ -5,6 +5,11 @@ and what it protects. Fixes made before this file existed are in `CHANGELOG.md`.
 
 ## 2026-12-31
 
+- A server of one's own behind another proxy (`selfhost/door/Caddyfile`, `--mode behind`): the address of a visitor is read from the end of
+  `X-Forwarded-For`, which is what that proxy wrote. It was read from the beginning, which the visitor writes, and the limits for each address could be
+  avoided. ledgerchat.org and the other two modes were never affected.
+- The relay of the calls of a server of one's own has one port open and not 16,385, and is no longer on the network of the machine (`selfhost/docker-compose.yml`).
+- The copies of the single container are sealed before they leave, and their key is never printed (`selfhost/vault.mjs`, `selfhost/fly/deploy.mjs`).
 - A server of one's own (`selfhost/`, `lib/site/self-host.ts`): accounts by signed invitation, spent once (`lib/selfhost/access.ts`), and closed when
   Redis or the database cannot answer. A sign-in made for ledgerchat.org is not accepted there (`lib/security/siweNonce.ts`). Protects a private server
   from strangers, and accounts from a look-alike one.
