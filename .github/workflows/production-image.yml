@@ -1,0 +1,88 @@
+# The image of ledgerchat.org, whole and slim (Dockerfile, LEDGER_IMAGE), side by side: both start with a database of their own, the slim one
+# passes the check that production passes after each deploy, the programs of the operator run inside it, and both answer the same to every
+# page and every route. A package that something needs and that is not in the slim one is found here. No secrets, nothing is published.
+name: Production image
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'package-lock.json'
+      - 'next.config.js'
+      - 'start.sh'
+      - 'scripts/deploy/**'
+      - 'scripts/serve.js'
+      - 'scripts/railway-pre-deploy.js'
+      - '.github/workflows/production-image.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Whole and slim, the same
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Build both
+        run: |
+          docker build --target runner --build-arg KEEP_BEFORE=off --build-arg LEDGER_IMAGE=slim -t lc:slim .
+          docker build --target runner --build-arg KEEP_BEFORE=off -t lc:whole .
+      - name: What each one weighs
+        run: |
+          weigh() { docker run --rm --entrypoint du "lc:$1" -sm "$2" | cut -f1; }
+          {
+            echo '| | Whole | Slim |'; echo '|---|---:|---:|'
+            echo "| The folder of the app, MB | $(weigh whole /app) | $(weigh slim /app) |"
+            echo "| Of it, packages, MB | $(weigh whole /app/node_modules) | $(weigh slim /app/node_modules) |"
+            echo "| What a machine downloads (gzip), MB | $(docker save lc:whole | gzip -1 | wc -c | awk '{print int($1/1e6)}') | $(docker save lc:slim | gzip -1 | wc -c | awk '{print int($1/1e6)}') |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$(weigh slim /app)" -lt 1800
+      - name: Start both, each with its database
+        run: |
+          docker network create lc
+          docker run -d --network lc --name postgres -e POSTGRES_PASSWORD=postgres postgres:16
+          docker run -d --network lc --name redis redis:7
+          until docker exec postgres pg_isready -U postgres; do sleep 1; done
+          port=3100
+          for kind in whole slim; do
+            docker exec postgres createdb -U postgres "$kind"; port=$((port + 1))
+            # Made up, for this machine only.
+            docker run -d --network lc --name "$kind" -p "$port:8080" \
+              -e DATABASE_URL="postgresql://postgres:postgres@postgres:5432/$kind" -e DATABASE_URL_UNPOOLED="postgresql://postgres:postgres@postgres:5432/$kind" \
+              -e REDIS_URL="redis://redis:6379/$((port - 3100))" -e STRICT_START=1 -e KEEP_BEFORE=off \
+              -e NEXTAUTH_SECRET=ci-only-not-a-real-secret-0000000000 -e JWT_SECRET=ci-only-not-a-real-secret-1111111111 \
+              -e ENCLAVE_PIN_PEPPER=ci-only-not-a-real-secret-2222222222 -e ENCLAVE_PIN_SECRET=ci-only-not-a-real-secret-3333333333 \
+              -e ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000 -e PERSONHOOD_ID_SECRET=ci-only-not-a-real-secret-4444444444 \
+              "lc:$kind"
+          done
+          for port in 3101 3102; do
+            for i in $(seq 1 90); do curl -fsS "http://localhost:$port/api/health?strict=1" >/dev/null 2>&1 && break; sleep 4; done
+            curl -sS "http://localhost:$port/api/health?strict=1"; echo
+          done
+      - name: The slim one passes the check of production
+        run: node scripts/ops/smoke.mjs http://localhost:3102
+      - name: The programs of the operator run inside it
+        run: |
+          docker exec slim node scripts/alpha/purge.mjs --dry-run
+          docker exec slim node scripts/railway-pre-deploy.js
+          docker exec slim npx --no-install prisma migrate status
+          docker exec slim npx --no-install tsx --version
+      - name: Both answer the same
+        run: docker exec slim node scripts/deploy/same-answers.mjs http://whole:8080 http://slim:8080
+      - name: What they said
+        if: failure()
+        run: for kind in whole slim; do echo "== $kind"; docker logs "$kind" 2>&1 | tail -80; done
