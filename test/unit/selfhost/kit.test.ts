@@ -99,6 +99,8 @@ describe('what it starts', () => {
     expect(part('sfu')).toContain('SFU_TOKEN: ${SFU_TOKEN:-}'); expect(part('app')).toContain('CALL_SFU_TOKEN: ${SFU_TOKEN:-}');
     expect(settings({ domain: 'chat.example.org' }).CALL_SFU_URL).toBe('http://sfu:8090');
     // The rest of the private addresses stay closed: a call does not get into the network of the house.
+    // Eight networks, over UDP and TCP, what goes up and what comes down, and once more when the network changes. The server has a port for each one.
+    const quota = (k: string) => Number(new RegExp(`^${k}=(\\d+)$`, 'm').exec(readFileSync('relay/coturn/turnserver.conf', 'utf8'))?.[1]); expect(quota('user-quota')).toBeGreaterThanOrEqual(8 * 2 * 2 * 2); expect(quota('total-quota')).toBeLessThan(quota('max-port') - quota('min-port')); expect(quota('total-quota') / quota('user-quota')).toBeGreaterThan(50);
     expect(readFileSync('relay/coturn/turnserver.conf', 'utf8')).toMatch(/^denied-peer-ip=192\.168\.0\.0-192\.168\.255\.255$/m);
     expect(settings({ domain: 'chat.example.org' }).TURN_URLS).toBe('stun:chat.example.org:3478,turn:chat.example.org:3478?transport=udp,turn:chat.example.org:3478?transport=tcp');
   });
