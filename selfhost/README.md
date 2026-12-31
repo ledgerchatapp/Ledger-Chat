@@ -10,7 +10,7 @@ One program puts the whole of Ledger Chat on a machine of yours: messages, files
 - Docker with Compose 2.24 or later, `git` and `gpg`.
 - 2 GB of memory. Only if there are no ready-made images of your version, and it has to be built, [8 GB](#building-it), counting swap.
 - 10 GB of disk to begin with.
-- These ports open: TCP 80 and 443, UDP 443; and for calls TCP and UDP 3478, and UDP 49152 to 65535.
+- These ports open: TCP 80 and 443, UDP 443; and for calls, 3478, TCP and UDP. No other.
 
 ## Install
 
@@ -42,6 +42,28 @@ Then:
 There is no `.onion` mode yet.
 
 **The name cannot change later.** The passkeys of your people belong to it.
+
+## All in one container
+
+For a machine that runs one thing: a Raspberry Pi, a home server with its own panel, or fly.io. The same parts, in one image and with one folder to keep. A new version takes some seconds in which nobody can enter; with the parts apart, above, nobody notices.
+
+```sh
+docker build --target selfhost-one $(node selfhost/setup.mjs build-args x | sed 's/^/--build-arg /') -t ledger-chat .
+docker run -d --name ledger-chat --restart unless-stopped -p 80:80 -p 443:443 -p 3478:3478 -p 3478:3478/udp \
+  -v ledger-chat:/data -e DOMAIN=chat.example.org -e OPERATOR='Your name' -e CONTACT=you@example.org ledger-chat
+docker logs ledger-chat                       # the link of the first account
+docker exec ledger-chat ledgerchat help       # invite, members, backup, copies, restore
+```
+
+It makes a sealed copy every quarter of an hour, and each one keeps only what changed. They are on that same disk until you say another place: `-e VAULT=s3:https://…/bucket/folder` with `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. `VAULT_KEY`, in `/data/state/.env`, is what opens them: keep it somewhere else. A machine that is lost comes back on another with `-e RESTORE=latest -e VAULT=… -e VAULT_KEY=…`. Where the system has it, `--sysctl net.ipv4.tcp_congestion_control=bbr` sends faster over a bad network.
+
+## On fly.io
+
+```sh
+node selfhost/fly/deploy.mjs --app my-chat --operator 'Your name' --contact you@example.org
+```
+
+It says what it is going to make and what it costs, some 17 $ a month in December 2026, and does nothing before a yes. It makes one machine, one disk, the address that calls need and a place apart for the copies. The same order again puts a newer version, after a copy; `--check` only looks. **Not yet tried on the real fly.io:** the image, the copies and the calls by one port are tried on GitHub, and this order against a `fly` that only remembers what it is asked.
 
 ## Building it
 
@@ -88,7 +110,7 @@ Others learn a little: Apple, Google, Mozilla or Microsoft, that there is an ale
 ## The parts
 
 ```
-             80, 443                              3478, 49152-65535
+             80, 443                                   3478
                 │                                         │
               door (Caddy)                          turn (coturn)
        ┌────────┼─────────┐
@@ -104,7 +126,7 @@ Only the door and the relay of the calls can be reached from outside. The databa
 
 ## How it does
 
-`node scripts/selfhost/measure.mjs https://chat.example.org` says it of yours. On a machine with 2 processors and 8 GB, on 31 December 2026: installed in 26 seconds with the images at hand, 900 MB of memory with two people inside, 794 KB the first time that somebody opens it, and nobody turned away while it changes for a new version. What there was before, and what has not been measured: [`docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_OPTIMO.md`](../docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_OPTIMO.md).
+`node scripts/selfhost/measure.mjs https://chat.example.org` says it of yours. What was measured, on which machine, what was tried and left out, and what nobody has measured yet: [`docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_FLY.md`](../docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_FLY.md).
 
 ## The name
 

@@ -6,6 +6,10 @@
 	{$EMAIL}
 	servers {
 		{$TRUSTED}
+		# Who the visitor is, when another proxy is in front (TRUSTED). It is read from the end: that is what that proxy wrote. From the
+		# beginning it is what the visitor wrote, who would be somebody else at each request and no limit would hold them.
+		trusted_proxies_strict
+		client_ip_headers {$CLIENT_IP_HEADER:X-Forwarded-For}
 	}
 }
 
@@ -68,6 +72,29 @@
 		request_header -If-None-Match
 		request_header -If-Modified-Since
 		header -Content-Range
+		# A browser that keeps a piece of the app uses it to read the next version of that piece, and says that it has it: then only what
+		# changed goes (RFC 9842; scripts/selfhost/deltas.mjs). Only for that browser: a cache in between must not give it to another.
+		header Vary "Accept-Encoding, Available-Dictionary"
+		@piece path_regexp piece ^(/_next/static/[A-Za-z0-9_./-]*[-.])[0-9a-f]{10,16}\.js$
+		header @piece Use-As-Dictionary `match="{re.piece.1}*.js"`
+		@changes {
+			header Accept-Encoding *dcz*
+			header_regexp Available-Dictionary ^:[A-Za-z0-9+/]{43}=:$
+			file {
+				root /srv/now
+				try_files {path}.{header.Available-Dictionary}.dcz
+			}
+		}
+		handle @changes {
+			header Cache-Control "private, max-age=31536000, immutable"
+			header Content-Type "text/javascript; charset=utf-8"
+			header Content-Encoding dcz
+			rewrite * {file_match.relative}
+			file_server {
+				root /srv/now
+				status 200
+			}
+		}
 		@now file {
 			root /srv/now
 			try_files {path}

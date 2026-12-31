@@ -292,6 +292,31 @@ USER nextjs
 EXPOSE 8080
 CMD ["sh", "/app/start.sh"]
 
+# And all of a server in one container (selfhost/one/run.mjs), for fly.io and for a machine that runs one thing: the app, the messages, the
+# relay, the door, the database, the calls and the copies.
+FROM rust:1.97.1-bookworm AS selfhost-wire
+WORKDIR /engine
+COPY engine .
+RUN cargo build --release --locked -p wire-server --features server
+FROM selfhost-app AS selfhost-one
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-common && mkdir -p /etc/postgresql-common/createcluster.d && echo 'create_main_cluster = false' > /etc/postgresql-common/createcluster.d/none.conf \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y && apt-get install -y --no-install-recommends postgresql-17 redis-server coturn restic && rm -rf /var/lib/apt/lists/*
+COPY --from=caddy:2.10-alpine /usr/bin/caddy /usr/local/bin/caddy
+COPY --from=selfhost-wire /engine/target/release/wire-server /usr/local/bin/wire-server
+COPY --from=selfhost-packed /packed/static /srv/now
+COPY relay/package.json /relay/
+RUN cd /relay && npm install --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY relay/src /relay/src
+COPY relay/coturn/turnserver.conf /etc/coturn/turnserver.conf
+COPY selfhost ./selfhost
+COPY scripts/wire/new-key.mjs ./scripts/wire/
+COPY infra/wire/after-restore.sql ./infra/wire/
+RUN ln -s /app/selfhost/one/ledgerchat /usr/local/bin/ledgerchat && mkdir -p /data
+ENV DATA=/data HOME=/root
+EXPOSE 80 443 3478
+ENTRYPOINT ["node", "/app/selfhost/one/run.mjs"]
+
 # STAGE 5: PRODUCTION RUNNER 
 FROM runtime AS runner
 WORKDIR /app

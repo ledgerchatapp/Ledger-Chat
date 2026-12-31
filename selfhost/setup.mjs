@@ -11,7 +11,6 @@
  */
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
-import { isIPv4 } from 'node:net';
 import path from 'node:path';
 import { BUILD } from '../scripts/selfhost/stamp.mjs';
 import { newKey } from '../scripts/wire/new-key.mjs';
@@ -21,7 +20,7 @@ const SECRETS = {
   PG_PASSWORD: hex, APP_DB_PASSWORD: hex, WIRE_DB_PASSWORD: hex, REDIS_PASSWORD: hex,
   JWT_SECRET: () => hex(48), NEXTAUTH_SECRET: () => hex(48), ENCRYPTION_KEY: hex, PII_ENCRYPTION_KEY: hex,
   ENCLAVE_PIN_PEPPER: hex, ENCLAVE_PIN_SECRET: hex, PERSONHOOD_ID_SECRET: hex, AGENT_KEY_PEPPER: hex,
-  SELF_HOST_INVITE_KEY: hex, TURN_SECRET: hex,
+  SELF_HOST_INVITE_KEY: hex, TURN_SECRET: hex, VAULT_KEY: hex,
 };
 /** What can change without losing anything, and what happens then. The rest open what is stored, or are the password of a database. */
 export const CHANGE = {
@@ -71,16 +70,14 @@ export function settings(said) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`port: from 1 to 65535, not ${said.port}`);
   const days = Number(said.keep_days || 90);
   if (!Number.isInteger(days) || days < 1 || days > 3650) throw new Error(`keep_days: from 1 to 3650, not ${said.keep_days}`);
-  const ip = String(said.public_ip ?? '').trim(), calls = said.calls !== 'no';
-  const local = String(said.local_ip ?? '').trim(), tell = said.tell === 'nobody' ? '' : String(said.tell ?? '').trim();
+  const calls = said.calls !== 'no', tell = said.tell === 'nobody' ? '' : String(said.tell ?? '').trim();
   if (tell && !/^https?:\/\/[^\s'"<>]+$/.test(tell)) throw new Error(`tell has to be an address, such as https://ntfy.sh/a-name-that-nobody-guesses, not ${tell}`);
-  for (const [name, v] of [['public_ip', ip], ['local_ip', local]]) if (v && !isIPv4(v)) throw new Error(`${name} has to be an IPv4 address, not ${v}`);
   return {
     HOST: host, ORIGIN: `https://${host}`, WIRE_URL: `wss://${host}/wire`,
     MODE: mode, DOOR_SITE: mode === 'behind' ? 'http://:80' : host, DOOR_TLS: mode === 'lan' ? 'tls internal' : '',
-    DOOR_TRUSTED: mode === 'behind' ? 'trusted_proxies static private_ranges' : '', DOOR_EMAIL: email ? `email ${email}` : '', DOOR_PORT: String(port),
+    DOOR_TRUSTED: mode === 'behind' ? 'trusted_proxies static private_ranges' : '', DOOR_EMAIL: email ? `email ${email}` : '', DOOR_PORT: String(port), DOOR_PACE: said.pace === 'bbr' ? 'bbr' : 'system',
     ACCESS: access, HUMAN_GATE: access === 'open' ? '1' : '', TELL: tell, OPERATOR: line(said.operator, 80), CONTACT: contact,
-    CALLS: calls ? 'yes' : 'no', PUBLIC_IP: ip || local, LOCAL_IP: local || ip,
+    CALLS: calls ? 'yes' : 'no',
     TURN_URLS: calls ? `stun:${host}:3478,turn:${host}:3478?transport=udp,turn:${host}:3478?transport=tcp` : '',
     VAPID_SUBJECT: EMAIL.test(contact) ? `mailto:${contact}` : `https://${host}`, KEEP_DAYS: String(days),
   };
@@ -95,7 +92,7 @@ export function fit(megabytes) {
   return { PG_SHARED: within(mb / 8, 96, 2048), PG_CACHE: within(mb / 2, 256, 32_768), APP_HEAP: heap, APP_LIMIT: within(heap * 2, 900, 4096) };
 }
 /** What was said before, to change one thing and leave the rest. */
-const before = (v) => (v.HOST ? { domain: v.HOST, mode: v.MODE, access: v.ACCESS, contact: v.CONTACT, operator: v.OPERATOR, email: v.DOOR_EMAIL?.replace(/^email /, ''), port: v.DOOR_PORT, calls: v.CALLS, public_ip: v.PUBLIC_IP, local_ip: v.LOCAL_IP, tell: v.TELL, keep_days: v.KEEP_DAYS } : {});
+const before = (v) => (v.HOST ? { domain: v.HOST, mode: v.MODE, access: v.ACCESS, contact: v.CONTACT, operator: v.OPERATOR, email: v.DOOR_EMAIL?.replace(/^email /, ''), port: v.DOOR_PORT, calls: v.CALLS, tell: v.TELL, keep_days: v.KEEP_DAYS, pace: v.DOOR_PACE } : {});
 
 /** Written into what a browser downloads (scripts/selfhost/stamp.mjs): if one of these changes, it is written again. */
 export const STAMPED = ['HOST', 'VAPID_PUBLIC_KEY'];

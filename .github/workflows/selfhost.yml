@@ -65,8 +65,7 @@ jobs:
           cache: npm
       - name: The program itself
         run: |
-          shellcheck -S warning selfhost/ledgerchat selfhost/databases.sh
-          bash -n selfhost/ledgerchat
+          shellcheck -S warning selfhost/ledgerchat selfhost/databases.sh selfhost/one/ledgerchat test/selfhost/one.sh
       - name: Room for the images
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h /
       - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund && npx prisma generate
@@ -132,15 +131,36 @@ jobs:
           cat doctor.txt >> "$GITHUB_STEP_SUMMARY"
           grep -q 'It passes the sound from one side to the other' doctor.txt
           grep -q 'The app, the messages and the relay answer' doctor.txt
+      # Whoever comes back after a new version downloads what changed (scripts/selfhost/deltas.mjs), and only 3478 is open for calls.
+      - name: What comes back is small, and what is open is little
+        run: |
+          docker port "$(docker ps -q --filter name=ledgerchat-turn)" | tee -a "$GITHUB_STEP_SUMMARY"; [ "$(docker port "$(docker ps -q --filter name=ledgerchat-turn)" | cut -d/ -f1 | sort -u)" = 3478 ]
+          echo "The door sends with $(docker exec ledgerchat-door-1 cat /proc/sys/net/ipv4/tcp_congestion_control)" | tee -a "$GITHUB_STEP_SUMMARY"
+          v=$(docker volume ls -q --filter name=door-files); was=$(docker run --rm -v "$v:/v" caddy:2.10-alpine sh -c 'find /v/now -name "main-app-*.js"' | head -1); name=$(basename "$was")
+          # The same version with one file changed, as another one would have it.
+          printf 'FROM ledgerchat-selfhost/static:generic AS a\nFROM ledgerchat-selfhost/app:generic AS b\nUSER root\nCOPY --from=a / /f\nRUN cd /f/_next/static && mv chunks/%s chunks/main-app-0123456789.js && echo "/* another */" >> chunks/main-app-0123456789.js && mv "$(ls -d */ | grep -v chunks | grep -v css | grep -v media | head -1)" another\nFROM scratch\nCOPY --from=b /f /\n' "$name" > other.Dockerfile
+          docker tag ledgerchat-selfhost/static:generic static-good; docker build -q -t ledgerchat-selfhost/static:generic --label "org.opencontainers.image.revision=$(git describe --always --dirty --abbrev=40 --exclude '*')" - < other.Dockerfile
+          hash=$(curl -sk "$SELFHOST/_next/static/chunks/$name" -H 'Accept-Encoding: identity' | openssl dgst -sha256 -binary | base64)
+          selfhost/ledgerchat upgrade --yes | tail -1
+          curl -sk "$SELFHOST/_next/static/chunks/main-app-0123456789.js" -H 'Accept-Encoding: gzip, br, zstd, dcz' -H "Available-Dictionary: :$hash:" -D head.txt -o change.dcz; grep -i 'content-encoding: dcz' head.txt; [ "$(stat -c %s change.dcz)" -lt 150 ]
+          curl -sk "$SELFHOST/_next/static/chunks/main-app-0123456789.js" -H 'Accept-Encoding: gzip, br, zstd' -D head.txt -o whole.js --compressed; ! grep -i 'content-encoding: dcz' head.txt; grep -q another whole.js
+          docker tag static-good ledgerchat-selfhost/static:generic
       - name: Without its data nothing is left
         run: |
           selfhost/ledgerchat uninstall --delete-data --yes
           test -z "$(docker volume ls -q --filter name=ledgerchat_)" && test ! -e selfhost/state/.env
+      # The same server in one container, for fly.io and for a machine that runs one thing (selfhost/one/run.mjs). What was built above is not built again.
+      - name: All in one container, mistreated, and lost
+        run: |
+          args=(); while read -r a; do args+=(--build-arg "$a"); done < <(node selfhost/setup.mjs build-args x)
+          docker build --label "org.opencontainers.image.revision=$(git describe --always --dirty --abbrev=40 --exclude '*')" --label org.ledgerchat.selfhost=1 "${args[@]}" --target selfhost-one -t one . 2>&1 | tail -3
+          docker images one --format 'All in one: {{.Size}}' | tee -a "$GITHUB_STEP_SUMMARY"
+          test/selfhost/one.sh one "$RUNNER_TEMP/two-people-one" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: failure()
         run: selfhost/ledgerchat logs --no-color 2>&1 | tail -400 || true
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: two-people-${{ matrix.on }}
-          path: ${{ runner.temp }}/two-people
+          path: ${{ runner.temp }}/two-people*
           retention-days: 7

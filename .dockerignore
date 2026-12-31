@@ -16,7 +16,7 @@
 # Environment secrets
 .env*
 # A server of one's own keeps its secrets and its copies there (selfhost/README.md): never in an image.
-/selfhost
+/selfhost/state
 !.env.example
 
 # Heavy dev-only directories (not needed at runtime)

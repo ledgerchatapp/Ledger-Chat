@@ -61,7 +61,7 @@ async function main() {
     }
   };
   ours.done = new Set();
-  for (const f of ['scripts/serve.js', 'scripts/railway-pre-deploy.js', ...['invite', 'members', 'probe', 'stamp'].map((x) => `scripts/selfhost/${x}.mjs`)]) ours(path.join(root, f));
+  for (const f of ['scripts/serve.js', 'scripts/railway-pre-deploy.js', ...['invite', 'members', 'probe', 'stamp', 'deltas'].map((x) => `scripts/selfhost/${x}.mjs`)]) ours(path.join(root, f));
   // The pictures of the landing and of the documentation: on a server of one's own those pages lead to /server (lib/site/self-host-routes.ts).
   copy(path.join(root, 'public'), path.join(app, 'public'));
   for (const d of ['system-shots', 'landing', 'media']) fs.rmSync(path.join(app, 'public', d), { recursive: true, force: true });

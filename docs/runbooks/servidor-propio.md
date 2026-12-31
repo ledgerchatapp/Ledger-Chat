@@ -6,7 +6,7 @@ Estado: construido, instalado y probado entero en GitHub, en `amd64` y `arm64`, 
 
 1. Alquila un servidor Linux con 2 GB de memoria o más. Solo si no hay imágenes ya hechas de tu versión, y hay que compilarlas, hacen falta 8 GB.
 2. Crea un registro DNS de tipo A, por ejemplo `chat.tudominio.org`, con la dirección del servidor.
-3. Abre los puertos TCP 80 y 443, y UDP 443. Para las llamadas, TCP y UDP 3478 y UDP 49152 a 65535.
+3. Abre los puertos TCP 80 y 443, y UDP 443. Para las llamadas, el 3478, TCP y UDP. Ninguno más.
 4. Instala Docker (con Compose 2.24 o posterior), `git` y `gpg`.
 
 ## 2. Instala
@@ -47,7 +47,21 @@ Haz una llamada con un móvil usando datos y otro con wifi. Es lo único que `do
 | Se pierde la máquina | En otra: `LEDGERCHAT_BACKUP_KEY=llave ./ledgerchat restore copia`, y cambia el DNS |
 | Has enseñado un secreto | `./ledgerchat rotate JWT_SECRET` (o el que sea). Todos vuelven a entrar |
 
-## 5. Lo que no tiene
+## 5. En fly.io, con una sola orden
+
+```sh
+LEDGERCHAT_LANG=es node selfhost/fly/deploy.mjs --app mi-chat --operator 'Tu nombre' --contact tu@ejemplo.org
+```
+
+1. Dice lo que va a crear y lo que cuesta: unos 17 $ al mes con precios de diciembre de 2026. Sin un SI no hace nada.
+2. Crea una máquina, un disco, la dirección que piden las llamadas y un sitio aparte para las copias.
+3. Al acabar enseña el enlace de tu cuenta y dónde ha dejado la llave de las copias. Guárdala también en otro sitio.
+
+La misma orden, más adelante, hace una copia y pone la versión nueva; hay unos segundos sin poder entrar. Con `--check` solo mira. **Sin probar aún en el fly.io real:** cuesta dinero y es tu cuenta. No toca `ledgerchat-wire` ni `ledgerchat-xmtp`.
+
+Todo en un contenedor, sin fly.io (una Raspberry Pi, un servidor de casa): [`selfhost/README.md`](../../selfhost/README.md#all-in-one-container).
+
+## 6. Lo que no tiene
 
 Pagos, llamadas de grupo, la app de Google Play y hablar con gente de ledgerchat.org o de otro servidor. Tampoco modo `.onion`.
 

@@ -1,0 +1,7 @@
+# How fast the door sends. As the system does it, a packet lost on the air is read as a road that is full, and it slows down. BBR (Cardwell et al.,
+# ACM Queue, 2016) measures the road instead: in Chrome, over a network that loses 1 in 100, 1 MB in 1.1 s instead of 3.0 s
+# (docs/audit/VERIFICATION_2026-12-31_SERVIDOR_PROPIO_FLY.md). Only this container, and only where the system has it: ./ledgerchat looks.
+services:
+  door:
+    sysctls:
+      net.ipv4.tcp_congestion_control: bbr
