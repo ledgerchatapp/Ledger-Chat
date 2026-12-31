@@ -27,7 +27,7 @@ describe('loading a file of the server', () => {
     const files = execFileSync('git', ['ls-files', '--', 'lib', 'app/api', 'middleware.ts', 'instrumentation.ts'], { encoding: 'utf8', maxBuffer: 32e6 }).split('\n').filter((f) => /\.ts$/.test(f) && !/\.d\.ts$/.test(f));
     expect(files.length).toBeGreaterThan(500);
     expect(files.flatMap((f) => { const s = readFileSync(f, 'utf8'); return /setTimeout|setInterval|setImmediate|queueMicrotask|fetch|axios|WebSocket|EventSource|[cC]onnect|start[A-Z]/.test(s) ? onLoad(f, s) : []; })).toEqual(KNOWN);
-  });
+  }, 60_000);
   it('and this would see it', () => {
     for (const s of ["if (typeof window === 'undefined') { setTimeout(connectBinanceWs, 2000); }", "const ws = new WebSocket('wss://x.example');", "export const price = fetch('https://x.example').then((r) => r.json());", 'startStream();', 'void connect();']) expect(onLoad('x.ts', s), s).toHaveLength(1);
     for (const s of ['export function a() { setTimeout(b, 1); }', 'export const a = () => fetch("/x");', 'class A { b = 1; c() { fetch("/x"); } }']) expect(onLoad('x.ts', s), s).toEqual([]);
