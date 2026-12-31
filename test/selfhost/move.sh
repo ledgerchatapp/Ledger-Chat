@@ -5,7 +5,7 @@
 #   test/selfhost/move.sh <new folder outside of the repository>
 set -euo pipefail
 work=$1; here=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); cd "$here"; mkdir -p "$work/people"; kit=selfhost/ledgerchat; export LEDGERCHAT_LANG=en
-ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; exit 1; }
+missed=''; ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; exit 1; }
 for h in ledgerchat.org www.ledgerchat.org relay.ledgerchat.org; do a=$(getent ahostsv4 $h | awk '{ print $1; exit }'); [[ " $(hostname -I) " == *" $a "* ]] || { echo "$h is $a, which is not this machine. Nothing is done."; exit 2; }; done
 of() { docker ps -q --filter "name=ledgerchat-$1-" | head -1; }
 status() { curl -sk --noproxy '*' -m 20 -o /dev/null -w '%{http_code}' "$@"; }
@@ -23,7 +23,7 @@ for x in '77.88.8.8 RU 451' '8.8.8.8 US 451' '150.214.5.83 ES 200' '193.226.51.6
 [ "$(status https://ledgerchat.org/connect -H 'CF-IPCountry: RU' -H 'X-Forwarded-For: 77.88.8.8')" = 200 ] && ok 'nobody says from where they come: the door does' || bad 'a visitor can say where from'
 
 # ---- People ---------------------------------------------------------------------------------------------------------------------------
-node scripts/selfhost/move-people.mjs "$work/open" "$work/people" > "$work/people.txt" 2>&1 & people=$!
+node scripts/selfhost/move-people.mjs "$work/people" > "$work/people.txt" 2>&1 & people=$!
 said() { for _ in $(seq 1 900); do [ -e "$work/people/$1" ] && return; kill -0 $people 2>/dev/null || { cat "$work/people.txt"; bad 'the people left'; }; sleep 1; done; bad "nobody said $1"; }
 said ready
 # What there would be of Railway: a database of its own that answers from outside, with what only its superuser put there, the one of the messages, and the files.
@@ -48,7 +48,7 @@ begun=$SECONDS; $kit bring "$work/open" --wire "$work/wire.dump" --files "$work/
 [ $took -lt 3600 ] && ok "ledgerchat.org is back on an empty machine in $((took / 60)) min $((took % 60)) s, with what was in its database read where it was" || bad "it took $took s"
 [ "$(count)" = "$before" ] && ok "accounts, communities and changes of the tables: $before" || bad "before $before, and now $(count)"
 [ -z "$(find selfhost/state -maxdepth 1 -name 'bring.*')" ] && ok 'the open folder was not left there' || bad 'the open folder is still there'
-touch "$work/people/moved"; code=0; wait $people || code=$?; cat "$work/people.txt"; [ $code = 0 ] || bad 'the people'
+touch "$work/people/moved"; code=0; wait $people || code=$?; cat "$work/people.txt"; [ $code = 0 ] || { echo 'FAIL the people. The rest is looked at all the same'; missed=1; }
 
 # ---- What Railway's screen of variables was for ---------------------------------------------------------------------------------------------
 echo 'RU,ES' | $kit set GEOBLOCK_RESTRICTED_COUNTRIES | tail -1; [ "$(from_country 150.214.5.83 /connect)$(from_country 8.8.8.8 /connect)" = 451200 ] && ok 'the operator changes the list of countries, and the app hears it' || bad 'the app did not hear it'
@@ -73,3 +73,4 @@ LEDGERCHAT_BACKUP_KEY=$work/key $kit restore "$short" --yes | tail -1; kept=$(db
 [ "$((cut - kept))" -le "$((cut - last + 20))" ] && [ "$kept" -gt 0 ] && ok "written until the cut: the last thing that comes back is of $((cut - kept)) s before, and the last small copy ended $((cut - last)) s before" || bad "what comes back is of $((cut - kept)) s before the cut"
 [ "$(docker exec "$(of app)" sha256sum /app/.data/later/deep/file)" = "$print" ] && docker exec "$(of app)" sh -c 'echo x > /app/.data/later/another && echo x > /app/.data/later/deep/another' && ok 'a file sent after the whole copy is back, and more can be written beside it' || bad 'the new file did not come back as it was'
 [ "$(count)" = "$before" ] && ok 'and everybody is there' || bad 'the small copy does not have it all'
+[ -z "$missed" ] || bad 'the people did not get to the end: above'
