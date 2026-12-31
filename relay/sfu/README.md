@@ -31,7 +31,7 @@ The orders (`8090`) go behind https, and the app does not take an address withou
 | `SFU_MEDIA_IP`, `SFU_MEDIA_PORT` | Where the calls come in, over UDP and TCP. Its own address, `40000` and one more for each worker |
 | `SFU_ANNOUNCE` | The address that the machine has for the others. Without it, people come in only through the relay |
 | `SFU_WORKERS` | How many processors it uses: a number, or `auto`. One |
-| `SFU_MAX_SESSIONS`, `SFU_MAX_TRACKS` | How many connections at once (each person has two), and how many voices and pictures each may receive. 4000, 400 |
+| `SFU_MAX_SESSIONS`, `SFU_MAX_TRACKS` | How many connections at once (each person has two), and how many voices and pictures each may receive. 4000, 400. When it is full, whoever asked for a connection and never came leaves the place |
 
 `/health` answers to anybody, and says only whether the program that moves the packets lives. `/counts`, with the key: how many connections and how many voices and pictures there are. Never whose.
 

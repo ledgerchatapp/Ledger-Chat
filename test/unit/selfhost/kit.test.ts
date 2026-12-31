@@ -89,13 +89,14 @@ describe('what it starts', () => {
   it('the calls: the relay reaches itself and the server of the group ones, in a network where there is nothing else, and nothing by TCP. Only 3478 is open', () => {
     // It gives both the address that it has in there. One of outside would need all its 16,384 ports open (31 Dec 2026).
     const at = "$$(getent hosts turn-media | cut -d' ' -f1)", net = '$$(getent hosts turn-media | cut -d. -f1-3)';
-    for (const a of [`--relay-ip=${at}`, `--allowed-peer-ip=${net}.0-${net}.255`, '--no-tcp-relay']) expect(part('turn')).toContain(`- ${a}\n`);
+    for (const a of [`--relay-ip=${at}`, `--allowed-peer-ip=${net}.2-${net}.255`, '--no-tcp-relay']) expect(part('turn')).toContain(`- ${a}\n`);
     expect(part('turn')).not.toContain('--external-ip');
     expect(part('turn')).toMatch(/networks:\n\s+out:\n\s+calls: \{ aliases: \[turn-media\] \}/); expect(part('sfu')).toMatch(/networks:\n\s+inside:\n\s+calls: \{ aliases: \[sfu-media\] \}/);
     expect(compose).toMatch(/\n  calls:\n\s+internal: true/); expect(compose.match(/^\s+(?:networks:.*\bcalls\b|calls:)/gm)).toHaveLength(3); // the two of them, and the network itself
     // The server of the group calls has no door to outside, writes nothing, and the app knows it by the same key.
-    expect(part('sfu')).not.toMatch(/ports:|volumes:/); for (const w of ['cap_drop: [ALL]', 'read_only: true', 'profiles: [calls]']) expect(part('sfu')).toContain(w);
-    expect(part('sfu')).toContain('SFU_TOKEN: ${SFU_TOKEN:?'); expect(part('app')).toContain('CALL_SFU_TOKEN: ${SFU_TOKEN:?');
+    expect(part('sfu')).not.toMatch(/ports:|volumes:/); for (const w of ['cap_drop: [ALL]', 'read_only: true', 'profiles: [group]']) expect(part('sfu')).toContain(w);
+    // A server of before has no such key until it is upgraded, and its copies and its watch have to go on: who refuses to start without one is it.
+    expect(part('sfu')).toContain('SFU_TOKEN: ${SFU_TOKEN:-}'); expect(part('app')).toContain('CALL_SFU_TOKEN: ${SFU_TOKEN:-}');
     expect(settings({ domain: 'chat.example.org' }).CALL_SFU_URL).toBe('http://sfu:8090');
     // The rest of the private addresses stay closed: a call does not get into the network of the house.
     expect(readFileSync('relay/coturn/turnserver.conf', 'utf8')).toMatch(/^denied-peer-ip=192\.168\.0\.0-192\.168\.255\.255$/m);

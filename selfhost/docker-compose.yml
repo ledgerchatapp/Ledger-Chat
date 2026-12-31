@@ -95,7 +95,7 @@ services:
       TURN_SECRET: ${TURN_SECRET:?run ./ledgerchat install}
       # The calls of three people or more go through a server of our own, below.
       CALL_SFU_URL: ${CALL_SFU_URL:-}
-      CALL_SFU_TOKEN: ${SFU_TOKEN:?run ./ledgerchat install}
+      CALL_SFU_TOKEN: ${SFU_TOKEN:-}
     volumes:
       - app-files:/app/.data
     networks: [out, inside, back]
@@ -159,7 +159,7 @@ services:
   # Calls. The app hides the address of each one from the other, so every call goes from one port of this relay to another of its own, and
   # comes in and out by 3478 alone: nobody outside ever knocks at the rest. It passes sealed packets. The address that it gives to both is
   # the one it has in the network of the calls, where there is only this and the server of the group calls: those are the only private
-  # addresses that it may reach.
+  # addresses that it may reach. The first one of that network, which it leaves out, is this machine itself.
   turn:
     <<: *hard
     image: coturn/coturn:4.6
@@ -177,7 +177,7 @@ services:
       - --static-auth-secret=${TURN_SECRET}
       - --realm=${HOST}
       - --relay-ip=$$(getent hosts turn-media | cut -d' ' -f1)
-      - --allowed-peer-ip=$$(getent hosts turn-media | cut -d. -f1-3).0-$$(getent hosts turn-media | cut -d. -f1-3).255
+      - --allowed-peer-ip=$$(getent hosts turn-media | cut -d. -f1-3).2-$$(getent hosts turn-media | cut -d. -f1-3).255
       - --no-tcp-relay
 
   # The calls of three people or more: it receives each voice and picture once and hands them to the others, closed as they came. It has no
@@ -185,9 +185,9 @@ services:
   sfu:
     <<: *hard
     image: ledgerchat-selfhost/sfu:${TAG:-current}
-    profiles: [calls]
+    profiles: [group]
     environment:
-      SFU_TOKEN: ${SFU_TOKEN:?run ./ledgerchat install}
+      SFU_TOKEN: ${SFU_TOKEN:-}
       SFU_MEDIA_IP: sfu-media
     networks:
       inside:

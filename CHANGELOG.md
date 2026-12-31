@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Group calls through a server of our own (31 December 2026)
+
+- Calls of three people or more can go through a media server that is ours, instead of Cloudflare's. A server of one's own has it from the
+  moment it is installed. The screen of the call says whose server it is. ledgerchat.org goes on through Cloudflare for now.
+- Whoever carries a group call can keep a sealed piece of it and send it again later. It is not heard again.
+
 ## [0.127.0] - 2026-12-31
 
 ### What you delete is deleted, and the timer is the chat's (31 December 2026)

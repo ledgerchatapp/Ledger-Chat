@@ -28,6 +28,11 @@ export async function POST(req: NextRequest) {
   // What a call of a hundred people agrees with the server is some 200 KB.
   const { body, refused } = await readJson(req, { maxBytes: 600_000 });
   if (refused) return refused;
+  // Each one opened takes a place in the media server, for all. Coming in is two, and so is coming back after a change of network.
+  if ((body as { op?: unknown } | null)?.op === 'open') {
+    const open = await checkRateLimit(auth.walletAddress, { max: 30, windowSec: 60, prefix: 'rl:call-sfu-open' });
+    if (!open.allowed) return NextResponse.json({ error: 'too_many' }, { status: 429, headers: { ...headers, ...retryAfter(open) } });
+  }
   const { status, body: reply } = await handleSfu(app, auth.walletAddress, body);
   // Only of opening one: what fails in the middle of a call says nothing of the keys.
   if ((body as { op?: unknown } | null)?.op === 'open' && (status === 200 || status >= 500)) saySfu(status === 200 ? { is: 'works', ours: app.ours } : { is: 'refused', ours: app.ours, code: String((reply as { error?: unknown }).error ?? status) });

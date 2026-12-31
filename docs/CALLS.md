@@ -335,8 +335,9 @@ Each person sends once, however many they are, and the server hands it on. What 
   account (600 a minute). What grows with the people is the posts of the keys: 8 people coming in are 44 posts and 75 KB, and it
   grows with the square, so some hundred people is where a tree of keys would be needed. XMTP groups hold 250.
 
-- **Nothing said once is heard twice.** Whoever carries the call can keep a sealed frame and give it again; the app of who hears it
-  drops it (`lib/calls/seal/stream.ts`, 31 Dec 2026).
+- **What was said is not heard again.** Whoever carries the call can keep a sealed piece and give it again; the app of who hears it
+  drops it (`lib/calls/sfu/frames.worker.ts`, 31 Dec 2026). The one exception: while a connection takes the place of another, the same
+  piece is taken once by each, within two seconds.
 
 **Our own (`relay/sfu`, 31 Dec 2026).** It speaks the same five orders as Cloudflare's, so nothing changes in the browser. `CALL_SFU_URL` and
 `CALL_SFU_TOKEN` in the app, and it goes before Cloudflare's; badly written, there is none, and the call does not go to another company in

@@ -62,7 +62,7 @@ load() {
 # After load, which says how this server is. Compose believes the variables of the terminal before the ones of a file: a JWT_SECRET or
 # a HOST of something else would become the one of this server, without a word. So none of those names gets to it.
 dc() (
-  doorway=public extra=(); [ "$MODE" = behind ] && doorway=behind; [ "$CALLS" = yes ] && extra=(--profile calls); [ "$PACE" = bbr ] && extra+=(-f "$here/door.bbr.yml")
+  doorway=public extra=(); [ "$MODE" = behind ] && doorway=behind; [ "$CALLS" = yes ] && extra=(--profile calls); ! grouped || extra+=(--profile group); [ "$PACE" = bbr ] && extra+=(-f "$here/door.bbr.yml")
   # shellcheck disable=SC2046 # names, one by one
   unset $(sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*/\1/p' "$envf") TAG COMPOSE_FILE COMPOSE_PROFILES COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES
   docker compose --project-directory "$here" --env-file "$envf" -f "$here/docker-compose.yml" -f "$here/door.$doorway.yml" "${extra[@]}" "$@"
@@ -129,13 +129,16 @@ stamp() {
   for p in wire relay sfu; do docker tag "$ours/$p:generic" "$ours/$p:next"; done
 }
 # A version of before may not have had one of them: the one that there is stays.
-place() { local p; for p in "${parts[@]}"; do docker tag "$ours/$p:$1" "$ours/$p:current" || [ "$1" = previous ]; done; files; }
+# The group calls have a server of their own since 31 December 2026. A version of before has none, and lives without it: so does this program.
+grouped() { [ "$CALLS" = yes ] && docker image inspect "$ours/sfu:current" >/dev/null 2>&1; }
+place() { local p; [ "$1" != previous ] || docker image inspect "$ours/sfu:previous" >/dev/null 2>&1 || { dc rm -sf sfu; docker rmi "$ours/sfu:current"; } >/dev/null 2>&1 || true; for p in "${parts[@]}"; do docker tag "$ours/$p:$1" "$ours/$p:current" || [ "$1" = previous ]; done; files; }
 # What the browsers download, where the door reads it. The files of before stay, for whoever has the page open.
 files() {
   dc run --rm --no-deps -T files >/dev/null 2>&1 || stop "The files of the app could not be put in their place." "No se han podido poner en su sitio los archivos de la app."
   dc run --rm --no-deps -T changes >/dev/null 2>&1 || true
 }
-built() { local p; for p in "${parts[@]}"; do docker image inspect "$ours/$p:current" >/dev/null 2>&1 || return 1; done; }
+# All of them in place. One of before without the server of the group calls is whole: it changes with `upgrade`, which makes a copy first.
+built() { local p; for p in "${parts[@]}"; do [ "$p" != sfu ] || continue; docker image inspect "$ours/$p:current" >/dev/null 2>&1 || return 1; done; }
 keep_previous() { local p; for p in "${parts[@]}"; do docker tag "$ours/$p:current" "$ours/$p:previous" 2>/dev/null || true; done; }
 # In place, of this version and with the address of this server. After putting a copy back they may be of another.
 images_ready() {
@@ -189,7 +192,7 @@ alive() { # and `sick` says which do not
   [[ $(dc exec -T app curl -fsS -m 15 http://127.0.0.1:8080/api/health 2>/dev/null || true) == *'"ok":true'* ]] || { bad=1; sick+=(app); note "  The app does not answer well: ./ledgerchat logs app" "  La app no contesta bien: ./ledgerchat logs app"; }
   why=$(in_app probe wire ws://wire:8080/ "$(get ORIGIN)" 2>&1) || { bad=1; sick+=(wire); note "  The message server: $why. ./ledgerchat logs wire" "  El servidor de mensajes: $why. ./ledgerchat logs wire"; }
   why=$(in_app probe relay http://relay:8080 2>&1) || { bad=1; sick+=(relay); note "  The relay: $why. ./ledgerchat logs relay" "  El relay: $why. ./ledgerchat logs relay"; }
-  [ "$CALLS" != yes ] || why=$(in_app probe sfu http://sfu:8090 2>&1) || { bad=1; sick+=(sfu); note "  The server of the group calls: $why. ./ledgerchat logs sfu" "  El servidor de las llamadas de grupo: $why. ./ledgerchat logs sfu"; }
+  ! grouped || why=$(in_app probe sfu http://sfu:8090 2>&1) || { bad=1; sick+=(sfu); note "  The server of the group calls: $why. ./ledgerchat logs sfu" "  El servidor de las llamadas de grupo: $why. ./ledgerchat logs sfu"; }
   return $bad
 }
 
@@ -482,7 +485,7 @@ uninstall() {
 # Docker starts again what stops. What hangs, it only writes down. This raises it, and says once, and not every five minutes, what it could not
 # put right: to the address of --tell, in the words of a line. It names no person and no message.
 fallen() {
-  local p c; for p in postgres redis relay wire app door $([ "$CALLS" = yes ] && echo turn sfu); do
+  local p c; for p in postgres redis relay wire app door $([ "$CALLS" = yes ] && echo turn) $(grouped && echo sfu); do
     c=$(dc ps -aq "$p" 2>/dev/null | head -1)
     case $([ -n "$c" ] && docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$c" 2>/dev/null || true) in "running " | "running healthy" | "running starting") ;; *) echo "$p" ;; esac
   done

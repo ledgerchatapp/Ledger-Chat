@@ -321,7 +321,8 @@ COPY relay/coturn/turnserver.conf /etc/coturn/turnserver.conf
 COPY selfhost ./selfhost
 COPY scripts/wire/new-key.mjs ./scripts/wire/
 COPY infra/wire/after-restore.sql ./infra/wire/
-RUN ln -s /app/selfhost/one/ledgerchat /usr/local/bin/ledgerchat && mkdir -p /data
+# The program that reads what comes from outside has a user of its own, so that a fault in it does not read what the others were told.
+RUN ln -s /app/selfhost/one/ledgerchat /usr/local/bin/ledgerchat && mkdir -p /data && useradd --system --no-create-home --shell /usr/sbin/nologin sfu
 ENV DATA=/data HOME=/root
 EXPOSE 80 443 3478
 ENTRYPOINT ["node", "/app/selfhost/one/run.mjs"]

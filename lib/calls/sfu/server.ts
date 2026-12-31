@@ -41,8 +41,10 @@ export function sfuApp(env: Record<string, string | undefined> = { CALL_SFU_URL:
 
 /** Its address alone, and by https unless it is in the same network: the key goes with every order. */
 function isOurServer(url: string): boolean {
-  const m = /^(https?):\/\/([A-Za-z0-9.-]+)(?::\d{1,5})?$/.exec(url); if (!m) return false;
-  return m[1] === 'https' || !m[2].includes('.') || /\.internal$/i.test(m[2]) || /^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}$/.test(m[2]);
+  if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(url) || !URL.canParse(url)) return false;
+  // As whoever connects reads it: an address may also be written as one number.
+  const { protocol, hostname: at } = new URL(url);
+  return protocol === 'https:' || !at.includes('.') || /\.internal$/.test(at) || /^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}$/.test(at);
 }
 
 export function sfuTicket(app: SfuApp, session: string, account: string): string {
