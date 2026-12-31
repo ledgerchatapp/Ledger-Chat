@@ -33,7 +33,8 @@ A message travels over XMTP and stays there until the app of whoever receives it
 
 ## 3. Rules
 
-- **A stranger gets no token.** In a chat of two it is given only where this person has written. In a group, when they open it. So the first message of somebody new does not ring with the app closed.
+- **A stranger gets no token.** In a chat of two it is given only where this person has written, has called or has answered a call. In a group, when they open it. So the first message of somebody new does not ring with the app closed.
+- **A new device is answered.** A token from a device that this one had not heard of means that the other person has a new phone, which has none of our tokens and reads nothing of before. If they had one, they are given it again, the same, within seconds (31 December 2026). Not in groups, where everybody would answer at once: there, and for a new device with its alerts off, it is given again after a week.
 - **Muted and blocked are paused in the relay** (`1`): the phone is not even woken. **«Do not disturb» rests the messages and not the calls** (`2`), which is what Settings says. The list goes out when the app is left. Whoever is paused gets the same answer as anybody.
 - **A token is of whoever sent it**: the encryption of the chat says who that is. It serves for that chat only, so muting a group does not mute its people.
 - **There is one relay for everybody**, from the build. A token does not name one: otherwise a contact could send the app of another person to a server of theirs and learn its address.

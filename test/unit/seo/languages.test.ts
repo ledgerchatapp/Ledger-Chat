@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { middleware } from '@/middleware';
 import sitemap from '@/app/sitemap';
+import { READING_PAGES } from '@/lib/seo/pages';
 import { ENGLISH_ONLY_SLUGS } from '@/lib/docs/i18n';
 import { FIXED_LOCALE_HEADER } from '@/lib/i18n/locales';
 import { readDictionary } from '@/lib/i18n/fragments';
@@ -32,8 +33,16 @@ describe('an address in a language', () => {
   it('the pattern and the list of pages say the same', () => {
     const inEnglishOnly = ['/play', '/brief', '/child-safety', '/account/delete'];
     for (const [page, kind] of Object.entries(PAGES)) { const p = page.replace(/\[\w+\]/, 'overview'); expect(isTranslated(p), p).toBe(kind === 'index' && !inEnglishOnly.includes(p)); }
-    for (const p of ['/docs', '/docs/', '/docs/a/b', '/trust/x', '/trustx', '']) expect(isTranslated(p), p).toBe(false);
-    for (const p of INDEXED_PAGES.filter(isTranslated)) expect(pageKind(p), p).toBe('index');
+    for (const p of ['/docs', '/docs/', '/docs/a/b', '/trust/x', '/trustx', '', '/compare/a/b', '/compare/data.json', '/guidesx']) expect(isTranslated(p), p).toBe(false);
+    for (const p of INDEXED_PAGES.filter((x) => isTranslated(x))) expect(pageKind(p), p).toBe('index');
+  });
+  it('a page written in two languages has an address in those two and in no other', () => {
+    for (const p of ['/compare', '/guides', ...READING_PAGES.map((x) => x.path)]) {
+      expect((['en', 'es', 'de', 'ru', 'zh'] as const).map((l) => isTranslated(p, l)), p).toEqual([true, true, false, false, false]);
+      expect(languagesFor(p)).toEqual({ en: p, es: `/es${p}`, 'x-default': p });
+    }
+    expect([pageInLanguage('/es/compare/signal')?.path, pageInLanguage('/de/compare/signal'), pageWithoutLanguage('/de/compare/signal')]).toEqual(['/compare/signal', null, '/compare/signal']);
+    expect([inLanguage('es', '/guides#a'), inLanguage('de', '/guides#a'), inLanguage('es', '/compare/data.csv')]).toEqual(['/es/guides#a', '/guides#a', '/compare/data.csv']);
   });
   it('links stay in the language, except to the app, to other sites and to what is in English only', () => {
     const to = (h: string) => inLanguage('es', h);
@@ -68,7 +77,7 @@ describe('what the server does with it', () => {
     expect((await go('/es//evil.example')).headers.get('location') ?? SITE).toMatch(/^https:\/\/ledgerchat\.org/);
   });
   it('opens nothing that was closed: each of these pages is open from every country at its own address', async () => {
-    for (const p of INDEXED_PAGES.filter(isTranslated)) expect(isGeoExemptPath(p), p).toBe(true);
+    for (const p of INDEXED_PAGES.filter((x) => isTranslated(x))) expect(isGeoExemptPath(p), p).toBe(true);
     expect((await go('/es/trust', { 'cf-ipcountry': 'US' })).status).toBe(200);
     expect(new URL((await go('/es/chat', { 'cf-ipcountry': 'US' })).headers.get('location')!).pathname).toBe('/chat');
     expect((await go('/chat', { 'cf-ipcountry': 'US' })).status).toBe(451);
@@ -87,7 +96,7 @@ describe('what a search engine is told', () => {
     for (const e of map) for (const to of Object.values(e.alternates?.languages ?? {})) expect(urls, e.url).toContain(to);
   });
   it('the title and the description of each page are written in each language', () => {
-    for (const p of INDEXED_PAGES.filter(isTranslated)) {
+    for (const p of INDEXED_PAGES.filter((x) => isTranslated(x, 'de'))) {
       const src = readFileSync(p === '/' ? 'app/page.tsx' : `app${p}/page.tsx`, 'utf8');
       for (const name of ['TITLE', 'DESCRIPTION']) {
         const text = new RegExp(`const ${name} =\\s*'((?:[^'\\\\]|\\\\.)+)'`).exec(src)?.[1].replace(/\\'/g, "'");

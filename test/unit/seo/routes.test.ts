@@ -41,7 +41,7 @@ describe('the list of pages', () => {
   });
   it('tells a page from an address that is none', () => {
     expect([pageKind('/join/ABC'), pageKind('/docs/overview'), pageKind('/chat/'), pageKind('/chat/x'), pageKind('/joinx')]).toEqual(['app', 'index', 'app', null, null]);
-    for (const p of ['/compare/whatsapp', '/wp-admin', '/chatt']) expect(isMissingPage(p), p).toBe(true);
+    for (const p of ['/compared/whatsapp', '/wp-admin', '/chatt']) expect(isMissingPage(p), p).toBe(true);
     for (const p of ['/api', '/api/x', '/.well-known/x', '/guess/opengraph-image', '/opengraph-image', '/agent/install.sh', '/chat', '/settings']) expect(isMissingPage(p), p).toBe(false);
   });
 });
@@ -88,7 +88,7 @@ describe('what a crawler gets', () => {
     for (const r of rules) for (const d of [r.disallow ?? []].flat()) for (const [p, kind] of Object.entries(PAGES)) if (kind !== 'file') expect(fill(p).startsWith(d), `${d} hides ${p}`).toBe(false);
   });
   it('an address that does not exist is not the sign-in page, in the server and in the app; one that asks for a session still does', async () => {
-    for (const p of ['/compare/nothing', '/wp-login', '/chatt']) {
+    for (const p of ['/compared/nothing', '/wp-login', '/chatt']) {
       const res = await go(p);
       expect([p, res.status, res.headers.get('location')]).toEqual([p, 200, null]); // Next.js writes the 404: scripts/seo/crawl.mjs reads it
       expect(res.headers.get('content-security-policy'), p).toMatch(/nonce-/);
@@ -100,7 +100,7 @@ describe('what a crawler gets', () => {
     for (const f of ['components/layout/TitaniumGate.tsx', 'components/layout/ClientLayout.tsx']) expect(read(f), f).toContain('isMissingPage(pathname)');
   });
   it('the headers that could pass for an identity are taken from whoever writes them, also on the way to a 404', async () => {
-    const res = await go('/compare/nothing', { 'x-verified-session-address': '0x1', 'x-wallet-address': '0x1' });
+    const res = await go('/compared/nothing', { 'x-verified-session-address': '0x1', 'x-wallet-address': '0x1' });
     const passed = res.headers.get('x-middleware-override-headers') ?? '';
     expect(passed).not.toMatch(/x-verified-session-address|x-wallet-address/);
   });

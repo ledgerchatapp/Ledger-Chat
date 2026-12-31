@@ -1,0 +1,18 @@
+{
+ "Your PIN could not be checked. Try again in a minute.": "Не удалось проверить PIN-код. Повторите попытку через минуту.",
+ "Your PIN is still there. You can try again.": "PIN-код не удалён. Можно попробовать ещё раз.",
+ "Your PIN could not be removed. Check your connection and try again.": "Не удалось удалить PIN-код. Проверьте соединение и повторите попытку.",
+ "Confirm it is you with your passkey and your PIN is removed. Then you can choose another one.": "Подтвердите ключом доступа, что это вы, и PIN-код будет удалён. Затем можно придумать новый.",
+ "Your PIN is removed with the passkey of your account. Open Ledger Chat on the device that has it, open a locked chat and choose «Forgot your PIN?».": "PIN-код удаляется ключом доступа вашего аккаунта. Откройте Ledger Chat на устройстве с этим ключом, откройте заблокированный чат и выберите «Забыли PIN-код?».",
+ "Remove my PIN": "Удалить PIN-код",
+ "The two PINs are not the same. Choose it again.": "PIN-коды не совпадают. Придумайте его ещё раз.",
+ "Your session has ended. Sign in again to create a PIN.": "Сеанс завершён. Войдите снова, чтобы создать PIN-код.",
+ "Your PIN was not saved, so the chat is not locked. Try again.": "PIN-код не сохранён, поэтому чат не заблокирован. Повторите попытку.",
+ "Write the same six digits again.": "Введите те же шесть цифр ещё раз.",
+ "Your session has ended. Sign in again to lock this chat.": "Сеанс завершён. Войдите снова, чтобы заблокировать этот чат.",
+ "Could not reach the server, so the chat is not locked.": "Не удалось связаться с сервером, поэтому чат не заблокирован.",
+ "It is the one this chat will ask for.": "Этот PIN-код будет запрашивать чат.",
+ "Six digits, the same for every chat you lock.": "Шесть цифр, одинаковые для всех чатов, которые вы блокируете.",
+ "This chat is not locked any more": "Этот чат больше не заблокирован",
+ "Your account has no PIN, so nobody could open it. To lock it again, choose a PIN in the details of the chat.": "У вашего аккаунта нет PIN-кода, поэтому чат никто не мог открыть. Чтобы снова заблокировать его, придумайте PIN-код в сведениях о чате."
+}

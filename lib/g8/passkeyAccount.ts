@@ -160,10 +160,13 @@ export async function unlockPasskeyAccount(api: WebAuthnApi, rpId: string, only?
   return (await unlockPasskeyAccountWithId(api, rpId, only)).root;
 }
 
-/** unlockPasskeyAccount, with the id of the passkey that answered (to remember which passkey opens which account). */
-export async function unlockPasskeyAccountWithId(api: WebAuthnApi, rpId: string, only?: ArrayBuffer[]): Promise<{ root: Uint8Array; credentialId: string }> {
+/**
+ * unlockPasskeyAccount, with the id of the passkey that answered (to remember which passkey opens which account).
+ * `want`: the account, when it is known. A passkey that opens it by itself needs no record, so our server is not asked.
+ */
+export async function unlockPasskeyAccountWithId(api: WebAuthnApi, rpId: string, only?: ArrayBuffer[], want?: string): Promise<{ root: Uint8Array; credentialId: string }> {
   const { prf, credentialId } = await unlockPasskeyPrf(api, rpId, only);
-  const rec = await deviceRecordFor(credentialId);
+  const rec = want && (await accountFromPrf(prf)).address.toLowerCase() === want ? null : await deviceRecordFor(credentialId);
   if (!rec) return { root: prf, credentialId };
   let root: Uint8Array;
   try { root = await unwrapRoot(prf, rec); } catch { throw new Error('DEVICE_RECORD'); }
@@ -184,15 +187,18 @@ export function knownPasskeysFor(address: string | null | undefined): ArrayBuffe
  * person's passkey is never offered. Without one, any passkey of the site is offered (as before) and the
  * one that opens this account is remembered. A remembered passkey that no longer answers (deleted from
  * the keychain) is forgotten, so the next tap offers the full list instead of failing again.
+ *
+ * A server that does not answer is no reason to forget a passkey that did (31 Dec 2026): the next tap offered
+ * them all, and choosing another person's failed too.
  */
 export async function unlockPasskeyFor(api: WebAuthnApi, rpId: string, address: string): Promise<Uint8Array> {
   const want = address.toLowerCase();
   const only = knownPasskeysFor(want);
   let got: { root: Uint8Array; credentialId: string };
   try {
-    got = await unlockPasskeyAccountWithId(api, rpId, only);
+    got = await unlockPasskeyAccountWithId(api, rpId, only, want);
   } catch (e) {
-    if (only) forgetPasskeyCredentials(want);
+    if (only && (e as Error).message !== 'DEVICE_RECORD_UNAVAILABLE') forgetPasskeyCredentials(want);
     throw e;
   }
   if ((await accountFromPrf(got.root)).address.toLowerCase() !== want) {

@@ -10,7 +10,7 @@
 import React from 'react';
 import { LOCALES, LOCALE_NAMES, setLocale, useLocale, useT, type Locale } from '@/lib/i18n/client';
 
-export function LanguageSelect({ onPick = setLocale }: { onPick?: (next: Locale) => void | Promise<void> }) {
+export function LanguageSelect({ onPick = setLocale, only = LOCALES }: { onPick?: (next: Locale) => void | Promise<void>; only?: readonly Locale[] }) {
   const t = useT();
   const locale = useLocale();
   return (
@@ -22,7 +22,7 @@ export function LanguageSelect({ onPick = setLocale }: { onPick?: (next: Locale)
       onChange={(e) => { void onPick(e.target.value as Locale); }}
       className="lg-pill h-9 appearance-none rounded-full border border-[#e8e8e6] bg-white pl-3 pr-8 text-[13.5px] text-[#141900]"
     >
-      {LOCALES.map((l) => (
+      {only.map((l) => (
         <option key={l} value={l} lang={l === 'zh' ? 'zh-Hans' : l}>
           {LOCALE_NAMES[l]}
         </option>

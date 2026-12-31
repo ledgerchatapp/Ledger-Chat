@@ -2,6 +2,7 @@
  * Edge-safe configurable geofencing country list resolver.
  * Never imports Node built-ins so Next.js Edge Middleware can bundle it directly.
  */
+import { INDEXNOW_KEY_PATH } from '../seo/indexnow';
 
 export const DEFAULT_RESTRICTED_COUNTRIES = [
   'US',
@@ -74,13 +75,13 @@ export function isCountryRestricted(
  */
 const GEO_EXEMPT_EXACT = new Set([
   '/', '/docs', '/developers', '/status', '/changelog', '/blog', '/contact', '/company', '/privacy',
-  '/terms', '/legal', '/whitepaper', '/security', '/security/audits', '/trust', '/network/status', '/how-it-works', '/everything', '/play', '/play/opengraph-image', '/guess', '/guess/opengraph-image', '/lab', '/lab/opengraph-image',
+  '/terms', '/legal', '/whitepaper', '/security', '/security/audits', '/trust', '/network/status', '/how-it-works', '/everything', '/compare', '/guides', '/feed.xml', INDEXNOW_KEY_PATH, '/play', '/play/opengraph-image', '/guess', '/guess/opengraph-image', '/lab', '/lab/opengraph-image',
   '/protocol', '/record', '/brief', '/opengraph-image', '/manifest.json', '/manifest.webmanifest',
   '/sw.js', '/wake-sw.js', '/ledger-sw.js', '/llms.txt', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/api/ping',
   '/child-safety', '/account/delete',
 ]);
 const GEO_EXEMPT_PREFIXES = [
-  '/.well-known/', '/_next/', '/i18n/', '/legal/', '/docs/', '/blog/', '/company/', '/fonts/', '/images/', '/icons/', '/static/',
+  '/.well-known/', '/_next/', '/i18n/', '/compare/', '/guides/', '/legal/', '/docs/', '/blog/', '/company/', '/fonts/', '/images/', '/icons/', '/static/',
   '/opengraph', '/lottie/', '/sounds/', '/api/webhooks/', '/api/health', '/api/status', '/api/protocol/',
   '/api/stats/', '/api/metrics/', '/api/security/integrity', '/api/xmtp/jwks',
 ];

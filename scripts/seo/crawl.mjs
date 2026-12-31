@@ -34,6 +34,8 @@ const titles = new Map(), descriptions = new Map(), pictures = new Set(), links 
 const named = new Map();
 /** One title is of one page in each language: «Whitepaper» may be said the same way in two of them. */
 const one = (seen, of, value, path, what) => { if (!value) return say(path, `no ${what}`); const k = of + value; if (seen.has(k)) say(path, `the same ${what} as ${seen.get(k)}`); else seen.set(k, path); };
+/** The way back that a page tells a search engine leads to pages of ours, and ends in the page itself. */
+const steps = (ld, path) => { for (const g of ld['@graph'] ?? [ld]) if (g['@type'] === 'BreadcrumbList') { const to = g.itemListElement.map((i) => local(i.item)); for (const x of to) links.set(x, links.get(x) ?? path); if (to.at(-1) !== path) say(path, `its breadcrumbs end in ${to.at(-1)}`); } };
 const read = async (path) => {
   const r = await get(path);
   if (r.status !== 200) return say(path, `${r.status}${r.headers.get('location') ? ` to ${r.headers.get('location')}` : ''}`);
@@ -50,7 +52,7 @@ const read = async (path) => {
   const words = html.replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
   if (words < (first === 'zh' ? 20 : 60)) say(path, `${words} words to read without a script`);
   const picture = meta(html, 'og:image'); if (!picture) say(path, 'no og:image'); else pictures.add(local(picture));
-  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) try { JSON.parse(m[1]); } catch { say(path, 'JSON-LD that cannot be read'); }
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) try { steps(JSON.parse(m[1]), path); } catch { say(path, 'JSON-LD that cannot be read'); }
   for (const t of tags(html, 'a')) { const h = attr(t, 'href'); if (h && (/^\/(?!\/)/.test(h) || h.startsWith(SITE))) { const to = local(h).replace(/[?#].*$/, ''); if (to && !to.startsWith('/cdn-cgi/') && !links.has(to)) links.set(to, path); } }
 };
 const each = async (list, f, at = 4) => { const q = [...list]; await Promise.all(Array.from({ length: at }, async () => { for (let x; (x = q.shift()) !== undefined;) await f(x); })); };
@@ -65,6 +67,7 @@ if (named.size && ![...named.values()].some((o) => o.es)) say('/', 'no page name
 await each(pictures, async (p) => { const r = await get(p); if (r.status !== 200 || !/^image\//.test(r.headers.get('content-type') ?? '')) say(p, `og:image answers ${r.status}`); });
 await each([...links].filter(([to]) => !paths.includes(to)), async ([to, from]) => { const r = await get(to); if (r.status === 404 || r.status >= 500 || r.status === 0) say(from, `links to ${to}, which answers ${r.status}`); });
 for (const p of ['/chat', '/connect', '/join/ABC123']) { const r = await get(p); if (r.status === 451) continue; if (r.status !== 200 || !/noindex/.test(r.headers.get('x-robots-tag') ?? '')) say(p, `${r.status}, x-robots-tag ${r.headers.get('x-robots-tag')}`); }
+for (const p of ['/feed.xml', '/llms.txt', '/compare/data.json', '/compare/data.csv']) { const r = await get(p); if (r.status !== 200 || r.text.length < 500) say(p, `${r.status}, ${r.text.length} characters`); }
 const none = await get('/this-page-does-not-exist'); if (none.status !== 404) say('/this-page-does-not-exist', `${none.status}, and it has to be 404`);
 
 console.log(`${paths.length} pages, ${links.size} addresses linked, ${pictures.size} pictures`);

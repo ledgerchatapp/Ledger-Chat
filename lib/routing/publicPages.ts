@@ -25,6 +25,8 @@ export const PUBLIC_CONTENT_PAGES = [
   '/security',
   '/trust',
   '/everything', // all that the app does (app/everything)
+  '/compare', // Ledger Chat next to other messengers (app/compare)
+  '/guides', // answers to what people look for (app/guides)
   '/how-it-works', // the landing's explanations (app/how-it-works), public like the landing
   '/play', // Overlap, the game (app/play)
   '/guess', // Guess me (app/guess)
@@ -49,7 +51,7 @@ export function isPublicContentPage(pathname: string | null | undefined): boolea
  * started there (lib/wallet/walletWindow.ts). A page that comes to use `useWalletWindow` has to leave this list:
  * test/unit/privacy/wallet-library.test.ts follows its imports.
  */
-export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/everything', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u', '/join', '/server'] as const;
+export const PAGES_WITHOUT_WALLET = ['/docs', '/legal', '/status', '/protocol', '/how-it-works', '/everything', '/compare', '/guides', '/security', '/trust', '/brief', '/record', '/child-safety', '/privacy', '/terms', '/u', '/join', '/server'] as const;
 export function isPageWithoutWallet(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
   // /es/trust is /trust (30 Dec 2026). By hand and not with lib/seo/languages.ts, which the sign-in page would then download: the app has no address with a language.

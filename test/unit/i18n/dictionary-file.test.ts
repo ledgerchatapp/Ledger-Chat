@@ -51,8 +51,8 @@ describe('a light page', () => {
       const all = await loadMessages(l); const whole = JSON.stringify(all).length;
       for (const [page, keys] of Object.entries(PAGE_STRINGS)) {
         const few = pickMessages(all, keys);
-        // The landing is drawn on the server, which has the whole dictionary: its scripts use a dozen texts (28 Dec 2026).
-        expect(Object.keys(few).length, `${l} ${page}`).toBeGreaterThan(page === 'mobile' ? 5 : 50);
+        // The landing, /compare and /guides are drawn on the server, which has the whole dictionary: their scripts use a dozen texts (28 Dec 2026).
+        expect(Object.keys(few).length, `${l} ${page}`).toBeGreaterThan(page === 'mobile' || page === 'read' ? 5 : 50);
         expect(JSON.stringify(few).length / whole, `${l} ${page}`).toBeLessThan(0.15);
       }
     }

@@ -22,13 +22,14 @@ const PAGES = {
   agent: ['app/agent/chat/page.tsx'],
   mobile: ['app/page.tsx'],
   bare: ['app/play/page.tsx', 'app/guess/page.tsx'],
+  read: ['app/compare/page.tsx', 'app/compare/[app]/page.tsx', 'app/guides/page.tsx', 'app/guides/[slug]/page.tsx'],
 };
 /**
  * Pages whose server components translate on the server (getT) and hand their islands words already translated: only the files
  * that run in the browser need texts there, that is a «use client» file and what it imports. The landing in Russian carried
  * 119 KB of texts that its own HTML already said (28 Dec 2026).
  */
-const DRAWN_ON_THE_SERVER = ['mobile'];
+const DRAWN_ON_THE_SERVER = ['mobile', 'read'];
 /** What the Android app 1.0 says instead of a text about money. Every page loads the file; only the page the app opens needs the texts, and only those of its own. */
 const EDITION = 'lib/edition/copy.ts';
 const IN_THE_APP = ['agent'];

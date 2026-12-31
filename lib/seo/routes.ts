@@ -32,6 +32,10 @@ export const PAGES: Readonly<Record<string, PageKind>> = {
   '/protocol': 'index',
   '/status': 'index',
   '/brief': 'index',
+  '/compare': 'index',
+  '/compare/[app]': 'index',
+  '/guides': 'index',
+  '/guides/[slug]': 'index',
   '/docs/[slug]': 'index',
   '/docs/whitepaper': 'index',
   '/docs/audits': 'index',
@@ -77,6 +81,9 @@ export const PAGES: Readonly<Record<string, PageKind>> = {
 
   '/share-target': 'file',
   '/i18n/[file]': 'file',
+  '/feed.xml': 'file',
+  '/compare/data.json': 'file',
+  '/compare/data.csv': 'file',
   '/.well-known/assetlinks.json': 'file',
 };
 
@@ -104,8 +111,8 @@ export function isMissingPage(pathname: string): boolean {
 export const NOINDEX = 'noindex, nofollow';
 export const keepOutOfSearch = (pathname: string): boolean => pageKind(pathname) === 'app';
 
-/** The pages of the sitemap that are not in the registry of the documentation. */
-export const INDEXED_PAGES: readonly string[] = Object.entries(PAGES).filter(([p, k]) => k === 'index' && !p.startsWith('/docs/')).map(([p]) => p);
+/** The pages of the sitemap with a folder of their own: neither those of the registry of the documentation nor those of lib/seo/pages. */
+export const INDEXED_PAGES: readonly string[] = Object.entries(PAGES).filter(([p, k]) => k === 'index' && !p.startsWith('/docs/') && !p.includes('[')).map(([p]) => p);
 
 /** /es/chat, /es/docs/terms, /en/trust: the page exists, and not at an address with a language. Where it is, or null. */
 export function pageWithoutLanguage(pathname: string): string | null {

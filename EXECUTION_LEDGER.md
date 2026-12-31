@@ -12,6 +12,15 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 31-Dic-PIN-Y-LLAMADAS (Claude, asked by the operator: a chat locked with a PIN could not be opened, calls with the app closed, and old pictures and files out) | claude/pin-llamadas-limpieza
+  - Done: a lock is put on only after a PIN that works, or a new one; a chat locked without one opens; «Forgot your PIN?» with the passkey; a wrong PIN is no longer «session ended»; every way to a chat asks for the PIN. The token that wakes a phone is given also on calling and answering, and again to a contact's new device. 719 unused files deleted (92 MB).
+  - Pitfall: a 401 meant two things in one route (no session, wrong PIN), and the screen heard only one. And a read of the database with `.catch(() => null)` said «there is none» when it was down.
+  - For the operator: two phones and docs/runbooks/avisos-app-cerrada.md §3; sign and upload Android 1.2.0.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_PIN_LLAMADAS_LIMPIEZA.md. Not verified: any real phone, a real passkey taking a PIN away.
+- [~] SESSION 31-Dic-ES-MIO-SE-QUEDA (Claude, asked by the operator with a photo of an iPhone: «Yes, it is mine» comes back again and again) | claude/es-mio-se-queda
+  - Done: before a yes only the owner's Face ID is asked for (`lib/same-person/its-me.ts`); it needed our server, the PRF and a chunk that a deploy removes. The sheet says why it failed. `unlockPasskeyFor` knows the account's own passkey without our server, and does not forget it when the server fails. No derivation changes.
+  - Pitfall: an error caught in a sheet never reaches the recovery of old chunks (`app/layout.tsx`): whatever a button downloads after a deploy fails at each press.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_ES_MIO_SE_QUEDA.md (`npx vitest run test/unit/same-person/yes-with-the-real-passkey.dom.test.ts`). Not verified: which of the causes it was on that iPhone, and any real phone.
 - [~] SESSION 31-Dic-SERVIDOR-PROPIO (Claude, asked by the operator: integrate the master prompt, beginning with being self-hosted) | claude/selfhost
   - Done: the whole of Ledger Chat on somebody's own machine with one program (`selfhost/`), chat only, by invitation, over our own engine. The prompt against the code, phase by phase: docs/plan/MATRIZ_PROMPT_MAESTRO_2026-12-31.md.
   - For the operator: the name on other people's servers (TRADEMARKS.md), the foot of the identity card (protected), and a week of use on two phones before 15 January.
@@ -1612,6 +1621,15 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - #1029 was merged while it only had a temporary measurement. It is taken out here (`test/live/add-money-servers.mjs` and its step).
 - When Aztec changes its version, `WITNESS` follows the pinned address. Until the new contract has a history, only the app's own server counts.
 - Not verified: a real deposit, a real phone, the spares from a browser on ledgerchat.org.
+
+## 31 Dec 2026 — Pages that answer a search: comparisons and guides (claude/seo-f07-paginas)
+
+- `/compare` (seven messengers on five questions, each cell with its source and the day it was read; the same table as CSV and JSON), six `/compare/<app>`, `/guides` and five guides. English and Spanish, 26 addresses, drawn on the server without the app's shell (145 KB against the 251 of the documentation).
+- Each one says when the other app is better, and each comparison what Ledger Chat lacks: an external audit, people, the stores, and a server that knows as little as Signal's.
+- Data in `lib/seo/compare.ts`, texts in `lib/seo/pages/`; the sitemap, the feed and the languages come from there. `scripts/seo/facts-age.mjs` says once a week which facts are older than 90 days.
+- `/feed.xml`, breadcrumbs and article data in the documentation too, and IndexNow after each deployment (`scripts/seo/indexnow.mjs`).
+- Corrected: a blog page still said that a message can go through our server when the network fails (410 since 29 October).
+- Report: `docs/audit/VERIFICATION_2026-12-31_SEO_PAGINAS.md`. What comes next: `docs/seo/ESTADO.md`.
 
 ## 30 Dec 2026 — One logo, and screens that look finished (claude/un-solo-logo)
 - Asked for by the operator with a picture of the sign-in code: the former logo in the middle, and its corners out of the frame. The prompt first, `docs/plan/PROMPT_LOGO_Y_VISIBILIDAD_2026-12-30.md`; then all of it. Result: `docs/audit/VERIFICATION_2026-12-30_LOGO_Y_VISIBILIDAD.md`.

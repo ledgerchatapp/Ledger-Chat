@@ -13,6 +13,7 @@ import type { Translate } from '@/lib/i18n/runtime';
 import { useLedgerSettings } from '@/lib/hooks/useLedgerSettings';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
 import { pinLockEnabled } from '@/lib/auth/pin-lock';
+import { chatIsLocked } from '@/lib/chat/chat-lock';
 import { appHasNear } from '@/lib/edition/play';
 import { TURN_ON, bridge, type AppState } from '@/lib/nearby/bridge';
 import type { Contact, NearMessage } from '@/lib/nearby/store';
@@ -26,7 +27,7 @@ const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const nameOf = (c: Pick<Contact, 'name' | 'peer'>): string => c.name || shortAddress(c.peer);
 /** A chat with its own PIN is not opened from here, nor any where the whole app has one that has not been given: the chat asks for them. */
 const pinned = (peer: string): boolean => {
-  try { return !!localStorage.getItem(`ledger_locked_${peer}`) || (pinLockEnabled() && sessionStorage.getItem('__enclave_clearance_v2__') !== 'granted'); } catch { return true; }
+  try { return chatIsLocked(peer) || (pinLockEnabled() && sessionStorage.getItem('__enclave_clearance_v2__') !== 'granted'); } catch { return true; }
 };
 
 /** What stops it, said whole. Null when nothing does. */

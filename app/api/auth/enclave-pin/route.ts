@@ -7,7 +7,8 @@
 //   - Brute-force protection: max 8 attempts per 5 minutes per session/IP
 //   - A-009: resolveUserId ONLY uses getSession() — no JWT fallbacks, no headers
 //   - A-010: getEnclavePinPepper / getEnclavePinSecret FAIL HARD if env var absent
-//   - A-011: DELETE requires current PIN or OTP code — no unauthenticated reset
+//   - A-011: DELETE requires the current PIN, an OTP code or the account's own signature — no unauthenticated reset
+//   - A database that does not answer is a 503, never "no PIN": the lock of a chat opens when there is none (31 Dec 2026)
 //   - A-012: POST returns 404 if no PIN is set (no auto-provisioning in POST)
 //   - A-013: GET never emits clearanceToken
 //   - A-014: clearanceToken compared with timingSafeEqual
@@ -23,12 +24,10 @@ import crypto from 'crypto';
 import { argon2id } from '@noble/hashes/argon2';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
 import { readJson } from '@/lib/security/readJson';
+import { provesOwner } from '@/lib/auth/pin-proof';
 
 const ATTEMPT_WINDOW_MS = 5 * 60 * 1000;  // 5 minutes
 const MAX_ATTEMPTS = 5;                     // 5 attempts
-
-// In-memory fallback PIN hash store for resilient standalone execution without database
-const inMemoryPinStore = new Map<string, string>();
 
 // A-010: Secrets must be provided via environment; no hard-coded fallbacks.
 function getEnclavePinPepper(): string {
@@ -181,6 +180,41 @@ async function resolveUserId(req?: NextRequest): Promise<string | null> {
   return null;
 }
 
+type PinRow = { id: string; table: 'user' | 'authUser'; hash: string | null; attempts: number; until: Date | null };
+const PIN_FIELDS = { id: true, enclavePinHash: true, enclaveOtpAttempts: true, enclaveOtpExpiresAt: true };
+
+/**
+ * The row of the account, or null when it has none. It throws when the database does not answer. Until 31 Dec 2026 each method
+ * read that as "no PIN": verifying said there was none, and PUT, which asks for the current PIN only when there is one, let a
+ * session put another in its place. The PIN was also kept in the memory of the process, so one that was never written worked
+ * until the next deploy, and one that was removed went on being asked for.
+ */
+async function pinRow(userId: string): Promise<PinRow | null> {
+  const of = (r: any, table: PinRow['table']): PinRow => ({ id: r.id, table, hash: r.enclavePinHash ?? null, attempts: r.enclaveOtpAttempts || 0, until: r.enclaveOtpExpiresAt ? new Date(r.enclaveOtpExpiresAt) : null });
+  const user = await prisma.user.findUnique({ where: { walletAddress: userId }, select: PIN_FIELDS as any });
+  if (user && (user as any).enclavePinHash) return of(user, 'user');
+  const auth = await prisma.authUser.findFirst({ where: { OR: [{ id: userId }, { walletAddress: userId }] }, select: PIN_FIELDS as any });
+  if (auth && (auth as any).enclavePinHash) return of(auth, 'authUser');
+  return user ? of(user, 'user') : auth ? of(auth, 'authUser') : null;
+}
+async function writePin(row: PinRow, data: { enclavePinHash?: string | null; enclaveOtpAttempts: number; enclaveOtpExpiresAt: Date | null }): Promise<void> {
+  if (row.table === 'user') await prisma.user.update({ where: { id: row.id }, data: data as any });
+  else await prisma.authUser.update({ where: { id: row.id }, data: data as any });
+}
+
+/** Counts a wrong PIN. Says how many are left. */
+async function countWrong(row: PinRow): Promise<number> {
+  const now = new Date(), fresh = !row.until || now > row.until;
+  const attempts = fresh ? 1 : row.attempts + 1;
+  await writePin(row, { enclaveOtpAttempts: attempts, enclaveOtpExpiresAt: fresh ? new Date(now.getTime() + ATTEMPT_WINDOW_MS) : row.until }).catch(() => {});
+  return Math.max(0, MAX_ATTEMPTS - attempts);
+}
+function lockedOut(row: PinRow): NextResponse | null {
+  if (!row.until || new Date() >= row.until || row.attempts < MAX_ATTEMPTS) return null;
+  const min = Math.ceil((row.until.getTime() - Date.now()) / 60000);
+  return NextResponse.json({ error: `Too many attempts. Try again in ${min} minutes.`, blocked: true }, { status: 429, headers: retryIn(min * 60) });
+}
+
 // ── POST — Verify PIN ─────────────────────────────────────────────────────────
 // A-012: POST returns 404 with { needsPinSetup: true } if no PIN is set
 export async function POST(req: NextRequest) {
@@ -201,63 +235,17 @@ export async function POST(req: NextRequest) {
     const gated = await pinAttemptGate(userId);
     if (gated) return gated;
 
-    // Check DB Rate Limit
-    let userRow = await prisma.user.findUnique({
-      where: { walletAddress: userId.toLowerCase() },
-      select: { id: true, enclavePinHash: true, enclaveOtpAttempts: true, enclaveOtpExpiresAt: true } as any,
-    }).catch(() => null);
-
-    let authUserRow: any = null;
-    if (!userRow) {
-      authUserRow = await prisma.authUser.findFirst({
-        where: { OR: [{ id: userId }, { walletAddress: userId.toLowerCase() }] },
-        select: { id: true, enclavePinHash: true, enclaveOtpAttempts: true, enclaveOtpExpiresAt: true } as any,
-      }).catch(() => null);
-    }
-
-    const dbRow: any = userRow || authUserRow;
-    const isUserTable = !!userRow;
-
-    // Determine lockout state
-    if (dbRow?.enclaveOtpExpiresAt && new Date() < new Date(dbRow.enclaveOtpExpiresAt)) {
-      if ((dbRow.enclaveOtpAttempts || 0) >= MAX_ATTEMPTS) {
-        const retryAfterMin = Math.ceil((new Date(dbRow.enclaveOtpExpiresAt).getTime() - Date.now()) / 60000);
-        return NextResponse.json(
-          { error: `Too many attempts. Try again in ${retryAfterMin} minutes.`, blocked: true },
-          { status: 429, headers: retryIn(retryAfterMin * 60) }
-        );
-      }
-    }
-
-    const storedPinHash = dbRow?.enclavePinHash || inMemoryPinStore.get(userId.toLowerCase()) || null;
+    const row = await pinRow(userId);
+    const out = row && lockedOut(row);
+    if (out) return out;
 
     // A-012: If no PIN is set, return 404 with needsPinSetup flag — do NOT auto-provision
-    if (!storedPinHash) {
+    if (!row?.hash) {
       return NextResponse.json({ error: 'No PIN configured for this account.', needsPinSetup: true }, { status: 404 });
     }
 
-    // Existing PIN verification
-    const isValid = await verifyPin(userId, pin, storedPinHash);
-
-    if (!isValid) {
-      const now = new Date();
-      const isWindowExpired = !dbRow?.enclaveOtpExpiresAt || now > new Date(dbRow.enclaveOtpExpiresAt);
-      const newAttempts = isWindowExpired ? 1 : (dbRow?.enclaveOtpAttempts || 0) + 1;
-      const newExpiresAt = isWindowExpired ? new Date(now.getTime() + ATTEMPT_WINDOW_MS) : dbRow?.enclaveOtpExpiresAt;
-
-      if (isUserTable) {
-        await prisma.user.update({
-          where: { walletAddress: userId.toLowerCase() },
-          data: { enclaveOtpAttempts: newAttempts, enclaveOtpExpiresAt: newExpiresAt }
-        }).catch(() => {});
-      } else if (authUserRow) {
-        await prisma.authUser.update({
-          where: { id: authUserRow.id },
-          data: { enclaveOtpAttempts: newAttempts, enclaveOtpExpiresAt: newExpiresAt } as any
-        }).catch(() => {});
-      }
-
-      const remaining = Math.max(0, MAX_ATTEMPTS - newAttempts);
+    if (!(await verifyPin(userId, pin, row.hash))) {
+      const remaining = await countWrong(row);
       return NextResponse.json(
         {
           error: `Incorrect PIN. ${remaining} attempts remaining before lockout.`,
@@ -268,19 +256,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Success — clear lockout
-    if ((dbRow?.enclaveOtpAttempts || 0) > 0) {
-      if (isUserTable) {
-        await prisma.user.update({
-          where: { walletAddress: userId.toLowerCase() },
-          data: { enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null }
-        }).catch(() => {});
-      } else if (authUserRow) {
-        await prisma.authUser.update({
-          where: { id: authUserRow.id },
-          data: { enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null } as any
-        }).catch(() => {});
-      }
-    }
+    if (row.attempts > 0) await writePin(row, { enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null }).catch(() => {});
 
     const clearanceTs = Date.now();
     const clearanceToken = issueClearanceToken(userId, clearanceTs);
@@ -292,9 +268,8 @@ export async function POST(req: NextRequest) {
       isFirstTimeUser: false,
     });
 
-  } catch (err: any) {
-    console.error('[Enclave PIN] Verify error:', err);
-    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  } catch (err) {
+    return storeUnavailable('auth/enclave-pin POST', err);
   }
 }
 
@@ -307,35 +282,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ hasPin: false, noSession: true }, { status: 401 });
     }
 
-    let storedPinHash: string | null = null;
-
-    const user = await prisma.user.findUnique({
-      where: { walletAddress: userId.toLowerCase() },
-      select: { enclavePinHash: true } as any,
-    });
-
-    if (user && (user as any).enclavePinHash) {
-      storedPinHash = (user as any).enclavePinHash;
-    } else {
-      const authUser = await prisma.authUser.findFirst({
-        where: { OR: [{ id: userId }, { walletAddress: userId.toLowerCase() }] },
-        select: { enclavePinHash: true } as any,
-      });
-      if (authUser && (authUser as any).enclavePinHash) {
-        storedPinHash = (authUser as any).enclavePinHash;
-      }
-    }
-
-    if (!storedPinHash) {
-      storedPinHash = inMemoryPinStore.get(userId.toLowerCase()) || null;
-    }
-
-    // A-013: hasPin=false → no clearanceToken in response
-    if (!storedPinHash) {
-      return NextResponse.json({ hasPin: false });
-    }
-
-    return NextResponse.json({ hasPin: true });
+    // A-013: no clearanceToken in either answer
+    return NextResponse.json({ hasPin: !!(await pinRow(userId))?.hash });
   } catch (err) {
     return storeUnavailable('auth/enclave-pin GET', err);
   }
@@ -357,67 +305,17 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'New PIN must be exactly 6 digits.' }, { status: 400 });
     }
 
-    if (currentPin) {
-      const gatedPut = await pinAttemptGate(userId);
-      if (gatedPut) return gatedPut;
-    }
+    // Once for each attempt: it was counted twice, so the third change of PIN in five minutes was refused.
+    const gated = currentPin ? await pinAttemptGate(userId) : null;
+    if (gated) return gated;
 
-    let storedPinHash: string | null = null;
-    let dbId: string | null = null;
-    let dbTable: 'user' | 'authUser' = 'user';
-    let dbOtpAttempts = 0;
-    let dbOtpExpiresAt: Date | null = null;
-
-    const userRow = await prisma.user.findUnique({
-      where: { walletAddress: userId.toLowerCase() },
-      select: { id: true, enclavePinHash: true, enclaveOtpAttempts: true, enclaveOtpExpiresAt: true } as any,
-    }).catch(() => null);
-
-    if (userRow) {
-      dbId = (userRow as any).id;
-      storedPinHash = (userRow as any).enclavePinHash ?? null;
-      dbOtpAttempts = (userRow as any).enclaveOtpAttempts || 0;
-      dbOtpExpiresAt = (userRow as any).enclaveOtpExpiresAt || null;
-    } else {
-      const authRow = await prisma.authUser.findFirst({
-        where: { OR: [{ id: userId }, { walletAddress: userId.toLowerCase() }] },
-        select: { id: true, enclavePinHash: true, enclaveOtpAttempts: true, enclaveOtpExpiresAt: true } as any,
-      }).catch(() => null);
-      if (authRow) {
-        dbId = (authRow as any).id;
-        dbTable = 'authUser';
-        storedPinHash = (authRow as any).enclavePinHash ?? null;
-        dbOtpAttempts = (authRow as any).enclaveOtpAttempts || 0;
-        dbOtpExpiresAt = (authRow as any).enclaveOtpExpiresAt || null;
-      }
-    }
-
-    const newPinHash = await hashPinSafe(userId, newPin);
-    inMemoryPinStore.set(userId.toLowerCase(), newPinHash);
+    const row = await pinRow(userId);
+    const newPinHash = hashPinSafe(userId, newPin);
 
     // Initial PIN configuration: only when no PIN exists yet
-    if (!storedPinHash) {
-      try {
-        await prisma.user.upsert({
-          where: { walletAddress: userId.toLowerCase() },
-          create: {
-            walletAddress: userId.toLowerCase(),
-            enclavePinHash: newPinHash,
-          },
-          update: {
-            enclavePinHash: newPinHash,
-            enclaveOtpAttempts: 0,
-            enclaveOtpExpiresAt: null,
-          },
-        });
-      } catch {
-        if (dbTable === 'authUser' && dbId) {
-          await prisma.authUser.update({
-            where: { id: dbId },
-            data: { enclavePinHash: newPinHash, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null } as any,
-          }).catch(() => {});
-        }
-      }
+    if (!row?.hash) {
+      if (row) await writePin(row, { enclavePinHash: newPinHash, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null });
+      else await prisma.user.create({ data: { walletAddress: userId, enclavePinHash: newPinHash } });
 
       const clearanceTs = Date.now();
       const clearanceToken = issueClearanceToken(userId, clearanceTs);
@@ -456,51 +354,16 @@ export async function PUT(req: NextRequest) {
       if (!currentPin || typeof currentPin !== 'string' || !/^\d{6}$/.test(currentPin)) {
         return NextResponse.json({ error: 'Current PIN is required to change PIN.' }, { status: 403 });
       }
-      const gatedPut = await pinAttemptGate(userId);
-      if (gatedPut) return gatedPut;
-
-      if (dbOtpExpiresAt && new Date() < new Date(dbOtpExpiresAt)) {
-        if (dbOtpAttempts >= MAX_ATTEMPTS) {
-          const retryAfterMin = Math.ceil((new Date(dbOtpExpiresAt).getTime() - Date.now()) / 60000);
-          return NextResponse.json({ error: `Too many attempts. Try again in ${retryAfterMin} minutes.` }, { status: 429, headers: retryIn(retryAfterMin * 60) });
-        }
-      }
-
-      const isCurrentValid = await verifyPin(userId, currentPin, storedPinHash);
-      if (!isCurrentValid) {
-        const now = new Date();
-        const isWindowExpired = !dbOtpExpiresAt || now > new Date(dbOtpExpiresAt);
-        const newAttempts = isWindowExpired ? 1 : dbOtpAttempts + 1;
-        const newExpiresAt = isWindowExpired ? new Date(now.getTime() + ATTEMPT_WINDOW_MS) : dbOtpExpiresAt;
-
-        if (dbTable === 'user') {
-          await prisma.user.update({
-            where: { walletAddress: userId.toLowerCase() },
-            data: { enclaveOtpAttempts: newAttempts, enclaveOtpExpiresAt: newExpiresAt }
-          }).catch(() => {});
-        } else if (dbId) {
-          await prisma.authUser.update({
-            where: { id: dbId },
-            data: { enclaveOtpAttempts: newAttempts, enclaveOtpExpiresAt: newExpiresAt } as any
-          }).catch(() => {});
-        }
-
-        return NextResponse.json({ error: 'Current PIN incorrect.' }, { status: 401 });
+      const out = lockedOut(row);
+      if (out) return out;
+      if (!(await verifyPin(userId, currentPin, row.hash))) {
+        const remaining = await countWrong(row);
+        return NextResponse.json({ error: 'Current PIN incorrect.', attemptsRemaining: remaining }, { status: 401 });
       }
     }
 
     // Save updated PIN
-    if (dbTable === 'user') {
-      await prisma.user.update({
-        where: { walletAddress: userId.toLowerCase() },
-        data: { enclavePinHash: newPinHash, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null } as any,
-      }).catch(() => {});
-    } else if (dbId) {
-      await prisma.authUser.update({
-        where: { id: dbId },
-        data: { enclavePinHash: newPinHash, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null } as any,
-      }).catch(() => {});
-    }
+    await writePin(row, { enclavePinHash: newPinHash, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null });
 
     const clearanceTs = Date.now();
     const clearanceToken = issueClearanceToken(userId, clearanceTs);
@@ -512,14 +375,13 @@ export async function PUT(req: NextRequest) {
       clearanceTs,
     });
 
-  } catch (err: any) {
-    console.error('[Enclave PIN] Update error:', err);
-    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  } catch (err) {
+    return storeUnavailable('auth/enclave-pin PUT', err);
   }
 }
 
 // ── DELETE — Reset PIN ────────────────────────────────────────────────────────
-// A-011: DELETE requires current PIN or OTP code — no unauthenticated reset
+// A-011: DELETE requires the current PIN, an OTP code or the account's own signature — no unauthenticated reset
 export async function DELETE(req: NextRequest) {
   try {
     const userId = await resolveUserId(req);
@@ -529,40 +391,28 @@ export async function DELETE(req: NextRequest) {
 
     const { body, refused } = await readJson<any>(req, { allowEmpty: true });
     if (refused) return refused;
-    const { currentPin, otpCode, clearanceToken: clientClearanceToken, clearanceTs: clientClearanceTs } = body;
+    const { currentPin, otpCode, proof, clearanceToken: clientClearanceToken, clearanceTs: clientClearanceTs } = body;
 
     // A-011: Must provide currentPin or clearanceToken (from OTP flow) — else 403
-    if (!currentPin && !otpCode && !(clientClearanceToken && clientClearanceTs)) {
+    if (!currentPin && !otpCode && !proof && !(clientClearanceToken && clientClearanceTs)) {
       return NextResponse.json(
         { error: 'Forbidden: Current PIN or OTP verification required to reset PIN.' },
         { status: 403 }
       );
     }
 
-    // Resolve stored PIN for verification
-    let storedPinHash: string | null = null;
-    let dbTable: 'user' | 'authUser' = 'user';
-    let dbId: string | null = null;
-
-    const userRow = await prisma.user.findUnique({
-      where: { walletAddress: userId.toLowerCase() },
-      select: { id: true, enclavePinHash: true } as any,
-    }).catch(() => null);
-
-    if (userRow) {
-      dbId = (userRow as any).id;
-      storedPinHash = (userRow as any).enclavePinHash ?? null;
-    } else {
-      const authRow = await prisma.authUser.findFirst({
-        where: { OR: [{ id: userId }, { walletAddress: userId.toLowerCase() }] },
-        select: { id: true, enclavePinHash: true } as any,
-      }).catch(() => null);
-      if (authRow) {
-        dbTable = 'authUser';
-        dbId = (authRow as any).id;
-        storedPinHash = (authRow as any).enclavePinHash ?? null;
-      }
+    // A forgotten PIN: the account signs that it wants it gone (lib/auth/pin-proof.ts). With a limit of its own, because whoever
+    // forgot it has probably spent the other one.
+    if (proof) {
+      const limit = await checkRateLimit(userId, { max: 10, windowSec: 600, prefix: 'rl:pin-own' });
+      if (!limit.allowed) return NextResponse.json({ error: 'Too many attempts. Try again in a few minutes.', blocked: true }, { status: 429, headers: retryIn(limit.resetAt - Date.now() / 1000) });
+      if (!(await provesOwner(req, userId, proof))) return NextResponse.json({ error: 'Forbidden: the signature is not of this account.' }, { status: 403 });
+      const own = await pinRow(userId);
+      if (own?.hash) await performPinReset(own);
+      return NextResponse.json({ success: true, message: 'Enclave PIN reset successfully.' });
     }
+
+    const row = await pinRow(userId);
 
     // Verify clearance token (from OTP email reset flow)
     if (clientClearanceToken && clientClearanceTs) {
@@ -577,7 +427,7 @@ export async function DELETE(req: NextRequest) {
           crypto.timingSafeEqual(expectedBuf, clientBuf)
         ) {
           // Authorized via OTP clearance token — proceed with reset
-          await performPinReset(userId, dbTable, dbId);
+          if (row) await performPinReset(row);
           return NextResponse.json({ success: true, message: 'Enclave PIN reset successfully.' });
         }
       } catch {}
@@ -586,7 +436,7 @@ export async function DELETE(req: NextRequest) {
 
     // Verify current PIN
     if (currentPin) {
-      if (!storedPinHash) {
+      if (!row?.hash) {
         // No PIN to delete
         return NextResponse.json({ success: true, message: 'No PIN was set.' });
       }
@@ -595,11 +445,11 @@ export async function DELETE(req: NextRequest) {
       }
       const gatedDel = await pinAttemptGate(userId);
       if (gatedDel) return gatedDel;
-      const isValid = await verifyPin(userId, currentPin, storedPinHash);
+      const isValid = await verifyPin(userId, currentPin, row.hash);
       if (!isValid) {
         return NextResponse.json({ error: 'Forbidden: Current PIN is incorrect.' }, { status: 403 });
       }
-      await performPinReset(userId, dbTable, dbId);
+      await performPinReset(row);
       return NextResponse.json({ success: true, message: 'Enclave PIN reset successfully.' });
     }
 
@@ -610,22 +460,11 @@ export async function DELETE(req: NextRequest) {
       { status: 403 }
     );
 
-  } catch (err: any) {
-    console.error('[Enclave PIN] Delete error:', err);
-    return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });
+  } catch (err) {
+    return storeUnavailable('auth/enclave-pin DELETE', err);
   }
 }
 
-async function performPinReset(userId: string, dbTable: 'user' | 'authUser', dbId: string | null) {
-  await prisma.user.update({
-    where: { walletAddress: userId.toLowerCase() },
-    data: { enclavePinHash: null, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null } as any,
-  }).catch(async () => {
-    if (dbTable === 'authUser' && dbId) {
-      await prisma.authUser.update({
-        where: { id: dbId },
-        data: { enclavePinHash: null, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null } as any,
-      }).catch(() => {});
-    }
-  });
+async function performPinReset(row: PinRow): Promise<void> {
+  await writePin(row, { enclavePinHash: null, enclaveOtpAttempts: 0, enclaveOtpExpiresAt: null });
 }
