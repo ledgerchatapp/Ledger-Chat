@@ -84,8 +84,8 @@ export function ChatListSection({ label, count, children }: { label: 'Pinned' | 
 }
 
 /** Nobody can say yet that there are no chats: the client is opening, or has not looked for them once (a tab that takes over from another). */
-export const chatsUnknown = (p: { opening: boolean; client: unknown; lookedFor: unknown; willOpen: boolean }): boolean =>
-  p.opening || (p.client ? p.lookedFor !== p.client : p.willOpen);
+export const chatsUnknown = (p: { opening: boolean; client: unknown; lookedFor: unknown }): boolean =>
+  p.opening || !p.client || p.lookedFor !== p.client;
 
 /**
  * While this device opens its message client and there is no chat on screen yet (design 055):

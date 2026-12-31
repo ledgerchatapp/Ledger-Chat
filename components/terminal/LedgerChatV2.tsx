@@ -10884,7 +10884,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   <div className="mx-5 md:mx-4 mt-1 h-px bg-black/[0.06]" aria-hidden="true" />
                 </div>
               )}
-              {conversations.length === 0 && chatsUnknown({ opening: isInitializing, client, lookedFor, willOpen: isConnected && !!address && !isEmailUser && !initError }) ? (
+              {conversations.length === 0 && chatsUnknown({ opening: isInitializing, client, lookedFor }) ? (
                 // The message client is still opening, or looking: "no chats" would not be true yet (design 055).
                 <ChatListLoading />
               ) : conversations.length === 0 ? (
