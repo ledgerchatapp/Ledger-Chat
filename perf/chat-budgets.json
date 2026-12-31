@@ -1,0 +1,25 @@
+{
+ "note": "The most that each thing may take in the real chat, in milliseconds unless it says otherwise: the slowest of what scripts/perf/chat-speed.mjs measured on a machine of GitHub on 31 Dec 2026, and a margin for a slow machine. It only goes down. The goals, which are lower, are in Part 6.6 of docs/plan/soberania/PROMPT_2_UNIFICADO.md.",
+ "most": {
+  "computer": {
+   "open the app and see the chats, ms": 1600,
+   "what jumps while it opens": 2,
+   "open a chat and see its messages, ms": 220,
+   "from the key to the letter, ms": 32,
+   "longest stop while typing, ms": 100,
+   "from «send» to one's own bubble, ms": 80,
+   "until the other person sees it, ms": 600,
+   "longest frame while scrolling, ms": 50
+  },
+  "phone": {
+   "open the app and see the chats, ms": 2900,
+   "what jumps while it opens": 2,
+   "open a chat and see its messages, ms": 800,
+   "from the key to the letter, ms": 56,
+   "longest stop while typing, ms": 150,
+   "from «send» to one's own bubble, ms": 180,
+   "until the other person sees it, ms": 1500,
+   "longest frame while scrolling, ms": 110
+  }
+ }
+}
