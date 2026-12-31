@@ -186,7 +186,7 @@ More in [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 | [`deployments/`](deployments) | What is deployed, with addresses, hashes and switches |
 | [`docs/`](docs) | Specifications, decisions and evidence |
 
-**Sister repositories.** [`ledger-record`](https://github.com/ledgerchatapp/ledger-record) seals notes and files for the members of one conversation; the version the app uses is in [`vendor/ledger-record`](vendor/ledger-record). [`ledger-relay`](https://github.com/ledgerchatapp/ledger-relay) is a snapshot of this repository from November 2026; the relay itself lives here, in [`relay/`](relay). [`aztec-packages`](https://github.com/Ledger-Chat/aztec-packages) is our fork of the Aztec monorepo.
+**Sister repositories.** [`ledger-record`](https://github.com/ledgerchatapp/ledger-record) seals notes and files for the members of one conversation; the version the app uses is in [`vendor/ledger-record`](vendor/ledger-record). [`Ledger-Zero`](https://github.com/ledgerchatapp/Ledger-Zero) reads a voice note, translates it and warns about scams with no internet; it is a separate experiment and not part of the app yet. [`ledger-relay`](https://github.com/ledgerchatapp/ledger-relay) is a snapshot of this repository from November 2026; the relay itself lives here, in [`relay/`](relay). [`aztec-packages`](https://github.com/Ledger-Chat/aztec-packages) is our fork of the Aztec monorepo.
 
 **If you are reviewing the project,** [`docs/REVIEWERS.md`](docs/REVIEWERS.md) is the short way in. Then [`docs/audit/START_HERE.md`](docs/audit/START_HERE.md) and [`docs/EVALUATION_DOSSIER.md`](docs/EVALUATION_DOSSIER.md).
 
