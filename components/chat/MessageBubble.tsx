@@ -378,45 +378,39 @@ const ZkInvoiceBubble = React.memo(({ content, isMe }: { content: string; isMe: 
 ZkInvoiceBubble.displayName = 'ZkInvoiceBubble';
 
 // ─── Location ────────────────────────────────────────────────────────────────
+/**
+ * A place somebody shared. The app draws it: rings round a pin, not a map, and nobody is asked for anything (until
+ * 31 Dec 2026 a frame of OpenStreetMap loaded by itself, and told it the place and the IP address of whoever looked).
+ * The map is one touch away, and the card says whose it is before the touch.
+ */
 const LocationBubble = React.memo(({ coords, isLive }: { coords: string; isMe: boolean; isLive: boolean }) => {
   const tr = useT();
   const [lat, lon] = coords.split(',').map(Number);
-  if (isNaN(lat) || isNaN(lon)) return null;
-  // OpenStreetMap: no API key, no Google tracking.
-  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.01},${lat - 0.01},${lon + 0.01},${lat + 0.01}&layer=mapnik&marker=${lat},${lon}`;
-  const openUrl = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
   return (
-    <div className={`${CARD} overflow-hidden w-[280px] max-w-full`}>
-      <div className="relative w-full h-[160px] bg-[#f2ede4]">
-        <iframe
-          src={mapUrl}
-          width="100%"
-          height="160"
-          style={{ border: 'none', display: 'block' }}
-          title={tr("Map")}
-          loading="lazy"
-          sandbox="allow-scripts allow-same-origin"
-        />
-        {isLive && (
-          <span className="absolute top-2 left-2 inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-full shadow-sm pointer-events-none text-[12px] font-medium text-[#141900]">
-            {tr("{0} Live", { 0: <span className="w-1.5 h-1.5 rounded-full bg-[#c0362c] animate-pulse" aria-hidden="true" /> })}</span>
-        )}
-      </div>
-      <a
-        href={openUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={e => e.stopPropagation()}
-        className="flex items-center gap-3 px-3.5 py-3 hover:bg-[#f9f3ea] transition-colors"
-      >
-        <MapPin size={16} strokeWidth={1.9} className="text-[#141900] shrink-0" aria-hidden="true" />
+    <a
+      href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={e => e.stopPropagation()}
+      className={`${CARD} block overflow-hidden w-[280px] max-w-full hover:bg-[#f9f3ea] transition-colors`}
+    >
+      <span className="relative grid place-items-center w-full h-[96px] bg-[#f2ede4] overflow-hidden" aria-hidden="true">
+        {[176, 120, 64].map((d) => <span key={d} className="absolute rounded-full border border-[#b6b8b0]/60" style={{ width: d, height: d }} />)}
+        <span className="relative grid place-items-center w-9 h-9 rounded-full bg-[#141900]"><MapPin size={18} strokeWidth={1.9} className="text-[#fff9f2]" /></span>
+      </span>
+      <span className="flex items-center gap-3 px-3.5 py-3">
         <span className="flex flex-col flex-1 min-w-0">
-          <span className="text-[14.5px] font-medium text-[#141900]">{isLive ? tr("Live location") : tr("Location")}</span>
+          <span className="inline-flex items-center gap-1.5 text-[14.5px] font-medium text-[#141900]">
+            {isLive && <span className="w-1.5 h-1.5 rounded-full bg-[#c0362c] animate-pulse" aria-hidden="true" />}
+            {isLive ? tr("Live location") : tr("Location")}
+          </span>
           <span className="text-[13px] text-[#626554] tabular-nums">{lat.toFixed(4)}, {lon.toFixed(4)}</span>
+          <span className="text-[13px] text-[#626554]">{tr("Open the map on OpenStreetMap")}</span>
         </span>
-        <ExternalLink size={14} strokeWidth={1.9} className="text-[#626554]" aria-hidden="true" />
-      </a>
-    </div>
+        <ExternalLink size={14} strokeWidth={1.9} className="text-[#626554] shrink-0" aria-hidden="true" />
+      </span>
+    </a>
   );
 });
 LocationBubble.displayName = 'LocationBubble';

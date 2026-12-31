@@ -12,7 +12,7 @@ Legend for status: **In place**, **Partial**, **Not yet**.
 |---|---|
 | Network observer | Sees traffic to and from the device, its timing and size |
 | Our server, compromised or compelled | Everything Postgres, Redis and the app logs hold; can serve modified JavaScript |
-| A third party in the path | XMTP nodes, Aztec sequencer and provers, TURN, PeerJS cloud, push services, Reown relay |
+| A third party in the path | XMTP nodes, Aztec sequencer and provers, TURN, push services, Reown relay |
 | A malicious contact | Can send any message and announce any address |
 | A phishing site | Can ask the wallet to sign anything |
 | A thief with an unlocked device | Has the browser profile |
@@ -42,7 +42,7 @@ Legend for status: **In place**, **Partial**, **Not yet**.
 |---|---|---|---|
 | Media read in transit | Information disclosure | DTLS-SRTP between the two devices | In place |
 | Signalling swaps fingerprints | Tampering, Spoofing | Ringing over XMTP; no fingerprint verification shown to people | Partial |
-| Call metadata at PeerJS cloud | Linkability | Own signalling server or Ledger Relay | Not yet |
+| Call metadata at the signalling server | Linkability | Ours and only ours since 31 December 2026 (`lib/calls/media.ts`). It still sees a name made with the address of the account | A random name for each session (P1.3) |
 | TURN abuse | Denial of service | Credentials that last six hours. With Cloudflare one set serves every signed-in caller for its first three hours, so one person's use cannot be told from another's (`app/api/calls/ice/route.ts`) | Partial |
 | Group call read by the media server | Information disclosure | Each frame is closed in the app (SFrame) with a secret of its sender, given one by one inside the group's encrypted conversation; without a key nothing leaves (`lib/calls/sfu/frames.worker.ts`) | In place, no external review |
 | Who speaks and when, told from the traffic of a group call | Linkability | The browser's loudness mark is taken out; how much each one sends still tells it | Partial |

@@ -106,10 +106,8 @@ describe('who it trusts', () => {
     vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
     const own = await import('@/lib/calls/media');
     expect(own.FALLBACK_ICE).toEqual([{ urls: ['stun:chat.example.org:3478'] }]);
-    const relay = { host: 'chat.example.org', port: 443, path: '/peerjs/', key: 'peerjs', secure: true };
-    const down = (async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch;
-    expect(await own.pickPeerServer(relay, down, 5, 5)).toEqual(relay);
+    expect(own.peerServerOptions()).toEqual({ host: 'chat.example.org', port: 443, path: '/peerjs/', key: 'peerjs', secure: true });
     vi.resetModules(); vi.stubEnv('NEXT_PUBLIC_SELF_HOST', '');
-    expect(JSON.stringify((await import('@/lib/calls/media')).FALLBACK_ICE)).toContain('stun.l.google.com');
+    expect(JSON.stringify((await import('@/lib/calls/media')).FALLBACK_ICE)).toContain('stun.cloudflare.com');
   });
 });

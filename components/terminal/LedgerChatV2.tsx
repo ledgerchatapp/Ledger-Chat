@@ -534,7 +534,7 @@ import { OFFER_COMING_MS, useCallSeal } from '@/components/chat/call/useCallSeal
 import { EndedCalls, newCallId, newerCallRings } from '@/lib/calls/call-ids';
 import { afterWait, destroyPeerOnPurpose, destroyedOnPurpose, peerInitRetryDelay, peerNeedsRebuild, reinitOnError, SIGNALLING_PING_MS, signallingRetryMs, wantedIcePolicy, type IcePolicy } from '@/lib/calls/peer-lifecycle';
 import { CALL_END_SIGNAL_MAX_AGE_MS, CALL_ID, SIGNAL_SCAN_WINDOW, callAnswerText, callEndText, callOfferText, callSignalBucket, CALL_OFFER_LIMIT, CALL_REACTION_LIMIT, isCallSignalText, isEndSignal, parseCallSignal, signalAgeMs } from '@/lib/calls/signals';
-import { callVideo, tuneSenders, iceConfigFor, pickPeerServer, relayIsBack, RELAY_RETURN_MS } from '@/lib/calls/media';
+import { callVideo, tuneSenders, iceConfigFor, peerServerOptions } from '@/lib/calls/media';
 import { adoptOptimistic, atNetworkTime, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
 import { moveStored } from '@/lib/chat/moved-message';
 import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
@@ -3593,7 +3593,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     peerBuildingRef.current = thisKey;
 
     // ICE servers from the server (short-lived TURN credentials) while PeerJS loads.
-    Promise.all([import('peerjs'), iceConfigFor(address.toLowerCase()), pickPeerServer(), callIdentity()]).then(([peerjsModule, ice, peerServer, identity]) => {
+    Promise.all([import('peerjs'), iceConfigFor(address.toLowerCase()), callIdentity()]).then(([peerjsModule, ice, identity]) => {
       peerInitFailuresRef.current = 0;
       const iceServers = ice.iceServers;
       ownTurnRef.current = ice.own;
@@ -3621,9 +3621,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         debug: 0,
         token: (signallingTokenRef.current ||= signallingToken()),
         pingInterval: SIGNALLING_PING_MS,
-        // Our own PeerServer when NEXT_PUBLIC_PEERJS_HOST is set, else the public PeerJS cloud.
-        // Our relay when it is switched on and healthy, else the public PeerJS cloud (pickPeerServer).
-        ...peerServer,
+        // Our own server, always (lib/calls/media.ts): never the public PeerJS cloud, also when ours is down.
+        ...peerServerOptions(),
         config: {
           iceTransportPolicy: icePolicy as RTCIceTransportPolicy,
           // Few servers: every extra STUN/TURN server slows candidate gathering. Our TURN (from
@@ -3956,20 +3955,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       };
       refreshIce(ice.refreshInMs);
       peer.on('close', () => { if (iceTimer) clearTimeout(iceTimer); });
-
-      // On the public cloud because the relay was down when this started (it restarts with every deploy):
-      // go back as soon as it answers and no call is running, or the people on the relay cannot reach us.
-      if (!peerServer.host) {
-        const back = setInterval(async () => {
-          if (destroyed || peer.destroyed) { clearInterval(back); return; }
-          if (callStateRef.current !== 'idle' || !(await relayIsBack(peerServer))) return;
-          if (destroyed || peer.destroyed || callStateRef.current !== 'idle') return;
-          clearInterval(back);
-          console.warn('[Ledger Chat:PeerJS] Relay is back — moving to it');
-          schedulePeerReinit(0);
-        }, RELAY_RETURN_MS);
-        peer.on('close', () => clearInterval(back));
-      }
 
       peer.on('close', () => {
         console.warn('[Ledger Chat:PeerJS] Peer closed');
@@ -5060,7 +5045,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       const available = await preflight;
       const [there, sealed] = available ? await Promise.all([connecting, sealing]) : [null, null];
       // The server was lost since then: another connection is waited for, as at the beginning. It said "Please try again" (28 Dec 2026, call-storm, SEED=38019).
-      const reached = there && !prep.cancelled && (there.destroyed || there.disconnected || usablePeer() !== there) ? await peerSoon(8_000) : there;
+      let reached = there && !prep.cancelled && (there.destroyed || there.disconnected || usablePeer() !== there) ? await peerSoon(8_000) : there;
+      // There is one, and the server has not let it in: on a very slow network it still may. If it does not, the other phone is not made to
+      // ring: the ring goes by the chat, so it rang, never connected, and here it said «No answer» (31 Dec 2026).
+      if (reached && !reached.open && !prep.cancelled) reached = await peerSoon(8_000);
       if (prep.cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
       // Someone called while this waited: that call keeps the screen, and nothing here ends it.
       if (callStateRef.current !== 'idle') {
@@ -5075,7 +5063,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         performEndCallRef.current();
         return;
       }
-      if (!reached) {
+      if (!reached?.open) {
         stream.getTracks().forEach(t => t.stop());
         toast.error(tr("Calling is reconnecting. Try again in a moment."));
         // L08: nothing of this call stays behind (person, metrics), or the next ring shows this name.

@@ -52,7 +52,6 @@ function fallback(urlParam: string, domain: string) {
     url: urlParam,
     title: domain,
     siteName: domain,
-    favicon: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`,
   });
 }
 
@@ -113,8 +112,8 @@ export async function GET(req: NextRequest) {
   const description = getMeta('description');
   const siteName = getMeta('site_name') || domain;
   const image = httpUrl(getMeta('image'), finalUrl);
-  const favicon = httpUrl(head.icon, finalUrl)
-    ?? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+  // Of the page itself or none. Google's icon service filled the gap, and no screen drew it.
+  const favicon = httpUrl(head.icon, finalUrl);
 
   return NextResponse.json(
     {

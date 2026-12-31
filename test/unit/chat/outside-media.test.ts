@@ -151,3 +151,19 @@ describe('an alert that passes through our server', () => {
     for (const c of ['nos vemos a las 10', '[GIF] me encanta', '[GIF: gato]', 'he dicho {"type"}', '{"type":"module"} va en package.json', '10:30 en la puerta', '__Init__ es de Python', 'nota: __TODO__ mirar esto: luego', 'el hl. no, el otro']) expect(previewText(c)).toBe(c);
   });
 });
+
+describe('a location', () => {
+  it('is drawn by the app: looking at it asks nobody, and its map opens only on a touch', async () => {
+    for (const c of ['[LOCATION]44.4268,26.1025', '[LIVELOCATION]44.4268,26.1025']) {
+      const { bubble } = await everywhere(c);
+      expect(bubble.loads, c).toEqual([]);
+      expect(bubble.text, c).toContain('44.4268, 26.1025');
+      expect(bubble.text, c).toContain('OpenStreetMap');
+    }
+    const source = readFileSync('components/chat/MessageBubble.tsx', 'utf8');
+    expect(source).not.toMatch(/<iframe/);
+  });
+  it('a place that is not on Earth draws nothing', async () => {
+    for (const c of ['[LOCATION]95,10', '[LOCATION]10,181', '[LOCATION]1e999,2', '[LOCATION]x,y']) expect((await everywhere(c)).bubble.text, c).not.toContain('OpenStreetMap');
+  });
+});

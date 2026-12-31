@@ -233,10 +233,6 @@
 .ecoCard:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .ecoCard > svg { flex: none; margin-top: 4px; color: var(--ink-3); }
 .ecoIcon { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--wash); border: 1px solid var(--line); overflow: hidden; font-weight: 650; font-size: 17px; color: var(--ink-2); }
-.ecoIcon img { position: absolute; top: 7px; left: 7px; width: 28px; height: 28px; border-radius: 6px; background: var(--wash); object-fit: contain; font-size: 0; color: transparent; }
-
-/* Drawn only when the icon fails to load: the letter again, over the broken image box. */
-.ecoIcon img::after { content: attr(data-l); position: absolute; inset: -7px; display: grid; place-items: center; background: var(--wash); font-size: 17px; font-weight: 650; color: var(--ink-2); }
 .ecoText { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .ecoText b { font-size: 16.5px; font-weight: 650; letter-spacing: -0.015em; }
 .ecoText small { font-family: var(--font-text); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }

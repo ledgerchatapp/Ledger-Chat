@@ -29,7 +29,7 @@ const PROVIDERS_EN: { name: string; role: string; sees: string }[] = [
   { name: 'Aztec Network', role: 'Verifies private payments', sees: 'Proofs, note hashes, nullifiers and the public fee payment' },
   { name: 'Ethereum', role: 'Where Aztec settles', sees: 'Rollup proofs and state roots' },
   { name: 'Our TURN server', role: 'Relays calls when a direct path is blocked', sees: 'Network addresses and timing of relayed calls, never media' },
-  { name: 'PeerJS signalling', role: 'Sets up calls, unless our own signalling server is configured', sees: 'Peer ids, timing and the connection offers the two browsers exchange' },
+  { name: 'Our signalling relay', role: 'Sets up calls', sees: 'Peer ids, timing and the connection offers the two browsers exchange' },
   { name: 'Redis host', role: 'Rate limits', sees: 'Counters per caller, for a short window' },
   { name: 'Cloudflare R2', role: 'Stores encrypted attachments and file pieces, when file storage is on', sees: 'Ciphertext and its size' },
   { name: 'Reown (WalletConnect)', role: 'Connects phone wallets for sign-in', sees: 'Encrypted session messages and timing' },

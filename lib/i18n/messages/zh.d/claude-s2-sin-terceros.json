@@ -1,0 +1,6 @@
+{
+  "Calls across two strict networks depend on the TURN relay, and every call is set up through one server of ours: while it is down, no new call can start.": "两个严格网络之间的通话依赖 TURN 中继，而且每次通话都通过我们的一台服务器建立：它停机期间，无法开始新的通话。",
+  "Our signalling relay": "我们的信令中继",
+  "Open the map on OpenStreetMap": "在 OpenStreetMap 上打开地图",
+  "Sets up calls": "建立通话"
+}

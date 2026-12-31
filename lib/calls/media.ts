@@ -185,12 +185,19 @@ export async function tuneSenders(pc: { getSenders: () => SenderLike[] } | null 
  * used to be listed here; its shared credentials no longer allocate (checked from ledgerchat.org:
  * error 701 on every URL), so it only slowed candidate gathering. Without TURN, two people behind
  * strict NATs or mobile carriers cannot reach each other: /api/calls/ice says `source: 'none'` and
- * the call screen reports it instead of staying silent. On somebody else's server (lib/site/self-host.ts) it is that server's
- * own coturn: nobody outside is asked.
+ * the call screen reports it instead of staying silent.
+ *
+ * Who is asked, in this order (31 Dec 2026: Google is not one of them any more):
+ *  1. on somebody else's server (lib/site/self-host.ts), that server's own coturn: nobody outside;
+ *  2. ours, when NEXT_PUBLIC_STUN_URLS names it (relay/coturn; several, with commas);
+ *  3. until then, Cloudflare, which already carries our relayed calls: no company more than there was.
  */
-export const FALLBACK_ICE: RTCIceServer[] = [
-  { urls: process.env.NEXT_PUBLIC_SELF_HOST ? [`stun:${new URL(process.env.NEXT_PUBLIC_SELF_HOST).hostname}:3478`] : ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-];
+export function stunServers(env: Record<string, string | undefined> = { NEXT_PUBLIC_SELF_HOST: process.env.NEXT_PUBLIC_SELF_HOST, NEXT_PUBLIC_STUN_URLS: process.env.NEXT_PUBLIC_STUN_URLS }): string[] {
+  if (env.NEXT_PUBLIC_SELF_HOST) return [`stun:${new URL(env.NEXT_PUBLIC_SELF_HOST).hostname}:3478`];
+  const own = (env.NEXT_PUBLIC_STUN_URLS ?? '').split(',').map((u) => u.trim()).filter((u) => /^stuns?:[a-z0-9.-]+(:\d{1,5})?$/i.test(u)).slice(0, 2);
+  return own.length ? own : ['stun:stun.cloudflare.com:3478'];
+}
+export const FALLBACK_ICE: RTCIceServer[] = [{ urls: stunServers() }];
 
 /**
  * ICE servers for this account: short-lived TURN credentials from /api/calls/ice when the server
@@ -248,83 +255,24 @@ export async function loadIceServers(fetchImpl: typeof fetch = fetch): Promise<R
   return (await loadIceConfig(fetchImpl)).iceServers;
 }
 
-/**
- * PeerJS signalling server. Unset: the public PeerJS cloud (free, best effort, shared). A
- * self-hosted PeerServer (the `peerjs/peerjs-server` image, one small Railway service) removes that
- * dependency: NEXT_PUBLIC_PEERJS_HOST (+ _PORT, _PATH, _KEY). All clients must use the same one.
- */
-type Health = 'ok' | 'wrong' | 'silent';
+export interface SignalServer { host: string; port: number; path: string; key?: string; secure: true }
 
-/** ok: the relay answered. wrong: something else did, or it answered an error. silent: nothing did. */
-async function relayHealth(url: string, fetchImpl: typeof fetch, ms: number): Promise<Health> {
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<Health>((resolve) => { timer = setTimeout(() => { ctrl?.abort(); resolve('silent'); }, ms); });
-  const ask = (async (): Promise<Health> => {
-    try {
-      const res = await fetchImpl(url, { cache: 'no-store', signal: ctrl?.signal });
-      const body = res.ok ? await res.json().catch(() => null) : null;
-      return body && body.ok === true ? 'ok' : 'wrong';
-    } catch {
-      return 'silent';
-    }
-  })();
-  try { return await Promise.race([ask, late]); } finally { if (timer) clearTimeout(timer); }
-}
-
-/** Whether this device's own network works: our site answers at all. */
-async function siteAnswers(fetchImpl: typeof fetch, ms: number): Promise<boolean> {
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<boolean>((resolve) => { timer = setTimeout(() => { ctrl?.abort(); resolve(false); }, ms); });
-  const ask = fetchImpl('/api/ping', { cache: 'no-store', signal: ctrl?.signal }).then((r) => r.ok, () => false);
-  try { return await Promise.race([ask, late]); } finally { if (timer) clearTimeout(timer); }
-}
-
-const isRelayChoice = (o: { host?: string; path?: string; key?: string }) => !!o.host && o.path === '/peerjs/' && o.key === 'peerjs';
-const healthUrl = (o: { host?: string; port?: number }) => `https://${o.host}${o.port && o.port !== 443 ? `:${o.port}` : ''}/health`;
+/** The Ledger Relay of ledgerchat.org (relay/, docs/runbooks/senal-propia.md). */
+const OUR_RELAY: SignalServer = { host: 'relay.ledgerchat.org', port: 443, path: '/peerjs/', key: 'peerjs', secure: true };
 
 /**
- * The PeerServer to use now. When the Ledger Relay is the choice and it is down or misconfigured (a
- * relay domain serving another site), call set-up falls back to the public PeerJS cloud.
+ * Where two devices find each other to set up a call. Always a server of ours, or of whoever runs this copy:
+ * NEXT_PUBLIC_PEERJS_HOST (+ _PORT, _PATH, _KEY), else the organisation's Ledger Relay, else OUR_RELAY.
  *
- * Two people find each other only on the same server, so this must not depend on how fast one phone's
- * network is. Until 24 Dec 2026 a relay that took more than 2.5 s to answer counted as down: a phone with
- * a weak signal went to the cloud while the other stayed on the relay, the call rang (that travels by
- * XMTP) and never connected. Now a silent relay is "down" only when our own site does answer this device
- * and the relay still says nothing after `patientMs`.
+ * Until 31 Dec 2026 a call went out to the public PeerJS cloud when nothing was set, and also when our relay did
+ * not answer. That told a stranger which account opens the chat (the id is made from its address, peer-id.ts), and
+ * two people whose networks saw the relay differently ended up on two servers and never connected. Now everybody
+ * waits for the same one: the app keeps trying to reach it (peer-lifecycle.ts), and whoever calls meanwhile is told
+ * that calling is reconnecting, without the other phone ringing. There is always a `host`: PeerJS without one goes to its own cloud.
+ *
+ * A server that the build names badly stops the build (scripts/signal-host.js): its people would be sent to ours unawares. Ours
+ * lets in the origins of RELAY_ALLOWED_ORIGINS and nobody else, so another address of the app needs its own there, or its own relay.
  */
-export async function pickPeerServer(
-  opts: { host?: string; port?: number; path?: string; key?: string; secure?: boolean } = peerServerOptions(),
-  fetchImpl: typeof fetch = fetch,
-  timeoutMs = 2500,
-  patientMs = 8000,
-): Promise<{ host?: string; port?: number; path?: string; key?: string; secure?: boolean }> {
-  if (!isRelayChoice(opts)) return opts; // not the relay
-  // On somebody else's server a call never goes out to a public one, also when its relay is down: the call waits for it.
-  if (process.env.NEXT_PUBLIC_SELF_HOST) return opts;
-  const first = await relayHealth(healthUrl(opts), fetchImpl, timeoutMs);
-  if (first === 'ok') return opts;
-  if (first === 'wrong') return {};
-  // Nothing answered. If our site does not answer either, it is this device's network: keep the relay,
-  // where the other person is. PeerJS keeps trying to reach it.
-  if (!(await siteAnswers(fetchImpl, timeoutMs))) return opts;
-  return (await relayHealth(healthUrl(opts), fetchImpl, patientMs)) === 'ok' ? opts : {};
-}
-
-/** While on the public cloud because the relay was down: how often to look whether it is back. */
-export const RELAY_RETURN_MS = 30_000;
-
-/** True when this device is on the public cloud (`chosen`) though the relay is the choice, and the relay answers again. */
-export async function relayIsBack(
-  chosen: { host?: string },
-  opts: { host?: string; port?: number; path?: string; key?: string; secure?: boolean } = peerServerOptions(),
-  fetchImpl: typeof fetch = fetch,
-): Promise<boolean> {
-  if (chosen.host || !isRelayChoice(opts)) return false;
-  return (await relayHealth(healthUrl(opts), fetchImpl, 5000)) === 'ok';
-}
-
 export function peerServerOptions(env: Record<string, string | undefined> = {
   NEXT_PUBLIC_PEERJS_HOST: process.env.NEXT_PUBLIC_PEERJS_HOST,
   NEXT_PUBLIC_PEERJS_PORT: process.env.NEXT_PUBLIC_PEERJS_PORT,
@@ -332,16 +280,17 @@ export function peerServerOptions(env: Record<string, string | undefined> = {
   NEXT_PUBLIC_PEERJS_KEY: process.env.NEXT_PUBLIC_PEERJS_KEY,
   NEXT_PUBLIC_LEDGER_RELAY: process.env.NEXT_PUBLIC_LEDGER_RELAY,
   NEXT_PUBLIC_LEDGER_RELAYS: process.env.NEXT_PUBLIC_LEDGER_RELAYS,
-}): { host?: string; port?: number; path?: string; key?: string; secure?: boolean } {
+  NEXT_PUBLIC_SELF_HOST: process.env.NEXT_PUBLIC_SELF_HOST,
+}): SignalServer {
   const host = (env.NEXT_PUBLIC_PEERJS_HOST || '').trim();
   if (!host || !/^[a-z0-9.-]+$/i.test(host)) {
-    // No PeerServer of our own: the organisation's Ledger Relay, when it is switched on, carries the
-    // call set-up instead of the public PeerJS cloud (relay/src/signalling.mjs, PeerJS protocol at
+    // The organisation's Ledger Relay, when it is switched on (relay/src/signalling.mjs, PeerJS protocol at
     // /peerjs/peerjs). Its first listed relay is used; https only (lib/relay/relays.ts).
     const relay = relayEnabled({ NEXT_PUBLIC_LEDGER_RELAY: env.NEXT_PUBLIC_LEDGER_RELAY })
       ? organisationRelays({ NEXT_PUBLIC_LEDGER_RELAYS: env.NEXT_PUBLIC_LEDGER_RELAYS })[0]
       : undefined;
-    if (!relay) return {};
+    // On somebody else's server, the relay is behind the same door as the app (selfhost/door).
+    if (!relay) return env.NEXT_PUBLIC_SELF_HOST ? { ...OUR_RELAY, host: new URL(env.NEXT_PUBLIC_SELF_HOST).hostname } : { ...OUR_RELAY };
     const u = new URL(relay.url);
     return { host: u.hostname, port: u.port ? Number(u.port) : 443, path: '/peerjs/', key: 'peerjs', secure: true };
   }

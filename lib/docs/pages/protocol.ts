@@ -62,7 +62,7 @@ export const architecture: DocPage = {
         ["Reown WalletConnect", "Connecting wallets, for older accounts and public payments", "Your wallet address and connection requests."],
         ["Resend", "Sending the emails you ask for: the closed beta application, email alerts and the newsletter", "The email address you give and the message."],
         ["Cloudflare R2", "Storing attachments", "Encrypted files only. The key never reaches it."],
-        ["Ledger Relay, Google and Cloudflare STUN, Cloudflare TURN", "Setting up and relaying calls. Signalling runs on our own Ledger Relay, with the public PeerJS service only as a fallback when the relay does not answer", "Connection details and, for relayed calls, encrypted media."],
+        ["Ledger Relay, Cloudflare STUN and TURN", "Setting up and relaying calls. Signalling runs on our own Ledger Relay and nowhere else", "Connection details and, for relayed calls, encrypted media."],
         ["Public blockchain RPC providers", "Reading balances and sending transactions", "Your address and the transactions you send."],
       ],
     },
@@ -381,7 +381,7 @@ export const whitepaper: DocPage = {
     { t: "h2", text: "5. Calls", id: "calls" },
     {
       t: "p",
-      text: "Calls use WebRTC. Ringing, answer, decline and hang up travel as encrypted XMTP messages. Session descriptions and candidates are exchanged through the PeerJS protocol on our own Ledger Relay; when the relay does not answer its health check, call set up falls back to the public PeerJS service so calls keep working. Connectivity uses Google and Cloudflare STUN servers and, when a direct path is unavailable, Cloudflare's TURN service over UDP, TCP and TLS on port 443, with short lived credentials issued by our server. Media is encrypted with DTLS-SRTP negotiated between the browsers, so neither signalling nor relays can decode it. Camera video is sent at 720p and 30 frames per second, up to 2.5 Mbps, with balanced degradation under congestion; a data saver caps it at 360p, 15 frames per second and 0.5 Mbps. A setting forces relay only connections, which prevents the remote party from learning the user's IP address.",
+      text: "Calls use WebRTC. Ringing, answer, decline and hang up travel as encrypted XMTP messages. Session descriptions and candidates are exchanged through the PeerJS protocol on our own Ledger Relay and nowhere else; while the relay does not answer, the app keeps trying and no new call starts. Connectivity uses Cloudflare's STUN servers and, when a direct path is unavailable, Cloudflare's TURN service over UDP, TCP and TLS on port 443, with short lived credentials issued by our server. Media is encrypted with DTLS-SRTP negotiated between the browsers, so neither signalling nor relays can decode it. Camera video is sent at 720p and 30 frames per second, up to 2.5 Mbps, with balanced degradation under congestion; a data saver caps it at 360p, 15 frames per second and 0.5 Mbps. A setting forces relay only connections, which prevents the remote party from learning the user's IP address.",
     },
     { t: "h2", text: "6. Payments", id: "payments" },
     {
@@ -446,7 +446,7 @@ export const whitepaper: DocPage = {
         "A recovery path for a person who loses every device and every passkey, which today leaves the account unreachable and the person unable to open another.",
         "A manual path for two different people with the same name and date of birth, and a defence against a second account opened with a differently spelled document.",
         "Testing passkeys on every major authenticator, and moving an older wallet account to a passkey.",
-        "Removing the public PeerJS fallback, so that call set up never depends on a public service.",
+        "A second signalling relay, run in another company, so that setting up a call does not depend on one machine.",
         "Trying the shared PrivateFPC on Aztec Alpha and turning it on, so that a user's transactions cannot be linked to each other through the public fee payer.",
         "Post-quantum protection beyond key exchange: the connection to our site, XMTP Welcome messages, and adding a device or linking a computer already use hybrid ML-KEM-768; payments, proofs and signatures move with Aztec and Ethereum. See [Post-quantum plan](/docs/post-quantum).",
       ],

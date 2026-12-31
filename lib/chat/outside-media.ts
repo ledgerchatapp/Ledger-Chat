@@ -5,8 +5,8 @@
  * If whoever writes the message chooses the site, they learn it about whoever reads. So by itself a message only loads:
  *  - its own encrypted attachments, from our server (remote-attachment.ts, large-file.ts);
  *  - a GIF from GIPHY, the only place our own search gives them from (app/api/gifs/route.ts);
- *  - what an old attachment or voice note carries inside the message itself;
- *  - the map of a location, from OpenStreetMap.
+ *  - what an old attachment or voice note carries inside the message itself.
+ * A location is drawn by the app, and its map opens only when somebody touches it (31 Dec 2026).
  * The preview of a link is apart: it has its setting, which says that the linked site sees the IP address
  * (components/chat/LedgerLinkPreview.tsx). Any other address in a message stays as text.
  */

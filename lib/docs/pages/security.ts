@@ -295,7 +295,7 @@ export const dataInventory: DocPage = {
         ["Notifications", "By default they say only New message: not the text and not who sent it. You can turn previews on."],
         ["Alerts with Ledger Chat closed", "Our relay and your browser's push service see when your device is woken, and whether it is for a message or a call. Not who wrote, to which account or what. The relay also sees the IP address of the device that asks."],
         ["Stories", "The people you share them with and our server, for 24 hours: they are not end to end encrypted. You see who opened each one; that list is deleted after 48 hours."],
-        ["Locations you share", "Only the people in the conversation. To draw the map, each browser asks OpenStreetMap for it, so OpenStreetMap sees that place and the IP address of whoever looks at it."],
+        ["Locations you share", "Only the people in the conversation. The app draws the place by itself and asks nobody. If somebody opens the map, OpenStreetMap sees that place and that person's IP address."],
         ["GIFs", "Our server passes your search to GIPHY without your account or your IP address. The images load from GIPHY, which sees the IP address of whoever looks at them."],
         ["Support tickets and reports", "The person who answers them. A report carries what is reported and the reason; the text of a message goes only if you attach it."],
         ["Your settings", "Our server, so that your devices share them."],

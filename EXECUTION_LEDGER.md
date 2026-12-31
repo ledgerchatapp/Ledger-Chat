@@ -1671,3 +1671,15 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: in a container, `net.ipv4.tcp_congestion_control` takes `bbr` or the one the machine already had; `cubic` can be refused.
 - For the operator: whether to spend some 17 $ a month on a trial at fly.io; publishing the images; `TRADEMARKS.md` for other people's servers.
 - Not verified: the real fly.io, a rented server, a real phone, Safari and Firefox.
+
+## 31 Dec 2026 — Fewer outsiders, and a list that stops new ones (claude/s2-sin-terceros, claude/s2-almacen-s3)
+- Asked for by the operator: carry out «Prompt 2, sovereign infrastructure». First session. Reports: `docs/audit/VERIFICATION_2026-12-31_SIN_TERCEROS.md`, `VERIFICATION_2026-12-31_ALMACEN.md` (in its own pull request).
+- A call is set up only on a server of ours (`peerServerOptions`, always with a host). `pickPeerServer` and `relayIsBack` are gone, and D-04 is closed. The price: while our relay is down no new call starts.
+- `lib/privacy/outside.json` is who may be named by the code; `scripts/soberania/dependencias.mjs` writes `docs/plan/soberania/DEPENDENCIAS.md` and its test stops a name that is not there.
+- Pitfall: PeerJS without a `host` goes to its own cloud, and says nothing.
+- Pitfall: a search for `https://` does not see a server written alone (`host: 'x.example'`). The first version of the list missed two.
+- Pitfall: GIPHY forbids passing its pictures or its searches through a server of ours, and `/api/gifs` passes the searches. For the operator to decide.
+- Pitfall: `peerSoon` gives back a connection that the server has not let in. Look at `open` before anything rings.
+- `scripts/soberania/sin-nadie.sh` shuts the way out of the servers in the trial of «A server of one's own», and counts who tries.
+- A reviewer without context found eleven faults in the two branches that our own tests did not. All are repaired, each with its test.
+- Not verified: real phones, production's variables, native readers of the German, Russian and Chinese texts.
