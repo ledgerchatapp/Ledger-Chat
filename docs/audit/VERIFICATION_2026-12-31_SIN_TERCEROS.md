@@ -34,7 +34,20 @@ Antes de subirlo, y ya arreglado:
 
 ## El día sin nadie
 
-`scripts/soberania/sin-nadie.sh` cierra la salida de todos los servidores y las dos personas del ensayo de siempre se escriben, se mandan un archivo y se llaman. Después cuenta quién ha intentado salir, y hace un intento a propósito para saber que lo habría visto. Va en «A server of one's own», en GitHub. **Todavía no ha corrido ni una vez** cuando se escribe esto: su resultado está en el PR.
+`scripts/soberania/sin-nadie.sh` cierra la salida de todos los servidores y las dos personas del ensayo de siempre se escriben, se mandan un archivo y se llaman. Después cuenta quién ha intentado salir, y hace un intento a propósito para saber que lo habría visto. Va en «A server of one's own», en GitHub.
+
+**Primer ensayo (trabajo 164076508156, versión `3a09052`): la gente, bien; el servidor, no.**
+
+| Qué | Resultado |
+|---|---|
+| Las dos personas, con la salida cerrada | 13 comprobaciones de 13: mensajes, archivo y llamada |
+| Intentos de salir de los servidores | **55, todos del contenedor de la app.** El trabajo se puso en rojo, que es para lo que está |
+
+**Quién era.** `lib/priceHelper.ts` abría una conexión con Binance dos segundos después de cargarse, y la volvía a abrir siempre. Next.js carga todas las rutas al arrancar, así que cada servidor de Ledger Chat, también los de otras organizaciones, recibía todo el día los precios de todo el mercado sin que nadie los mirase. No mandaba nada de nadie, pero le decía a Binance qué servidores existen y desde cuándo.
+
+**Ahora** un precio se pide cuando alguien lo necesita y se guarda quince segundos. `test/unit/soberania/on-load.test.ts` lee todos los archivos del servidor y se pone en rojo si alguno hace algo fuera solo por cargarse: con el código de antes falla y señala esa línea.
+
+No está probado que los 55 fueran suyos: el registro guardaba direcciones y no nombres. Desde ahora guarda también los nombres que se buscaron, y el resultado del segundo ensayo está en el PR.
 
 ## Lo que cuesta
 
