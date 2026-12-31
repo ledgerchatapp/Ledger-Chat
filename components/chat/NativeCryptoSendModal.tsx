@@ -32,6 +32,7 @@ import { checkEvmSend } from '@/lib/payments/rails';
 import { CANCELLED_IN_WALLET_MESSAGE, ETHEREUM_UNCONFIRMED_MESSAGE, ethereumEnd } from '@/lib/payments/ethereum-end';
 import { typedAmount } from '@/lib/aztec/wallet/amounts';
 import { useT } from '@/lib/i18n/client';
+import { useBackLayer } from '@/hooks/useMobileBackStack';
 import { PUBLIC_TIP_TOKENS, resolveTipToken, type PublicTipSymbol } from '@/lib/payments/publicTipTokens';
 import { TokenLogo } from '@/components/tokens/TokenLogo';
 
@@ -126,6 +127,15 @@ export function NativeCryptoSendModal({
   /** Handed to Ethereum, and nobody knows yet: this sheet does not send it a second time. */
   const [maybeSent, setMaybeSent] = useState(false);
   useEffect(() => { if (!isOpen) setMaybeSent(false); }, [isOpen]);
+
+  // Escape and Back close it like the X does.
+  useBackLayer(isOpen, onClose);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); onClose(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   const isPending = phase !== 'idle';
   const typed = useMemo(() => typedAmount(amount, selectedToken.decimals), [amount, selectedToken.decimals]), units = typed.units;
@@ -233,13 +243,13 @@ export function NativeCryptoSendModal({
       aria-labelledby="send-title"
     >
       <div
-        className="w-full max-w-[420px] bg-white rounded-t-[28px] sm:rounded-[24px] overflow-hidden border border-[#E8E8E6]"
+        className="w-full max-w-[420px] max-h-[92dvh] flex flex-col bg-white rounded-t-[28px] sm:rounded-[24px] overflow-hidden border border-[#E8E8E6]"
         style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4">
+        <div className="shrink-0 flex items-center justify-between px-6 pt-6 pb-4">
           <div>
-            <h2 id="send-title" className="text-[20px] font-semibold text-[#141900] tracking-tight">{title}</h2>
+            <h2 id="send-title" className="text-[20px] font-semibold text-[#141900] tracking-tight">{tr(title)}</h2>
             <p className="text-[12px] text-[#4b4f3b] tabular-nums mt-0.5">{tr("To: {0}", { 0: <span className="font-semibold text-[#141900]">{shortAddr(recipientAddress)}</span> })}
             </p>
           </div>
@@ -253,7 +263,7 @@ export function NativeCryptoSendModal({
           </button>
         </div>
 
-        <div className="px-6 flex flex-col gap-4 pb-2">
+        <div className="px-6 pb-2 flex-1 min-h-0 overflow-y-auto overscroll-contain"><div className="flex flex-col gap-4">
           {/* Recipient check */}
           <div className="flex items-start gap-3 bg-[#F9F3EA] border border-[#E8E8E6] rounded-2xl p-4">
             <AlertTriangle size={18} strokeWidth={1.75} className="text-[#141900] shrink-0 mt-0.5" />
@@ -407,7 +417,7 @@ export function NativeCryptoSendModal({
               <p className="text-[12.5px] text-[#4b4f3b] text-center leading-relaxed max-w-[260px]">{tr("Scan with another Ethereum wallet to pay {value} {symbol} on Ethereum mainnet to this address.", { value: units ? typed.text : '?', symbol: selectedToken.symbol })}</p>
             </div>
           )}
-        </div>
+        </div></div>
       </div>
     </div>
   );

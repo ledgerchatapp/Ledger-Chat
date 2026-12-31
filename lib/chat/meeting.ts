@@ -13,6 +13,7 @@
  */
 
 import { syncLocal } from '@/lib/sync/syncBridge';
+import { t as say } from '@/lib/i18n/runtime';
 
 export const MEETING_PREFIX = '__MEETING__::';
 export const MEETING_JOIN_EVENT = 'ledger:join-meeting';
@@ -113,7 +114,7 @@ export function describeMeetingTime(m: MeetingInvite, locale?: string): string {
   const e = new Date(meetingEndsAt(m));
   const day = s.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   const t = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-  return `${day}, ${t(s)} to ${t(e)}`;
+  return say('{day}, {start} to {end}', { day, start: t(s), end: t(e) });
 }
 
 /** Human countdown: "in 25 min", "in 3 h", "in 2 days", "now", "ended". */
@@ -122,12 +123,12 @@ export function describeCountdown(m: MeetingInvite, now = Date.now()): string {
   if (phase === 'ended') return 'Ended';
   if (phase === 'live') return 'Happening now';
   const mins = Math.max(1, Math.round((m.startsAt - now) / 60_000));
-  if (mins < 60) return `In ${mins} min`;
+  if (mins < 60) return say('In {n} min', { n: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 48) return `In ${hours} h`;
+  if (hours < 48) return say('In {n} h', { n: hours });
   // Nights in between, as people count them: from a Wednesday morning to a Saturday evening there are three days, not four.
   const day = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-  return `In ${Math.max(2, Math.round((day(m.startsAt) - day(now)) / 86_400_000))} days`;
+  return say('In {n} days', { n: Math.max(2, Math.round((day(m.startsAt) - day(now)) / 86_400_000)) });
 }
 
 /* ── Calendar file ─────────────────────────────────────────────────────── */

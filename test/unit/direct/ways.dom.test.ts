@@ -45,6 +45,7 @@ describe('offered with no internet', () => {
     await network(true); expect(links()).toEqual([]);
     kept = []; await network(false); expect(links()).toEqual([]);
   });
+  it('in the bar of a conversation too', () => { expect(readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8')).toMatch(/Messages will be sent when you reconnect\."\)\}<\/>\}<DirectWay offline \/>/); });
   it('where the chat cannot open: Bluetooth first for whoever has it', async () => {
     online = false; await show(NearbyWayIn); expect(links()).toEqual(['/direct']); expect(box.textContent).toContain('somebody next to you');
     localStorage.setItem((await import('@/lib/nearby/mark')).HERE, '1'); await network(false); expect(links()).toEqual(['/nearby', '/direct']);

@@ -191,6 +191,7 @@ export const ContactInfoModal = ({ title, onClose, children }: { title: string; 
   <div className="lg-scrim fixed inset-0 z-[260000] flex items-center justify-center p-3" onClick={onClose}>
     <motion.div
       role="dialog"
+      aria-modal="true"
       aria-label={title}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -627,6 +628,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({
       <motion.div key="contact-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} onClick={onClose} className={`fixed inset-0 z-[250000] ${compact ? 'bg-white' : 'lg-scrim'}`} aria-hidden="true" />
       <motion.aside
         role="dialog"
+        aria-modal="true"
         aria-label={group ? tr("Group info") : tr("Contact info")}
         initial={{ x: '100%' }}
         animate={{ x: 0 }}

@@ -1,0 +1,16 @@
+{
+ "Send Crypto": "Krypto senden",
+ "Opening the camera…": "Kamera wird geöffnet…",
+ "Nothing yet? The other device has to be on this same screen, showing its own code, and both on the same Wi-Fi. Point each camera at the code of the other.": "Noch nichts? Auf dem anderen Gerät muss dieselbe Seite offen sein und seinen eigenen Code zeigen, und beide müssen im selben WLAN sein. Richte jede Kamera auf den Code des anderen Geräts.",
+ "Check that you are online: while a bar says “You are offline”, nothing arrives, and the messages you write are sent when you reconnect.": "Prüfe, ob du online bist: Solange eine Leiste „Du bist offline“ anzeigt, kommt nichts an, und deine Nachrichten werden gesendet, sobald du wieder verbunden bist.",
+ "With no internet you can still talk with somebody next to you, on the same Wi-Fi: Settings › Direct link.": "Ohne Internet kannst du trotzdem mit jemandem neben dir sprechen, im selben WLAN: Einstellungen › Direktverbindung.",
+ "{day}, {start} to {end}": "{day}, {start} bis {end}",
+ "In {n} min": "In {n} Min.",
+ "In {n} h": "In {n} Std.",
+ "In {n} days": "In {n} Tagen",
+ "The private wallet has not been set up on this server yet.": "Die private Wallet ist hier noch nicht verfügbar.",
+ "The private wallet needs the Ethereum wallet you sign in with. Sign in with your wallet to use it.": "Die private Wallet braucht die Ethereum-Wallet, mit der du dich anmeldest. Melde dich mit deiner Wallet an, um sie zu nutzen.",
+ "Connect the wallet you signed in with. Its signature creates the keys of your private wallet.": "Verbinde die Wallet, mit der du dich angemeldet hast. Ihre Signatur erzeugt die Schlüssel deiner privaten Wallet.",
+ "The connected wallet is a different account from the one you signed in with. Switch accounts in your wallet.": "Die verbundene Wallet gehört zu einem anderen Konto als dem, mit dem du angemeldet bist. Wechsle das Konto in deiner Wallet.",
+ "In this community only the owner, the admins and the moderators can invite. Ask one of them for the link.": "In dieser Community können nur Inhaber, Admins und Moderatoren einladen. Bitte jemanden von ihnen um den Link."
+}

@@ -316,7 +316,7 @@ export function StoryViewer({ stories, authorName, isMine, sendViewReceipts, onC
       </div>
 
       {viewersOpen && (
-        <div className={s.viewers} role="dialog" aria-label={t('Viewed by')}>
+        <div className={s.viewers} role="dialog" aria-modal="true" aria-label={t('Viewed by')}>
           <div className={s.viewersHead}>
             <h2 className={s.viewersTitle}>{viewers ? t('Viewed by {n}', { n: viewers.length }) : t('Viewed by')}</h2>
             <button type="button" className={s.closeDark} onClick={() => setViewersOpen(false)} aria-label={t('Close')}><Cross size={18} /></button>

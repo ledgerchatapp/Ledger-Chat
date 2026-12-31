@@ -1,7 +1,7 @@
 "use client";
 import { WalletGlyph } from '@/components/chat/WalletGlyph';
 import { ChatListRow, formatRowTime } from '@/components/chat/list/ChatListRow';
-import { ChatListFilters, ChatListFilterEmpty, ChatListInboxEmpty, ChatListLoading, ChatListSection } from '@/components/chat/list/ChatListChrome';
+import { chatsUnknown, ChatListFilters, ChatListFilterEmpty, ChatListInboxEmpty, ChatListLoading, ChatListSection } from '@/components/chat/list/ChatListChrome';
 import { ArchivedEntry, ArchivedHeader, ArchivedNote } from '@/components/chat/list/ArchivedChats';
 import { LocalSearchResults } from '@/components/chat/list/LocalSearchResults';
 import { localSearch, searchableOf, type SearchChat, type SearchItem, type SearchKind } from '@/lib/chat/local-search';
@@ -214,6 +214,7 @@ import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
 import { AlphaNetworkBanner as AlphaNetworkBannerWeb } from '@/components/zk/AlphaNetworkBanner';
 const AlphaNetworkBanner = moneyOnly(AlphaNetworkBannerWeb);
 import { SyncStatusStrip } from '@/components/chat/SyncStatusStrip';
+import { DirectWay } from '@/components/direct/DirectWay';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
 import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
 import { passkeyLockAvailable, passkeyLockOn } from '@/lib/security/app-lock';
@@ -699,6 +700,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const clientRef = useRef<Client | null>(null);
   clientRef.current = client;
   const [isInitializing, setIsInitializing] = useState(false);
+  /** The client whose chats have been looked for once, on the network too. */
+  const [lookedFor, setLookedFor] = useState<Client | null>(null);
   const [isWaitingForSignature, setIsWaitingForSignatureState] = useState(false);
   /** The exact text XMTP asks the wallet to sign to unlock this device, shown before approval (SignaturePreview). */
   const [unlockText, setUnlockText] = useState<string | null>(null);
@@ -7725,6 +7728,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
            }
         }
         // --------------------------------------------------------
+        if (!cancelled) setLookedFor(client);
 
       } catch (e) {
         console.warn('[Ledger Chat] Global sync error:', e);
@@ -7738,6 +7742,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const syncGlobal = createSingleFlightRunner(syncGlobalOnce, () => cancelled);
 
     syncGlobal();
+    const lookLimit = setTimeout(() => setLookedFor(client), 60_000); // a network that never answers does not leave the list loading for ever
     // Run immediate sync when network returns or user returns to tab (critical after offline/mobile sleep)
     const onResumeSync = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -8875,7 +8880,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
     return () => { 
       cancelled = true; 
-      clearInterval(globalPoll); 
+      clearInterval(globalPoll); clearTimeout(lookLimit);
       window.removeEventListener('online', onResumeSync);
       document.removeEventListener('visibilitychange', onResumeSync);
       if (activeAbortController) activeAbortController.abort();
@@ -10036,6 +10041,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       return;
     }
     if (!address || !activePeer || !client) return;
+    // Emptied now: while the note went out its text stayed in the field, and one more tap sent it again, unsealed.
+    const to = activePeer;
+    setInputText('');
+    const giveBack = () => { if (activePeerRef.current === to) setInputText((now) => now || text); };
     try {
       // The note always sends. The epoch wrap is used only when this build
       // actually exports it. Any failure there falls back to sealing inside
@@ -10049,9 +10058,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       } catch {
         message = await sealNoteInsideMessage(text, [address, activePeer]);
       }
-      const sent = await executeSend(message);
-      if (sent) setInputText('');
+      if (!(await executeSend(message))) giveBack();
     } catch (err) {
+      giveBack();
       toast.error(err instanceof RecordSendError ? err.message : tr("Could not seal the note"));
     }
   };
@@ -10739,7 +10748,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       </GlassTabs>
 
       {/*  Sidebar: Conversation List — fixed width on desktop, full screen on mobile when no chat is active  */}
-      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'hidden min-[900px]:flex' : 'flex') : (showList ? 'flex' : 'hidden min-[900px]:flex')} w-full md:w-auto md:flex-1 md:min-w-0 min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden`} data-hl-list-col="">
+      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'hidden min-[900px]:flex' : 'flex') : (showList ? 'flex' : 'hidden min-[900px]:flex')} w-full md:w-auto md:flex-1 md:min-w-0 min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden`} data-hl-list-col="" data-skip-to="">
 
         {/* ── Sidebar Header ── */}
         <div className="lg-bar relative z-20 px-4 py-3 md:px-5 md:pt-5 md:pb-3 flex flex-col gap-3 md:gap-4" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))' }}>
@@ -10943,8 +10952,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   <div className="mx-5 md:mx-4 mt-1 h-px bg-black/[0.06]" aria-hidden="true" />
                 </div>
               )}
-              {conversations.length === 0 && isInitializing ? (
-                // The message client is still opening: "no chats" would not be true yet (design 055).
+              {conversations.length === 0 && chatsUnknown({ opening: isInitializing, client, lookedFor, willOpen: isConnected && !!address && !isEmailUser && !initError }) ? (
+                // The message client is still opening, or looking: "no chats" would not be true yet (design 055).
                 <ChatListLoading />
               ) : conversations.length === 0 ? (
                 <ChatListInboxEmpty
@@ -11146,7 +11155,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       </div>
 
       {/*  Chat Area  */}
-      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'flex' : 'hidden min-[900px]:flex') : (!showList ? 'flex' : 'hidden min-[900px]:flex')} relative flex-1 flex-col w-full h-full min-w-0 min-h-0 overflow-hidden`}>
+      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'flex' : 'hidden min-[900px]:flex') : (!showList ? 'flex' : 'hidden min-[900px]:flex')} relative flex-1 flex-col w-full h-full min-w-0 min-h-0 overflow-hidden`} data-skip-to={activePeer || activeCommunity || privateNotesOpen ? '' : undefined}>
         {privateNotesOpen && address && (
           <PrivateNotesView wallet={address} locked={isLocked} variant={compactLayout ? 'screen' : 'pane'} onClose={() => setPrivateNotesOpen(false)} />
         )}
@@ -11698,9 +11707,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {isOffline && (
                 <div className="flex items-center justify-center gap-2 px-4 min-h-9 py-1.5 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]" role="status">
                   <WifiOff size={15} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
-                  {nearChat.reaches
+                  <span>{nearChat.reaches
                     ? <>{tr("You are offline. Messages go by Bluetooth, and by the internet when you reconnect.")}</>
-                    : <>{tr("You are offline. Messages will be sent when you reconnect.")}</>}
+                    : <>{tr("You are offline. Messages will be sent when you reconnect.")}</>}<DirectWay offline /></span>
                 </div>
               )}
               {/*  Audio recording indicator  */}
@@ -11963,11 +11972,11 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                                       key={app.id}
                                       type="button"
                                       onClick={app.onClick}
-                                      disabled={app.disabled}
+                                      // Not `disabled`: a tap says what is missing.
                                       aria-disabled={app.disabled || undefined}
                                       role="menuitem"
                                       title={app.sublabel}
-                                      className="flex flex-col items-center gap-1.5 px-1 max-[299px]:px-0.5 pt-2 pb-1.5 min-h-[84px] w-full hover:bg-[#f2ede4] active:bg-[#e8e8e6] rounded-xl transition-colors select-none text-center disabled:opacity-50 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                                      className="flex flex-col items-center gap-1.5 px-1 max-[299px]:px-0.5 pt-2 pb-1.5 min-h-[84px] w-full hover:bg-[#f2ede4] active:bg-[#e8e8e6] rounded-xl transition-colors select-none text-center aria-disabled:opacity-50"
                                     >
                                       <span className={`lg-tile w-12 h-12 rounded-[14px] flex items-center justify-center flex-shrink-0 ${g === 'Pay' ? 'text-[#141900]' : 'text-[#141900]'}`} aria-hidden="true">
                                         {app.icon}

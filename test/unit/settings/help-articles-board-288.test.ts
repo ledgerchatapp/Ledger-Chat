@@ -8,12 +8,13 @@ import fs from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { HELP_ARTICLES, SUPPORT_HREF, helpArticle, helpArticleStrings } from '@/lib/help/articles';
+import { readDictionary } from '@/lib/i18n/fragments';
 import { HelpArticleView, HelpArticlesView } from '@/components/chat/settings/HelpArticlesPanel';
 
 const read = (p: string) => fs.readFileSync(p, 'utf8');
 const panel = read('components/chat/settings/HelpArticlesPanel.tsx');
 const settings = read('components/chat/LedgerSettingsFull.tsx');
-const dict = (l: string) => JSON.parse(read(`lib/i18n/messages/${l}.json`)) as Record<string, string>;
+const dict = (l: string) => readDictionary(l as 'es');
 
 describe('Help articles (288): the data', () => {
   it('ids are unique and each article has 3 to 6 short steps', () => {
@@ -52,6 +53,9 @@ describe('Help articles (288): the data', () => {
     const push = read('lib/push/pushStatus.ts');
     // The offline bar.
     expect(v2).toContain('{tr("You are offline. Messages will be sent when you reconnect.")}');
+    // With no internet: the direct link, and the way to it from the article.
+    expect(settings).toMatch(/label: 'Direct link'[^\n]*href: '\/direct'/);
+    expect(renderToStaticMarkup(React.createElement(HelpArticleView, { article: HELP_ARTICLES[0], onBack: () => undefined }))).toContain('href="/direct"');
     // Blocked messages are dropped; a muted chat only loses its alert.
     expect(v2).toMatch(/blockedPeersRef\.current\.has\(bgPeerLower\)\)\s*\{\s*continue;/);
     expect(settings).toContain('label={tr("Blocked addresses")}');

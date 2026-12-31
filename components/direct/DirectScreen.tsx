@@ -94,6 +94,13 @@ export interface DirectViewProps {
   onBegin: () => void; onChangeCamera: () => void; onRead: (text: string) => void; onWrite: (text: string) => boolean; onBack: () => void;
   onRing: (video: boolean) => void; onAccept: (video: boolean) => void; onHangUp: () => void; onMute: (yes: boolean) => void; onCamera: (on: boolean, flip?: boolean) => void;
 }
+/** The code is on the screen and nothing happens: who waits cannot see the other device, so it is told what has to be there. */
+export const LATE_MS = 40_000;
+function Late() {
+  const tr = useT(), [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), LATE_MS); return () => clearTimeout(t); }, []);
+  return <div role="status" data-testid="direct-late">{late ? <LdNote>{tr('Nothing yet? The other device has to be on this same screen, showing its own code, and both on the same Wi-Fi. Point each camera at the code of the other.')}</LdNote> : null}</div>;
+}
 const COLUMN: React.CSSProperties = { width: '100%', maxWidth: 640, margin: '0 auto', boxSizing: 'border-box' };
 
 /** The screen without what is behind it, so that it can be drawn and tested in each state. */
@@ -113,6 +120,7 @@ export function DirectView(p: DirectViewProps) {
             <p className="ld-body" role="status" data-testid="direct-step" style={{ textAlign: 'center', fontWeight: 600 }}>
               {state === 'answered' ? tr('Code read. Now let the other device read this one.') : tr('Point this camera at the code on the other screen.')}
             </p>
+            <Late key={state} />
             {/* Side by side where there is room: two computers face to face see each other's code whole. */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center', alignItems: 'flex-start' }}>
               <div style={{ flex: '1 1 270px', maxWidth: 340 }}><Shown code={p.view.code} /></div>
@@ -143,7 +151,7 @@ export function DirectView(p: DirectViewProps) {
           </>
         )}
       </div>
-      {pairing ? null : <LdBar primary={<LdButton onClick={p.onBegin} disabled={p.busy} data-testid="direct-begin">{apart ? tr('Connect again') : tr('Connect two devices')}</LdButton>} help={tr('It asks for the camera, to read the code of the other device.')} />}
+      {pairing ? null : <LdBar primary={<LdButton onClick={p.onBegin} disabled={p.busy} data-testid="direct-begin">{p.busy ? tr('Opening the camera…') : apart ? tr('Connect again') : tr('Connect two devices')}</LdButton>} help={tr('It asks for the camera, to read the code of the other device.')} />}
     </main>
   );
 }

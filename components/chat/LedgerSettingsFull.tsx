@@ -2024,7 +2024,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
               {/* Visibility (16 Dec 2026, docs/plan/PROMPT_MODERACION_Y_SOPORTE.md §6): the sheet is capped at the screen's
                   height and its content scrolls here. It used to grow past the top edge, where its title and close button
                   could not be reached (Linked devices with several computers). */}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="settings-sheet-scroll">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2.5" data-testid="settings-sheet-scroll">
 
               {/* ── Linked devices (WhatsApp / Signal model) ── */}
               {modal === 'linked_devices' && (
