@@ -166,7 +166,7 @@ describe('037 on screen', () => {
 
   it('is mounted in the chat beside the other device approvers, with a harness state for its shot', () => {
     expect(chat).toContain("import { NewDeviceNotice } from '@/components/link/NewDeviceNotice';");
-    expect(chat).toMatch(/<DeviceKeyApprover wallet=\{address\} \/>\n[^\n]*\n\s*<NewDeviceNotice wallet=\{address\} \/>/);
+    expect(chat).toMatch(/<DeviceKeyApprover wallet=\{address\} \/>\n[^\n]*\n\s*\{client && <NewDeviceNotice wallet=\{address\} \/>\}/); // Since 31 Dec 2026 the list is drawn before the messages are open; this waits for them, as before.
     expect(harness).toContain("param('state') === 'new-device'");
     expect(fs.readFileSync('scripts/ui/screenshots.mjs', 'utf8')).toContain("/chat?e2e=chatlist&state=new-device");
   });
