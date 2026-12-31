@@ -2,7 +2,7 @@
 
 31-12-2026. Con esto, ledgerchat.org funciona **sin Railway y sin Cloudflare**: la app, las cuentas, las comunidades, los mensajes de nuestro motor, los avisos, las llamadas y los archivos, en una máquina que manda el operador.
 
-**Probado** en GitHub con una producción inventada: se pierde con su gente dentro y vuelve en una máquina vacía, con una orden (`test/selfhost/move.sh`, programa «The move»). **Sin probar:** con los datos de verdad, en una máquina de internet y con teléfonos.
+**Se prueba** en GitHub con una producción inventada, y qué ha salido está en `docs/audit/VERIFICATION_2026-12-31_LA_MUDANZA.md`: se pierde con su gente dentro y vuelve en una máquina vacía, con una orden (`test/selfhost/move.sh`, programa «The move»). **Sin probar:** con los datos de verdad, en una máquina de internet y con teléfonos.
 
 ## Qué máquina
 
@@ -24,7 +24,7 @@ git clone https://github.com/ledgerchatapp/Ledger-Chat && cd Ledger-Chat
 LEDGERCHAT_LANG=es selfhost/machine.sh
 ```
 
-Pone Docker, memoria de intercambio para compilar, las actualizaciones de seguridad y, si hay una llave, cierra la entrada con contraseña. Se puede repetir. **Antes de cerrar esa ventana, abre otra y comprueba que entras.** La contraseña que te dé la compañía no se escribe en ningún chat.
+Pone Docker, memoria de intercambio para compilar, las actualizaciones de seguridad y, si hay una llave, cierra la entrada con contraseña. Se puede repetir. Probado con una máquina de juguete, aún no con una alquilada. **Antes de cerrar esa ventana, abre otra y comprueba que entras.** La contraseña que te dé la compañía no se escribe en ningún chat.
 
 ## Un ensayo, la víspera
 

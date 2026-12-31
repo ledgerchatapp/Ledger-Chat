@@ -39,7 +39,7 @@ export async function cloudStories(o) {
   say(hear, 'everybody hears everybody');
   if (MEDIA === 'video') say(sight, 'everybody sees everybody');
   // In an engine that is only on the machines of GitHub, this is all that there is to know why.
-  const why = async () => { for (const p of people) console.log(`     person ${p.n}: ${JSON.stringify((await run(p, () => window.person.view())).peers.map((x) => [x.link, x.mic, x.cam]))}; asked: ${((await run(p, () => window.person.asked())) ?? []).join('; ')}`); };
+  const why = async () => { for (const p of people) console.log(`     person ${p.n}: ${JSON.stringify((await run(p, () => window.person.view())).peers.map((x) => [x.link, x.mic, x.cam]))}; asked: ${((await run(p, () => window.person.asked())) ?? []).join('; ')}`); await cloud?.lab.tell?.(); };
   if (!hear || !sight) { r.forEach((x, i) => console.log(`     person ${i}: voices ${x.voices.map((v) => Math.round(v.packets)).join()} a second, pictures ${x.seen.map((f) => f.toFixed(1)).join()}`)); await why(); }
   const posts = (await Promise.all(people.map((p) => run(p, () => window.person.posts())))).flat();
   console.log(`     posts of the group: ${posts.length}, ${Math.round(posts.reduce((n, x) => n + x.length, 0) / 1024)} KB, the longest ${Math.max(...posts.map((x) => x.length))}; connected after ${(await Promise.all(people.map((p) => run(p, () => Math.max(0, ...Object.values(window.person.connectedAt())))))).join(', ')} ms`);
@@ -60,7 +60,7 @@ export async function cloudStories(o) {
     await Promise.all(inCall().map((p) => run(p, () => window.person.look(Object.fromEntries(window.person.view().peers.map((x) => [x.key, 'none'])))))); await wait(6_000);
     const none = await measure('everybody with the screen closed'); const heard = none.every((x) => x.voices.every((v) => v.packets > 10)); say(heard, 'with the screen closed they are still heard');
     if (!heard) { none.forEach((x, i) => console.log(`     person ${i}: voices ${x.voices.map((v) => Math.round(v.packets)).join()} a second`)); await why(); }
-    await see(720); say(await until(async () => (await got(a)).every((g) => g.camera?.w >= 640), 8_000), 'and seen again when it opens');
+    await see(720); const again = await until(async () => (await got(a)).every((g) => g.camera?.w >= 640), 8_000); say(again, 'and seen again when it opens'); if (!again) await why();
   }
   if (wants('switches')) {
     await run(a, () => window.person.loud(0.2)); say(await until(async () => (await got(b)).find((g) => g.inbox === a.inbox)?.level > 0.1, 3_000), 'how loud somebody speaks is told by their own device');
@@ -68,7 +68,7 @@ export async function cloudStories(o) {
     await run(a, () => window.person.mic(false)); say(await until(async () => (await of(b))?.mic === false, 3_000), 'the others are told that a microphone was turned off');
     await run(a, () => window.person.mic(true)); say(await until(async () => (await of(b))?.mic === true, 3_000), 'and on again');
     await run(a, () => window.person.cam(false)); say(await until(async () => { const g = await of(b); return g?.cam === false && !g.camera; }, 3_000), 'a camera turned off goes from the others');
-    const t = Date.now(); await run(a, () => window.person.cam(true)); say(await until(async () => { const g = await of(b); return g?.cam && g.camera?.n > 0 && g.camera.w > 0; }, 6_000), `and comes back when it is on, ${Date.now() - t} ms after`);
+    const t = Date.now(); await run(a, () => window.person.cam(true)); const back = await until(async () => { const g = await of(b); return g?.cam && g.camera?.n > 0 && g.camera.w > 0; }, 6_000); say(back, `and comes back when it is on, ${Date.now() - t} ms after`); if (!back) await why();
     const s = Date.now(); await run(a, () => window.person.screen(true)); await run(b, (k) => window.person.see(720, k), (await of(b)).key);
     say(await until(async () => { const g = await of(b); return g?.screen; }, 4_000), 'the others are told of a shared screen');
     await run(b, (k) => window.person.see(720, k), (await of(b)).key);
