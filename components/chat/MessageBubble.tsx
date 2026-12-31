@@ -490,7 +490,7 @@ export const CallLogBubble = React.memo(({ content, chat }: { content: string; i
           }}
           aria-label={e.kind === 'video' ? tr("Video call back") : tr("Call back")}
           title={e.kind === 'video' ? tr("Video call back") : tr("Call back")}
-          className="icon-btn ml-1 w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-[#141900] hover:bg-black/[0.05] active:scale-95 transition"
+          className="icon-btn tap-b ml-1 w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-[#141900] hover:bg-black/[0.05] active:scale-95 transition"
         >
           {e.kind === 'video' ? <Video size={17} strokeWidth={2} /> : <Phone size={17} strokeWidth={2} />}
         </button>
@@ -1174,7 +1174,7 @@ const MessageBubbleBody = React.memo(({
                       onClick={() => onReact(msg.id, emoji)}
                       aria-pressed={mine}
                       aria-label={`${emoji} ${Array.isArray(users) ? users.length : ''}`}
-                      className={`icon-btn lg-pill text-[13px] h-6 px-1.5 rounded-full flex items-center gap-1 transition-transform active:scale-95 ${
+                      className={`icon-btn tap-b lg-pill text-[13px] h-6 px-1.5 rounded-full flex items-center gap-1 transition-transform active:scale-95 ${
                         mine ? 'ring-1 ring-[#141900]' : ''
                       }`}
                     >

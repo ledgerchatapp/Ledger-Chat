@@ -24,7 +24,7 @@ describe('decline with a message (179)', () => {
     for (const r of QUICK_REPLIES) expect(es[r], r).toBeTruthy();
   });
   it('sends the reply to the caller and declines; "Write another message" keeps the old path', () => {
-    expect(chat).toMatch(/onQuickReply=\{\(text\) => \{\s*const caller = callPeerAddrRef\.current;\s*void declineCall\(\);/);
+    expect(chat).toMatch(/onQuickReply=\{\(text\) => \{\s*if \(stillOpening\(\)\) return;[^\n]*\s*const caller = callPeerAddrRef\.current;\s*void declineCall\(\);/);
     expect(chat).toMatch(/executeSendRef\.current\?\.\(text, \{ to: caller \}\)/);
     expect(screens).toMatch(/onWrite=\{once\(onMessage\)\}/);
   });
