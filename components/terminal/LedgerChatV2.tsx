@@ -521,7 +521,7 @@ import { callFailureFrom, type CallFailure } from '@/lib/calls/connect-failure';
 import { applyStartCamera, callStartConstraints, callStartPrefs } from '@/lib/calls/start-prefs';
 import { CallDock, CallMoreSheet, ScreenShareBar, SelfView, SelfViewOff, SignalOrb, StageTag, StageVideo, framedStageClass, FloatingReactions, AnimatePresence as CallPresence, useAutoHide, orbClass, chromeClass, hiddenTopClass, type Corner, type FloatingReaction, type MoreRow } from '@/components/chat/call/CallChrome';
 import { CALL_REACTION_GAP_MS, callReactionSignal, parseCallReaction } from '@/lib/calls/reactions';
-import { flushOutbox, leaveParked, localOutbox, park, unpark } from '@/lib/chat/outbox';
+import { flushOutbox, leaveParked, localOutbox, park, unpark, madeAs, takenIds } from '@/lib/chat/outbox';
 import { useNearChat } from '@/components/nearby/useNear';
 import { NearbyWayIn } from '@/components/nearby/NearbyWayIn';
 import { callIdentity, type CallIdentity } from '@/lib/calls/seal/identity';
@@ -3435,17 +3435,17 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // Counted as the person sees them: call signals are dropped unsent, not "waiting messages".
         const pending = items.filter((it) => !isCallSignalText(typeof it === 'string' ? it : String(it?.content || ''))).length;
         if (reconnected && pending > 0) toast.info(pending === 1 ? tr("Back online. Sending 1 waiting message.") : tr("Back online. Sending {count} waiting messages.", { count: pending }));
-        const pass = outboxPass(client, address, (send) => sendQueueRef.current.run(send));
+        const pass = outboxPass(client, address, (send) => sendQueueRef.current.run(send), takenIds(items));
         try {
           const r = await flushOutbox(store, {
             send: async (peer, text, id) => {
-              const realId = await pass.send(peer, text);
+              const realId = await pass.send(peer, text, id ? (made) => madeAs(store, id, made) : undefined);
               // The bubble that said "Not sent" becomes the message that went out.
               if (id && realId) nearChat.became(peer, id, realId);
               if (id && realId) setMessages(prev => confirmOptimistic(prev, id, realId).map((m: any) => (m.id === realId && m.failed ? { ...m, failed: false, error: undefined, status: 'sent' } : m)));
               if (id && waitsToPublish(client, peer)) throw new Error('not published yet'); // stays, and is found next time
             },
-            alreadySent: pass.alreadySent,
+            alreadySent: (peer, text, at, _id, sentAs) => pass.alreadySent(peer, text, at, sentAs),
             toDraft: (peer, text) => {
               const key = `ledger_draft_${address.toLowerCase()}_${peer.toLowerCase()}`;
               if (idleStorage.read(key) || activePeerRef.current?.toLowerCase() === peer.toLowerCase()) return false;
@@ -9780,7 +9780,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       const peerAtSend = activePeer;
       const realId = isSignal
         ? await sendMessage(client, peerAtSend, finalContent, address)
-        : await sendQueueRef.current.run(() => sendMessage(client, peerAtSend, finalContent, address));
+        : await sendQueueRef.current.run(() => sendMessage(client, peerAtSend, finalContent, address, parked ? (made) => madeAs(localOutbox(address), optimisticId, made) : undefined));
 
       // ── Swap the optimistic bubble for the real message, by id ──────────────
       // Pairing them by content (when the stream echo or the 12 s poll arrived)

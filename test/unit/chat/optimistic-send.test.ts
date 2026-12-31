@@ -108,7 +108,7 @@ describe('chat wiring', () => {
   });
 
   it('messages go through the queue; call signals skip it', () => {
-    expect(send).toMatch(/isSignal\s+\? await sendMessage\(client, peerAtSend, finalContent, address\)\s+: await sendQueueRef\.current\.run\(\(\) => sendMessage\(client, peerAtSend, finalContent, address\)\)/);
+    expect(send).toMatch(/isSignal\s+\? await sendMessage\(client, peerAtSend, finalContent, address\)\s+: await sendQueueRef\.current\.run\(\(\) => sendMessage\(client, peerAtSend, finalContent, address, /);
     expect(send).toMatch(/confirmOptimistic\(prev, optimisticId, realId\)/);
     expect(send).toMatch(/failOptimistic\(prev, optimisticId, errString\)/);
   });

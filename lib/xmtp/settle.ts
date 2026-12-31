@@ -52,6 +52,9 @@ async function stateOf(convs: Conversations | undefined, id: string) {
   return { state, m } as const;
 }
 
+/** Whether this device has the message, out or not. */
+export const isHere = async (client: { conversations?: unknown } | null | undefined, id: string): Promise<boolean> => !!(await stateOf(client?.conversations as Conversations | undefined, id)).m;
+
 const WAIT_MS = 10_000;
 /** Whether the network answers now (that of the conversations of this client). */
 export const answers = (convs: Conversations | undefined): Promise<boolean> =>

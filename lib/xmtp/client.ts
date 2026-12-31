@@ -41,7 +41,7 @@ import type { ChatClient as Client } from './contract';
 import { isSyncWaitError, redactXmtpError } from './syncErrors';
 import { probeMessageDb, takeMessageDb, XmtpDbBusyError } from './db-lock';
 import { startClient, type Start } from './start-client';
-import { groupsWaiting, isOut, NotPublishedError, publishWaiting, settle, whereNow, withoutMoved } from './settle';
+import { groupsWaiting, isHere, isOut, NotPublishedError, publishWaiting, settle, whereNow, withoutMoved } from './settle';
 import { findSent } from '@/lib/chat/outbox';
 import { isCallSignalText } from '@/lib/calls/signals';
 import { isControlKindOrType } from './message-kind';
@@ -990,11 +990,22 @@ export class PeerNotOnXmtpError extends Error {
   }
 }
 
+/** How long a try waits for the message to be made, and how long all of them do. Making it is local work, with no network. */
+const PREPARE_WAIT_MS = 5_000;
+const PREPARE_LIMIT_MS = 60_000;
+const PREPARE_TIMEOUT = 'prepare timeout';
+type Making = { dm: any; done: Promise<{ id: string; announced: string[] }>; id?: string };
+/** Messages that were called "not sent" while they were still being made, by chat and words. Not for long: the same words later are another message. */
+const unfinished = new Map<string, Making>();
+const UNFINISHED_MS = 10 * 60_000;
+
 export async function sendMessage(
   client: Client | null | undefined,
   toAddress: string,
   content: string,
   senderEthAddress?: string,
+  /** Told the id as soon as there is one, before the message is out: the outbox keeps it (lib/chat/outbox.ts). */
+  made?: (id: string) => void,
 ): Promise<string | undefined> {
   // Returns the XMTP message id of what was sent. The chat uses it to swap
   // its optimistic bubble for the real message deterministically, instead of
@@ -1055,7 +1066,7 @@ export async function sendMessage(
     if (resolvedConv && (typeof (resolvedConv as any).addMembersByIdentifiers === 'function' || typeof (resolvedConv as any).addMembers === 'function' || typeof (resolvedConv as any).peerInboxId !== 'function')) {
       if (ephemeral) return undefined;
       const groupId = String((resolvedConv as any).id || finalTo);
-      const posted = await sendGroupMessage(client, groupId, content);
+      const posted = await sendGroupMessage(client, groupId, content, ephemeral ? undefined : made);
       void wakeAfter(client, groupId, content);
       return posted;
     }
@@ -1075,9 +1086,18 @@ export async function sendMessage(
   let sentId: string | undefined;
   /** What the post-quantum layer has to give again if it did not get out (pq-bridge.ts). */
   let announced: string[] = [];
+  /**
+   * The message being made. On a slow phone it takes longer than PREPARE_WAIT_MS, and giving up on it does not stop it: each new
+   * try made another one, and both went out when the network came (31 Dec 2026). Whoever tries again waits for this same one.
+   */
+  const unfinishedKey = `${cacheKey}\0${content}`;
+  let making = ephemeral ? undefined : unfinished.get(unfinishedKey);
+  unfinished.delete(unfinishedKey);
+  const giveUpAt = Date.now() + PREPARE_LIMIT_MS;
 
   for (let i = 0; i < 4; i++) {
     try {
+      if (making) dm = making.dm;
       if (!dm) {
         dm = await withTimeout(openDm(), 8000, 'newDm timeout');
         activeDmLastSync.set(cacheKey, Date.now());
@@ -1093,7 +1113,7 @@ export async function sendMessage(
           await runSerial(cacheKey, () => withTimeout(staleDm.sync(), 4000, 'sync timeout')).catch(() => {});
         }
       }
-      if (!sentId) {
+      if (!sentId && !making) {
         const usable = await ensureSendableDm(client, cacheKey, dm, selfInbox, route.kind === 'address' ? identifier : null, ephemeral);
         if (!usable) {
           // A receipt or typing signal for a DM the other person cannot read: not sent, never queued.
@@ -1101,14 +1121,24 @@ export async function sendMessage(
           return undefined;
         }
         dm = usable;
-        // Post-quantum layer (lib/xmtp/pq-bridge.ts, DMs only, never signals): a new session goes
-        // first, then the envelope. If the layer is active and sealing fails, this throws and
-        // nothing is sent in clear.
-        const pq = ephemeral ? { pre: [] as string[], content, plain: undefined } : await pqOutgoing(client, dm, content);
-        for (const pre of pq.pre) await withTimeout<string>(dm.sendOptimistic(pre), 5000, 'prepare timeout');
-        announced = [...pq.pre, pq.content];
-        sentId = await withTimeout<string>(dm.sendOptimistic(pq.content), 5000, 'prepare timeout');
-        await pqAfterSend(client, String(dm?.id ?? ''), sentId, pq.plain, pq.content);
+        const inDm = dm;
+        making = { dm, done: (async () => {
+          // Post-quantum layer (lib/xmtp/pq-bridge.ts, DMs only, never signals): a new session goes
+          // first, then the envelope. If the layer is active and sealing fails, this throws and
+          // nothing is sent in clear.
+          const pq = ephemeral ? { pre: [] as string[], content, plain: undefined } : await pqOutgoing(client, inDm, content);
+          for (const pre of pq.pre) await inDm.sendOptimistic(pre);
+          const id: string = await inDm.sendOptimistic(pq.content);
+          await pqAfterSend(client, String(inDm?.id ?? ''), id, pq.plain, pq.content);
+          return { id, announced: [...pq.pre, pq.content] };
+        })() };
+        making.done.catch(() => {}); // it can fail while nobody waits for it
+      }
+      if (!sentId) {
+        const one = await withTimeout(making!.done, PREPARE_WAIT_MS, PREPARE_TIMEOUT);
+        sentId = one.id;
+        announced = one.announced;
+        if (!ephemeral) made?.(one.id);
       }
       activeDmCache.set(cacheKey, dm);
       // Serialised per conversation (publishSerial). A timeout here only stops waiting: the
@@ -1139,6 +1169,13 @@ export async function sendMessage(
         // more attempts (that delayed every following message): publish in the background.
         break;
       }
+      if (making && sendErr?.message === PREPARE_TIMEOUT) {
+        // A typing signal that takes this long is not worth waiting for.
+        if (ephemeral || Date.now() >= giveUpAt) break;
+        i--; // still the same try
+        continue;
+      }
+      making = undefined; // it could not be made: there is none
       if (route.kind === 'address' && isSyncWaitError(sendErr)) {
         // "synced N messages … from cursor": the DM was created and its commit published; only
         // the wait for the network's receipt ran out. Use that DM instead of creating another
@@ -1183,6 +1220,14 @@ export async function sendMessage(
     return sentId;
   }
 
+  // Said as not sent while it is still being made: the same words to the same chat are this one, if they are sent again.
+  if (making && !ephemeral) {
+    const late = making;
+    const forget = () => { if (unfinished.get(unfinishedKey) === late) unfinished.delete(unfinishedKey); };
+    unfinished.set(unfinishedKey, late);
+    setTimeout(forget, UNFINISHED_MS);
+    late.done.then((one) => { late.id = one.id; made?.(one.id); }, forget);
+  }
   diag('send_failed', { error: String(lastError?.message ?? lastError).slice(0, 120) });
   reportDelivery('send_failed', lastError);
   throw new Error(`Message delivery failed via XMTP: ${lastError?.message || 'Network error'}`);
@@ -1562,7 +1607,7 @@ export function waitsToPublish(client: Client | null | undefined, peer: string):
  * Throws when it cannot be known now (no network to find the chat with) or when it is not out yet: the outbox keeps it.
  * Until 26 Dec 2026 "it cannot be known" counted as "no", and a bad connection sent the message again.
  */
-export async function finishSent(client: Client, peer: string, text: string, at: number, used: Set<string>): Promise<boolean> {
+export async function finishSent(client: Client, peer: string, text: string, at: number, used: Set<string>, sentAs?: string): Promise<boolean> {
   const convs: any = client.conversations;
   const id = (peer || '').trim();
   const conv = CONVERSATION_ID_RE.test(id)
@@ -1577,15 +1622,21 @@ export async function finishSent(client: Client, peer: string, text: string, at:
   const group = typeof conv.peerInboxId !== 'function' ? (await import('./groups')).runGroupSerial : null;
   const inTurn = <T,>(run: () => Promise<T>): Promise<T> => (group ? group(String(conv.id), run) : new Promise<T>((ok, no) => { runSerial(key, () => run().then(ok, (e) => { no(e); throw e; })).catch(() => {}); }));
   await inTurn(() => withTimeout(Promise.resolve(conv.sync?.()), 8_000, 'sync timeout'));
+  // By its id, when it had one. By the hour alone it was not found with a clock a few seconds ahead of the server's, which is
+  // the hour that a message has once it arrives, and it went out twice (31 Dec 2026).
+  const byName = sentAs ? whereNow(sentAs) : '';
+  const known = byName && await inTurn(() => isHere(client, byName)) ? byName : null;
+  if (known) used.add(known);
+  for (const [key, m] of unfinished) if (m.id && m.id === sentAs) unfinished.delete(key);
   // From when it was written on, however many came after it. Read each time: one that was being sent when the pass began is here now.
-  const raw = await inTurn(() => Promise.resolve(conv.messages({ sentAfterNs: BigInt(Math.max(0, at - 6_000)) * 1_000_000n })));
+  const raw = known ? [] : await inTurn(() => Promise.resolve(conv.messages({ sentAfterNs: BigInt(Math.max(0, at - 6_000)) * 1_000_000n })));
   const since = await pqTransformList(client, raw);
   for (const u of [...used]) used.add(whereNow(u)); // one of this pass that had to be written again meanwhile
   const me = String((client as any).inboxId || '');
   // As it was written too: what names a message that was written again says the copy's id now (settle.ts). Only of what is
   // shown: the first of two that are the same is not one of the messages that wait.
   const shown = new Set(since.map((m: any) => String(m?.id ?? '')));
-  const found = findSent(since, me, text, at, used) ?? findSent((raw ?? []).filter((m: any) => shown.has(String(m?.id ?? ''))), me, text, at, used);
+  const found = known ?? findSent(since, me, text, at, used) ?? findSent((raw ?? []).filter((m: any) => shown.has(String(m?.id ?? ''))), me, text, at, used);
   if (!found) return false;
   if (group) {
     // All of it in the group's turn, as its own retries do (groups.ts): none waits for another that holds it.
@@ -1603,12 +1654,13 @@ export async function finishSent(client: Client, peer: string, text: string, at:
  * One pass over the outbox (flushOutbox). The same words may wait twice, so each message that this pass finds or sends counts
  * for one of them only.
  */
-export function outboxPass(client: Client, from: string, inTurn: <T>(send: () => Promise<T>) => Promise<T>) {
-  const used = new Set<string>();
+export function outboxPass(client: Client, from: string, inTurn: <T>(send: () => Promise<T>) => Promise<T>, taken: Iterable<string> = []) {
+  // `taken`: the ids that entries of the list have already. None of them is the message of another entry with the same words.
+  const used = new Set<string>(taken);
   return {
-    alreadySent: (peer: string, text: string, at: number) => finishSent(client, peer, text, at, used),
-    send: async (peer: string, text: string) => {
-      const id = await inTurn(() => sendMessage(client, peer, text, from));
+    alreadySent: (peer: string, text: string, at: number, sentAs?: string) => finishSent(client, peer, text, at, used, sentAs),
+    send: async (peer: string, text: string, made?: (id: string) => void) => {
+      const id = await inTurn(() => sendMessage(client, peer, text, from, made));
       if (id) used.add(id);
       return id;
     },
