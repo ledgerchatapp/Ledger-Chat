@@ -22,7 +22,8 @@
  * Pure apart from the callbacks, so it is unit-tested.
  */
 
-export type OutboxItem = string | { peer?: string; content?: string; id?: string; at?: number; failedAt?: number };
+/** `sentAs`: the id that the message has in the engine, from the moment it was made. Out or not, it is that one and no other. */
+export type OutboxItem = string | { peer?: string; content?: string; id?: string; at?: number; failedAt?: number; sentAs?: string };
 
 export interface OutboxStore {
   read(): OutboxItem[];
@@ -103,6 +104,14 @@ export function leaveParked(store: OutboxStore, id: string, failedAt?: number): 
   if (failedAt) store.write(store.read().map((x) => (typeof x !== 'string' && x.id === id ? { ...x, failedAt } : x)));
 }
 
+/** The message was made: from now on the entry is found by its id, whatever the clocks say. */
+export function madeAs(store: OutboxStore, id: string, sentAs: string): void {
+  const now = store.read();
+  if (now.some((x) => typeof x !== 'string' && x.id === id && x.sentAs !== sentAs)) store.write(now.map((x) => (typeof x !== 'string' && x.id === id ? { ...x, sentAs } : x)));
+}
+/** The ids that entries of this list have. */
+export const takenIds = (items: readonly OutboxItem[]): string[] => items.flatMap((x) => (typeof x !== 'string' && x.sentAs ? [x.sentAs] : []));
+
 export interface SentMessage { id?: unknown; senderInboxId?: unknown; content?: unknown; sentAtNs?: unknown }
 
 /** This same text, written by us in this conversation since then. Each message found answers for one entry only. */
@@ -134,7 +143,7 @@ export async function flushOutbox(
     isStale: (content: string) => boolean;
     pause?: () => Promise<void>;
     /** Whether an earlier run already sent it (findSent), publishing it if it still had to be. */
-    alreadySent?: (peer: string, content: string, at: number, id: string) => Promise<boolean>;
+    alreadySent?: (peer: string, content: string, at: number, id: string, sentAs?: string) => Promise<boolean>;
     /** Takes the text back as a draft of that chat; false when it cannot (there is a draft already). */
     toDraft?: (peer: string, text: string) => boolean;
     now?: number;
@@ -156,9 +165,13 @@ export async function flushOutbox(
       continue;
     }
     const { id = '', at = 0, failedAt = 0 } = typeof item === 'string' ? {} : item;
+    // As it is now: the message may have been made since the pass began.
+    const live = id ? store.read().find((x) => typeof x !== 'string' && x.id === id) : item;
+    if (!live) continue; // sent or deleted meanwhile
+    const sentAs = typeof live === 'string' ? undefined : live.sentAs;
     if (id) sending.add(id);
     try {
-      if (at && deps.alreadySent && (await deps.alreadySent(peer, content, at, id))) {
+      if (at && deps.alreadySent && (await deps.alreadySent(peer, content, at, id, sentAs))) {
         removeOne(store, item);
         out.found = (out.found ?? 0) + 1;
         continue;

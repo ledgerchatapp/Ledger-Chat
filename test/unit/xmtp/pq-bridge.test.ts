@@ -167,16 +167,18 @@ describe('pq-bridge, layer off', () => {
 describe('wiring in lib/xmtp/client.ts', () => {
   const src = fs.readFileSync('lib/xmtp/client.ts', 'utf8');
   it('seals only DMs and never signals, and remembers the plaintext under the real id', () => {
-    expect(src).toMatch(/const pq = ephemeral \? \{ pre: \[\] as string\[\], content, plain: undefined \} : await pqOutgoing\(client, dm, content\);/);
-    expect(src).toMatch(/sentId = await withTimeout<string>\(dm\.sendOptimistic\(pq\.content\)/);
-    expect(src).toMatch(/await pqAfterSend\(client, String\(dm\?\.id \?\? ''\), sentId, pq\.plain, pq\.content\);/);
+    expect(src).toMatch(/const pq = ephemeral \? \{ pre: \[\] as string\[\], content, plain: undefined \} : await pqOutgoing\(client, inDm, content\);/);
+    expect(src).toMatch(/const id: string = await inDm\.sendOptimistic\(pq\.content\);/);
+    expect(src).toMatch(/await pqAfterSend\(client, String\(inDm\?\.id \?\? ''\), id, pq\.plain, pq\.content\);/);
     // Told only once it is on the network: written down here is not enough (a DM that never publishes).
-    const [ready, out, told] = ['announced = [...pq.pre, pq.content];', 'await withTimeout(publishSerial(cacheKey, dm), PUBLISH_WAIT_MS', 'for (const a of announced) await pqPosted(client'].map((x) => src.indexOf(x));
+    const [ready, out, told] = ['announced = one.announced;', 'await withTimeout(publishSerial(cacheKey, dm), PUBLISH_WAIT_MS', 'for (const a of announced) await pqPosted(client'].map((x) => src.indexOf(x));
     expect(ready).toBeGreaterThan(0);
     expect(out).toBeGreaterThan(ready);
     expect(told).toBeGreaterThan(out);
     // The group branch returns before the DM path, so groups are never sealed.
-    expect(src.indexOf('return sendGroupMessage(client')).toBeLessThan(src.indexOf('await pqOutgoing(client, dm, content)'));
+    const group = src.indexOf('await sendGroupMessage(client, groupId, content');
+    expect(group).toBeGreaterThan(0);
+    expect(group).toBeLessThan(src.indexOf('await pqOutgoing(client, inDm, content)'));
   });
   it('every read path goes through the layer', () => {
     expect(src).toMatch(/return pqTransformList\(client, await getMessagesRaw\(client, peerAddress\)\);/);

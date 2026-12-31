@@ -474,6 +474,10 @@ async function ensureGroupActive(client: Client, group: any): Promise<void> {
   }
 }
 
+const PREPARE_TIMEOUT = 'prepare timeout';
+/** Posts called "not sent" while they were still being made, by group and words. */
+const unfinished = new Map<string, Promise<string>>();
+
 async function findExistingOptimisticMsg(
   group: any,
   key: string
@@ -502,7 +506,9 @@ async function findExistingOptimisticMsg(
 export async function sendGroupMessage(
   client: Client,
   groupId: string,
-  content: string
+  content: string,
+  /** Told the id as soon as there is one (sendMessage in client.ts). */
+  made?: (id: string) => void,
 ): Promise<string | undefined> {
   if (!groupId || !content) throw new Error('[GroupChat] groupId and content are required.');
 
@@ -545,8 +551,12 @@ export async function sendGroupMessage(
 
       let msgId: string | undefined = existing?.id;
       if (msgId === undefined) {
+        // Slow is not failed: what is being made goes out in the end, and making another one posted it twice (31 Dec 2026).
+        let making = unfinished.get(pendingKey) ?? Promise.resolve(group.sendOptimistic(content) as Promise<string>);
+        unfinished.delete(pendingKey);
+        making.catch(() => {});
         try {
-          msgId = await withTimeout<string>(Promise.resolve(group.sendOptimistic(content)), 8_000, 'prepare timeout');
+          msgId = await withTimeout<string>(making, 8_000, PREPARE_TIMEOUT);
         } catch (prepErr) {
           console.warn(`[GroupChat] sendOptimistic failed for ${groupId}, syncing welcomes/epoch and retrying:`, redactXmtpError(prepErr));
           const convs = (client as any)?.conversations;
@@ -555,9 +565,20 @@ export async function sendGroupMessage(
           }
           await withTimeout(Promise.resolve(group.sync?.()), 6_000, 'group sync timeout').catch(() => {});
           await ensureGroupActive(client, group);
+          const slow = errorText(prepErr) === PREPARE_TIMEOUT;
+          if (!slow) { making = Promise.resolve(group.sendOptimistic(content) as Promise<string>); making.catch(() => {}); }
           try {
-            msgId = await withTimeout<string>(Promise.resolve(group.sendOptimistic(content)), 8_000, 'prepare timeout');
+            msgId = await withTimeout<string>(making, slow ? 40_000 : 8_000, PREPARE_TIMEOUT);
           } catch (prepErr2) {
+            if (errorText(prepErr2) === PREPARE_TIMEOUT) {
+              // The same words posted again are this one.
+              const late = making;
+              const forget = () => { if (unfinished.get(pendingKey) === late) unfinished.delete(pendingKey); };
+              unfinished.set(pendingKey, late);
+              setTimeout(forget, 10 * 60_000);
+              late.then((id) => { made?.(String(id)); }, forget);
+              throw new Error('Not sent. Could not reach the encrypted group. Check your connection and try again.');
+            }
             console.warn(`[GroupChat] second sendOptimistic failed for ${groupId}, falling back:`, redactXmtpError(prepErr2));
             msgId = undefined;
           }
@@ -566,6 +587,7 @@ export async function sendGroupMessage(
 
       if (msgId !== undefined) {
         let idStr = String(msgId);
+        made?.(idStr);
         let lastErr: unknown = null;
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
