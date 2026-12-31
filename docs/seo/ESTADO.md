@@ -2,7 +2,7 @@
 
 Orden completa: `docs/plan/PROMPT_SEO_GEO_LEDGER_CHAT.md`. Este archivo dice por dónde va. Se actualiza una vez, al cerrar cada sesión.
 
-**Hechas en código:** fases 1 y 2 (`claude/seo-f01-indexacion`), 3 (`claude/seo-f03-idiomas`), 6, 7 y parte de la 4, la 5 y la 8 (`claude/seo-f07-paginas`, 31 dic 2026). **Siguiente:** el resto de la fase 4 (la documentación en el armazón ligero: pesa 251 KB y estas páginas 145), y la fase 9.
+**Hechas en código:** fases 1 y 2 (`claude/seo-f01-indexacion`), 3 (`claude/seo-f03-idiomas`), 6, 7 y parte de la 4, la 5 y la 8 (`claude/seo-f07-paginas`, 31 dic 2026). **Siguiente:** el resto de la fase 4 (la documentación pasó de 251 a 157 KB al quitar del menú el texto de todas las páginas; falta sacarla del armazón de la app, y sus enlaces a `/chat` tienen que ser entonces cargas completas), y la fase 9.
 
 ## Las páginas que responden a una búsqueda (31 dic 2026)
 

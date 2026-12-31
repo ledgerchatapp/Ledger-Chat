@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { NAV } from "@/lib/docs/registry";
+import type { NavLinks } from "@/lib/docs/registry";
 import { useT } from "@/lib/i18n/client";
 import { useHref } from "@/lib/seo/useHref";
 import { useInsideApp } from "@/components/edition/useMoneyInApp";
@@ -12,12 +12,13 @@ import s from "./Docs.module.css";
 /**
  * The sidebar navigation. Used in the desktop sidebar and in the drawer on
  * narrow screens, so it has no state of its own: the current page is passed in.
+ * So are the links (31 Dec 2026): importing the registry here sent the text of the whole documentation to whoever read one page of it.
  */
-export function DocsNav({ current, onNavigate }: { current: string; onNavigate?: () => void }) {
+export function DocsNav({ links, current, onNavigate }: { links: NavLinks[]; current: string; onNavigate?: () => void }) {
   const t = useT(), to = useHref();
   const money = !useInsideApp();
   // The Android app 1.0 opens the legal pages and the contact, not the rest of the documentation.
-  const nav = money ? NAV : NAV.map((g) => ({ ...g, pages: g.pages.filter((p) => pageInMessaging(p.href)) })).filter((g) => g.pages.length > 0);
+  const nav = money ? links : links.map((g) => ({ ...g, pages: g.pages.filter((p) => pageInMessaging(p.href)) })).filter((g) => g.pages.length > 0);
   return (
     <nav className={s.nav} aria-label={t("Documentation")}>
       {nav.map((group) => (

@@ -7,13 +7,14 @@ import { Github, Menu, Search, X } from "lucide-react";
 import { HLMark } from "@/components/shared/HLLogo";
 import { EXTERNAL_LINKS } from "@/lib/constants/links";
 import { WebOnly } from "@/components/edition/WebOnly";
+import type { NavLinks } from "@/lib/docs/registry";
 import { DocsNav } from "./DocsNav";
 import { SearchDialog } from "./SearchDialog";
 import { useT } from "@/lib/i18n/client";
 import { useHref } from "@/lib/seo/useHref";
 import s from "./Docs.module.css";
 
-export function DocsHeader({ current }: { current: string }) {
+export function DocsHeader({ links, current }: { links: NavLinks[]; current: string }) {
   const t = useT();
   const pathname = usePathname(), to = useHref();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -129,7 +130,7 @@ export function DocsHeader({ current }: { current: string }) {
               </button>
             </div>
             <div className={s.drawerBody}>
-              <DocsNav current={current} onNavigate={() => setDrawerOpen(false)} />
+              <DocsNav links={links} current={current} onNavigate={() => setDrawerOpen(false)} />
             </div>
             <div className={s.drawerFoot}>
               <WebOnly><Link href={to("/docs/developers")}>{t("Developers")}</Link></WebOnly>

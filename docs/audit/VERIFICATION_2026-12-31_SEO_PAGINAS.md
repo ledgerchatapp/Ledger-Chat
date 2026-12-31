@@ -6,7 +6,8 @@ Revisión interna. **No es una auditoría externa.** Rama `claude/seo-f07-pagina
 
 - `node scripts/seo/crawl.mjs` sobre la app construida: 276 páginas (26 nuevas), sin fallos. Ahora mira también que las migas de cada página lleven a páginas nuestras y acaben en ella, y que respondan `/feed.xml`, `/llms.txt` y la tabla en CSV y JSON.
 - En Chrome, siete de las páginas nuevas, en ordenador (1280 px) y en móvil (390 px), en los dos idiomas: sin errores de consola, sin una petición a otro sitio y sin desbordarse a lo ancho.
-- Peso: 145 KB comprimidos, frente a 251 KB de la documentación. `bundle-budget.mjs --check`: las once páginas con límite, dentro.
+- Peso de lo primero que pide cada página: 145 KB comprimidos en las nuevas. La documentación baja de 251 a 157 KB: su menú traía el texto de todas las páginas. `bundle-budget.mjs --check`: las trece páginas con límite, dentro; el de la documentación baja con ella.
+- La documentación, en Chrome: el menú lateral, el cajón del móvil y el buscador (en español, «contraseña», 13 resultados) funcionan y no pierden el idioma.
 - `npx vitest run test/unit/seo`: entre otras cosas, que cada texto está en los dos idiomas con los mismos enlaces y las mismas cifras; que ninguno usa las palabras prohibidas del registro de afirmaciones; que cada página dice cuándo conviene otra app, y cada comparativa, lo que le falta a Ledger Chat; que dos páginas no comparten más de un 15 % de sus frases; y que los 32 GB son los del código.
 
 ## De dónde salen los datos de las otras apps
