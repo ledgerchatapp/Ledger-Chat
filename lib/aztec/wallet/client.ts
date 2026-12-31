@@ -1140,7 +1140,7 @@ class PrivateWallet {
     const [{ PORTAL_CONFIG }, { predictReceiver }, { keccak256 }] = await Promise.all([
       import('../../portal/config'),
       import('../../portal/receivers'),
-      import('viem'),
+      import(/* webpackExports: ["keccak256"] */ 'viem'),
     ]);
     return material.map((m) => ({
       index: m.index,
@@ -1156,8 +1156,8 @@ class PrivateWallet {
     if (this.snapshot.phase !== 'ready' || !this.portalMaster || !this.sdk) throw new Error('Open your private wallet first.');
     const [{ deriveReceiver, MAX_RECEIVERS }, { privateKeyToAddress }, { keccak256 }] = await Promise.all([
       import('../../portal/receivers'),
-      import('viem/accounts'),
-      import('viem'),
+      import(/* webpackExports: ["privateKeyToAddress"] */ 'viem/accounts'),
+      import(/* webpackExports: ["keccak256"] */ 'viem'),
     ]);
     const n = Math.max(1, Math.min(MAX_RECEIVERS, Math.floor(count)));
     const sdk = this.sdk;

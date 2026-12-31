@@ -65,7 +65,7 @@ export const feePins = (): FeePins => ({ ...pinnedFeeJuice('mainnet'), rollupVer
  */
 export async function feeMessageHash(pins: FeePins, d: { to: string; amount: bigint; secretHash: string; leafIndex: bigint }): Promise<bigint> {
   const [{ encodeFunctionData, sha256 }, { L1ToL2Message, L1Actor, L2Actor }, { EthAddress }, { ProtocolContractAddress }, { Fr }] = await Promise.all([
-    import('viem'), import('@aztec-labs/aztec.js/messaging'), import('@aztec-labs/aztec.js/addresses'), import('@aztec-labs/aztec.js/protocol'), import('@aztec-labs/aztec.js/fields'),
+    import(/* webpackExports: ["encodeFunctionData", "sha256"] */ 'viem'), import('@aztec-labs/aztec.js/messaging'), import('@aztec-labs/aztec.js/addresses'), import('@aztec-labs/aztec.js/protocol'), import('@aztec-labs/aztec.js/fields'),
   ]);
   const text = encodeFunctionData({
     abi: [{ type: 'function', name: 'claim', stateMutability: 'nonpayable', inputs: [{ type: 'bytes32' }, { type: 'uint256' }], outputs: [] }] as const,

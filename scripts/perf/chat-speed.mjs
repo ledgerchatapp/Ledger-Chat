@@ -64,11 +64,11 @@ export async function chatSpeed({ ana, ben, base, box, send, check, out }) {
     const opens = [], jumps = [];
     for (let i = 0; i < 5; i++) {
       await p.page.goto(`${base}/chat`, { waitUntil: 'commit' });
-      await p.page.waitForFunction(() => document.querySelectorAll('.hl-row').length > 0, null, { timeout: 60_000 });
-      opens.push(await p.page.evaluate(() => performance.now()));
+      // Its own loop and not waitForFunction: some versions of Playwright make that one with eval, which the page does not allow.
+      opens.push(await p.page.evaluate(() => new Promise((ok) => { const look = () => (document.querySelector('.hl-row') ? requestAnimationFrame(() => ok(performance.now())) : requestAnimationFrame(look)); look(); setTimeout(() => ok(null), 60_000); })));
       await p.page.waitForTimeout(3_000); jumps.push((await said(p)).jumps);
     }
-    into('open the app and see the chats, ms', opens); into('what jumps while it opens', jumps.map((x) => x * 100));
+    into('open the app and see the chats, ms', opens.filter((x) => x !== null)); into('what jumps while it opens', jumps.map((x) => x * 100));
 
     const talks = [];
     for (let i = 0; i < 5; i++) {

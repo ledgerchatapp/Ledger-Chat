@@ -49,7 +49,7 @@ export async function detectWalletKind(address: string, preferredChainId?: numbe
   const read =
     getCode ??
     (async (chainId: number) => {
-      const [{ getPublicClient }, { config }] = await Promise.all([import('@wagmi/core'), import('@/config/appkit')]);
+      const [{ getPublicClient }, { config }] = await Promise.all([import(/* webpackExports: ["getPublicClient"] */ '@wagmi/core'), import('@/config/appkit')]);
       const client: any = getPublicClient(config as any, { chainId } as any);
       if (!client) return undefined;
       return client.getCode({ address: address as `0x${string}` });

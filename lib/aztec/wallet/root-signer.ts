@@ -39,7 +39,7 @@ async function accountKind(address: string, read: ReadCode): Promise<'key' | 'co
 }
 
 const chainReader = (address: string): ReadCode => async (chainId) => {
-  const [{ getPublicClient }, { config }] = await Promise.all([import('@wagmi/core'), import('@/config/appkit')]);
+  const [{ getPublicClient }, { config }] = await Promise.all([import(/* webpackExports: ["getPublicClient"] */ '@wagmi/core'), import('@/config/appkit')]);
   const client = getPublicClient(config as never, { chainId } as never) as { getCode(a: { address: string }): Promise<string | undefined> } | undefined;
   if (!client) throw new Error('no client');
   return client.getCode({ address });
