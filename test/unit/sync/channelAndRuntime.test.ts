@@ -254,8 +254,17 @@ describe('runtime end to end (one page, a message from another device)', () => {
     await new Promise((r) => setTimeout(r, 2_600));
     expect(capsules()).toHaveLength(before);
     expect(told).toBe(1);
+    // Answered here: when it asks again, ten minutes later, the person is not asked the same thing again.
+    vi.mocked(chatDB.getAll).mockResolvedValue([]);
+    (asks[0] as { respond: (ok: boolean) => void }).respond(true);
+    await new Promise((r) => setTimeout(r, 2_600));
+    const real = Date.now.bind(Date), later = vi.spyOn(Date, 'now').mockImplementation(() => real() + 11 * 60_000);
+    rt.handleDeviceSyncMessage(say('m4', 'f'.repeat(64), '8'));
+    rt.handleDeviceSyncMessage(say('m5', '7'.repeat(64), '7')); // and any other device still asks
+    await vi.waitFor(() => expect(asks.map((a: any) => a.inst[0])).toEqual(['f', '7']));
+    later.mockRestore();
     rt.stopDeviceSync();
-  }, 15_000);
+  }, 20_000);
 
   it('re-answers an ask after cooldown when a peer device reloads', async () => {
     vi.resetModules();

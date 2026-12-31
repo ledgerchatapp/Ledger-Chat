@@ -1,4 +1,5 @@
 import { nearHere } from '@/lib/nearby/mark';
+import { strongerStatus } from '@/lib/chat/optimistic-send';
 
 const CONV_TIME_INDEX = 'conv_time';
 
@@ -94,6 +95,10 @@ export class ChatDatabase {
     });
   }
 
+  /** What the network has said of each message since the app opened: a row that is stored after its receipt takes it too. */
+  private heard = new Map<string, { status?: string; sentAtNs?: number }>();
+
+  /** A mark never goes back: what is stored as read stays read, whoever writes the row again. */
   async saveMessages(messages: any[]): Promise<void> {
     if (!this.db) await this.init();
     return new Promise((resolve, reject) => {
@@ -101,15 +106,40 @@ export class ChatDatabase {
       const store = transaction.objectStore('messages');
       
       messages.forEach(msg => {
+        if (!msg || typeof msg !== 'object') return void store.put(msg);
         // A numeric time keeps every row in the compound index (a missing or string time would drop
         // the row from it, or sort it after every number).
-        const t = normalizeSentAt(msg?.sentAtNs ?? msg?.sentAt);
-        store.put(msg && typeof msg === 'object' && msg.sentAtNs !== t ? { ...msg, sentAtNs: t } : msg);
+        const row = { ...msg, sentAtNs: normalizeSentAt(msg.sentAtNs ?? msg.sentAt) };
+        const known = store.get(msg.id);
+        known.onsuccess = () => {
+          const status = strongerStatus(strongerStatus(known.result?.status, msg.status), this.heard.get(msg.id)?.status);
+          store.put(status ? { ...row, status } : row);
+        };
       });
 
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     });
+  }
+
+  /** Receipts and network times of messages that may be stored already, so that a chat opens with them. Asked again, it does nothing. */
+  async noteHeard(messages: ReadonlyArray<{ id: string; status?: string; sentAtNs?: number }>): Promise<void> {
+    const news = messages.filter(({ id, status, sentAtNs }) => {
+      const had = this.heard.get(id), now = { status: strongerStatus(had?.status, status), sentAtNs: sentAtNs || had?.sentAtNs };
+      this.heard.set(id, now);
+      return now.status !== had?.status || now.sentAtNs !== had?.sentAtNs;
+    });
+    if (!news.length) return;
+    if (!this.db) await this.init();
+    const store = this.db?.transaction(['messages'], 'readwrite').objectStore('messages');
+    for (const { id } of news) {
+      const known = store?.get(id);
+      if (known) known.onsuccess = () => {
+        const row = known.result, now = this.heard.get(id);
+        const status = strongerStatus(row?.status, now?.status), sentAtNs = now?.sentAtNs || row?.sentAtNs;
+        if (row && (status !== row.status || sentAtNs !== row.sentAtNs)) store!.put({ ...row, status, sentAtNs });
+      };
+    }
   }
 
   /**

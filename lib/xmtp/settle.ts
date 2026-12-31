@@ -61,6 +61,12 @@ export const answers = (convs: Conversations | undefined): Promise<boolean> =>
 export const isOut = async (client: { conversations?: unknown } | undefined, id: string): Promise<boolean> =>
   (await stateOf(client?.conversations as Conversations | undefined, id).catch(() => null))?.state === 'published';
 
+/** When the network took a message (ms): the time that everybody sees. 0 while it is not out, or when this client cannot say. */
+export async function sentAtOnNetwork(client: { conversations?: unknown } | null | undefined, id: string): Promise<number> {
+  const found = await stateOf(client?.conversations as Conversations | undefined, id).catch(() => null);
+  return found?.state === 'published' ? nsToMs(found.m?.sentAtNs) : 0;
+}
+
 /**
  * After a publish, whatever it said (`failed`: its error): resolves with the id under which the message went out, once it is
  * out. Throws NotPublishedError while it is not, with the id to ask for next time.

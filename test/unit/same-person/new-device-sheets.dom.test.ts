@@ -22,6 +22,7 @@ import { NewDeviceNotice } from '@/components/link/NewDeviceNotice';
 import { HistoryRequestSheet } from '@/components/link/HistoryRequestSheet';
 import { BETWEEN_MS } from '@/lib/chat/sheet-turn';
 import { SEEN_LINKED_KEY } from '@/lib/link/new-device-notice';
+import { LATER_MS } from '@/lib/same-person/later';
 
 const found = (...ids: string[]) => ({ asks: ids.map((id) => ({ id, at: Date.now() })), self: null, passport: false });
 function Phone({ notice = false, unlock = async () => {} }: { notice?: boolean; unlock?: () => Promise<unknown> }) {
@@ -72,6 +73,20 @@ describe('«Is this new device yours?»', () => {
     expect(sheets()).toEqual([MINE]);
     await press('Not now');
     expect(sheets()).toEqual([]);
+  });
+  it('«Not now» lasts a day, also when the chat is opened again, and only for that device', async () => {
+    const again = async () => { await act(async () => root.unmount()); await wait(BETWEEN_MS); root = createRoot(box); await open(); };
+    s.devices.mockResolvedValueOnce(found('one')).mockResolvedValueOnce(found('one')).mockResolvedValueOnce(found('one', 'two')).mockResolvedValue(found('one'));
+    await open(); await press('Not now');
+    await again();
+    expect(sheets()).toEqual([]);
+    await again();
+    await press('Yes, it is mine');
+    expect(s.answer).toHaveBeenCalledExactlyOnceWith(client, ME, 'two', true);
+    await wait(LATER_MS - 60_000);
+    expect(sheets()).toEqual([]);
+    await wait(10 * 60_000); // with the chat open all the time, it asks again too
+    expect(sheets()).toEqual([MINE]);
   });
   it('stays when the device could not be removed, and removes it at the second try', async () => {
     s.devices.mockResolvedValueOnce(found('one')).mockResolvedValue(found()); // it was answered: the devices say nothing more about it

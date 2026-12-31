@@ -129,9 +129,7 @@ describe('one bubble from send to read (no remount, no re-sort, status only forw
     expect(renderKey(viaSend[0])).toBe('optimistic-9-1');
     const viaEcho = adoptOptimistic(opt, { ...opt, id: 'real-9', clientKey: undefined, sentAtNs: T + 800, status: 'sent' });
     expect(renderKey(viaEcho)).toBe('optimistic-9-1');
-    // Keeps its local time while it is within a minute of the network's, so rapid sends never
-    // reorder when their network times arrive (beyond a minute the network wins: D07).
-    expect(viaEcho.sentAtNs).toBe(T);
+    expect(viaEcho.sentAtNs).toBe(T + 800); // the time of the network, that of every other device (D07)
   });
 
   it('status never moves backwards, and a receipt that came first is kept on confirmation', () => {

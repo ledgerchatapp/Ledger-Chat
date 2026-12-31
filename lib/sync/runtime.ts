@@ -24,7 +24,7 @@ import { registerSyncBridge, registerSyncKeysReader } from './syncBridge';
 import { coverOwnInstallations, normInstallation } from '@/lib/xmtp/own-installations';
 import { handleProbe, installProbeConsole, isProbeContent } from './latency-probe';
 import { HISTORY_APPROVAL_TIMEOUT_MS, isDevHistContent } from './history-relay';
-import { historyConsent } from './history-consent';
+import { historyConsent, noteHistoryConsent } from './history-consent';
 import { HistoryRelay, HISTORY_RELAYED_EVENT, HISTORY_REQUEST_EVENT, HISTORY_SENT_EVENT, type HistoryRelayDeps, type HistoryRequestDetail } from './history-relay-runtime';
 import { reportSyncCode } from './telemetry-report';
 import { clearedAtMs, deletedAtMs } from '@/lib/chat/cleared-chats';
@@ -234,7 +234,8 @@ function historyRelayDeps(client: Client, account: string, send: (text: string) 
       if (cut > 0 && rec.sentAtNs <= cut) return false;
       return !isHidden(peer, rec.id);
     },
-    // Said while letting that computer in, with the same Face ID (lib/sync/history-consent.ts): not asked twice.
+    // Said while letting that computer in, with the same Face ID, or to this same question (lib/sync/history-consent.ts): not
+    // asked twice. A device asks again every ten minutes while nothing comes, for one because there was nothing to send.
     // Otherwise the person approves on this device (components/link/HistoryRequestSheet.tsx shows the question). No answer in time, or no
     // screen listening: no.
     approve: (req) => new Promise<boolean>((resolve) => {
@@ -244,7 +245,7 @@ function historyRelayDeps(client: Client, account: string, send: (text: string) 
       const done = (ok: boolean) => { if (!settled) { settled = true; clearTimeout(timer); resolve(ok); } };
       const timer = setTimeout(() => done(false), HISTORY_APPROVAL_TIMEOUT_MS);
       try {
-        window.dispatchEvent(new CustomEvent<HistoryRequestDetail>(HISTORY_REQUEST_EVENT, { detail: { inst: req.inst, at: req.at, respond: done } }));
+        window.dispatchEvent(new CustomEvent<HistoryRequestDetail>(HISTORY_REQUEST_EVENT, { detail: { inst: req.inst, at: req.at, respond: (ok) => { noteHistoryConsent(account, [req.inst], ok); done(ok); } } }));
       } catch { done(false); }
     }),
     nativeFloor: async (convs) => {
