@@ -35,9 +35,12 @@ export async function cloudStories(o) {
     say(then.every((x, i) => x && x.voice - from[i].voice > 60 && x.frames - from[i].frames > 3), 'the others see and hear whoever has an older app, one with one'); const v = await viewOf(old1);
     say(!v.cloud && v.peers.length === people.length - 1 && v.peers.every((x) => x.link === 'connected' && x.mic === true && x.cam === true), 'and that person sees everybody'); return;
   }
-  const r = await measure(`${people.length} people`);
-  say(r.every((x) => x.voices.length >= people.length - 1 && x.voices.every((v) => v.packets > 10)), 'everybody hears everybody');
-  if (MEDIA === 'video' && !old) say(r.every((x) => x.seen.length === people.length - 1 && x.seen.every((f) => f > 1)), 'everybody sees everybody');
+  const r = await measure(`${people.length} people`); const hear = r.every((x) => x.voices.length >= people.length - 1 && x.voices.every((v) => v.packets > 10)), sight = MEDIA !== 'video' || r.every((x) => x.seen.length === people.length - 1 && x.seen.every((f) => f > 1));
+  say(hear, 'everybody hears everybody');
+  if (MEDIA === 'video') say(sight, 'everybody sees everybody');
+  // In an engine that is only on the machines of GitHub, this is all that there is to know why.
+  const why = async () => { for (const p of people) console.log(`     person ${p.n}: ${JSON.stringify((await run(p, () => window.person.view())).peers.map((x) => [x.link, x.mic, x.cam]))}; asked: ${((await run(p, () => window.person.asked())) ?? []).join('; ')}`); };
+  if (!hear || !sight) { r.forEach((x, i) => console.log(`     person ${i}: voices ${x.voices.map((v) => Math.round(v.packets)).join()} a second, pictures ${x.seen.map((f) => f.toFixed(1)).join()}`)); await why(); }
   const posts = (await Promise.all(people.map((p) => run(p, () => window.person.posts())))).flat();
   console.log(`     posts of the group: ${posts.length}, ${Math.round(posts.reduce((n, x) => n + x.length, 0) / 1024)} KB, the longest ${Math.max(...posts.map((x) => x.length))}; connected after ${(await Promise.all(people.map((p) => run(p, () => Math.max(0, ...Object.values(window.person.connectedAt())))))).join(', ')} ms`);
   if (process.env.TALK) { console.log(`     ${JSON.stringify(posts.reduce((n, x) => ({ ...n, [x.t]: (n[x.t] ?? 0) + 1 }), {}))}`); for (const p of people) console.log(JSON.stringify(await got(p)).slice(0, 700), `\n     ${(await run(p, () => window.person.asked())).slice(-12).join('; ')}`); }
@@ -55,7 +58,8 @@ export async function cloudStories(o) {
     await see(180); await wait(5_000); const small = await measure('everybody drawn small');
     say(small[0].layers.filter((l) => l.rid === 'a' && l.kbps > 20).length === 0, 'a large picture that nobody shows is not made');
     await Promise.all(inCall().map((p) => run(p, () => window.person.look(Object.fromEntries(window.person.view().peers.map((x) => [x.key, 'none'])))))); await wait(6_000);
-    const none = await measure('everybody with the screen closed'); say(none.every((x) => x.voices.every((v) => v.packets > 10)), 'with the screen closed they are still heard');
+    const none = await measure('everybody with the screen closed'); const heard = none.every((x) => x.voices.every((v) => v.packets > 10)); say(heard, 'with the screen closed they are still heard');
+    if (!heard) { none.forEach((x, i) => console.log(`     person ${i}: voices ${x.voices.map((v) => Math.round(v.packets)).join()} a second`)); await why(); }
     await see(720); say(await until(async () => (await got(a)).every((g) => g.camera?.w >= 640), 8_000), 'and seen again when it opens');
   }
   if (wants('switches')) {
