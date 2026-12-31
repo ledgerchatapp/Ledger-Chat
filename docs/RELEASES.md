@@ -4,10 +4,11 @@
 
 Ledger Chat is below 1.0 on purpose. It is a beta, no external firm has audited it, and formats can still change.
 
-## Before 0.126.0
+## Before 0.127.0
 
 - Until 25 December 2026 a workflow tagged the merges by itself. Those 390 tags, up to `v0.125.2`, are marks and not releases. They stay where they are.
 - `package.json` said 1.0.0 all that time. The changelog has an entry 1.0.0, from 20 October 2026, that was never tagged.
+- 0.126.0 was prepared on 25 December 2026 and never tagged. The first release is 0.127.0.
 
 ## Cut a release
 

@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.127.0] - 2026-12-31
+
 ### What you delete is deleted, and the timer is the chat's (31 December 2026)
 
 - «Messages will disappear after 10 seconds» was true of one text. The next one stayed for good on both sides, and so did a photo or a voice
@@ -416,7 +418,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   undone before the message engine starts, as SQLite does it everywhere else. A device that was already in that state
   opens again. If the device cannot finish it, for lack of space, the chats wait and the app says why. How it was found and tested: `docs/sync/HOW_SYNC_WORKS.md`, section 11.
 
-## [0.126.0] - 2026-12-25
+## [0.126.0] - 2026-12-25 (never tagged)
 
 ### One version (25 December 2026)
 
