@@ -18,6 +18,7 @@ import { Ring } from './Ring';
 import { LIVE_STEPS, liveProofProgress } from '@/lib/activities/proof-timing';
 import s from './activities.module.css';
 import { t as tr, useT } from '@/lib/i18n/client';
+import { getActiveLocale } from '@/lib/i18n/runtime';
 
 export interface PresentContext {
   now: number;
@@ -93,6 +94,8 @@ function Steps({ step }: { step: ProofStep }) {
   );
 }
 
+const lasted = (ms: number) => spokenDuration(ms, getActiveLocale());
+
 function present(a: AnyActivity, c: PresentContext): Presentation {
   switch (a.kind) {
     case 'call': {
@@ -100,14 +103,15 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
       const peer = a.attributes.peer;
       const timer = connectedAt ? formatElapsed(c.now - connectedAt) : null;
       if (phase === 'incoming') {
-        const kind = a.attributes.media === 'video' ? 'video call' : 'call';
+        const video = a.attributes.media === 'video';
+        const ring = video ? tr("Incoming video call from {peerName}", { peerName: peer }) : tr("Incoming voice call from {peerName}", { peerName: peer });
         return {
           leading: <span className={`${s.dot} ${s.dotLive} ${s.dotRinging}`}><PhoneIncoming {...I} /></span>,
           label: peer,
           trailing: <span className={s.trailing}>{tr("Incoming")}</span>,
           minimal: <PhoneIncoming {...IL} />,
-          spoken: `Incoming ${kind} from ${peer}`,
-          announce: `Incoming ${kind} from ${peer}`,
+          spoken: ring,
+          announce: ring,
           assertive: true,
           tone: 'live',
           live: true,
@@ -117,7 +121,7 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
                 <span className={`${s.avatar} ${s.avatarRinging}`} aria-hidden="true">{initials(peer)}</span>
                 <div className={s.titles}>
                   <p className={s.title}>{peer}</p>
-                  <p className={s.subtitle}><Lock size={11} strokeWidth={2.4} aria-hidden="true" className={s.inlineIcon} />{tr("Incoming {kind} · Encrypted", { kind })}</p>
+                  <p className={s.subtitle}><Lock size={11} strokeWidth={2.4} aria-hidden="true" className={s.inlineIcon} />{video ? tr("Incoming video call") : tr("Incoming voice call")} · {tr("Encrypted")}</p>
                 </div>
               </div>
               <div className={`${s.actions} ${s.actionsSpread}`}>
@@ -138,16 +142,15 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
           label: tr("Call ended"),
           trailing: <span className={s.trailing}>{len}</span>,
           minimal: <PhoneOff {...IL} />,
-          spoken: `Call with ${peer} ended${endedAfter ? ` after ${spokenDuration(endedAfter * 1000)}` : ''}`,
-          announce: `Call with ${peer} ended`,
+          spoken: `${tr("Call with {name} ended", { name: peer })}${endedAfter ? `, ${lasted(endedAfter * 1000)}` : ''}`,
+          announce: tr("Call with {name} ended", { name: peer }),
           expanded: null,
           tone: 'neutral',
         };
       }
       const warn = phase === 'reconnecting';
-      // On screen, so in the reader's language; the spoken text below keeps its own English words.
       const status = phase === 'outgoing' ? tr("Calling") : phase === 'connecting' ? tr("Connecting") : warn ? tr("Reconnecting") : timer ?? '';
-      const statusSpoken = phase === 'outgoing' ? 'calling' : phase === 'connecting' ? 'connecting' : '';
+      const withPeer = tr("Call with {name}", { name: peer });
       const talking = phase === 'active' && !warn;
       // Design 168 (wave 50): the minimised call says what it is in words, «Call with Sara · 32:10»,
       // and the expanded island has «Back» with its icon to return to the full call. The capsule
@@ -156,7 +159,7 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
         tone: warn ? 'warn' : 'live',
         live: false,
         leading: <span className={`${s.dot} ${warn ? s.dotWarn : s.dotLive}`}>{micMuted ? <MicOff {...I} /> : <Phone {...I} />}</span>,
-        label: tr("Call with {name}", { name: peer }),
+        label: withPeer,
         trailing: (
           <span className={s.trailGroup}>
             <span className={`${s.trailing} ${timer && !warn ? s.trailingStrong : ''}`} translate="no">{status}</span>
@@ -164,8 +167,8 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
           </span>
         ),
         minimal: <span className={`${s.dot} ${warn ? s.dotWarn : s.dotLive}`}><Phone {...I} /></span>,
-        spoken: `Call with ${peer}, ${warn ? 'reconnecting' : timer ? `${spokenDuration(c.now - (connectedAt ?? c.now))}` : statusSpoken}${micMuted ? ', muted' : ''}. Open call controls`,
-        announce: warn ? `Reconnecting the call with ${peer}` : phase === 'active' ? `Connected with ${peer}` : `${phase === 'outgoing' ? 'Calling' : 'Connecting'} ${peer}`,
+        spoken: `${withPeer}, ${connectedAt && !warn ? lasted(c.now - connectedAt) : status}${micMuted ? `, ${tr("Muted").toLowerCase()}` : ''}. ${tr("Open call controls")}`,
+        announce: phase === 'active' ? tr("Connected with {name}", { name: peer }) : phase === 'outgoing' ? tr("Calling {peerName}", { peerName: peer }) : `${withPeer}: ${status}`,
         expanded: (
           <>
             <div className={s.head}>
@@ -213,8 +216,8 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
         label: `${amount} to ${to}`,
         trailing: <span className={`${s.trailing} ${done || failed ? s.trailingStrong : ''}`}>{tr(STEP_SHORT[step])}</span>,
         minimal: leading,
-        spoken: `Private payment of ${amount} to ${to}: ${STEP_SHORT[step].toLowerCase()}`,
-        announce: failed ? `Payment of ${amount} to ${to} failed` : done ? `Payment of ${amount} to ${to} sent` : `Payment of ${amount} to ${to}: ${STEP_SHORT[step].toLowerCase()}`,
+        spoken: `${tr("Private payment to {to}", { to })}, ${amount}: ${tr(STEP_SHORT[step])}`,
+        announce: `${tr("Private payment to {to}", { to })}, ${amount}: ${tr(STEP_SHORT[step])}`,
         expanded: (
           <>
             <div className={s.head}>
@@ -244,8 +247,8 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
         label: from,
         trailing: <span className={`${s.trailing} ${s.trailingStrong}`}>+{amount}</span>,
         minimal: <span className={`${s.dot} ${s.dotViolet}`}><ArrowDownLeft {...I} /></span>,
-        spoken: `${from} sent you ${amount}`,
-        announce: `${from} sent you ${amount}`,
+        spoken: `${from}: ${tr("Sent you a private payment")}, ${amount}`,
+        announce: `${from}: ${tr("Sent you a private payment")}, ${amount}`,
         expanded: (
           <div className={s.head}>
             <span className={s.avatar} aria-hidden="true">{initials(from)}</span>
@@ -264,7 +267,7 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
         tone: 'danger',
         live: true,
         leading: <span className={`${s.dot} ${s.dotDanger}`}><Mic {...I} /></span>,
-        label: 'Recording',
+        label: tr("Recording"),
         trailing: (
           <span className={s.trailGroup}>
             <span className={`${s.trailing} ${s.trailingStrong}`}>{t}</span>
@@ -272,8 +275,8 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
           </span>
         ),
         minimal: <span className={`${s.dot} ${s.dotDanger}`}><Mic {...I} /></span>,
-        spoken: `Recording a voice message for ${a.attributes.peer}, ${spokenDuration(c.now - a.state.startedAt)}`,
-        announce: 'Recording a voice message',
+        spoken: `${tr("Recording a voice message")}, ${lasted(c.now - a.state.startedAt)}`,
+        announce: tr("Recording a voice message"),
         expanded: null,
       };
     }
@@ -295,7 +298,7 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
     }
     case 'session': {
       const st = a.state.status;
-      const text = st === 'signing-in' ? 'Signing you in' : st === 'offline' ? 'You are offline' : st === 'online' ? 'Back online' : 'Syncing';
+      const text = st === 'signing-in' ? tr("Signing you in") : st === 'offline' ? tr("You are offline") : st === 'online' ? tr("Back online") : tr("Syncing");
       const leading = st === 'offline'
         ? <span className={`${s.dot} ${s.dotWarn}`}><WifiOff {...I} /></span>
         : st === 'online'
@@ -388,7 +391,7 @@ function presentNotice(a: Extract<AnyActivity, { kind: 'notice' }>, c: PresentCo
     label: title,
     quick,
     minimal: mark,
-    spoken: hasMore ? `${spoken}. Show more` : spoken,
+    spoken: hasMore ? `${spoken}. ${tr("Show more")}` : spoken,
     // A file being sent says "42%" forty times; it is announced once when it starts, and again
     // when it ends, never at every step.
     announce: tone === 'loading' ? title.replace(/,?\s*\d{1,3}(?:\.\d+)?\s?%|\s*\b\d{1,6}\s?\/\s?\d{1,6}\b/g, '').trim() : spoken,
@@ -405,7 +408,7 @@ function presentNotice(a: Extract<AnyActivity, { kind: 'notice' }>, c: PresentCo
           <div className={s.actions}>
             {cancel && <button type="button" className={s.btn} onClick={(e) => c.act?.('cancel', e)}>{cancel}</button>}
             {action && <button type="button" className={`${s.btn} ${s.btnOn}`} onClick={(e) => c.act?.('action', e)} data-autofocus>{action}</button>}
-            {!action && !cancel && <button type="button" className={s.btn} onClick={c.dismiss}><X {...I} /> Close</button>}
+            {!action && !cancel && <button type="button" className={s.btn} onClick={c.dismiss}><X {...I} /> {tr("Close")}</button>}
           </div>
         </>
       )

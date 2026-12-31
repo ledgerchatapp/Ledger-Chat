@@ -5,6 +5,7 @@ import { isPasskeySession } from '@/lib/g8/passkeySession';
 import { getSelfLink } from '@/lib/link/channel';
 import type { Status } from '@/lib/same-person/core';
 import { SAME_PERSON_EVENT, answerFor, askDocument, checkPeer, confirmPeer, finishTelling, lastStatus, myDevices, samePersonOn, setCurrent, shareWith, type MyDevices } from '@/lib/same-person/service';
+import { LATER_MS, isPutOff, putOff } from '@/lib/same-person/later';
 
 type Devices = { inboxId: string; ids: string[] };
 export interface SamePerson {
@@ -52,14 +53,14 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
   /** Whose devices are on the screen: what a look brings for a client that is no longer the one is left out. */
   const now = useRef<unknown>(null);
   now.current = client;
-  /** Answered or put off here: not asked again in this session, whatever a slower look at the devices says. */
-  const closed = useRef(new Set<string>());
+  /** Answered or put off here, and until when: not asked again before, whatever a slower look at the devices says. */
+  const closed = useRef(new Map<string, number>());
   /** An answer that did not get through: its question stays, to try again. */
   const failed = useRef(new Map<string, MyDevices['asks'][number]>());
   useEffect(() => { failed.current.clear(); setMine(NOTHING); }, [me]);
   const asks = useRef<MyDevices['asks']>([]);
   asks.current = mine.asks;
-  const open = useCallback((list: MyDevices['asks']) => !holdsAccount(me) ? [] : [...list, ...[...failed.current.values()].filter((f) => !list.some((a) => a.id === f.id))].filter((a) => !closed.current.has(a.id)), [me]);
+  const open = useCallback((list: MyDevices['asks']) => !holdsAccount(me) ? [] : [...list, ...[...failed.current.values()].filter((f) => !list.some((a) => a.id === f.id))].filter((a) => !((closed.current.get(a.id) ?? 0) > Date.now()) && !isPutOff(me, a.id)), [me]);
 
   const check = useCallback((who: string, devices: Devices, before: { inbox: string; ids: string[] } | null) => {
     if (!on) return;
@@ -123,7 +124,7 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
       if (!holdsAccount(me)) throw new Error('LINKED_DEVICE'); // linked while the question was on the screen
       await answerFor(client, me, id, yes);
       // The question leaves the screen now. It used to stay until all the chats had been read again, after saying «Done» (28 Dec 2026).
-      closed.current.add(id);
+      closed.current.set(id, Infinity);
       failed.current.delete(id);
     } catch (e) {
       // «It is not mine» and it is still in the account: closing the question here would leave it there without a word.
@@ -134,7 +135,7 @@ export function useSamePerson(client: any, owner: string | null | undefined, pee
       void lookAtMine();
     }
   }, [client, lookAtMine, me, open]);
-  const later = useCallback((id: string) => { closed.current.add(id); failed.current.delete(id); setMine((m) => ({ ...m, asks: open(m.asks) })); }, [open]);
+  const later = useCallback((id: string) => { closed.current.set(id, Date.now() + LATER_MS); putOff(me, id); failed.current.delete(id); setMine((m) => ({ ...m, asks: open(m.asks) })); }, [me, open]);
 
   return { ready: on, status: status && peer && status.peer.toLowerCase() === peer.toLowerCase() ? status.s : null, mine, check, guard, held, release: useCallback(() => setHeld(null), []), confirm, answer, later };
 }

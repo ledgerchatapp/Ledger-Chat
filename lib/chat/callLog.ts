@@ -32,6 +32,10 @@ export interface CallSignal {
   /** True when sent by this account (from any of its devices). */
   fromMe: boolean;
   senderInboxId?: string;
+  /** Written down by this device as it happened, with its own clock: the network may not have it yet. */
+  here?: boolean;
+  /** How far the network's clock is from this device's, known when a signal written here comes back. */
+  skewMs?: number;
 }
 
 export interface CallEntry {
@@ -62,19 +66,53 @@ function kindOf(offer: string): CallKind {
   return parseCallSignal(offer)?.kind === 'video' ? 'video' : 'audio';
 }
 
+const nameOf = (s: CallSignal): string | null => {
+  const p = parseCallSignal(s.content);
+  return p?.callId ? `${p.type}:${p.callId}` : null;
+};
+
+/**
+ * Adds signals to those a chat already has. The network's copy of our own takes the place of the one this
+ * device wrote down, with its time. What this device saw the other person do stays: their message may come
+ * long after it, or never.
+ */
+export function mergeCallSignals(list: readonly CallSignal[], more: readonly CallSignal[]): CallSignal[] {
+  const out = [...list];
+  for (const s of more) {
+    const name = nameOf(s);
+    const i = out.findIndex((x) => x.id === s.id || (!!name && x.fromMe && s.fromMe && (x.here || s.here) && nameOf(x) === name));
+    if (i < 0) out.push(s);
+    else if (out[i].here && !s.here) out[i] = { ...s, skewMs: s.sentAtMs - out[i].sentAtMs };
+  }
+  return out;
+}
+
+const RANK: Record<string, number> = { offer: 0, answer: 1 };
+
 /**
  * Build the call log from a conversation's signals. Signals may come in any
  * order and may repeat (stream + history); they are sorted and de-duplicated.
  */
 export function deriveCallLog(signals: CallSignal[], now = Date.now()): CallEntry[] {
   const seen = new Set<string>();
+  const skew = signals.reduce((k, s) => s.skewMs ?? k, 0);
+  const offeredAt = new Map<string, number>();
   const sorted = signals
     .filter(s => isCallSignal(s.content) && !seen.has(s.id) && (seen.add(s.id), true))
-    .sort((a, b) => a.sentAtMs - b.sentAtMs || a.id.localeCompare(b.id));
+    .map((s) => {
+      const p = parseCallSignal(s.content);
+      const at = s.here ? s.sentAtMs + skew : s.sentAtMs;
+      if (p?.type === 'offer' && p.callId) offeredAt.set(p.callId, at);
+      return { ...s, sentAtMs: at, type: p?.type, callId: p?.callId };
+    })
+    // Two clocks: an answer could read as earlier than its own offer, and was then lost ("no answer").
+    .map((s) => (s.type !== 'offer' && s.callId ? { ...s, sentAtMs: Math.max(s.sentAtMs, offeredAt.get(s.callId) ?? 0) } : s))
+    .sort((a, b) => a.sentAtMs - b.sentAtMs || (RANK[a.type ?? ''] ?? 2) - (RANK[b.type ?? ''] ?? 2) || a.id.localeCompare(b.id));
 
   const entries: CallEntry[] = [];
   let open: CallEntry | null = null;
   let crossed = false;
+  let openIds: string[] = []; // the call ids of the open call: two when both called at once
 
   const close = (e: CallEntry) => {
     if (e.status === 'ringing' || e.status === 'ongoing') {
@@ -99,11 +137,12 @@ export function deriveCallLog(signals: CallSignal[], now = Date.now()): CallEntr
   for (const s of sorted) {
     const c = s.content;
     // One reader for every shape of signal (L15): a call id or a version at the end changes nothing.
-    const t = parseCallSignal(c)?.type;
+    const t = s.type;
     if (t === 'offer') {
       // Both called at the same moment: one call, not a missed one and another (26 Dec 2026).
-      if (open && open.status === 'ringing' && open.callerIsMe !== s.fromMe && s.sentAtMs - open.startedAtMs < CROSSED_MS && !crossed) { crossed = true; continue; }
+      if (open && open.status === 'ringing' && open.callerIsMe !== s.fromMe && s.sentAtMs - open.startedAtMs < CROSSED_MS && !crossed) { crossed = true; if (s.callId) openIds.push(s.callId); continue; }
       crossed = false;
+      openIds = s.callId ? [s.callId] : [];
       // L14: a new offer means the previous call is over, even if its end signal never arrived.
       // Left to close() it stayed "Call in progress" for four hours, next to the new call.
       if (open) supersede(open, s.sentAtMs);
@@ -118,6 +157,7 @@ export function deriveCallLog(signals: CallSignal[], now = Date.now()): CallEntr
       continue;
     }
     if (!open) continue; // a signal with no call to belong to
+    if (s.callId && openIds.length && !openIds.includes(s.callId)) continue; // of another call
 
     if (t === 'answer') {
       // Only the callee answers; the first answer wins (another device may answer too).

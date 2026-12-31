@@ -1,0 +1,12 @@
+{
+  "Call with {name} ended": "与 {name} 的通话已结束",
+  "Connected with {name}": "已与 {name} 接通",
+  "Open call controls": "打开通话控件",
+  "Signing you in": "正在登录",
+  "Live now": "正在进行",
+  "Call window at the top left": "通话窗口位于左上角",
+  "Call window at the top right": "通话窗口位于右上角",
+  "Call window at the bottom left": "通话窗口位于左下角",
+  "Call window at the bottom right": "通话窗口位于右下角",
+  "Arrow keys move the window, Enter opens the full call, Escape makes it a small bar at the top.": "方向键移动窗口，回车键打开完整通话，Esc 键将其收为顶部的小横条。"
+}

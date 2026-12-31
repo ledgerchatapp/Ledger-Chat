@@ -1,0 +1,12 @@
+{
+  "Call with {name} ended": "Звонок с {name} завершён",
+  "Connected with {name}": "Соединение с {name} установлено",
+  "Open call controls": "Открыть управление звонком",
+  "Signing you in": "Выполняется вход",
+  "Live now": "Сейчас активно",
+  "Call window at the top left": "Окно звонка вверху слева",
+  "Call window at the top right": "Окно звонка вверху справа",
+  "Call window at the bottom left": "Окно звонка внизу слева",
+  "Call window at the bottom right": "Окно звонка внизу справа",
+  "Arrow keys move the window, Enter opens the full call, Escape makes it a small bar at the top.": "Стрелки перемещают окно, Enter открывает звонок полностью, Escape сворачивает его в небольшую панель вверху."
+}

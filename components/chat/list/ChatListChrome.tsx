@@ -143,7 +143,7 @@ export function ChatListInboxEmpty({ onSearch, onShowCode }: { onSearch?: () => 
 }
 
 /** Conversations exist, but none passes the filter. */
-export function ChatListFilterEmpty({ filter, onAddChats }: { filter: ListFilter; onAddChats?: () => void }) {
+export function ChatListFilterEmpty({ filter, onAddChats, onCommunities }: { filter: ListFilter; onAddChats?: () => void; /** To Communities; true: straight to a new one. */ onCommunities?: (create: boolean) => void }) {
   const tr = useT();
   // Design 052: an empty folder says so and offers to add chats to it.
   if (filter.startsWith('folder:')) {
@@ -151,6 +151,16 @@ export function ChatListFilterEmpty({ filter, onAddChats }: { filter: ListFilter
       <div className="px-6 py-10 flex flex-col items-center text-center gap-3" data-chat-list-empty="folder">
         <p className="text-[14px] text-[#4b4f3b]">{tr("No chats in this folder.")}</p>
         {onAddChats && <button type="button" className="ld-btn ld-btn--secondary" onClick={onAddChats}>{tr("Add chats")}</button>}
+      </div>
+    );
+  }
+  // No screen creates a chat group (docs/plan/fichas/054-nuevo-chat.md): several people talk in a community.
+  if (filter === 'groups' && onCommunities) {
+    return (
+      <div className="px-6 py-10 flex flex-col items-center text-center gap-3" data-chat-list-empty="groups">
+        <p className="text-[14px] text-[#4b4f3b]">{tr("No group chats yet.")} {tr("To talk with several people, create a community and send them its link.")}</p>
+        <button type="button" className="ld-btn ld-btn--primary" onClick={() => onCommunities(true)}>{tr("New community")}</button>
+        <button type="button" className="ld-btn ld-btn--secondary" onClick={() => onCommunities(false)}>{tr("See communities")}</button>
       </div>
     );
   }

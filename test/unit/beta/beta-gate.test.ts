@@ -217,7 +217,7 @@ describe('/beta', () => {
   });
   it('Settings > Payments reads the same status', () => {
     expect(betaSummary(null, { applies: false }).value).toBe('Not open');
-    expect(betaSummary(st(), { applies: true })).toEqual({ value: 'Invitation only', sub: '58 of 100 places left. Join with your invitation code.' });
+    expect(betaSummary(st(), { applies: true })).toEqual({ value: 'Invitation only', sub: '{remaining} of {capacity} places left. Join with your invitation code.', vars: { remaining: 58, capacity: 100 } });
     expect(betaSummary(st({ member: true, active: true, access: true }), { applies: true }).value).toBe('Member');
     expect(betaSummary(null, { applies: true, signedOut: true }).value).toBe('Invitation only');
     const settings = untranslated(fs.readFileSync('components/chat/LedgerSettingsFull.tsx', 'utf8'));
@@ -225,7 +225,7 @@ describe('/beta', () => {
     const panel = untranslated(fs.readFileSync('components/beta/PaymentsAvailability.tsx', 'utf8'));
     for (const s of ['ETH, USDC or USDT on Ethereum mainnet', 'Fee Juice', "href={applies ? '/beta' : undefined}"]) expect(panel).toContain(s);
     // The asset phrase comes from PRIVATE_ASSET, as a template or as a translation variable.
-    expect(panel).toMatch(/On Aztec Alpha in \$\{PRIVATE_ASSET\.phrase\}|On Aztec Alpha in \{phrase\}[^\n]*phrase: PRIVATE_ASSET\.phrase/);
+    expect(panel).toMatch(/On Aztec Alpha in \$\{PRIVATE_ASSET\.phrase\}|On Aztec Alpha in \{phrase\}[^\n]*phrase: t\(PRIVATE_ASSET\.phrase\)/);
   });
   it('the new texts make no claim the landing forbids', () => {
     for (const f of ['components/beta/BetaGateView.tsx', 'components/beta/PaymentsAvailability.tsx', 'lib/beta/gate.ts', 'lib/payments/send-checks.ts', 'docs/beta/CUSDC_BETA.md']) {

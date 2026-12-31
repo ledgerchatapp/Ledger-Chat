@@ -154,7 +154,7 @@ export function NewChatSheet({
             </button>
             <button type="button" onClick={onNewCommunity} className="ld-row w-full text-left" data-testid="new-chat-new-community">
               <span className="w-9 h-9 rounded-full grid place-items-center shrink-0" style={{ background: 'var(--ld-subtle)', color: 'var(--ld-ink)' }} aria-hidden="true"><Users size={17} strokeWidth={1.9} /></span>
-              <span className="flex-1 min-w-0 block ld-body" style={{ fontWeight: 500, color: 'var(--ld-ink)' }}>{tr("New community")}</span>
+              <span className="flex-1 min-w-0 block ld-body" style={{ fontWeight: 500, color: 'var(--ld-ink)' }}>{tr("New community")}<span className="ld-small block">{tr("To talk with several people")}</span></span>
               <ChevronRight size={16} strokeWidth={1.9} style={{ color: 'var(--ld-text-3)' }} aria-hidden="true" />
             </button>
             <button type="button" onClick={onScan} className="ld-row w-full text-left" data-testid="new-chat-scan">

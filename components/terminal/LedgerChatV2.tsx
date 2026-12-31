@@ -6,6 +6,7 @@ import { ArchivedEntry, ArchivedHeader, ArchivedNote } from '@/components/chat/l
 import { LocalSearchResults } from '@/components/chat/list/LocalSearchResults';
 import { localSearch, searchableOf, type SearchChat, type SearchItem, type SearchKind } from '@/lib/chat/local-search';
 import { DISAPPEARING_PREVIEW, disappears, unwrapMessage } from '@/lib/chat/unwrap-message';
+import { BURN_READ_EVENT, useVanishedLines } from '@/lib/chat/vanished-line';
 import { ConversationHeader } from '@/components/chat/conversation/ConversationHeader';
 import { DeviceChangeLine } from '@/components/chat/conversation/DeviceChangeLine';
 import { deviceChangesFor, isDeviceNotice, lastSeenDevices, observePeerDevices, readPeerDevices, withDeviceNotices, type DeviceChange } from '@/lib/chat/device-change';
@@ -24,7 +25,7 @@ import { CameraSheet } from '@/components/chat/conversation/CameraSheet';
 import { usesInAppCamera } from '@/lib/chat/in-app-camera';
 import { ScheduledMessagesSheet } from '@/components/chat/ScheduledMessagesSheet';
 import { whenLabel } from '@/components/chat/ScheduleMessageSheet';
-import { ChatListDesktopTitle, ChatListMobileBar, ChatListSearch } from '@/components/chat/list/ChatListHeader';
+import { barNames, ChatListDesktopTitle, ChatListMobileBar, ChatListSearch } from '@/components/chat/list/ChatListHeader';
 import { ChatPickPane } from '@/components/chat/list/ChatPickPane';
 import { ChatSelectionActions, ChatSelectionHeader } from '@/components/chat/list/ChatSelection';
 import { bulkNotice, deleteQuestion, liveSelection, planSelection, startChatSelection, toggleChatSelection, type BulkAction } from '@/lib/chat/list-selection';
@@ -52,7 +53,7 @@ import { callDurationSeconds, callRecordStatus, monotonicMs, wasAnswered } from 
 import { diag, short } from '@/lib/xmtp/diag';
 import { reportDelivery } from '@/lib/xmtp/client';
 import { pqTransformList } from '@/lib/xmtp/pq-bridge';
-import { MOVED_EVENT } from '@/lib/xmtp/settle';
+import { MOVED_EVENT, sentAtOnNetwork } from '@/lib/xmtp/settle';
 import { OTHER_TAB_NOTICE, PAUSED_TAB_PATH, watchTabLease } from '@/lib/xmtp/tab-presence';
 import { messageDbWiped } from '@/lib/xmtp/db-lock';
 import { getXMTPClient, peerRegistration, sendMessage, getMessages, destroyXMTPClient, nsToDate, discoverNewPeers, scanDmsForActivity, scanGroupsForActivity, forgetResolvedPeer, streamMessages, streamGroupCreations, streamDmCreations, resolveSenderAddress, extractPeerAddress, revokeXMTPInstallations, syncOfflineQueue, installPublishFlushListeners, flushPendingPublishes, recentDmMessages, recentDmMessagesFull, getOpenXmtpClient, outboxPass, waitsToPublish } from '@/lib/xmtp/client';
@@ -98,7 +99,7 @@ import { sendBurnSeconds } from '@/lib/chat/autoDelete';
 import { BurnClock, isOver, settleStored, waitsToBeRead } from '@/lib/chat/burn';
 import { SECRET_SECONDS } from '@/lib/chat/secret-chat';
 import { useSecretChats } from '@/hooks/useSecretChats';
-import { deriveCallLog, callLogMessages, decodeCallEntry, callEntryLabel, isCallSignal, CALL_LOG_PREFIX, latestCall, callEntryAt, encodeCallEntry, type CallSignal } from '@/lib/chat/callLog';
+import { deriveCallLog, mergeCallSignals, callLogMessages, decodeCallEntry, callEntryLabel, isCallSignal, CALL_LOG_PREFIX, latestCall, callEntryAt, encodeCallEntry, type CallSignal } from '@/lib/chat/callLog';
 import { startDeviceSync, stopDeviceSync, handleDeviceSyncMessage, syncDeviceSync, setSynced, getSynced, getDeviceStore, DEVICE_SYNC_EVENT, type DeviceSyncEventDetail } from '@/lib/sync/runtime';
 import { bellCount } from '@/lib/notifications/inbox';
 import { backoffDelay } from '@/lib/net/retry';
@@ -531,7 +532,7 @@ import { EndedCalls, newCallId, newerCallRings } from '@/lib/calls/call-ids';
 import { afterWait, destroyPeerOnPurpose, destroyedOnPurpose, peerInitRetryDelay, peerNeedsRebuild, reinitOnError, SIGNALLING_PING_MS, signallingRetryMs, wantedIcePolicy, type IcePolicy } from '@/lib/calls/peer-lifecycle';
 import { CALL_END_SIGNAL_MAX_AGE_MS, CALL_ID, SIGNAL_SCAN_WINDOW, callAnswerText, callEndText, callOfferText, callSignalBucket, CALL_OFFER_LIMIT, CALL_REACTION_LIMIT, isCallSignalText, isEndSignal, parseCallSignal, signalAgeMs } from '@/lib/calls/signals';
 import { callVideo, tuneSenders, iceConfigFor, pickPeerServer, relayIsBack, RELAY_RETURN_MS } from '@/lib/calls/media';
-import { adoptOptimistic, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
+import { adoptOptimistic, atNetworkTime, confirmOptimistic, createSendQueue, failOptimistic, insertOptimistic, newOptimisticId, optimisticMessage, reconcileIncomingBatch, reconcileIncomingMessage, renderKey, strongerStatus, withMarksOf } from '@/lib/chat/optimistic-send';
 import { moveStored } from '@/lib/chat/moved-message';
 import { callMetricsDetail, callMetricsLabel, finishCallMetrics, markFirstAudio, markSetup, noteVoice, callQualityFromStats, routeFromStats, sampleHeap, startCallMetrics, type CallMetrics, type CallRoute, type LossCounters } from '@/lib/calls/metrics';
 import { CLEAN_CLOSE_GRACE_MS, closeWithBye, closedWhileUp, idleVideoSender, listenControl, mediaStateOf, sendControl, trackPath, type MediaState } from '@/lib/calls/control';
@@ -575,7 +576,7 @@ import { forgetReceivedInvite, ownInviteHosts, rememberInvitesFrom } from '@/lib
 import { SCHEDULED_EVENT, addScheduled, dueScheduled, loadScheduled, markAttempt, removeScheduled, scheduleTimeError, scheduledForPeer, thisDeviceId, type ScheduledMessage } from '@/lib/chat/scheduled';
 import { shortAddress as formatAddress } from '@/lib/ui/format';
 import { looksLikeUsername, parseProfileLink } from '@/lib/chat/usernames';
-import { lookupUsername, openProfileLink } from '@/lib/chat/useUsername';
+import { lookupUsername, openProfileLink, useUsername } from '@/lib/chat/useUsername';
 import { linkPreviewsEnabled } from '@/lib/chat/link-previews';
 import { leaveOrTell, leaveWords } from '@/lib/chat/leave-group';
 import { holdWalletConnectAutoOpen, isIOSBrowser, peerWalletLinks, signRequestLink, watchSentSignRequest, type WalletOpenLink } from '@/lib/auth/wc-sign-request';
@@ -994,6 +995,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const storyComposerStarted = useCallback(() => setStoryComposeOnOpen(false), []);
   // Design 054: «New community» in the New chat sheet opens the Communities tab with its create sheet.
   const [communityCreateOnOpen, setCommunityCreateOnOpen] = useState(false);
+  const openCommunities = (create: boolean) => { setActivePeer(null); setActiveCommunity(null); setSidebarTab('communities'); setShowList(true); if (create) setCommunityCreateOnOpen(true); };
   const communityCreateStarted = useCallback(() => setCommunityCreateOnOpen(false), []);
   const [showSaveContactModal, setShowSaveContactModal] = useState(false);
   const [saveContactName, setSaveContactName] = useState('');
@@ -1085,6 +1087,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const contactNames = useMemo(() => new Map(localContacts.map((c) => [c.peerAddress.toLowerCase(), c.name])), [localContacts]);
   // Your own name, as others see it: the verified one, else the one in Settings. '' when you have none.
   const ownName = verifiedNameOf(effectiveAddress) || profileNameOrNull(chatName) || '';
+  const ownUsername = useUsername(!!address);
 
   /**
    * The name of a person or a group on every screen of the chat (29 Dec 2026: the list, the search, the
@@ -1227,7 +1230,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     const now = Date.now(), peer = activePeerRef.current?.toLowerCase();
     burnsRef.current.seen(msg.id, now);
     setMessages(prev => prev.map(m => (m.id === msg.id ? burnsRef.current.settle(m) : m)));
-    chatDB.saveMessages([burnsRef.current.settle(msg)]).catch(() => {});
+    chatDB.saveMessages([burnsRef.current.settle(msg)]).catch(() => {}).then(() => window.dispatchEvent(new Event(BURN_READ_EVENT)));
     if (address && peer) { try { setSynced(address, { [`burnread:${peer}`]: BurnClock.tell(getSynced(address, `burnread:${peer}`), msg.id, now) }); } catch { /* the other devices count by themselves */ } }
   }, [address]);
 
@@ -1459,6 +1462,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   const noteReceipt = useCallback((id: string, status: 'delivered' | 'read') => {
     const m = earlyReceiptsRef.current;
     m.set(id, strongerStatus(m.get(id), status) as string);
+    chatDB.noteHeard([{ id, status }]).catch(() => {}); // the chat opens with it the next time
     if (m.size > 200) m.delete(m.keys().next().value as string);
   }, []);
   const applyEarlyReceipt = useCallback(<T extends { id: string; status?: string }>(msg: T): T => {
@@ -2083,6 +2087,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useBackLayer(showShareContact, () => setShowShareContact(false), compactLayout);
   useBackLayer(showSearch, () => setShowSearch(false), compactLayout);
   useBackLayer(showAppDrawer, () => setShowAppDrawer(false), compactLayout);
+  useBackLayer(!!expression, () => setExpression(null), compactLayout);
   useBackLayer(showUserSearch, () => setShowUserSearch(false), compactLayout);
   useBackLayer(showNewChat, () => setShowNewChat(false), compactLayout);
   useBackLayer(showPollCreator, () => setShowPollCreator(false), compactLayout);
@@ -3139,7 +3144,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       for (const k of keys) {
         if (!k.startsWith('burnread:') || !burnsRef.current.hear(store.get(k))) continue;
         setMessages(prev => prev.map(m => burnsRef.current.settle(m)));
-        void settleStored(chatDB, `dm-${k.slice('burnread:'.length)}`, burnsRef.current);
+        void settleStored(chatDB, `dm-${k.slice('burnread:'.length)}`, burnsRef.current).then(() => window.dispatchEvent(new Event(BURN_READ_EVENT)));
       }
       // ── Saved messages synced from another device ──
       const savedKeys = keys.filter(k => k.startsWith('savedmsg:'));
@@ -3245,10 +3250,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     // An empty `sigs` just re-derives (the clock may have turned Ringing into Missed).
     const p = (peer || '').toLowerCase();
     if (!p) return;
-    const list = callSignalsRef.current.get(p) || [];
-    const known = new Set(list.map(s => s.id));
-    for (const s of sigs) if (!known.has(s.id)) { list.push(s); known.add(s.id); }
-    callSignalsRef.current.set(p, list.slice(-200));
+    callSignalsRef.current.set(p, mergeCallSignals(callSignalsRef.current.get(p) || [], sigs).slice(-200));
     if (p !== activePeerRef.current?.toLowerCase()) return;
     const clearedAt = clearedAtMs(p, [effectiveAddress, address]);
     const msgs = callLogMessages(deriveCallLog(callSignalsRef.current.get(p) || []), {
@@ -3272,6 +3274,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       return changed ? next.sort((a, b) => a.sentAtNs - b.sentAtNs) : prev;
     });
   };
+  // What this device knows of its own call goes into the card at once: over the network it may come late, or
+  // never, and the card said "Ringing" of a call that was over and "no answer" of one that was answered.
+  const noteCallRef = useRef((peer: string | null | undefined, content: string, fromMe: boolean) => {
+    const sig = parseCallSignal(content);
+    if (peer && sig?.callId && sig.type !== 'offer') addCallSignalsRef.current(peer, [{ id: `here-${fromMe}-${sig.type}-${sig.callId}`, content, sentAtMs: Date.now(), fromMe, here: true }]);
+  });
   // An unanswered call turns from "Ringing" into "Missed" with time alone.
   useEffect(() => {
     const id = setInterval(() => {
@@ -3416,7 +3424,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       else toast.info(tr("New message by Bluetooth from {name}", { name: getDisplayName(row.senderAddress) }));
       loadConversations();
     },
-    delivered: (id: string) => setMessages(prev => prev.map(m => (m.id === id ? { ...m, status: strongerStatus(m.status, 'delivered') } : m))),
+    delivered: (id: string) => { noteReceipt(id, 'delivered'); setMessages(prev => prev.map(m => (m.id === id ? { ...m, status: strongerStatus(m.status, 'delivered') } : m))); },
   });
 
   // Detect Offline Status & Process Queue
@@ -4231,6 +4239,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }
     const media = callTypeRef.current || 'audio';
     saidNoRef.current = kind === 'decline';
+    noteCallRef.current(peerAddr, callEndText(kind, callIdRef.current), false);
     endedDirectlyRef.current = true;
     performEndCallRef.current();
     if (st === 'ringing' && announceMissedCallRef.current(peerAddr, media)) return;
@@ -4418,6 +4427,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (cur && cur !== conn) return;
       if (callTimeoutRef.current) { clearTimeout(callTimeoutRef.current); callTimeoutRef.current = null; }
       setCallState('active');
+      if (isCallerRef.current) noteCallRef.current(callPeerAddrRef.current, callAnswerText({ peerId: 'here', callId: callIdRef.current }), false);
       markSetup(callMetricsRef.current);
       setCallTiming((t) => ({ ...t, setupMs: callMetricsRef.current?.setupMs }));
       playRemoteAudio();
@@ -4531,6 +4541,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // bar and the dock, so the chrome covers nothing and stays on screen (CallChrome.FRAMED_INSET).
   const callFramed = remoteVideoOn && callState === 'active' && !compactLayout;
   const callChrome = useAutoHide(remoteVideoOn && callState === 'active' && !callFramed, 4500, callMoreOpen || showCallSettings);
+  // Back on a phone makes the call small, like its «Minimise» key: it closed the chat behind the call, unseen.
+  useBackLayer(callState !== 'idle' && callState !== 'ringing' && !isCallMinimized && surfaceVisible, () => { setCallMoreOpen(false); setIsCallMinimized(true); }, compactLayout);
   // The two pictures swap only while both are cameras.
   const callViewsSwapped = callSwapped && remoteVideoOn && localHasVideo && !isCamOff;
   const sendCallReaction = useCallback((emoji: string) => {
@@ -6039,6 +6051,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   useEffect(() => {
     if (callState === 'idle') { useCallMedia.getState().clear(); return; }
     useCallMedia.getState().register({
+      peer: callPeerAddrRef.current?.toLowerCase() ?? null,
       remote: remoteStream,
       local: localStream,
       controls: {
@@ -6837,6 +6850,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }, 5_000);
   }, [address, effectiveAddress]);
 
+  // A disappearing message that went: its chat shows the last message left.
+  useVanishedLines(conversations, async (peer) => {
+    const cut = clearedAtMs(peer, [effectiveAddress, address]);
+    const rows = await chatDB.getMessagesForConversation(`dm-${peer}`, 100);
+    return rows.filter((m: any) => typeof m.content === 'string' && !isSystemSignal(m.content) && survivesClear(m.sentAtNs, cut) && !isHidden(peer, String(m.id))).map((m: any) => burnsRef.current.settle(m));
+  }, (peer, lineAt, last) => setConversations(prev => {
+    const updated = prev.map(c => c.peerAddress.toLowerCase() !== peer || c.lastMessage !== DISAPPEARING_PREVIEW || toMs(c.lastAt) !== lineAt ? c
+      : last ? { ...c, lastMessage: clipPreview(lastMessageOf(last.content, last.burnAtNs), 80), lastAt: new Date(last.sentAtNs) } : { ...c, lastMessage: '' });
+    persistToLocal(updated);
+    return updated;
+  }));
+
   // Load messages when active peer changes (handled by loadConversations but filtered in render)
   useEffect(() => {
     if (!client || !activePeer) return;
@@ -7215,7 +7240,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 const curConv = conversationsRef.current.find(c => c.peerAddress.toLowerCase() === pLower);
                 const curMs = curConv?.lastAt ? new Date(curConv.lastAt).getTime() : 0;
                 const prevUpd = previewUpdates.get(pLower);
-                if (okClear && msgMs > curMs + 500 && (!prevUpd || msgMs > toMs(prevUpd.lastAt))) {
+                const gone = isOver(burnsRef.current.open(m.id, rawContent, msgMs, String(m.senderInboxId ?? '').toLowerCase() === myInboxId).burnAtNs, Date.now());
+                if (okClear && !gone && msgMs > curMs + 500 && (!prevUpd || msgMs > toMs(prevUpd.lastAt))) {
                   // The live stream missed this message (sleep, reconnect, or sent from our other
                   // device). Its preview is set here; its text is fetched and stored below.
                   if (!missedSince.has(pLower) || curMs < (missedSince.get(pLower) as number)) missedSince.set(pLower, curMs);
@@ -7410,7 +7436,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   const okClear = cutMs === 0 || survivesClear(msgMs, cutMs) || isRescuedMessage(gid, String(m.id), [effectiveAddress, address]);
                   const curConv = conversationsRef.current.find(c => c.peerAddress.toLowerCase() === gid);
                   const curMs = curConv?.lastAt ? new Date(curConv.lastAt).getTime() : 0;
-                  if (okClear && msgMs > curMs + 500) {
+                  const gone = isOver(burnsRef.current.open(m.id, rawC, msgMs, String(m.senderInboxId ?? '').toLowerCase() === myInboxId).burnAtNs, Date.now());
+                  if (okClear && !gone && msgMs > curMs + 500) {
                     const isFromPeer = String(m.senderInboxId ?? '').toLowerCase() !== myInboxId;
                     const readTs = address ? Number(getSynced(address, `read:${gid}`) || 0) : 0;
                     const isActive = activePeerRef.current?.toLowerCase() === gid;
@@ -7577,6 +7604,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                  const hasSignalUpdates =
                    pollEdits.size > 0 || pollRevokes.size > 0 ||
                    pollReads.size > 0 || pollDelivered.size > 0 || pollReactions.length > 0;
+                 chatDB.noteHeard([...[...pollDelivered].map(id => ({ id, status: 'delivered' })), ...[...pollReads].map(id => ({ id, status: 'read' }))]).catch(() => {});
                  const editedToSave: any[] = [];
                  let pollLastRealMsg: any = null;
                  const pollAppendRef = { count: 0 };
@@ -9270,6 +9298,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           else if (deliveredReceipts.has(m.id) && m.status !== 'read') m.status = 'delivered';
         }
         if (editedHistMsgs.length > 0) chatDB.saveMessages(editedHistMsgs).catch(() => {});
+        chatDB.noteHeard(processedMsgs).catch(() => {});
 
         // Auto-send read receipt if there is an unread DM message from the peer
         // D31: never a read receipt to a request still held by the G8 shield.
@@ -9341,7 +9370,9 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             const newestPreview = clipPreview(lastMessageOf(newest.content, newest.burnAtNs), 80);
             const newestDate = new Date(newest.sentAtNs || Date.now());
             const existingMs = existing?.lastAt ? new Date(existing.lastAt).getTime() : 0;
-            if (existing && existing.lastMessage && existingMs >= newest.sentAtNs) {
+            // The line of this same message takes its time; any other line only gives way to a newer message.
+            const itsLine = existing?.lastMessage === newestPreview && !messagesRef.current.some(m => m.id !== newest.id && (m.conversationId || '').toLowerCase() === `dm-${pLower}` && m.sentAtNs > newest.sentAtNs);
+            if (existing && existing.lastMessage && (itsLine ? existingMs === newest.sentAtNs : existingMs >= newest.sentAtNs)) {
               return prev;
             }
             const next = existing
@@ -9715,6 +9746,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }
 
     const optimisticId = newOptimisticId();
+    const shownAt = Date.now();
+    let sentAt = shownAt;
     // Not kept: what carries a key, calls, and payment notices, which have their own list (notice-outbox.ts).
     const parked = !isOpaqueMsg && !isCallSig && !carriesSecret(finalContent) && !parsePaymentMessage(content) && (isOffline || (!isSignal && !isReaction));
 
@@ -9736,6 +9769,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           senderInboxId: client?.inboxId || '',
           content: displayContent,
           burnAtNs,
+          sentAtNs: shownAt,
           conversationId: `dm-${activePeer.toLowerCase()}`
         });
         setMessages(prev => insertOptimistic(prev, optimisticMsg));
@@ -9783,6 +9817,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       // Messages go out in the order they were typed (one queue); call and typing signals skip
       // the queue so a call is never held behind a slow message.
       const peerAtSend = activePeer;
+      const signalAt = Date.now();
+      if (isCallSig) noteCallRef.current(peerAtSend, finalContent, true);
       const realId = isSignal
         ? await sendMessage(client, peerAtSend, finalContent, address)
         : await sendQueueRef.current.run(() => sendMessage(client, peerAtSend, finalContent, address));
@@ -9805,7 +9841,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       if (realId && finalContent.startsWith('__CALL_')) {
         // Our own call signal goes into the call log right away, without
         // waiting for the stream to echo it back.
-        addCallSignalsRef.current(activePeer, [{ id: realId, content: finalContent, sentAtMs: Date.now(), fromMe: true, senderInboxId: (client as any)?.inboxId }]);
+        addCallSignalsRef.current(activePeer, [{ id: realId, content: finalContent, sentAtMs: signalAt, fromMe: true, here: true, senderInboxId: (client as any)?.inboxId }]);
       }
 
       if (realId && !isReaction && !isSignal) {
@@ -9813,14 +9849,16 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         optimisticContentMap.current.delete(finalContent);
         confirmedMsgIds.current.add(realId);
         if (sentNear) nearChat.became(peerAtSend, optimisticId, realId);
+        // The bubble, this device's store and the list take one time: the network's, or the bubble's own while it waits to go out.
+        const networkMs = await sentAtOnNetwork(client, realId);
         const curClearCut = clearedAtMs(peerAtSend, [effectiveAddress, address]);
-        const sentAtMs = Math.max(Date.now(), curClearCut > 0 ? curClearCut + 1 : 0);
+        sentAt = Math.max(networkMs || shownAt, curClearCut > 0 ? curClearCut + 1 : 0);
         unmarkDeleted(peerAtSend.toLowerCase(), [effectiveAddress, address]);
         if (address) {
           try { setSynced(address.toLowerCase(), { [`deleted:${peerAtSend.toLowerCase()}`]: null }); } catch {}
         }
         // The stream echo may already have put the real message in: then our copy is dropped.
-        setMessages(prev => confirmOptimistic(prev, optimisticId, realId).map(m => (m.id === realId ? applyEarlyReceipt(m) : m)));
+        setMessages(prev => atNetworkTime(confirmOptimistic(prev, optimisticId, realId), realId, sentAt).map(m => (m.id === realId ? applyEarlyReceipt(m) : m)));
         // Persist the REAL message (never the optimistic id) so it survives reloads.
         import('@/lib/chat/indexeddb').then(({ chatDB }) => {
           chatDB.saveMessages([{
@@ -9829,7 +9867,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             senderAddress: address.toLowerCase(),
             content: displayContent,
             burnAtNs,
-            sentAtNs: sentAtMs, // milliseconds, like every other message in the chat
+            sentAtNs: sentAt, // milliseconds, like every other message in the chat
             conversationId: `dm-${activePeer.toLowerCase()}`,
             status: 'sent',
           }]).catch(() => {});
@@ -9844,8 +9882,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         const _peerAddr = activePeer;
         setConversations(prev => {
           const updated = prev.find(c => c.peerAddress.toLowerCase() === _peerAddr.toLowerCase())
-            ? prev.map(c => c.peerAddress.toLowerCase() === _peerAddr.toLowerCase() ? { ...c, lastMessage: _lastMessage, lastAt: new Date() } : c)
-            : [{ peerAddress: _peerAddr, lastMessage: _lastMessage, lastAt: new Date() }, ...prev];
+            ? prev.map(c => c.peerAddress.toLowerCase() === _peerAddr.toLowerCase() ? { ...c, lastMessage: _lastMessage, lastAt: new Date(sentAt) } : c)
+            : [{ peerAddress: _peerAddr, lastMessage: _lastMessage, lastAt: new Date(sentAt) }, ...prev];
           persistToLocal(updated);
           return updated;
         });
@@ -10598,7 +10636,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           onOpenContact={(peer) => { setShowNewChat(false); setActiveCommunity(null); setActivePeer(peer); setSidebarTab('chats'); setShowList(false); }}
           onStart={(text) => { void handleStartConversationWithPeer(text); }}
           onSearchNetwork={(q) => { setShowNewChat(false); setUserSearchQuery(q); setShowUserSearch(true); }}
-          onNewCommunity={() => { setShowNewChat(false); setActivePeer(null); setActiveCommunity(null); setSidebarTab('communities'); setShowList(true); setCommunityCreateOnOpen(true); }}
+          onNewCommunity={() => { setShowNewChat(false); openCommunities(true); }}
           onScan={() => { setShowNewChat(false); setShowScanner(true); }}
           onClose={() => setShowNewChat(false)}
         />
@@ -10731,9 +10769,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               else lives in the "More" menu so the name never gets squeezed. */}
           <ChatListMobileBar
             avatar={<Avatar address={effectiveAddress} isMe={true} size={36} />}
-            name={ownName || formatAddress(effectiveAddress)}
+            {...barNames({ name: ownName, address: formatAddress(effectiveAddress), username: ownUsername.username, known: ownUsername.loaded && !ownUsername.error }, tr)}
             verified={typeof verifiedNameOf(effectiveAddress) === 'string'}
-            subtitle={ownName ? formatAddress(effectiveAddress) : tr("Add your name")}
             addressTitle={effectiveAddress || undefined}
             pendingRequestCount={pendingRequestCount}
             moreOpen={showSidebarMore}
@@ -10755,7 +10792,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     ...(sidebarTab === 'chats' && conversations.length > 0 ? [{ label: tr("Select chats"), icon: <CheckSquare size={16} strokeWidth={1.75} />, onClick: () => setChatSelection(startChatSelection()) }] : []),
                     { label: tr("My QR code or link"), icon: <QrCode size={16} strokeWidth={1.75} />, onClick: () => { setMyCodeView('share'); setShowMyQR(true); } },
                     { label: tr("Scan a code"), icon: <ScanQrCode size={16} strokeWidth={1.75} />, onClick: () => setShowScanner(true) },
-                    ...(money ? [{ label: AZTEC_WALLET_CONFIG.network === 'mainnet' ? 'Private wallet' : 'Private wallet (testnet)', icon: <Lock size={16} strokeWidth={1.75} />, onClick: () => setShowZkWallet(true) }] : []),
+                    ...(money ? [{ label: AZTEC_WALLET_CONFIG.network === 'mainnet' ? tr("Private wallet") : tr("Private wallet (testnet)"), icon: <Lock size={16} strokeWidth={1.75} />, onClick: () => setShowZkWallet(true) }] : []),
                     { label: tr("Appearance"), icon: <Palette size={16} strokeWidth={1.75} />, onClick: () => openAppearance() },
                     { label: tr("Settings"), icon: <Settings size={16} strokeWidth={1.75} />, onClick: () => setShowFullSettings(true) },
                   ].map((item, i) => (
@@ -10942,11 +10979,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 // Pinned first, then the last message (sent or received), newest at the top
                 // (lib/chat/chat-order.ts). Decided here, at render, so every update path agrees.
                 .sort((a, b) => compareChats(a, b, pinnedPeers));
-              if (list.length === 0) {
-                return (
-                  <ChatListFilterEmpty filter={chatFilter} onAddChats={activeFolder ? () => setFolderEdit(activeFolder.id) : undefined} />
-                );
-              }
+              if (list.length === 0) return <ChatListFilterEmpty filter={chatFilter} onCommunities={openCommunities} onAddChats={activeFolder ? () => setFolderEdit(activeFolder.id) : undefined} />;
               // Pinned chats come first (compareChats): two cards, "Pinned · n" and "Chats" (designs 040, 057).
               const renderRow = (conv: ConversationMeta) => {
               const isActive = activePeer?.toLowerCase() === conv.peerAddress.toLowerCase();
@@ -11018,7 +11051,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         isMuted={isMuted}
                         isPinned={isPinned}
                         isActive={isActive}
-                        online={peerStatus.status === 'online' && isActive}
+                        online={peerStatus.status === 'online' && isActive && !isOffline}
                         // A19: the row's time is its last message's (it read a field that does not exist).
                         timeLabel={conv.lastMessage && conv.lastAt ? formatRowTime(conv.lastAt) : null}
                         preview={rowPreview}
@@ -11199,7 +11232,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               displayName={getDisplayName(activePeer!)}
               avatar={<Avatar address={activePeer!} size={42} />}
               verified={typeof verifiedNameOf(activePeer) === 'string'}
-              online={peerStatus.status === 'online'}
+              // Offline, the last answer about them is old: when they were last seen, never «Online».
+              online={peerStatus.status === 'online' && !isOffline}
               typing={peerStatus.isTyping || (!!activePeer && typingPeers.has(activePeer.toLowerCase()))}
               idle={activeGroup
                 // Design 107: a group says who is in it ("Ana G., Jonas K. and you"), never its id.
@@ -11690,7 +11724,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               )}
               {/* [BUG FIX] Secret Chat Active Banner — clearly visible above input */}
               {isSecretChat && !isRecording && (
-                <div className="flex items-center gap-2 px-4 h-10 bg-[#fdeeec] border-b border-[#f1c7c3]" role="status">
+                <div className="flex items-center gap-2 px-4 min-h-10 py-1.5 bg-[#fdeeec] border-b border-[#f1c7c3]" role="status">
                   <Flame size={15} strokeWidth={2} className="text-[#c0362c] shrink-0" aria-hidden="true" />
                   <span className="text-[13px] text-[#a82e25]">{activePeer && isXmtpConversationId(activePeer) ? tr("Secret chat is on for what you write in this group. Your messages disappear for each person 15 seconds after they read them.") : tr("Secret chat is on for both of you. Each message disappears 15 seconds after it is read.")}</span>
                   <button
@@ -11903,6 +11937,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             { id: 'camera', group: 'Share', icon: <Camera size={19} strokeWidth={1.8} />, label: tr("Camera"), sublabel: tr("Take a photo or video"), onClick: () => { openCamera(); setShowAppDrawer(false); } },
                             { id: 'gallery', group: 'Share', icon: <ImageIcon size={19} strokeWidth={1.8} />, label: tr("Photos and videos"), sublabel: tr("Choose from your library"), onClick: () => { galleryRef.current?.click(); setShowAppDrawer(false); } },
                             { id: 'attach', group: 'Share', icon: <FileText size={19} strokeWidth={1.8} />, label: tr("File"), sublabel: tr("Any file up to 32 GB, encrypted here"), onClick: () => { fileRef.current?.click(); setShowAppDrawer(false); } },
+                            // Where the field has no room for its sticker button (max-[299px] below), stickers open from here.
+                            ...(window.matchMedia?.('(max-width: 299px)').matches ? [{ id: 'stickers', group: 'Share' as const, icon: <StickerIcon size={19} strokeWidth={1.8} />, label: tr("Stickers"), sublabel: tr("Emojis, stickers and GIFs"), onClick: () => { setExpression('sticker'); setShowAppDrawer(false); } }] : []),
                             { id: 'record-note', group: 'Share', icon: <Lock size={19} strokeWidth={1.8} />, label: tr("Seal this note"), sublabel: hasDraft ? tr("A record of the text you wrote") : tr("Write the note in the field first"), disabled: !hasDraft, onClick: () => { void sealDraftAsRecord(); } },
                             { id: 'record-file', group: 'Share', icon: <Lock size={19} strokeWidth={1.8} />, label: tr("Sealed file"), sublabel: tr("A record of a file, up to 20 MB"), onClick: () => { recordFileRef.current?.click(); setShowAppDrawer(false); } },
                             { id: 'article', group: 'Share', icon: <BookOpen size={19} strokeWidth={1.8} />, label: tr("Article"), sublabel: tr("Headings, tables, formulas, columns"), onClick: () => { setShowArticleEditor(true); setShowAppDrawer(false); } },
@@ -11930,7 +11966,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               {groups.map(({ g, list }, gi) => (
                                 <div key={g} role="group" aria-label={groupLabel[g]} className={gi ? 'mt-1 pt-1 border-t border-[#f2ede4]' : ''}>
                                   <p className="px-2.5 pt-2 pb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#626554]">{groupLabel[g]}</p>
-                                  <div className="grid grid-cols-4 gap-y-1">
+                                  <div className="grid grid-cols-4 max-[299px]:grid-cols-3 gap-y-1">
                                   {list.map((app) => (
                                     <button
                                       key={app.id}
@@ -11940,12 +11976,12 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                                       aria-disabled={app.disabled || undefined}
                                       role="menuitem"
                                       title={app.sublabel}
-                                      className="flex flex-col items-center gap-1.5 px-1 pt-2 pb-1.5 min-h-[84px] w-full hover:bg-[#f2ede4] active:bg-[#e8e8e6] rounded-xl transition-colors select-none text-center aria-disabled:opacity-50"
+                                      className="flex flex-col items-center gap-1.5 px-1 max-[299px]:px-0.5 pt-2 pb-1.5 min-h-[84px] w-full hover:bg-[#f2ede4] active:bg-[#e8e8e6] rounded-xl transition-colors select-none text-center aria-disabled:opacity-50"
                                     >
                                       <span className={`lg-tile w-12 h-12 rounded-[14px] flex items-center justify-center flex-shrink-0 ${g === 'Pay' ? 'text-[#141900]' : 'text-[#141900]'}`} aria-hidden="true">
                                         {app.icon}
                                       </span>
-                                      <span className="text-[12.5px] font-medium text-[#141900] leading-tight line-clamp-2">{app.label}</span>
+                                      <span className="text-[12.5px] font-medium text-[#141900] leading-tight hyphens-auto [overflow-wrap:anywhere]">{app.label}</span>
                                     </button>
                                   ))}
                                   </div>
@@ -12096,7 +12132,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             aria-label={tr("Message")}
                             rows={1}
                             // 16px stops iOS Safari from zooming in when the field is focused.
-                            className="flex-1 min-w-0 w-0 bg-transparent pl-[18px] pr-1 py-[11px] text-[var(--ld-ink)] focus:outline-none placeholder:text-[var(--ld-text-3)] disabled:opacity-50 text-[16px] resize-none max-h-[184px] scrollbar-none leading-[1.5] min-h-[46px]"
+                            className="flex-1 min-w-0 w-0 bg-transparent pl-[18px] max-[299px]:pl-3 pr-1 py-[11px] text-[var(--ld-ink)] focus:outline-none placeholder:text-[var(--ld-text-3)] disabled:opacity-50 text-[16px] resize-none max-h-[184px] scrollbar-none leading-[1.5] min-h-[46px]"
                           />
                           {/* Character counter — appears when approaching long message */}
                           {inputText.length > 400 && (
@@ -12104,7 +12140,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               {1000 - inputText.length}
                             </span>
                           )}
-                          {/* Inside the pill, right: stickers (always), camera and microphone while empty. */}
+                          {/* Inside the pill, right: stickers (always), camera and microphone while empty. With very large
+                              text (under 300 px) only the microphone, or the words have no room; the other two are in «+». */}
                           <div className="flex items-center self-end mb-[4px] mr-1 shrink-0 text-[var(--ld-ink)]">
                             <button
                               type="button"
@@ -12112,14 +12149,14 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               onClick={() => setExpression(x => (x ? null : 'emoji'))}
                               aria-label={tr("Emojis, stickers and GIFs")}
                               aria-expanded={!!expression}
-                              className={`icon-btn w-[38px] h-[38px] rounded-full flex items-center justify-center transition-colors ${expression ? 'lg-active-capsule' : 'hover:bg-black/[0.05]'}`}
+                              className={`icon-btn max-[299px]:hidden w-[38px] h-[38px] rounded-full flex items-center justify-center transition-colors ${expression ? 'lg-active-capsule' : 'hover:bg-black/[0.05]'}`}
                             >
                               <StickerIcon size={22} strokeWidth={1.9} />
                             </button>
                             {!inputText.trim() && (
                               <>
                                 <button type="button" onClick={openCamera} aria-label={tr("Camera")} title={tr("Camera")}
-                                  className="icon-btn w-[38px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
+                                  className="icon-btn max-[299px]:hidden w-[38px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
                                   <CameraIcon size={22} strokeWidth={1.9} />
                                 </button>
                                 <button type="button" onClick={startRecording} aria-label={tr("Record a voice message")} title={tr("Record a voice message")}

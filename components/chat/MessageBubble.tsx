@@ -22,6 +22,7 @@ import {
 import { bubbleClasses } from '@/lib/chat/bubbleStyles';
 import { toast } from 'sonner';
 import { decodeCallEntry, callEntryLabel, callSummaryOf, formatDuration, CALL_LOG_PREFIX } from '@/lib/chat/callLog';
+import { useCallMedia } from '@/lib/activities/call-media';
 import { parseInvoicePayload, ZkInvoice } from '@/lib/zk/zkInvoice';
 import { CustomAudioPlayer } from './CustomAudioPlayer';
 import { PREMIUM_STICKERS, RenderPremiumSticker } from './StickerPicker';
@@ -454,9 +455,11 @@ function CallRow({ icon, title, text, tone = 'neutral', action, onOpen, openLabe
 }
 
 // A call, rebuilt from the call signals both people hold (lib/chat/callLog.ts).
-const CallLogBubble = React.memo(({ content }: { content: string; isMe: boolean }) => {
+export const CallLogBubble = React.memo(({ content, chat }: { content: string; isMe: boolean; chat?: string }) => {
   const tr = useT();
   const [summaryOpen, setSummaryOpen] = useState(false);
+  // This device is in the call with this person: its card leads back to it.
+  const live = useCallMedia((c) => (c.peer && chat === `dm-${c.peer}` ? c.controls : null));
   const e = decodeCallEntry(content);
   if (!e) return null;
   const summary = callSummaryOf(e);
@@ -473,15 +476,16 @@ const CallLogBubble = React.memo(({ content }: { content: string; isMe: boolean 
       ? <Video size={16} strokeWidth={1.9} />
       : e.callerIsMe ? <PhoneOutgoing size={16} strokeWidth={1.9} /> : <PhoneIncoming size={16} strokeWidth={1.9} />;
   const canCallBack = e.status !== 'ringing' && e.status !== 'ongoing';
+  const toCall = canCallBack ? undefined : live?.openStage;
   const callBack = (kind: 'audio' | 'video') => window.dispatchEvent(new CustomEvent('ledger_call_back', { detail: { kind } }));
   return (
     <>
     <CallRow
       icon={icon}
       title={tr(callEntryLabel(e))}
-      text={text}
+      text={toCall ? `${text} · ${tr("Open the full call")}` : text}
       tone={missed ? 'missed' : 'neutral'}
-      onOpen={summary ? () => setSummaryOpen(true) : undefined}
+      onOpen={summary ? () => setSummaryOpen(true) : toCall}
       openLabel={summary ? tr("{label}, {length}. Show the summary", { label: tr(callEntryLabel(e)), length: formatDuration(summary.durationSec) }) : undefined}
       action={canCallBack ? (
         <button
@@ -954,7 +958,7 @@ const MessageBubbleBody = React.memo(({
             ) : agentLink && agentMessage ? (
               <AgentMessageCard message={agentMessage} linkName={agentLink.name} peerAddress={agentLink.agentAddress} />
             ) : isAgreement ? (
-              <AgreementCard raw={content} isMe={isMe} dmPeerInboxId={dmPeerInboxId} senderInboxId={msg.senderInboxId} selfInboxId={clientInboxId} sentAtMs={typeof msg.sentAtNs === 'number' ? (msg.sentAtNs > 1e15 ? msg.sentAtNs / 1e6 : msg.sentAtNs) : undefined} />
+              <AgreementCard raw={content} isMe={isMe} dmPeerInboxId={dmPeerInboxId} dmPeerName={dmPeerName} senderInboxId={msg.senderInboxId} selfInboxId={clientInboxId} sentAtMs={typeof msg.sentAtNs === 'number' ? (msg.sentAtNs > 1e15 ? msg.sentAtNs / 1e6 : msg.sentAtNs) : undefined} />
             ) : meeting ? (
               <MeetingCard invite={meeting} isMe={isMe} />
             ) : contactCard ? (
@@ -996,7 +1000,7 @@ const MessageBubbleBody = React.memo(({
             ) : isTip ? (
               <TipBubble content={content} isMe={isMe} />
             ) : isCallLog ? (
-              <CallLogBubble content={content} isMe={isMe} />
+              <CallLogBubble content={content} isMe={isMe} chat={msg.conversationId} />
             ) : isCallOffer ? (
               <CallOfferBubble content={content} isMe={isMe} />
             ) : isGroupCall ? (

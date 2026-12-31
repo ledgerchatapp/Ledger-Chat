@@ -40,7 +40,7 @@ import {
 import { IdentitySettingsPanel, IdentitySummary } from '@/components/personhood/IdentitySettingsPanel';
 import { GoldTick, GoldTickFor } from '@/components/personhood/GoldTick';
 import { type SettingsGlyphName as MedallionGlyph } from '@/components/settings/Medallion';
-type SettingsGlyphName = MedallionGlyph | 'nearby' | 'direct' | 'agent' | 'status' | 'guides' | 'support' | 'about';
+type SettingsGlyphName = MedallionGlyph | 'nearby' | 'direct' | 'agent' | 'status' | 'guides' | 'support' | 'about' | 'backup';
 import { useVerifiedName } from '@/lib/personhood/verified-names';
 import { useAccount, useBalance, useDisconnect, useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
@@ -212,7 +212,7 @@ const Group = ({ title, footer, children }: {
 // Settings sections as design 199 draws them (docs/design/INTEGRATION_MAP.md): plain cards of rows
 // with a 40 px icon tile, no group labels. Every section the app had is still here (NORMA §1.6):
 // the titles stay as keys and for screen readers. "Help and service status" opens /status.
-type SettingsItem = { id: string; label: string; sublabel?: string; glyph: SettingsGlyphName; href?: string };
+type SettingsItem = { id: string; label: string; sublabel?: string; glyph: SettingsGlyphName; href?: string; /** A sheet over Settings, not a section. */ modal?: string };
 const SETTINGS_SECTIONS: { title: string; items: SettingsItem[] }[] = [
   {
     title: 'Account',
@@ -240,6 +240,7 @@ const SETTINGS_SECTIONS: { title: string; items: SettingsItem[] }[] = [
       { id: 'nearby', label: 'Nearby messages', sublabel: 'By Bluetooth, with no internet', glyph: 'nearby' as SettingsGlyphName, href: '/nearby' },
       // Two devices face to face (lib/direct): in any browser.
       { id: 'direct', label: 'Direct link', sublabel: 'Messages and video on the same Wi-Fi, with no internet', glyph: 'direct' as SettingsGlyphName, href: '/direct' },
+      { id: 'backup', label: 'Chat history backup', sublabel: 'Keep your messages, or bring them to a new phone', glyph: 'backup' as SettingsGlyphName, modal: 'history_backup' },
       { id: 'storage', label: 'Storage and data', sublabel: 'Cache, media, settings export', glyph: 'storage' as SettingsGlyphName },
     ],
   },
@@ -267,7 +268,7 @@ const sectionsFor = (money: boolean) => SETTINGS_SECTIONS
 const SECTION_ICON: Record<string, React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties; 'aria-hidden'?: boolean }>> = {
   profile: User, identity: BadgeCheck, security: Lock, privacy: Shield, about: Info,
   nearby: Bluetooth, direct: QrCode, agent: Bot, status: Activity, guides: BookOpen, support: LifeBuoy,
-  chat: Palette, notifications: Bell, calls: Phone, storage: Database, payments: Wallet,
+  chat: Palette, notifications: Bell, calls: Phone, storage: Database, backup: Archive, payments: Wallet,
 };
 
 // Profile screens opened from the card at the top of Settings (not listed as sections).
@@ -1083,8 +1084,8 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveTab(item.id)}
-                      data-settings-item={item.id}
+                      onClick={() => (item.modal ? setModal(item.modal) : setActiveTab(item.id))}
+                      {...{ [item.modal ? 'data-settings-link' : 'data-settings-item']: item.id }}
                       aria-current={activeTab === item.id ? 'page' : undefined}
                       className={`ld-row ${activeTab === item.id ? 'bg-[var(--ld-subtle)]' : 'hover:bg-[var(--ld-canvas)]'}`}
                     >
@@ -1957,7 +1958,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 />
               </Group>
 
-              <Group title={tr("Public tip token")} footer={tr("These are Ethereum mainnet coins for a public tip. Private payments on Aztec Alpha use {asset}. The network fee is Fee Juice from your own account, not USDC.", { asset: PRIVATE_ASSET.phrase })}>
+              <Group title={tr("Public tip token")} footer={tr("These are Ethereum mainnet coins for a public tip. Private payments on Aztec Alpha use {asset}. The network fee is Fee Juice from your own account, not USDC.", { asset: tr(PRIVATE_ASSET.phrase) })}>
                 <PublicTipTokenPicker
                   value={settings.default_token}
                   paymentsEnabled={settings.payments_enabled !== false}
@@ -2092,7 +2093,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                   ].filter(([t]) => money || t !== 'Payments').map(([t, d]) => (
                     <div key={t} className="py-3 border-t border-black/[0.05] first:border-0">
                       <p className="text-[14px] font-semibold text-[#141900]">{tr(t)}</p>
-                      <p className="text-[13px] text-[#4b4f3b] leading-relaxed mt-0.5">{d.startsWith('Private payments run on Aztec Alpha') ? tr("Private payments run on Aztec Alpha in {asset}, with a cap per payment and no external audit.", { asset: PRIVATE_ASSET.phrase }) + ' ' + tr(FEE_PRIVACY.long) : tr(d)}</p>
+                      <p className="text-[13px] text-[#4b4f3b] leading-relaxed mt-0.5">{d.startsWith('Private payments run on Aztec Alpha') ? tr("Private payments run on Aztec Alpha in {asset}, with a cap per payment and no external audit.", { asset: tr(PRIVATE_ASSET.phrase) }) + ' ' + tr(FEE_PRIVACY.long) : tr(d)}</p>
                     </div>
                   ))}
                 </div>

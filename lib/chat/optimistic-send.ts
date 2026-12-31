@@ -125,43 +125,36 @@ export function strongerStatus(a: string | undefined, b: string | undefined): st
 /**
  * The marks that the history gives to messages that were already on the screen. This device keeps a message as it was when it
  * was sent, so without this a chat that opens again shows one tick on what the other person had already read.
+ * And their time, which is that of the network: one that waited to go out was kept with the time at which it was written.
  * Gives the same list back when nothing changes, so that React draws nothing.
  */
-export function withMarksOf<T extends { id: string; status?: string }>(shown: T[], history: ReadonlyArray<{ id: string; status?: string }>): T[] {
-  const marks = new Map(history.filter((m) => m.status === 'read' || m.status === 'delivered').map((m) => [m.id, m.status]));
+export function withMarksOf<T extends { id: string; status?: string; sentAtNs?: number }>(shown: T[], history: ReadonlyArray<{ id: string; status?: string; sentAtNs?: number }>): T[] {
+  const known = new Map(history.map((m) => [m.id, m]));
   let changed = false;
   const out = shown.map((m) => {
-    const status = marks.has(m.id) ? strongerStatus(m.status, marks.get(m.id)) : m.status;
-    if (status === m.status) return m;
+    const h = known.get(m.id);
+    const status = h?.status === 'read' || h?.status === 'delivered' ? strongerStatus(m.status, h.status) : m.status;
+    const sentAtNs = h?.sentAtNs || m.sentAtNs;
+    if (status === m.status && sentAtNs === m.sentAtNs) return m;
     changed = true;
-    return { ...m, status };
+    return { ...m, status, sentAtNs };
   });
-  return changed ? out : shown;
+  return changed ? out.sort((a, b) => (a.sentAtNs ?? 0) - (b.sentAtNs ?? 0)) : shown;
 }
 
 /**
- * How far this device's clock may be from the network's before a confirmed message takes the
- * network time (D07). Within it, the local time is kept, so rapid sends never reorder.
- */
-export const ADOPT_NETWORK_TIME_AFTER_MS = 60_000;
-
-/**
  * The confirmed copy of a message that was shown optimistically: keeps the optimistic render key and
- * the further status, so the bubble never remounts. It keeps its local time (its position) while
- * that is within a minute of the network time.
+ * the further status, so the bubble never remounts. It takes the time of the network.
  *
  * D07 (18 Dec 2026): with a phone clock minutes off, the local time was kept for good: your messages
- * sat out of order against the replies, and showed another time on your other devices. Beyond a
- * minute the network time wins; the clientKey keeps the bubble from remounting when it moves.
+ * sat out of order against the replies, and showed another time on your other devices. Until 30 Dec
+ * 2026 it still was within a minute, and a quick exchange changed its order when it was opened again.
  */
 export function adoptOptimistic<T extends { id: string; clientKey?: string; sentAtNs: number; status?: string }>(optimistic: T, confirmed: T): T {
-  const localMs = toMs(optimistic.sentAtNs);
-  const networkMs = toMs(confirmed.sentAtNs);
-  const keepLocal = optimistic.sentAtNs !== undefined && (!networkMs || Math.abs(localMs - networkMs) <= ADOPT_NETWORK_TIME_AFTER_MS);
   return {
     ...confirmed,
     clientKey: optimistic.clientKey ?? optimistic.id,
-    ...(keepLocal ? { sentAtNs: optimistic.sentAtNs } : {}),
+    sentAtNs: toMs(confirmed.sentAtNs) || optimistic.sentAtNs,
     status: strongerStatus(strongerStatus(optimistic.status === 'sending' ? undefined : optimistic.status, confirmed.status), 'sent'),
   } as T;
 }
@@ -225,6 +218,22 @@ export function findMatchingOptimisticIndex<T extends { id: string; conversation
 type Reconcilable = { id: string; clientKey?: string; conversationId?: string; content?: unknown; sentAtNs: number; status?: string; failed?: boolean };
 const byTime = (a: { sentAtNs: number }, b: { sentAtNs: number }) => a.sentAtNs - b.sentAtNs;
 
+/** Ours that were written after the one at `i` and are still on their way stay below it: sends in a row never change places. */
+function keepWaitingBelow<T extends Reconcilable>(list: T[], i: number): void {
+  let at = toMs(list[i].sentAtNs);
+  for (let j = i + 1; j < list.length; j++) if (isOptimisticId(list[j].id) && !list[j].failed && list[j].sentAtNs <= at) list[j] = { ...list[j], sentAtNs: ++at };
+}
+
+/** The message `id`, just confirmed, with the time at which the network took it (ms), as every other device shows it. */
+export function atNetworkTime<T extends Reconcilable>(list: T[], id: string, at: number): T[] {
+  const i = list.findIndex((m) => m.id === id);
+  if (i < 0) return list;
+  const next = [...list];
+  next[i] = { ...next[i], sentAtNs: at };
+  keepWaitingBelow(next, i);
+  return next.sort(byTime);
+}
+
 /** Puts `incoming` into `list` in place (adopting its optimistic twin when it is ours); no sort. */
 function placeInto<T extends Reconcilable>(list: T[], ids: Set<string>, incoming: T, opts: IncomingReconcileOptions): void {
   if (ids.has(incoming.id)) return;
@@ -234,6 +243,7 @@ function placeInto<T extends Reconcilable>(list: T[], ids: Set<string>, incoming
     const idx = findMatchingOptimisticIndex(list, incoming, opts);
     if (idx !== -1) {
       list[idx] = finish(adoptOptimistic(list[idx], incoming));
+      keepWaitingBelow(list, idx);
       return;
     }
   }
@@ -242,12 +252,15 @@ function placeInto<T extends Reconcilable>(list: T[], ids: Set<string>, incoming
 
 /**
  * Reconciles a single confirmed/streamed message into `prev`:
- * - skips if `incoming.id` is already present,
+ * - only takes its time if `incoming.id` is already present and it is ours,
  * - swaps a matching optimistic twin in place when `isOwnMessage` is true (never duplicating),
  * - otherwise inserts in timestamp order.
  */
 export function reconcileIncomingMessage<T extends Reconcilable>(prev: T[], incoming: T, opts: IncomingReconcileOptions): T[] {
-  if (prev.some((m) => m.id === incoming.id)) return prev;
+  const shown = prev.find((m) => m.id === incoming.id);
+  // Our own engine gives a message of ours twice: with this device's time while it waits to go out, and with the server's once it
+  // is there. The second only brings the time, and it is the one that the list and the other devices show.
+  if (shown) return opts.isOwnMessage && toMs(incoming.sentAtNs) && toMs(incoming.sentAtNs) !== toMs(shown.sentAtNs) ? atNetworkTime(prev, incoming.id, toMs(incoming.sentAtNs)) : prev;
   const next = [...prev];
   placeInto(next, new Set(prev.map((m) => m.id)), incoming, opts);
   return next.sort(byTime);

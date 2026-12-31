@@ -145,7 +145,10 @@ export function HistoryBackupSheet({ onClose, account, initialMode = 'export' }:
       </div>
       <div className="ld-card ld-card--pad flex gap-3 items-start">
         <span className="ld-row__icon" aria-hidden="true"><Archive size={18} /></span>
-        <p className="ld-meta">{t("It holds the messages and chats this device keeps. It does not include your keys or sessions, and it is not uploaded anywhere.")}</p>
+        <div>
+          <p className="ld-meta">{t("It holds the messages and chats this device keeps. It does not include your keys or sessions, and it is not uploaded anywhere.")}</p>
+          <p className="ld-meta !mt-2">{t("On a new phone, first sign in to this same account, the same way as here. Then take this file there and open it in Settings › Chat history backup › Restore a backup.")}</p>
+        </div>
       </div>
       <div>
         <label className="ld-label block !mb-1.5" htmlFor="hist-pass">{t("Passphrase for the backup")}</label>

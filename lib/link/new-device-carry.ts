@@ -38,7 +38,7 @@ export const NEW_DEVICE_CARRY: ReadonlyArray<CarryRow> = [
   { id: 'chats', title: 'Your chats and communities', status: 'Yes', kind: 'ok', detail: 'Any that are missing arrive when another of your devices is open.' },
   { id: 'new', title: 'Messages from when you link it', status: 'Yes', kind: 'ok', detail: null },
   { id: 'earlier', title: 'Earlier messages', status: 'If you allow it', kind: 'muted', detail: 'Your other device sends the most recent ones, encrypted. A chat history backup brings the rest.' },
-  { id: 'notes', title: 'Private notes', status: 'Yes, encrypted', kind: 'ok', detail: null },
+  { id: 'notes', title: 'Private Notes', status: 'Yes, encrypted', kind: 'ok', detail: null },
   { id: 'wallet', title: 'Wallet', status: 'Yes', kind: 'ok', detail: 'It opens with the same sign-in. A linked computer holds no keys: your phone approves.' },
 ];
 

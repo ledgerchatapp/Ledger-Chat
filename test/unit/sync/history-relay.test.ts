@@ -4,7 +4,7 @@
  * cannot decrypt what was sent before (MLS forward secrecy) and SDK 5.2 has no native history sync.
  */
 import fs from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEVHIST_CAP_PREFIX,
   DEVHIST_REQ_PREFIX,
@@ -287,6 +287,16 @@ describe('runtime: the person\'s devices hand each other the history', () => {
     await third.relay.handle(request);
     expect(asked).toBe(1);
     expect(third.sent).toHaveLength(0);
+  });
+
+  it('two requests of one device are one question, and it gets the history once', async () => {
+    const w = world();
+    const own = { isMe: true, senderAddress: ME, senderInboxId: SELF_INBOX };
+    const approve = vi.fn(async () => true);
+    const phone = w.make('phone', 'a'.repeat(32), [rec(own)], { approve });
+    await Promise.all(['1', '2'].map((rid) => phone.relay.handle(encodeRequest({ rid: rid.repeat(32), inst: 'b'.repeat(32), at: NOW }))));
+    expect(approve).toHaveBeenCalledTimes(1);
+    expect(phone.sent).toHaveLength(1);
   });
 
   it('a second open device stays quiet when another one is already answering', async () => {

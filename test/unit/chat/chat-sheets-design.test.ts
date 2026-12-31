@@ -163,8 +163,8 @@ describe('063 attach', () => {
     expect(drawer).not.toMatch(/sublabel: '|sublabel: `/);
     expect(drawer).not.toContain('`Disappearing after');
   });
-  it('a grid of tiles, four to a row, and a true note about photos', () => {
-    expect(v2).toContain('<div className="grid grid-cols-4 gap-y-1">');
+  it('a grid of tiles, four to a row (three with very large text), and a true note about photos', () => {
+    expect(v2).toContain('<div className="grid grid-cols-4 max-[299px]:grid-cols-3 gap-y-1">');
     expect(v2).toContain('Photos up to 20 MB are sent without their location or camera data.');
     expect(read('lib/chat/send-attachment.ts')).toMatch(/Photos up to 20 MB are re-encoded first/);
   });

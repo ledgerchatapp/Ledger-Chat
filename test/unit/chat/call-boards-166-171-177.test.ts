@@ -106,7 +106,9 @@ describe('call ended: summary (177)', () => {
     const bubble = code('components/chat/MessageBubble.tsx');
     const log = bubble.slice(bubble.indexOf('const CallLogBubble'), bubble.indexOf("CallLogBubble.displayName"));
     expect(log).toContain('const summary = callSummaryOf(e);');
-    expect(log).toContain('onOpen={summary ? () => setSummaryOpen(true) : undefined}');
+    // A call still going on leads back to it (30 Dec 2026); any other card opens nothing.
+    expect(log).toContain('onOpen={summary ? () => setSummaryOpen(true) : toCall}');
+    expect(log).toContain('const toCall = canCallBack ? undefined : live?.openStage;');
     expect(log).toContain('tr("Ringing")');
     expect(log).toContain('tr("Started {time}", { time: at })');
     expect(log).not.toMatch(/'Ringing'|`Started \$\{at\}`/);

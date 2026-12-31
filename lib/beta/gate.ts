@@ -110,7 +110,7 @@ export function redeemErrorView(status: number | null, body: unknown): RedeemVie
 }
 
 /** The cUSDC line of Settings > Payments: a short value and one sentence, from the same status as /beta. */
-export function betaSummary(s: GateStatus | null, flags: { applies: boolean; signedOut?: boolean; failed?: boolean }): { value: string; sub: string } {
+export function betaSummary(s: GateStatus | null, flags: { applies: boolean; signedOut?: boolean; failed?: boolean }): { value: string; sub: string; vars?: Record<string, number> } {
   const invited = 'A closed beta for invited people. Payments and requests in cUSDC work only between members.';
   if (!flags.applies) return { value: 'Not open', sub: 'A closed beta for invited people. It is not open in this version of Ledger Chat.' };
   switch (gateStage(s, flags)) {
@@ -129,7 +129,8 @@ export function betaSummary(s: GateStatus | null, flags: { applies: boolean; sig
     case 'full':
       return { value: 'Full', sub: 'All places are taken.' };
     case 'join':
-      return { value: 'Invitation only', sub: typeof s!.remaining === 'number' ? `${s!.remaining} of ${s!.capacity} places left. Join with your invitation code.` : 'Join with your invitation code.' };
+      if (typeof s!.remaining !== 'number') return { value: 'Invitation only', sub: 'Join with your invitation code.' };
+      return { value: 'Invitation only', sub: '{remaining} of {capacity} places left. Join with your invitation code.', vars: { remaining: s!.remaining, capacity: s!.capacity } };
     default:
       return { value: 'Invitation only', sub: invited };
   }

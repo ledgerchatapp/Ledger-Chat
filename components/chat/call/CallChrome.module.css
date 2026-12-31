@@ -72,6 +72,13 @@
   .dock { gap: 8px; padding: 8px; }
   .key { width: 52px; height: 52px; }
 }
+/* Large text on a phone: five keys of 52 px need 308 px, and End was cut at the edge. The keys share what there is:
+   the screen less four gaps, the dock's padding and 6 px on each side. */
+@media (max-width: 319px) {
+  .dock { gap: 4px; padding: 5px; }
+  .key { width: min(52px, calc((100vw - 38px) / 5)); height: min(52px, calc((100vw - 38px) / 5)); }
+  .key.key { min-height: 0; } /* the 44 px of globals.css made them oval */
+}
 
 /* ── "More": reactions and the rest of the actions ── */
 .scrim { position: absolute; inset: 0; z-index: 44; }

@@ -18,6 +18,7 @@ export const PREVIEW_LABELS: readonly string[] = [
   'Call', 'Video call', 'Voice call', ...CALL_ENTRY_LABELS,
   'Sealed note', 'Sealed file', 'Record',
   'Payment', 'Invoice', 'Gift', 'Private agreement', 'Private payment', 'Private escrow', 'Private payment stream', 'Payment request', 'Payment stream',
+  'Group Chat', // a group with no name and no message yet
   'Asked for your Aztec address', 'Shared an Aztec address',
   'Private tip (legacy message)', 'Private payment (legacy message)', 'Escrow (legacy message)',
 ];
