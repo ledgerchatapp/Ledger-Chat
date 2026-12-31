@@ -131,7 +131,10 @@ function getWritableStoreDir(): string {
   throw new Error('No writable directory available for attachment storage');
 }
 
-/** Reclaims disk space on ENOSPC by removing old expired (>24h / oldest) ciphertext pieces if needed. */
+/**
+ * Reclaims disk space on ENOSPC by removing the oldest pieces. Only where the disk is what is used while the store fails: when the disk is
+ * the store, those are the only copy of what people sent, and a new file that does not go in is better than an old one that is gone.
+ */
 async function reclaimOldFiles(dir: string): Promise<void> {
   try {
     const names = await fs.promises.readdir(dir);
@@ -178,7 +181,7 @@ async function putScopedObject(scope: StorageScope, subDir: string, id: string, 
       return;
     } catch (err: any) {
       lastErr = err;
-      if (err?.code === 'ENOSPC') {
+      if (err?.code === 'ENOSPC' && r2) {
         await reclaimOldFiles(dir);
         try {
           await fs.promises.writeFile(path.join(dir, `${id}.bin`), buf);
@@ -221,6 +224,10 @@ async function getScopedObject(scope: StorageScope, subDir: string, id: string):
       console.error(`[chat-attachment-store] local read failed (${scope}) for id`, id, err);
     }
   }
+
+  // The files are coming to this disk, and this one has not yet.
+  const from = r2 ? null : oldStoreFromEnv();
+  if (from) return r2Get(from, objectKeyForScope(scope, id)).catch((err) => { console.warn(`[chat-attachment-store] the old store (${scope}) failed:`, err instanceof Error ? err.message : err); return null; });
 
   void getWritableStoreDir;
   return null;

@@ -16,6 +16,8 @@ ours=ledgerchat-selfhost
 registry=${LEDGERCHAT_IMAGES:-ghcr.io/ledgerchatapp/ledger-chat-selfhost}
 # What the images are of. «static» is what a browser downloads: the door gives it.
 parts=(app static wire relay sfu)
+# And the ones that are the same for every server.
+ready=("${parts[@]}")
 
 # ---- Words --------------------------------------------------------------------------------------------------------------------
 lang=${LEDGERCHAT_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}}
@@ -54,17 +56,21 @@ setup() {
 }
 get() { setup get "$envf" "$1"; }
 sick=()
+site() { [ "${PROFILE:-}" = site ]; }
 installed() { [ -f "$envf" ] || stop "Nothing is installed here yet: ./ledgerchat install" "Aquí aún no hay nada instalado: ./ledgerchat install"; }
 load() {
   installed
-  { read -r HOST; read -r ORIGIN; read -r MODE; read -r ACCESS; read -r CALLS; read -r DOOR_PORT; read -r ALERTS; read -r TELL; read -r PACE; } < <(setup get "$envf" HOST ORIGIN MODE ACCESS CALLS DOOR_PORT VAPID_PUBLIC_KEY TELL DOOR_PACE)
+  { read -r HOST; read -r ORIGIN; read -r MODE; read -r ACCESS; read -r CALLS; read -r DOOR_PORT; read -r ALERTS; read -r TELL; read -r PACE; read -r PROFILE; } < <(setup get "$envf" HOST ORIGIN MODE ACCESS CALLS DOOR_PORT VAPID_PUBLIC_KEY TELL DOOR_PACE PROFILE)
+  # The app of ledgerchat.org gives its own files, so there is no «static» of it, and it is not one of those that are for every server.
+  if site; then parts=(app wire relay sfu); ready=(wire relay sfu); fi
 }
 # After load, which says how this server is. Compose believes the variables of the terminal before the ones of a file: a JWT_SECRET or
 # a HOST of something else would become the one of this server, without a word. So none of those names gets to it.
 dc() (
-  doorway=public extra=(); [ "$MODE" = behind ] && doorway=behind; [ "$CALLS" = yes ] && extra=(--profile calls); [ "$PACE" = bbr ] && extra+=(-f "$here/door.bbr.yml")
+  doorway=public extra=(); [ "$MODE" = behind ] && doorway=behind; [ "$CALLS" = yes ] && extra=(--profile calls); [ "$PACE" = bbr ] && extra+=(-f "$here/door.bbr.yml"); site && extra+=(-f "$here/site.yml")
   # shellcheck disable=SC2046 # names, one by one
   unset $(sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*/\1/p' "$envf") TAG COMPOSE_FILE COMPOSE_PROFILES COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES
+  export STATE_DIR=$state
   docker compose --project-directory "$here" --env-file "$envf" -f "$here/docker-compose.yml" -f "$here/door.$doorway.yml" "${extra[@]}" "$@"
 )
 in_app() { dc exec -T app node "scripts/selfhost/$1.mjs" "${@:2}"; }
@@ -77,15 +83,15 @@ running() { [ -n "$(dc ps -q --status running app 2>/dev/null)" ]; }
 version() { git -C "$root" describe --tags --always --dirty 2>/dev/null || echo unknown; }
 revision() { git -C "$root" describe --always --dirty --abbrev=40 --exclude '*' 2>/dev/null || echo unknown; }
 label() { docker image inspect -f "{{index .Config.Labels \"$2\"}}" "$ours/$1" 2>/dev/null || true; }
-for_all() { local p r; r=$(revision); for p in "${parts[@]}"; do [ "$(label "$p:generic" org.opencontainers.image.revision)" = "$r" ] || return 1; done; }
+for_all() { local p r; r=$(revision); for p in "${ready[@]}"; do [ "$(label "$p:generic" org.opencontainers.image.revision)" = "$r" ] || return 1; done; }
 ready_made() {
   local p r; r=$(revision)
   case $r in *-dirty | unknown) return 1 ;; esac
-  for p in "${parts[@]}"; do docker pull -q "$registry-$p:$r" >/dev/null 2>&1 || return 1; done
-  for p in "${parts[@]}"; do docker tag "$registry-$p:$r" "$ours/$p:generic"; done
+  for p in "${ready[@]}"; do docker pull -q "$registry-$p:$r" >/dev/null 2>&1 || return 1; done
+  for p in "${ready[@]}"; do docker tag "$registry-$p:$r" "$ours/$p:generic"; done
   for_all
 }
-build() {
+enough_memory() {
   local memory; memory=$(($(megabytes MemTotal) + $(megabytes SwapTotal)))
   if [ "$memory" -gt 0 ] && [ "$memory" -lt 8000 ] && [ "${force:-}" != 1 ]; then
     note "There are no ready-made images of this version, and building them needs 8 GB of memory: here there are $((memory / 1024)) with swap. Using it needs 2. Two ways:
@@ -103,12 +109,15 @@ To try anyway: --force" "No hay imágenes ya hechas de esta versión, y compilar
 Para intentarlo de todas formas: --force"
     exit 1
   fi
+}
+build() {
+  enough_memory
   say "Building. It takes from 10 to 40 minutes." "Compilando. Tarda entre 10 y 40 minutos."
   local a args=() mark; mark=(--label "org.opencontainers.image.revision=$(revision)" --label org.ledgerchat.selfhost=1)
   while read -r a; do args+=(--build-arg "$a"); done < <(setup build-args "$envf")
   one() { local p=$1; shift; if [ -n "${LEDGERCHAT_PUSH:-}" ]; then docker buildx build --push --provenance=mode=max --sbom=true "${mark[@]}" -t "$registry-$p:$(revision)-$LEDGERCHAT_PUSH" "$@"; else docker build "${mark[@]}" -t "$ours/$p:generic" "$@"; fi; }
-  one app "${args[@]}" --target selfhost-app "$root"
-  one static "${args[@]}" --target selfhost-static "$root"
+  site || one app "${args[@]}" --target selfhost-app "$root"
+  site || one static "${args[@]}" --target selfhost-static "$root"
   one wire -f "$root/infra/wire/Dockerfile" "$root/engine"
   one relay "$root/relay"
   one sfu "$root/relay/sfu"
@@ -120,9 +129,20 @@ images_here() {
   say "Looking for ready-made images of this version." "Busco imágenes ya hechas de esta versión."
   ready_made || build
 }
+# The app of ledgerchat.org, as production builds it: the same file, the same last stage and what it was told there. It has its address inside, so
+# there is none ready made.
+site_app() {
+  local a args=() of; while IFS= read -r a; do args+=(--build-arg "$a"); done < <(setup site-args "$envf")
+  of=$(printf '%s\n' "${args[@]}" | sha256sum | cut -c1-16)
+  if [ "$(label app:next org.opencontainers.image.revision)" = "$(revision)" ] && [ "$(label app:next org.ledgerchat.args)" = "$of" ] && [[ $(revision) != *-dirty ]]; then return; fi
+  enough_memory; say "Building the app of ledgerchat.org. It takes from 10 to 40 minutes." "Compilando la app de ledgerchat.org. Tarda entre 10 y 40 minutos."
+  docker build --label "org.opencontainers.image.revision=$(revision)" --label org.ledgerchat.selfhost=1 --label "org.ledgerchat.args=$of" --label "org.ledgerchat.of=$HOST $ALERTS" \
+    --build-arg "RAILWAY_GIT_COMMIT_SHA=$(git -C "$root" rev-parse HEAD)" "${args[@]}" --target runner -t "$ours/app:next" "$root"
+}
 # The ones of this server, called «next» until they are put in their place.
 stamp() {
-  local p; folder stamp
+  local p; if site; then site_app; for p in "${ready[@]}"; do docker tag "$ours/$p:generic" "$ours/$p:next"; done; return; fi
+  folder stamp
   for p in app static; do
     docker build -q -f "$here/stamp.Dockerfile" --target "$p" --build-arg "HOST=$HOST" --build-arg "ALERTS=$ALERTS" --label "org.ledgerchat.of=$HOST $ALERTS" -t "$ours/$p:next" "$made" >/dev/null || stop "This server's address could not be written in the app." "No se ha podido escribir en la app la dirección de este servidor."
   done
@@ -132,6 +152,7 @@ stamp() {
 place() { local p; for p in "${parts[@]}"; do docker tag "$ours/$p:$1" "$ours/$p:current" || [ "$1" = previous ]; done; files; }
 # What the browsers download, where the door reads it. The files of before stay, for whoever has the page open.
 files() {
+  site && return
   dc run --rm --no-deps -T files >/dev/null 2>&1 || stop "The files of the app could not be put in their place." "No se han podido poner en su sitio los archivos de la app."
   dc run --rm --no-deps -T changes >/dev/null 2>&1 || true
 }
@@ -183,6 +204,19 @@ new_door() {
 }
 # Everything as it is written now, with nobody turned away.
 renew() { roll app && roll wire && new_door && up && { dc exec -T door caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --address unix//tmp/door.sock >/dev/null 2>&1 || dc restart -t 10 door >/dev/null 2>&1; }; }
+# From which country somebody comes in, in a table of our own (site/countries.cjs). Only ledgerchat.org asks. Made again each week; if what the
+# registries give that day is strange or does not come, the one that there is goes on.
+countries() { # [list …]
+  site || return 0
+  local at=$state/countries; mkdir -p "$at"; chmod 755 "$at"
+  if [ $# -eq 0 ] && [ -s "$at/countries.bin" ] && [ -z "$(find "$at/countries.bin" -mtime +7)" ]; then return 0; fi
+  if have node && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ]; then node "$here/site/countries.cjs" make "$at/countries.bin" "$@" >&2
+  else docker run --rm --user "$(id -u):$(id -g)" -v "$here/site:/site:ro" -v "$at:$at" node:22-alpine node /site/countries.cjs make "$at/countries.bin" >&2; fi || [ -s "$at/countries.bin" ] ||
+    stop "Without the table of countries ledgerchat.org does not open: it could not say where somebody comes in from." "Sin la tabla de países ledgerchat.org no abre: no podría decir desde dónde entra cada uno."
+  chmod 644 "$at/countries.bin"
+  # The old one goes on, and tomorrow it is asked again.
+  [ -z "$(find "$at/countries.bin" -mtime +7)" ] || touch -d '6 days ago' "$at/countries.bin"
+}
 # From inside: each part answers, and is what it should be. Nothing here depends on the internet.
 alive() { # and `sick` says which do not
   local bad=0 why; sick=()
@@ -254,7 +288,7 @@ install() {
 }
 start() {
   need_docker; load
-  same_machine; images_ready
+  same_machine; countries; images_ready
   { if running; then renew; else ports_free; up; fi; } || { note "Something has not started:" "Algo no ha arrancado:"; dc ps -a >&2; exit 1; }
   alive || exit 1
 }
@@ -335,7 +369,7 @@ backup() {
   volume relay-data 'tar -C /v -cf - .' :ro > "$work/c/relay.tar"
   # The certificate, and on a network of one's own the authority that every device had to trust.
   volume door-data 'tar -C /v -cf - .' :ro > "$work/c/door.tar"
-  cp "$envf" "$work/c/env"
+  cp "$envf" "$work/c/env"; ! site || cp "$state/countries/countries.bin" "$work/c/countries"
   printf 'host=%s\nversion=%s\nmade=%s\nmigration=%s\n' "$HOST" "$(version)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(last_migration)" > "$work/c/about"
   sums "$work/c" > "$work/sums"; mv "$work/sums" "$work/c/sums"
   file=$out/$HOST-$(date -u +%Y%m%d-%H%M%S).ledgerchat
@@ -378,6 +412,15 @@ every_night() {
   { crontab -l 2>/dev/null | grep -vF "$here/ledgerchat backup" || true; echo "17 3 * * * $here/ledgerchat backup --quiet >/dev/null"; } | crontab -
   say "Every night at 3:17. cron sends you a mail if it fails, when the machine can. Take the copies to another machine." "Cada noche a las 3:17. cron te escribe si falla, cuando la máquina puede. Lleva las copias a otra máquina."
 }
+# Whole or not at all, in the place of the one that is there, and of its own user. What only a superuser may have, as the counters of the
+# database of Railway, stays out: nothing of the app uses it.
+put_database() { # app|wire file
+  local pass; pass=$(get "$([ "$1" = app ] && echo APP_DB_PASSWORD || echo WIRE_DB_PASSWORD)")
+  sql -c "ALTER ROLE $1 PASSWORD '$pass'"; sql -c "DROP DATABASE IF EXISTS $1 WITH (FORCE)"; sql -c "CREATE DATABASE $1 OWNER $1"; sql -c "REVOKE ALL ON DATABASE $1 FROM PUBLIC"
+  dc exec -T postgres sh -ec 'cat > /tmp/dump; trap "rm -f /tmp/dump /tmp/list" EXIT
+    pg_restore -l /tmp/dump | grep -vE "(EXTENSION - |COMMENT - EXTENSION )(pg_stat_statements|pg_stat_kcache|pg_buffercache|plpgsql)( |$)| SCHEMA - public " > /tmp/list
+    pg_restore -L /tmp/list --exit-on-error --single-transaction --no-owner --no-acl --role="$0" -U postgres -d "$0" /tmp/dump' "$1" < "$2"
+}
 restore() {
   local file=${1:-}; [ -n "$file" ] || stop "restore <copy>" "restore <copia>"
   need_docker; local work; folder restore; work=$made
@@ -391,14 +434,9 @@ restore() {
   cp "$work/env" "$envf"; chmod 600 "$envf"
   # Which invitations were used is not in the copy: the ones that are out stop being good.
   setup rotate "$envf" SELF_HOST_INVITE_KEY >/dev/null; load
-  same_machine; images_ready
-  dc up -d --wait postgres redis
-  local db pass
-  for db in app wire; do
-    pass=$(get "$([ $db = app ] && echo APP_DB_PASSWORD || echo WIRE_DB_PASSWORD)")
-    sql -c "ALTER ROLE $db PASSWORD '$pass'"; sql -c "DROP DATABASE IF EXISTS $db WITH (FORCE)"; sql -c "CREATE DATABASE $db OWNER $db"; sql -c "REVOKE ALL ON DATABASE $db FROM PUBLIC"
-    dc exec -T postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl --role="$db" -U postgres -d "$db" < "$work/$db.dump"
-  done
+  same_machine; if [ -f "$work/countries" ]; then mkdir -p "$state/countries"; cp "$work/countries" "$state/countries/countries.bin"; chmod 755 "$state/countries"; chmod 644 "$state/countries/countries.bin"; fi
+  images_ready; dc up -d --wait postgres redis
+  put_database app "$work/app.dump"; put_database wire "$work/wire.dump"
   # Keys that were given to somebody after the copy was made are good once: without this, whoever is let in with one could not come in.
   sql -d wire < "$root/infra/wire/after-restore.sql"
   dc create app relay door >/dev/null 2>&1
@@ -409,6 +447,55 @@ restore() {
   rm -rf "$work"
   start
   say "Put back. The devices notice, and send again what the copy did not have. New invitations: ./ledgerchat invite" "Devuelto. Los dispositivos lo notan y vuelven a enviar lo que la copia no tenía. Invitaciones nuevas: ./ledgerchat invite"
+}
+
+# ---- ledgerchat.org itself, moved here ---------------------------------------------------------------------------------------------
+# From nothing to the whole of it, in one order: docs/runbooks/mudanza.md. What it is told is in the emergency folder, open; the data, in a copy
+# of the database or in the database itself, if it still answers. Nothing is changed there: it only reads.
+bring() {
+  local from=${1:-} data='' wire='' files='' empty='' lists=() args=() db url major work begun=$SECONDS; [ $# -eq 0 ] || shift
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --empty) empty=1 ;; --short) args+=(short=yes) ;; --no-calls) args+=(calls=no) ;;
+      --database) data=${2:-}; shift ;; --wire) wire=${2:-}; shift ;; --files) files=${2:-}; shift ;; --countries) lists+=("${2:-}"); shift ;;
+      --mode | --port | --email | --tell | --operator | --contact) args+=("${1#--}=${2:-}"); shift ;;
+      *) stop "I do not know $1. ./ledgerchat help" "No conozco $1. ./ledgerchat help" ;;
+    esac; shift
+  done
+  [ -d "$from" ] || stop "bring <open folder> [--database copy | --empty] [--wire copy] [--files folder] [--mode public|lan|behind]" "bring <carpeta abierta> [--database copia | --empty] [--wire copia] [--files carpeta] [--mode public|lan|behind]"
+  for db in "$data" "$wire"; do [ -z "$db" ] || [ -s "$db" ] || stop "There is no copy: $db" "No hay ninguna copia: $db"; done
+  [ -z "$files" ] || [ -d "$files" ] || stop "$files is not a folder" "$files no es una carpeta"
+  need_docker
+  [ ! -f "$envf" ] && [ -z "$(docker volume ls -q --filter name='^ledgerchat_postgres-data$')" ] || stop "There is a server here already. This is for a machine with none." "Aquí ya hay un servidor. Esto es para una máquina sin ninguno."
+  folder bring; work=$made; mkdir "$work/said"; cp "$from"/*.json "$work/said/" 2>/dev/null || stop "$from has no .json: it is the folder that «carpeta.mjs abrir» leaves" "$from no tiene ningún .json: es la carpeta que deja «carpeta.mjs abrir»"
+  if [ -z "$data$empty" ]; then
+    url=$(setup outside "$work/said"); [ -n "$url" ] || stop "The folder has no address of the database that can be reached from outside. Give me a copy: --database file" "La carpeta no tiene una dirección de la base de datos a la que se llegue desde fuera. Dame una copia: --database fichero"
+    say "Reading the database where it is. Nothing is changed there." "Leo la base de datos donde está. Allí no se cambia nada."
+    major=$(URL=$url docker run --rm -e URL postgres:17-alpine sh -c 'psql "$URL" -XAtqc "show server_version_num"') || stop "The database does not answer from here." "La base de datos no contesta desde aquí."
+    [ "${major%????}" -le 17 ] || stop "That database is PostgreSQL ${major%????}, and this kit has the 17: raise the number in selfhost/docker-compose.yml first." "Esa base de datos es PostgreSQL ${major%????}, y este kit lleva el 17: sube antes el número en selfhost/docker-compose.yml."
+    data=$work/app.dump; URL=$url docker run --rm -e URL postgres:17-alpine sh -c 'pg_dump -Fc --no-owner --no-acl "$URL"' > "$data"
+  fi
+  # Before anything is written: that what was given is whole.
+  for db in "$data" "$wire"; do [ -z "$db" ] || docker run --rm -i --network none postgres:17-alpine pg_restore -l > /dev/null < "$db" || stop "That copy does not open: $db" "Esa copia no se abre: $db"; done
+  setup site "$envf" "$work/said" "${args[@]}" || { rm -f "$envf"; exit 1; }
+  load; countries "${lists[@]}"; same_machine; images_ready
+  say "Built, $((SECONDS - begun)) s. The data." "Compilada, $((SECONDS - begun)) s. Los datos."
+  dc up -d --wait postgres redis
+  [ -z "$data" ] || put_database app "$data"
+  if [ -n "$wire" ]; then put_database wire "$wire"; sql -d wire < "$root/infra/wire/after-restore.sql"; fi
+  if [ -n "$files" ]; then dc create app >/dev/null 2>&1; tar -C "$files" -cf - . | volume app-files 'tar -C /v -xf - && chown -R 1001:1001 /v'; fi
+  rm -rf "$work"; start
+  say "ledgerchat.org is here whole, in $((SECONDS - begun)) seconds. Nobody comes in yet: that is when its name leads to this machine (docs/runbooks/mudanza.md)." \
+    "ledgerchat.org está aquí entera, en $((SECONDS - begun)) segundos. Aún no entra nadie: eso es cuando su nombre lleve a esta máquina (docs/runbooks/mudanza.md)."
+}
+
+# The files that people sent, from the store of another company to the disk of this machine, with people inside. Until the last one has come the app
+# looks here and there. Nothing is deleted from where they were: that is for the operator, by hand, some weeks later.
+files_home() {
+  need_docker; load; site || stop "This is for ledgerchat.org. On another server the files were always here." "Esto es para ledgerchat.org. En otro servidor los archivos siempre han estado aquí."
+  setup site-files "$envf" both; renew && alive || exit 1
+  local i; for i in 1 2 3; do dc exec -T app node /site/run.cjs node_modules/.bin/tsx scripts/soberania/mudar-almacen.ts --to-disk /app/.data/chat-attachments --move && break; [ "$i" -lt 3 ] || stop "Some have not come. The app goes on reading them from where they were. Again: ./ledgerchat files-home" "Alguno no ha llegado. La app los sigue leyendo de donde estaban. Otra vez: ./ledgerchat files-home"; done
+  setup site-files "$envf" here; renew && alive && say "The files are here, and only here is where the app looks." "Los archivos están aquí, y la app solo mira aquí."
 }
 
 # ---- New versions ----------------------------------------------------------------------------------------------------------------
@@ -496,7 +583,7 @@ watch() {
     installed; { crontab -l 2>/dev/null | grep -vF "$here/ledgerchat watch" || true; echo "*/5 * * * * $here/ledgerchat watch >/dev/null 2>&1"; } | crontab -
     say "Every five minutes. To be told on your phone: ./ledgerchat install --tell https://ntfy.sh/a-name-that-nobody-guesses" "Cada cinco minutos. Para que te avise en el móvil: ./ledgerchat install --tell https://ntfy.sh/un-nombre-que-nadie-adivine"; return
   fi
-  need_docker; load
+  need_docker; load; countries
   local down was now='' free f; was=$(cat "$state/told" 2>/dev/null || true); down=$(unwell)
   if [ -n "$down" ]; then
     # What is starting, or changing for a newer one, is given a moment.
@@ -591,6 +678,8 @@ usage() {
   restore <copy>                            also on a new machine, with LEDGERCHAT_BACKUP_KEY=<its key>
   upgrade [--pull] · rollback               a new version: with a copy before, and back by itself if it does not work
   images make <file.tar> | load <file.tar>  build on another computer
+  bring <open folder> [--database …]        ledgerchat.org itself, moved here: docs/runbooks/mudanza.md
+  files-home                                and the files of its people, to this disk
   rotate <secret> · certificate · uninstall [--delete-data] · version
 
   --yes: do not ask.  LEDGERCHAT_LANG=es: in Spanish." "Ledger Chat en un servidor tuyo
@@ -606,6 +695,8 @@ usage() {
   restore <copia>                           también en una máquina nueva, con LEDGERCHAT_BACKUP_KEY=<su llave>
   upgrade [--pull] · rollback               una versión nueva: con copia antes, y vuelve sola si no funciona
   images make <f.tar> | load <f.tar>        compilar en otro ordenador
+  bring <carpeta abierta> [--database …]    ledgerchat.org entera, mudada aquí: docs/runbooks/mudanza.md
+  files-home                                y los archivos de su gente, a este disco
   rotate <secreto> · certificate · uninstall [--delete-data] · version
 
   --yes: no preguntar.  LEDGERCHAT_LANG=en: en inglés."
@@ -615,7 +706,7 @@ order=${1:-help}; [ $# -gt 0 ] && shift
 words=(); for word in "$@"; do case $word in --yes) assume_yes=1 ;; --force) force=1 ;; *) words+=("$word") ;; esac; done
 set -- "${words[@]}"
 # One at a time: two of these at once would put each other's images in place. The watch does not wait: it comes again in five minutes.
-case $order in install | start | restart | members | restore | upgrade | rollback | rotate | uninstall | watch)
+case $order in install | bring | files-home | start | restart | members | restore | upgrade | rollback | rotate | uninstall | watch)
   if have flock && mkdir -p "$state" && [ -z "${LEDGERCHAT_ALONE:-}" ]; then
     exec 9> "$state/lock"
     if ! flock -n 9; then [ "$order" != watch ] || exit 0; note "Another order is under way. I wait for it." "Hay otra orden en marcha. La espero."; flock 9; fi
@@ -623,7 +714,8 @@ case $order in install | start | restart | members | restore | upgrade | rollbac
   fi ;;
 esac
 case $order in
-  install | start | restart | invite | members | backup | restore | upgrade | rollback | images | rotate | uninstall | doctor | watch) "$order" "$@" ;;
+  files-home) files_home ;;
+  install | bring | start | restart | invite | members | backup | restore | upgrade | rollback | images | rotate | uninstall | doctor | watch) "$order" "$@" ;;
   stop) need_docker; load; dc stop -t 25 ;;
   status) need_docker; load; dc ps ;;
   logs) need_docker; load; dc logs --tail 200 "$@" ;;

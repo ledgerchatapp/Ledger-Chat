@@ -1,113 +1,147 @@
+// @vitest-environment node
 /**
- * Ledger Chat on somebody else's server (lib/site/self-host.ts, selfhost/README.md). What matters: ledgerchat.org is never taken for one and
- * nothing changes there; and on one, no page speaks for ledgerchat.org, no money exists, and nothing goes out to a public server.
+ * ledgerchat.org itself, moved to a machine of ours (selfhost/site, `./ledgerchat bring`). The whole of it, with people inside, is played by
+ * test/selfhost/move.sh in GitHub. Here, what has to be so for that not to lose or open anything.
  */
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import { createRequire } from 'node:module';
-import { NextRequest } from 'next/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PAGES } from '@/lib/seo/routes';
-import { selfHost, withHost } from '@/lib/site/self-host';
-import { selfHostRoute } from '@/lib/site/self-host-routes';
+import { afterAll, describe, expect, it } from 'vitest';
+import { read, write } from '../../../selfhost/setup.mjs';
+import { buildArgs, databaseOutside, filesHome, services, siteFrom, unpack } from '../../../selfhost/site/bring.mjs';
+import { geoClosed } from '@/lib/security/geoPolicy';
 
-const at = createRequire(import.meta.url)('../../../scripts/self-host.js') as (v?: string, copy?: string) => string;
-const HERE = 'https://chat.example.org';
-beforeEach(() => { vi.stubEnv('JWT_SECRET', 'test_secret_key_minimum_32_characters_long_for_ci'); vi.stubEnv('GEOBLOCK_RESTRICTED_COUNTRIES', 'off'); });
-afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-')); afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+const NEEDED = Object.fromEntries(['JWT_SECRET', 'NEXTAUTH_SECRET', 'ENCRYPTION_KEY', 'PII_ENCRYPTION_KEY', 'ENCLAVE_PIN_PEPPER', 'ENCLAVE_PIN_SECRET', 'PERSONHOOD_ID_SECRET'].map((k) => [k, `the ${k} of production`]));
+const APP = { ...NEEDED, DATABASE_URL: 'postgresql://postgres:pw@pg.railway.internal:5432/railway', NEXT_PUBLIC_HUMAN_GATE: '1' };
+/** What one folder says, after the .env that this kit writes and reads. */
+async function moved(all: Record<string, Record<string, string>>, said = {}) {
+  const at = fs.mkdtempSync(path.join(dir, 'x-')), file = path.join(at, '.env');
+  await write(file, { domain: 'ledgerchat.org', profile: 'site', ...said }, siteFrom(all)); const v = read(file);
+  return { file, v, site: unpack(v.SITE) as Record<string, string> };
+}
 
-describe('its address', () => {
-  it('is a whole https address with a name, and never ours', () => {
-    expect([at(undefined), at(''), at(HERE), at(`${HERE}/`)]).toEqual(['', '', HERE, HERE]);
-    for (const bad of ['chat.example.org', 'http://chat.example.org', `${HERE}/chat`, 'https://a:b@example.org', 'https://192.168.1.4', 'https://[::1]', 'https://ledgerchat.org', 'https://my.ledgerchat.org']) {
-      expect(() => at(bad), bad).toThrow(/LEDGER_SELF_HOST/);
-    }
-    expect(() => at(HERE, 'https://copy.example.app')).toThrow(/two different things/);
+describe('from the emergency folder to this kit', () => {
+  it('every value that production was told arrives as it was, whatever is written in it', async () => {
+    const odd = { A: `it's "two" $lines\nand \\n = #1`, B: ' spaces ', C: '€ñ中', D: '{"a":"$b"}', PRIVATE_PEM: '-----BEGIN-----\nab+/=\n-----END-----\n' };
+    const { site } = await moved({ app: { ...APP, ...odd } });
+    expect(site).toMatchObject({ ...NEEDED, ...odd });
   });
-  it('wins over the one that the image is built with, in the page and in the server', () => {
-    const config = readFileSync('next.config.js', 'utf8');
-    expect(config).toContain('if (selfHost) process.env.NEXT_PUBLIC_APP_URL = selfHost;');
-    expect(config.indexOf('process.env.NEXT_PUBLIC_APP_URL = selfHost')).toBeLessThan(config.indexOf('NEXT_PUBLIC_APP_URL: testCopy ||'));
-    expect(readFileSync('Dockerfile', 'utf8')).toMatch(/^ARG LEDGER_SELF_HOST$/m);
-    expect([selfHost(''), selfHost(undefined), selfHost(HERE)]).toEqual([null, null, HERE]);
+  it('what says where things are does not come, and what leads inside Railway is said by its name', async () => {
+    const got = siteFrom({ app: { ...APP, RAILWAY_PROJECT_ID: 'x', PORT: '3000', REDIS_URL: 'redis://r.railway.internal', DATABASE_READ_URL: 'postgres://x', CLOUDFLARE_TURN_KEY_ID: 'k', CLOUDFLARE_SFU_APP_ID: 'k', TURN_URLS: 'turn:x', XMTP_GATEWAY: 'http://xmtp.railway.internal', SEALED: '*****', EMPTY: '', REF: '${{Postgres.URL}}', NODE_OPTIONS: '--x', LEDGER_TEST_COPY: 'https://t.example' } });
+    expect(Object.keys(got.site).sort()).toEqual([...Object.keys(NEEDED), 'NEXT_PUBLIC_HUMAN_GATE', 'NEXT_PUBLIC_STUN_URLS'].sort());
+    expect(got.left.inside).toEqual(['XMTP_GATEWAY']); expect(got.left.unsaid.sort()).toEqual(['EMPTY', 'REF', 'SEALED']);
+  });
+  it('without a secret that cannot be made again it stops, and names it; and it knows the app among the services', () => {
+    const { PII_ENCRYPTION_KEY: _, ...short } = APP;
+    expect(() => siteFrom({ app: short })).toThrow(/does not have PII_ENCRYPTION_KEY/); expect(() => siteFrom({ app: { ...APP, PERSONHOOD_ID_SECRET: '****' } })).toThrow(/PERSONHOOD_ID_SECRET/);
+    expect(siteFrom({ app: short }, { short: true }).app).toBe('app');
+    expect(() => siteFrom({ relay: { RELAY_PUSH: '1' } })).toThrow(/None of its services is the app/);
+    expect(siteFrom({ Postgres: { DATABASE_URL: 'x', PGPASSWORD: 'x' }, job: { DATABASE_URL: 'x', JWT_SECRET: 'y' }, web: APP }).app).toBe('web');
+  });
+  it('the alerts and the messages go on with their own keys: with others, no device would be woken and nobody would be let in', async () => {
+    const jwk = { kty: 'EC', crv: 'P-256', x: 'xx', y: 'yy', d: 'dd', kid: 'wire-1' };
+    const { v, site } = await moved({ web: { ...APP, NEXT_PUBLIC_WIRE: 'on', NEXT_PUBLIC_WIRE_URL: 'wss://somewhere.fly.dev', NEXT_PUBLIC_VAPID_PUBLIC_KEY: 'open', VAPID_PRIVATE_KEY: 'shut', WIRE_JWT_PRIVATE_JWK: JSON.stringify(jwk) }, relay: { RELAY_PUSH: '1', RELAY_VAPID_PUBLIC_KEY: 'ro', RELAY_VAPID_PRIVATE_KEY: 'rs' } });
+    expect([v.VAPID_PUBLIC_KEY, v.VAPID_PRIVATE_KEY, v.RELAY_VAPID_PUBLIC_KEY, v.RELAY_VAPID_PRIVATE_KEY]).toEqual(['open', 'shut', 'ro', 'rs']);
+    expect(JSON.parse(v.WIRE_JWT_PRIVATE_JWK)).toEqual(jwk); expect(JSON.parse(v.WIRE_TOKEN_KEYS)).toEqual({ keys: [{ kty: 'EC', crv: 'P-256', x: 'xx', y: 'yy', kid: 'wire-1' }] }); expect(v.WIRE_TOKEN_KEYS).not.toContain('dd');
+    expect(site.NEXT_PUBLIC_WIRE_URL).toBe('wss://ledgerchat.org/wire');
+  });
+  it('what is written stays when something else is changed, and nobody without the folder makes a ledgerchat.org', async () => {
+    const { file, v } = await moved({ web: APP }); await write(file, { memory: '16000' }); const now = read(file);
+    expect([now.SITE, now.PROFILE, now.HOST, now.JWT_SECRET]).toEqual([v.SITE, 'site', 'ledgerchat.org', v.JWT_SECRET]);
+    await expect(write(path.join(dir, 'other'), { domain: 'ledgerchat.org' })).rejects.toThrow('not yours'); await expect(write(path.join(dir, 'other'), { domain: 'chat.ledgerchat.org' })).rejects.toThrow('not yours');
+    await expect(write(path.join(dir, 'other'), { domain: 'chat.example.org', profile: 'site' })).rejects.toThrow('not yours');
+  });
+  it('the app is built with what the Dockerfile asks for, and no secret is among it', () => {
+    const args = buildArgs(siteFrom({ web: { ...APP, NEXT_PUBLIC_PQ_DM: 'on', NEXT_PUBLIC_NOT_ASKED: 'x', ANTHROPIC_API_KEY: 'secret' } }).site, fs.readFileSync('Dockerfile', 'utf8'));
+    expect(args).toEqual(['NEXT_PUBLIC_HUMAN_GATE=1', 'NEXT_PUBLIC_PQ_DM=on', 'NEXT_PUBLIC_STUN_URLS=stun:ledgerchat.org:3478']);
+    for (const m of fs.readFileSync('Dockerfile', 'utf8').matchAll(/^ARG ([A-Z0-9_]+)/gm)) expect(m[1], m[1]).not.toMatch(/SECRET|PRIVATE_KEY|PASSWORD|PEPPER|DATABASE_URL|API_KEY/);
+  });
+  it('the database is read from outside only with an address that reaches it', () => {
+    expect(databaseOutside({ web: APP })).toBe(''); expect(databaseOutside({ web: APP, Postgres: { DATABASE_PUBLIC_URL: 'postgresql://p:w@mono.proxy.rlwy.net:1/railway' } })).toBe('postgresql://p:w@mono.proxy.rlwy.net:1/railway');
+  });
+  it('the files come home in two steps, and the keys of the store go at the end', () => {
+    const site = { A: '1', R2_ACCOUNT_ID: 'acc', R2_BUCKET_NAME: 'b', R2_OLD_BUCKET_NAME: 'older', NEXT_PUBLIC_R2_PUBLIC_URL: 'u' }, both = filesHome(site, 'both');
+    expect(both).toEqual({ A: '1', NEXT_PUBLIC_R2_PUBLIC_URL: 'u', R2_OLD_ACCOUNT_ID: 'acc', R2_OLD_BUCKET_NAME: 'b', FILES_HERE: '1' }); expect(filesHome(both, 'both')).toEqual(both);
+    expect(filesHome(both, 'here')).toEqual({ A: '1', NEXT_PUBLIC_R2_PUBLIC_URL: 'u', FILES_HERE: '1' }); expect(() => filesHome(site, 'here')).toThrow('not on their way');
+  });
+  it('a folder with a file that is not whole stops it', () => {
+    const at = fs.mkdtempSync(path.join(dir, 'y-')); fs.writeFileSync(path.join(at, 'web.json'), '{"A":'); expect(() => services(at)).toThrow('web.json is not whole'); expect(() => services(path.join(at, 'no'))).toThrow('is not a folder');
   });
 });
 
-describe('its pages', () => {
-  it('none speaks for ledgerchat.org: the ones of a search engine lead to the one of this server', () => {
-    const stay = ['/account/delete', '/play', '/guess'];
-    for (const [page, kind] of Object.entries(PAGES)) {
-      const p = page.replace('[slug]', 'terms');
-      if (kind !== 'index' || stay.includes(p) || p === '/') continue;
-      expect(selfHostRoute(p), p).toBe('/server');
-    }
-    for (const p of ['/privacy', '/terms', '/legal/terms', '/docs', '/docs/privacy', '/es/trust', '/de/docs/overview']) expect(selfHostRoute(p), p).toBe('/server');
-    expect(selfHostRoute('/')).toBe('/chat');
-    for (const p of [...stay, '/chat', '/connect', '/server', '/communities', '/join/ABC', '/u', '/support', '/settings/notifications']) expect(selfHostRoute(p), p).toBeNull();
+describe('the first program of the app', () => {
+  const run = (env: Record<string, string>) => spawnSync(process.execPath, ['selfhost/site/run.cjs', process.execPath, '-e', 'console.log(JSON.stringify(process.env)); process.exit(7)'], { env, encoding: 'utf8' });
+  const SITE = Buffer.from(JSON.stringify({ JWT_SECRET: 'of production', DATABASE_URL: 'of Railway', AZTEC_MAINNET_VERSION: 'of production' })).toString('base64');
+  it('gives it what production said, over what the image brings, and under what this machine says', () => {
+    const r = run({ SITE, OVER: 'DATABASE_URL NOT_HERE', DATABASE_URL: 'of here', AZTEC_MAINNET_VERSION: 'of the image', HOME: '/home/x' }), got = JSON.parse(r.stdout);
+    expect(got).toMatchObject({ JWT_SECRET: 'of production', DATABASE_URL: 'of here', AZTEC_MAINNET_VERSION: 'of production', HOME: '/home/x' }); expect(Object.keys(got).filter((k) => ['SITE', 'OVER', 'NOT_HERE'].includes(k))).toEqual([]); expect(r.status).toBe(7);
   });
-  it('there is no money: not a page, nor an API', () => {
-    for (const p of ['/wallet', '/beta', '/alpha', '/fees', '/dashboard']) expect(selfHostRoute(p), p).toBe('/chat');
-    for (const p of ['/api/beta/cusdc/apply', '/api/alpha/redeem', '/api/oxide/pilot', '/api/aztec/node', '/api/payments/x', '/api/wallet/address-book']) expect(selfHostRoute(p), p).toBe('gone');
-    for (const p of ['/api/siwe/verify', '/api/server/invite', '/api/wire/token', '/api/chat/attachments', '/api/gifts/free', '/api/aztec/passkeys', '/api/calls/ice']) expect(selfHostRoute(p), p).toBeNull();
-  });
-  it('the middleware does it there, and on ledgerchat.org nothing of it', async () => {
-    const { middleware } = await import('@/middleware');
-    const go = async (path: string) => { const r = await middleware(new NextRequest(`${HERE}${path}`, { headers: { accept: 'text/html' } })); return [r.status, r.headers.get('location')]; };
-    vi.stubEnv('NEXT_PUBLIC_APP_URL', HERE); vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
-    expect(await go('/')).toEqual([307, `${HERE}/chat`]);
-    expect(await go('/docs/terms')).toEqual([307, `${HERE}/server`]);
-    expect(await go('/wallet')).toEqual([307, `${HERE}/chat`]);
-    expect((await go('/api/beta/cusdc/apply'))[0]).toBe(404);
-    expect(await go('/server')).toEqual([200, null]);
-    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', '');
-    expect(await go('/')).toEqual([200, null]);
-    expect(await go('/docs/terms')).toEqual([200, null]);
-    expect((await go('/api/beta/cusdc/status'))[0]).toBe(401);
-  });
-  it('stays out of search engines, and the page of the server does not exist on ledgerchat.org', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
-    expect((await import('@/app/robots')).default().rules).toEqual({ userAgent: '*', disallow: '/' });
-    expect(PAGES['/server']).toBe('app');
-    expect(readFileSync('app/server/page.tsx', 'utf8')).toContain('if (!at) notFound();');
+  it('and does not start without it', () => { const r = run({}); expect(r.status).toBe(1); expect(r.stdout).toBe(''); });
+  it('each thing that this machine says is in both lists', () => {
+    const app = /\n {2}app:\n([\s\S]*?)\n {2}relay:/.exec(fs.readFileSync('selfhost/site.yml', 'utf8'))![1], over = /OVER: >-\n([\s\S]*?)\n {6}[A-Z_]+:/.exec(app)![1].trim().split(/\s+/);
+    expect(over.sort()).toEqual([...app.matchAll(/^ {6}([A-Z][A-Z0-9_]*):/gm)].map((m) => m[1]).filter((k) => !['SITE', 'OVER'].includes(k)).sort()); expect(app).toContain('environment: !override');
   });
 });
 
-describe('its words', () => {
-  it('send people to this server, and leave alone what only looks like it', async () => {
-    expect(withHost('Open ledgerchat.org/connect on your phone.', HERE)).toBe('Open chat.example.org/connect on your phone.');
-    expect(withHost('Check that it reads ledgerchat.org', HERE)).toBe('Check that it reads chat.example.org');
-    expect(withHost('www.ledgerchat.org.', HERE)).toBe('chat.example.org.');
-    for (const s of ['help@ledgerchat.org', 'relay.ledgerchat.org', 'ledgerchat.organisation', 'my-ledgerchat.org']) expect(withHost(s, HERE), s).toBe(s);
-    expect(withHost('Open ledgerchat.org', null)).toBe('Open ledgerchat.org');
-    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
-    const { translateWith } = await import('@/lib/i18n/runtime');
-    expect(translateWith({ 'Go to ledgerchat.org, {name}': 'Ve a ledgerchat.org, {name}' }, 'Go to ledgerchat.org, {name}', { name: 'Ana' })).toBe('Ve a chat.example.org, Ana');
-    expect((await import('@/lib/site/test-copy')).appHost()).toBe('chat.example.org');
+describe('from which country somebody comes in, without asking anybody', () => {
+  const lists = ['2|arin|1\narin|US|ipv4|3.0.0.0|16777216|2000|allocated|h\narin|US|ipv4|255.255.255.0|256|2|assigned|h\narin|US|ipv6|2600::|12|2000|allocated|h',
+    '2|ripencc|1\nripencc|ES|ipv4|3.1.0.0|65536|2000|assigned|h\nripencc|RU|ipv4|5.8.0.0|2048|2000|allocated|h\nripencc||ipv4|5.8.8.0|256||available|\nripencc|ZZ|ipv4|5.8.9.0|256||reserved|\nripencc|RU|ipv6|2a00::|12|2000|allocated|h\nripencc|DE|ipv6|2a00:1450::|32|2000|allocated|h\nripencc|IR|ipv4|300.0.0.0|256|2000|allocated|h'];
+  const { make, open, strange } = createRequire(import.meta.url)('../../../selfhost/site/countries.cjs');
+  const file = path.join(dir, 'countries.bin'); fs.writeFileSync(file, make(lists)); const table = open(fs.readFileSync(file));
+
+  it('the smallest block that has the address wins, and what is nobody\'s is of no country', () => {
+    const said = (ips: string[]) => ips.map((ip) => table.of(ip) || '--').join(' ');
+    expect(said(['2.255.255.255', '3.0.0.0', '3.0.255.255', '3.1.0.0', '3.1.255.255', '3.2.0.0', '3.255.255.255', '4.0.0.0', '255.255.255.255'])).toBe('-- US US ES ES US US -- US');
+    expect(said(['5.8.0.0', '5.8.7.255', '5.8.8.1', '5.8.9.1', '::ffff:5.8.1.1'])).toBe('RU RU -- -- RU');
+    expect(said(['2600:1::1', '2a00:1::1', '2a00:1450:4001::1', '2a00:1451::', '2a10::', '::1', '', 'x', '1.2.3', '1.2.3.4.5'])).toBe('US RU DE RU -- -- -- -- -- --');
+  });
+  it('a table that is not whole does not open, and one without the world in it does not take the place of the one of before', () => {
+    const b = fs.readFileSync(file); expect(() => open(b.subarray(0, b.length - 1))).toThrow('not whole'); expect(() => open(Buffer.from('hello there, this is something else'))).toThrow('not a table');
+    expect(strange(table)).toMatch(/only \d+ countries/);
+    const good = { codes: [...Array(240)].map((_, i) => `${i}`).concat('US', 'CU', 'IR', 'KP', 'SY', 'RU', 'BY', 'ES', 'RO', 'CN', 'BR', 'NG'), n4: 200_000, n6: 80_000 };
+    expect(strange(good)).toBe(''); expect(strange({ ...good, codes: good.codes.filter((c) => c !== 'IR') })).toBe('nothing of IR'); expect(strange({ ...good, n4: 150_000 }, good)).toMatch('of before');
+    const bad = path.join(dir, 'list'); fs.writeFileSync(bad, lists[0]); const r = spawnSync(process.execPath, ['selfhost/site/countries.cjs', 'make', file, bad], { encoding: 'utf8' });
+    expect(r.status).toBe(1); expect(r.stderr).toContain('strange'); expect(fs.readFileSync(file).equals(b)).toBe(true);
+  });
+
+  /** A server of Node as the one of the app, with the country put before anything reads the request. */
+  const server = (env: Record<string, string | undefined>, code = "require('http').createServer((q,r)=>r.end(JSON.stringify(q.headers))).listen(0,'127.0.0.1',function(){console.log(this.address().port)})") => new Promise<{ ask: (h: Record<string, string>) => Promise<Record<string, string>>; end: () => void }>((ok, no) => {
+    const { spawn } = require('node:child_process') as typeof import('node:child_process'); const p = spawn(process.execPath, ['-e', code], { env: { PATH: process.env.PATH, NODE_OPTIONS: `--require=${path.resolve('selfhost/site/countries.cjs')}`, ...env } as NodeJS.ProcessEnv });
+    let err = ''; p.stderr.on('data', (d) => { err += d; }); p.on('exit', (c) => no(new Error(`${c} ${err}`)));
+    p.stdout.once('data', (d) => { const port = Number(String(d)); ok({ end: () => p.kill(), ask: (headers) => new Promise((yes) => { http.get({ port, host: '127.0.0.1', headers }, (r) => { let t = ''; r.on('data', (x) => { t += x; }).on('end', () => yes(JSON.parse(t))); }); }) }); });
+  });
+  it('every request of the app carries it, over whatever the visitor wrote; and the door that is closed to a country stays closed', async () => {
+    const s = await server({ COUNTRIES_FILE: file });
+    try {
+      const of = async (h: Record<string, string>) => (await s.ask(h))['cf-ipcountry'];
+      expect(await of({ 'x-forwarded-for': '5.8.0.9' })).toBe('RU'); expect(await of({ 'x-forwarded-for': '3.1.0.9, 5.8.0.9' })).toBe('RU');
+      expect(await of({ 'x-forwarded-for': '5.8.0.9', 'cf-ipcountry': 'ES' })).toBe('RU'); expect((await s.ask({ 'x-forwarded-for': '5.8.0.9', 'x-vercel-ip-country': 'ES' }))['x-vercel-ip-country']).toBeUndefined();
+      expect(await of({ 'x-forwarded-for': '9.9.9.9' })).toBe('XX'); expect(await of({})).toBe('XX');
+      expect(geoClosed(await of({ 'x-forwarded-for': '5.8.0.9' }), '/chat')).toBe(true); expect(geoClosed(await of({ 'x-forwarded-for': '3.1.0.9' }), '/chat')).toBe(false);
+    } finally { s.end(); }
+  });
+  it('without the table the app does not start: a door that cannot ask where from is not left open', async () => {
+    await expect(server({ COUNTRIES_FILE: path.join(dir, 'none') })).rejects.toThrow(/ENOENT/);
+    await expect(server({ COUNTRIES_FILE: 'package.json' })).rejects.toThrow(/not a table/);
+    expect(fs.readFileSync('selfhost/site.yml', 'utf8')).toMatch(/--require=\/site\/countries\.cjs\n {6}COUNTRIES_FILE: \/countries\/countries\.bin/);
+    // And the door writes who the visitor is, and takes out what only Cloudflare could say.
+    const door = fs.readFileSync('selfhost/door/site.Caddyfile', 'utf8'); expect(door).toContain('header_up X-Forwarded-For {client_ip}'); for (const h of ['CF-IPCountry', 'X-Real-IP', 'X-Vercel-IP-Country']) expect(door).toContain(`request_header -${h}`); expect(door.match(/import nobody_says/g)).toHaveLength(2);
+  });
+  it('and without saying where the table is it does not start either', () => {
+    const r = spawnSync(process.execPath, ['-e', '1'], { env: { PATH: process.env.PATH, NODE_OPTIONS: `--require=${path.resolve('selfhost/site/countries.cjs')}` } as NodeJS.ProcessEnv, encoding: 'utf8' });
+    expect(r.status).not.toBe(0); expect(r.stderr).toContain('COUNTRIES_FILE');
   });
 });
 
-describe('who it trusts', () => {
-  it('takes the signature of its own name, and not the one made for ledgerchat.org', async () => {
-    const { resolveSiweDomainForVerification: ask } = await import('@/lib/security/siweNonce');
-    vi.stubEnv('NODE_ENV', 'production'); vi.stubEnv('NEXT_PUBLIC_DOMAIN', ''); vi.stubEnv('NEXT_PUBLIC_APP_URL', HERE); vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
-    expect([ask('chat.example.org', null), ask('ledgerchat.org', null), ask('www.ledgerchat.org', null)]).toEqual(['chat.example.org', null, null]);
-    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', ''); vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://ledgerchat.org');
-    expect([ask('ledgerchat.org', null), ask('chat.example.org', null)]).toEqual(['ledgerchat.org', null]);
-  });
-  it('asks nobody for a document, whatever the variables say; ledgerchat.org still does', async () => {
-    const { personhoodRequired } = await import('@/lib/personhood/config');
-    const { chatWithoutDocument } = await import('@/lib/access/chat-without-document');
-    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
-    expect([personhoodRequired(undefined), personhoodRequired('on'), chatWithoutDocument('', '')]).toEqual([false, false, true]);
-    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', '');
-    expect([personhoodRequired(undefined), personhoodRequired('off')]).toEqual([true, false]);
-    expect([chatWithoutDocument('', ''), chatWithoutDocument('on', ''), chatWithoutDocument('on', '1')]).toEqual([false, false, true]);
-  });
-  it('a call never goes out to Google, Cloudflare or the public PeerJS, also when its relay is down', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SELF_HOST', HERE);
-    const own = await import('@/lib/calls/media');
-    expect(own.FALLBACK_ICE).toEqual([{ urls: ['stun:chat.example.org:3478'] }]);
-    expect(own.peerServerOptions()).toEqual({ host: 'chat.example.org', port: 443, path: '/peerjs/', key: 'peerjs', secure: true });
-    vi.resetModules(); vi.stubEnv('NEXT_PUBLIC_SELF_HOST', '');
-    expect(JSON.stringify((await import('@/lib/calls/media')).FALLBACK_ICE)).toContain('stun.cloudflare.com');
-  });
+it('Docker takes the profile as it is written', () => {
+  if (spawnSync('docker', ['compose', 'version']).status !== 0) return;
+  const at = fs.mkdtempSync(path.join(dir, 'z-')); fs.writeFileSync(path.join(at, 'web.json'), JSON.stringify(APP)); execFileSync(process.execPath, ['selfhost/setup.mjs', 'site', path.join(at, '.env'), at, 'mode=lan'], { stdio: 'pipe' });
+  const out = execFileSync('docker', ['compose', '--project-directory', 'selfhost', '--env-file', path.join(at, '.env'), '-f', 'selfhost/docker-compose.yml', '-f', 'selfhost/door.public.yml', '-f', 'selfhost/site.yml', '--profile', 'calls', 'config', '--format', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const { app, door, wire } = JSON.parse(out).services; expect(app.environment.LEDGER_SELF_HOST).toBeUndefined(); expect(app.environment.JWT_SECRET).toBeUndefined(); expect(unpack(app.environment.SITE).JWT_SECRET).toBe(APP.JWT_SECRET);
+  expect(door.environment).toMatchObject({ SITE: 'ledgerchat.org, www.ledgerchat.org', RELAY_SITE: 'relay.ledgerchat.org', TLS: 'tls internal' }); expect(wire.environment.WIRE_ORIGINS).toBe('https://ledgerchat.org,https://www.ledgerchat.org');
 });

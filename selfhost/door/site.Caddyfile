@@ -1,0 +1,60 @@
+# The door of ledgerchat.org when it lives on a machine of ours (selfhost/site.yml). As Caddyfile, but the app gives its own files and says its own
+# rules, as it does today: it is the same one. And the relay goes on having its own name, which is inside the apps that people have.
+{
+	admin unix//tmp/door.sock
+	{$EMAIL}
+	servers {
+		{$TRUSTED}
+		trusted_proxies_strict
+		client_ip_headers {$CLIENT_IP_HEADER:X-Forwarded-For}
+	}
+}
+
+(part) {
+	dynamic a {args[0]} 8080 {
+		refresh 1s
+		versions ipv4
+	}
+	lb_policy least_conn
+	lb_try_duration 30s
+	lb_try_interval 60ms
+	# The last word on who the visitor is, for the limits and for the country (site/countries.cjs).
+	header_up X-Forwarded-For {client_ip}
+	transport http {
+		dial_timeout 400ms
+	}
+}
+# What only certain hosts may say of a visitor. Here, whoever writes it is lying.
+(nobody_says) {
+	request_header -CF-IPCountry
+	request_header -CF-Connecting-IP
+	request_header -X-Vercel-IP-Country
+	request_header -X-Real-IP
+	header -Server
+}
+
+{$RELAY_SITE} {
+	{$TLS}
+	import nobody_says
+	reverse_proxy {
+		import part relay
+	}
+}
+
+{$SITE} {
+	{$TLS}
+	encode zstd gzip
+	import nobody_says
+
+	handle /wire {
+		rewrite * /
+		reverse_proxy {
+			import part wire
+		}
+	}
+	handle {
+		reverse_proxy {
+			import part app
+		}
+	}
+}

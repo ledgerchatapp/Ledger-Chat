@@ -119,7 +119,7 @@ services:
     environment:
       WIRE_DATABASE_URL: postgresql://wire:${WIRE_DB_PASSWORD:?run ./ledgerchat install}@postgres:5432/wire?sslmode=disable
       WIRE_TOKEN_KEYS: ${WIRE_TOKEN_KEYS:?run ./ledgerchat install}
-      WIRE_ORIGINS: ${ORIGIN}
+      WIRE_ORIGINS: ${ORIGINS:-${ORIGIN}}
       WIRE_KEEP_DAYS: ${KEEP_DAYS:-90}
       WIRE_WORKERS: "6"
     networks: [inside, back]
@@ -135,7 +135,7 @@ services:
     environment:
       RELAY_NAME: ${HOST}
       RELAY_OPERATOR: ${OPERATOR:-}
-      RELAY_ALLOWED_ORIGINS: ${ORIGIN}
+      RELAY_ALLOWED_ORIGINS: ${ORIGINS:-${ORIGIN}}
       RELAY_TRUST_PROXY: "1"
       RELAY_PUSH: "1"
       RELAY_VAPID_SUBJECT: ${VAPID_SUBJECT}
