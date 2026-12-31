@@ -42,7 +42,7 @@ Lo compilado se queda. **Si el día de verdad usas ese mismo código y los mismo
 | 4 | En el DNS, los tres nombres a la dirección de la máquina, **«solo DNS»** (nube gris en Cloudflare) | En unos minutos la gente llega a la máquina |
 | 5 | `selfhost/ledgerchat restart door` | Pide su certificado ahora. Si no, puede esperar varios minutos, porque ya lo intentó antes de que el nombre llevara aquí |
 | 6 | `selfhost/ledgerchat doctor`. Entra desde un móvil con datos y haz una llamada | |
-| 7 | `selfhost/ledgerchat backup --every-night` y `watch --every-5-minutes`, y lleva las copias a otra máquina. Cada copia lleva todos los archivos: `--keep 5` si el disco es justo | |
+| 7 | `selfhost/ledgerchat backup --every-night`, `backup --every-10-minutes` y `watch --every-5-minutes`, y lleva las copias a otra máquina (`state/after-copy`): si esta se rompe, se pierden diez minutos y no un día. Cada copia lleva todos los archivos: `--keep 5` si el disco es justo | |
 | 8 | Borra la carpeta abierta | |
 | 9 | Cuando todo lleve unos días bien: `selfhost/ledgerchat files-home` | Los archivos vienen de R2 a este disco, comprobados uno a uno. Tarda al menos 16 minutos, por si un móvil estaba enviando. De R2 no se borra nada |
 

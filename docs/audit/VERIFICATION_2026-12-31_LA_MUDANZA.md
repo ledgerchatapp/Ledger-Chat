@@ -12,11 +12,20 @@
 
 | Qué | Orden | Resultado |
 |---|---|---|
-| El programa y la conversión, con un Docker que no lo es | `npx vitest run test/unit/selfhost test/unit/storage test/unit/ops test/unit/i18n` | 375 de 375 |
+| El programa y la conversión, con un Docker que no lo es | `npx vitest run test/unit/selfhost test/unit/storage test/unit/ops test/unit/i18n` | 378 de 378 |
 | La puerta de ledgerchat.org, con Caddy 2.10.2 oficial | `caddy validate` | Vale |
 | La tabla de países con las listas de verdad de los cinco registros | «The move», ejecución 53030167821 en GitHub | 239 países, 152.461 bloques IPv4 y 137.909 IPv6. Once direcciones conocidas, entre ellas una de cada país cerrado: todas en su país |
 | Todo lo que pasa a la app, por el compilador de Next | `npx vitest run test/unit/ops/next-compiles.test.ts` | Bien |
 | ledgerchat.org se pierde con gente dentro y vuelve en una máquina vacía | «The move» en GitHub, con esta rama: `test/selfhost/move.sh` | **Pendiente.** La primera, con el código de antes, se paró al compilar porque a la producción inventada le faltaba un ajuste. Se apunta aquí lo que salga |
+
+## Cuánto se pierde si esa máquina se rompe (fila B7-02)
+
+Con una copia cada noche, hasta un día. Ahora `backup --every-10-minutes` hace además una pequeña: las bases de datos otra vez y solo los archivos nuevos. Se apoya en la última entera, y `restore` las junta. Si falta la entera, lo dice antes de parar nada.
+
+- El programa, con un Docker que no lo es: tres pruebas en `test/unit/selfhost/program.test.ts`.
+- Con uno de verdad, al final de «The move»: se escribe en la base de datos hasta el segundo en que se matan todas las partes, y se mide lo último que vuelve. **Pendiente**, con lo demás de ese ensayo.
+- La meta de la fila son 15 minutos en la base y cero mensajes. Lo segundo depende de que cada móvil vuelva a mandar lo que la copia no tenía: es del motor (Cuenta 1) y aquí no se ha medido.
+- Solo vale si las copias salen de la máquina (`state/after-copy`).
 
 ## Lo que encontró un revisor independiente, y se arregló
 

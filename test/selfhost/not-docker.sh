@@ -11,7 +11,8 @@ case $1 in
   pull) exit 1 ;;
   volume) [ ! -f "$FAKE/data" ] || echo ledgerchat_postgres-data ;;
   # What reads a database from outside, and what looks whether a copy is whole. With no network inside, it is not a database but a copy.
-  run) case "$*" in *server_version_num*) cat "$FAKE/version" 2>/dev/null || exit 1 ;; *' psql '*) echo '7 2026-12-31 10:00' ;; *pg_dump*) echo "copy of $(sed -n 's/^PGHOST=//p' "$(sed 's/.*--env-file \([^ ]*\).*/\1/' <<< "$*")")" ;; *pg_restore*) grep -q '^copy' || exit 1 ;; esac ;;
+  # The files of the people: the ones of the whole copy, the ones that came after it, and what is put back.
+  run) case "$*" in *'tar -C /v -xf -'*) [[ "$*" != *app-files* ]] || cat >> "$FAKE/files"; [[ "$*" != *'-delete;'* ]] || echo emptied >> "$FAKE/order" ;; *'-cmin -'*) echo "new files $(sed 's/.*-cmin -\([0-9]*\).*/\1/' <<< "$*")" ;; *app-files*'-cf -'*) echo 'all files' ;; *server_version_num*) cat "$FAKE/version" 2>/dev/null || exit 1 ;; *' psql '*) echo '7 2026-12-31 10:00' ;; *pg_dump*) echo "copy of $(sed -n 's/^PGHOST=//p' "$(sed 's/.*--env-file \([^ ]*\).*/\1/' <<< "$*")")" ;; *pg_restore*) grep -q '^copy' || exit 1 ;; esac ;;
   # It remembers what each one was made with, as the labels do.
   build) [ ! -f "$FAKE/no-room" ] || { echo 'no space left' >&2; exit 1; }; n=$(sed 's#.* -t \([^ ]*\).*#\1#' <<< "$*"); echo new > "$(t "$n")"; sed -n 's/.*org.ledgerchat.args=\([0-9a-f]*\).*/\1/p' <<< "$*" > "$FAKE/args"; sed -n 's/.*image.revision=\([^ ]*\).*/\1/p' <<< "$*" > "$FAKE/revision" ;;
   compose) shift; [ "$1" != version ] || { echo 5.8.1; exit 0; }

@@ -47,6 +47,27 @@ describe('from the version without a server of the group calls to the one that h
   });
 });
 
+describe('a small copy each few minutes, over the whole one', () => {
+  const copies = (m: ReturnType<typeof machine>) => fs.readdirSync(path.join(path.dirname(m.file), 'backups')).sort();
+  it('the first is whole, the ones after it only carry what is new, and both are put back together', () => {
+    const m = machine(), at = path.dirname(path.dirname(m.file)), dir = path.join(at, 'state/backups'); expect(m.run('backup', '--short', '--quiet').code).toBe(0); expect(copies(m)).toHaveLength(1); expect(copies(m)[0]).not.toContain('short');
+    const s = m.run('backup', '--short', '--quiet'); expect(s.code, s.said).toBe(0); const [short] = copies(m).filter((f) => f.includes('.short.')); expect(short).toBeTruthy(); expect(s.said.trim().endsWith(short)).toBe(true);
+    // Somewhere else, with its key: a machine that is not this one.
+    const n = machine(), there = path.dirname(path.dirname(n.file)), took = path.join(there, 'took'); fs.mkdirSync(took); fs.rmSync(n.file); for (const f of copies(m)) fs.copyFileSync(path.join(dir, f), path.join(took, f)); n.env.LEDGERCHAT_BACKUP_KEY = path.join(there, 'key'); fs.copyFileSync(path.join(at, 'state/backup.key'), n.env.LEDGERCHAT_BACKUP_KEY);
+    const r = n.run('restore', path.join(took, short), '--yes'); expect(r.said).toContain('Put back'); expect(fs.readFileSync(path.join(there, 'files'), 'utf8')).toMatch(/^all files\nnew files \d+\n$/);
+  });
+  it('without the whole one that it leans on it says so, before anything is stopped or changed', () => {
+    const m = machine(); m.run('backup', '--short', '--quiet'); m.run('backup', '--short', '--quiet'); const dir = path.join(path.dirname(m.file), 'backups'), [short] = copies(m).filter((f) => f.includes('.short.')), [whole] = copies(m).filter((f) => !f.includes('.short.')); fs.rmSync(path.join(dir, whole));
+    for (const o of [['restore', path.join(dir, short), '--yes'], ['backup', '--check', path.join(dir, short)]]) { const r = m.run(...o); expect(r.code).toBe(1); expect(r.said).toContain(whole); expect(r.asked).not.toMatch(/ stop |DROP DATABASE IF EXISTS (?!check_)/); }
+  });
+  it('twelve stay, a new whole one takes away the ones of before, and one that is two days old is not leaned on', () => {
+    const m = machine(), dir = path.join(path.dirname(m.file), 'backups'); m.run('backup', '--quiet'); const [whole] = copies(m), stem = whole.replace(/-\d{8}-\d{6}\.ledgerchat$/, '');
+    for (let i = 10; i < 30; i++) fs.writeFileSync(path.join(dir, `${stem}-20260101-0000${i}.short.ledgerchat`), 'x'); m.run('backup', '--short', '--quiet'); expect(copies(m).filter((f) => f.includes('.short.'))).toHaveLength(12);
+    m.run('backup', '--quiet'); expect(copies(m).filter((f) => f.includes('.short.'))).toHaveLength(0); expect(copies(m).length).toBeGreaterThan(0);
+    for (const f of copies(m)) fs.rmSync(path.join(dir, f)); fs.writeFileSync(path.join(dir, `${stem}-20260101-000000.ledgerchat`), 'x'); m.run('backup', '--short', '--quiet'); expect(copies(m).some((f) => f.includes('.short.'))).toBe(false); expect(copies(m)).toHaveLength(2);
+  });
+});
+
 describe('ledgerchat.org, brought to a machine with nothing (docs/runbooks/mudanza.md)', () => {
   const SECRET = 'a-value-that-is-nobodys-business', APP = Object.fromEntries(['JWT_SECRET', 'NEXTAUTH_SECRET', 'ENCRYPTION_KEY', 'PII_ENCRYPTION_KEY', 'ENCLAVE_PIN_PEPPER', 'ENCLAVE_PIN_SECRET', 'PERSONHOOD_ID_SECRET'].map((k) => [k, SECRET]));
   /** The lists of the registries, invented: as many countries and blocks as there are. */
