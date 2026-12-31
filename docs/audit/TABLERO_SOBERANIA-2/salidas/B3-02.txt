@@ -1,0 +1,7 @@
+ ✓ test/storage/real.test.ts > a real store > takes what we sign: to keep, to look, to read, to list and to delete 88ms
+ ✓ test/storage/real.test.ts > a real store > takes the address that we give to a browser, for that file and nothing else 56ms
+ ✓ test/storage/real.test.ts > a real store > more files than fit in one page of a list go from one to the other, and arrive the same 52499ms
+      Tests  3 passed (3)
+26 vistos · 0 copiados (0.0 MB) · 26 ya estaban · 0 borrados mientras tanto · 0 mal
+Los 26 archivos del antiguo están en el nuevo, comprobados uno a uno.
+ok  the order counts, copies, says what it did, and stops when it has to

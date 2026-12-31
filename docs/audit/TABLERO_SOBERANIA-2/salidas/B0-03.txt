@@ -1,0 +1,8 @@
+135 addresses in the code, all of them known: 20 outsiders, and 12 more around it.
+ ✓ test/unit/soberania/dependencias.test.ts > who the code names > is all in the list, the list names nobody who is gone, and the page says the same 3157ms
+ ✓ test/unit/soberania/dependencias.test.ts > who the code names > a new outsider is seen, in the ways that people write one 5ms
+ ✓ test/unit/soberania/dependencias.test.ts > who the code names > a comment, a path of our own, a key of storage, an Android app and a name that nobody can have are nobody 1ms
+ ✓ test/unit/soberania/dependencias.test.ts > who the code names > a link asks nobody until somebody opens it, so it does not count 0ms
+ ✓ test/unit/soberania/dependencias.test.ts > who the code names > somebody who is gone from the code has to leave the list, and nobody is a N3 without saying what is done about it 3ms
+ ✓ test/unit/soberania/dependencias.test.ts > who the code names > the ones that left on 31 December 2026 do not come back 1ms
+      Tests  6 passed (6)

@@ -1,0 +1,10 @@
+ ✓ test/unit/relay/peer-signalling.test.ts > call signalling through Ledger Relay > uses the first organisation relay when the relay is switched on 4ms
+ ✓ test/unit/relay/peer-signalling.test.ts > call signalling through Ledger Relay > uses our own relay, and never the public cloud, when the relay is off or not https 1ms
+ ✓ test/unit/relay/peer-signalling.test.ts > call signalling through Ledger Relay > a PeerServer set explicitly still wins 0ms
+ ✓ test/unit/relay/peer-signalling.test.ts > a call never goes out to the public PeerJS cloud > PeerJS is given a server of ours whatever the variables say, and it uses that one 25ms
+ ✓ test/unit/relay/peer-signalling.test.ts > a call never goes out to the public PeerJS cloud > on somebody else's server, with nothing set, it is that server 0ms
+ ✓ test/unit/relay/peer-signalling.test.ts > a call never goes out to the public PeerJS cloud > the chat gives it those options as they are, with no other way out when the relay does not answer 5ms
+ ✓ test/unit/relay/peer-signalling.test.ts > while the relay does not answer > the other phone is not made to ring: the offer goes out only from a connection that the server let in 3ms
+ ✓ test/unit/relay/peer-signalling.test.ts > while the relay does not answer > a server named badly stops the build, instead of sending its people to ours 2ms
+ ✓ test/unit/relay/peer-signalling.test.ts > the server that tells a device its own address > is ours when the build names it, and never Google's 1ms
+      Tests  9 passed (9)

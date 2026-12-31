@@ -1,0 +1,8 @@
+ ✓ test/unit/soberania/carpeta.test.ts > two of three > any two parts open it, in any order, with the text around them 4ms
+ ✓ test/unit/soberania/carpeta.test.ts > two of three > one does not, not even twice 2ms
+ ✓ test/unit/soberania/carpeta.test.ts > two of three > the part that one person has says nothing of the key: two folders with the same secrets share nothing 1ms
+ ✓ test/unit/soberania/carpeta.test.ts > two of three > neither the file nor a part has a value in it; the file has the names, to know what it is without opening it 1ms
+ ✓ test/unit/soberania/carpeta.test.ts > two of three > a change anywhere is noticed: in the box, in the names, in the date, in a letter of a part 1ms
+ ✓ test/unit/soberania/carpeta.test.ts > two of three > says which names have changed, and never to what 0ms
+ ✓ test/unit/soberania/carpeta.test.ts > as the operator runs it > closes it, looks at it, tries it and opens it, and shows no value at any moment 466ms
+      Tests  7 passed (7)
