@@ -1,0 +1,51 @@
+# Ledger Chat en un servidor tuyo
+
+Estado: construido y probado en una máquina Linux el 31-12-2026. Sin instalar aún en un servidor alquilado ni usar en un móvil real. La referencia completa, en inglés: [`selfhost/README.md`](../../selfhost/README.md).
+
+## 1. Prepara la máquina
+
+1. Alquila un servidor Linux con 2 GB de memoria o más. Para compilar en él hacen falta 8 GB, contando la de intercambio.
+2. Crea un registro DNS de tipo A, por ejemplo `chat.tudominio.org`, con la dirección del servidor.
+3. Abre los puertos TCP 80 y 443, y UDP 443. Para las llamadas, TCP y UDP 3478 y UDP 49152 a 65535.
+4. Instala Docker (con Compose 2.24 o posterior), `git` y `gpg`.
+
+## 2. Instala
+
+```sh
+git clone https://github.com/ledgerchatapp/Ledger-Chat.git
+cd Ledger-Chat/selfhost
+LEDGERCHAT_LANG=es ./ledgerchat install
+```
+
+Pregunta la dirección, tu nombre y cómo encontrarte. Al acabar imprime un enlace que abre la primera cuenta, la tuya. **El nombre no se puede cambiar después:** las passkeys de tu gente son de ese nombre.
+
+Con menos de 8 GB, compila en otro ordenador: el programa te dice las dos órdenes.
+
+## 3. El primer día
+
+```sh
+./ledgerchat doctor                 # qué va mal y cómo arreglarlo
+./ledgerchat backup --every-night   # una copia cerrada cada noche
+./ledgerchat backup --check         # que la última copia se puede devolver
+./ledgerchat invite --people 5      # un enlace para cinco personas, siete días
+```
+
+Guarda en otro sitio las copias (`state/backups`) y la llave (`state/backup.key`). Sin la llave no se abre ninguna.
+
+Haz una llamada con un móvil usando datos y otro con wifi. Es lo único que `doctor` no puede comprobar solo.
+
+## 4. Cuando pasa algo
+
+| Pasa esto | Haz esto |
+|---|---|
+| No abre | `./ledgerchat doctor` y, si no basta, `./ledgerchat logs` |
+| Alguien no debe seguir | `./ledgerchat members remove @nombre`. Sale al momento. Sácalo de los grupos desde la app |
+| Sale una versión nueva | `./ledgerchat upgrade --pull`. Hace una copia antes, y vuelve sola a la de antes si no funciona |
+| Se pierde la máquina | En otra: `LEDGERCHAT_BACKUP_KEY=llave ./ledgerchat restore copia`, y cambia el DNS |
+| Has enseñado un secreto | `./ledgerchat rotate JWT_SECRET` (o el que sea). Todos vuelven a entrar |
+
+## 5. Lo que no tiene
+
+Pagos, llamadas de grupo, la app de Google Play y hablar con gente de ledgerchat.org o de otro servidor. Tampoco modo `.onion`.
+
+El nombre y el logo tienen sus normas: `TRADEMARKS.md`.

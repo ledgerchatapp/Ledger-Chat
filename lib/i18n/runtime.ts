@@ -14,6 +14,7 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { moneyInApp } from '@/lib/edition/play';
 import { messagingText } from '@/lib/edition/copy';
+import { withHost } from '@/lib/site/self-host';
 import { DEFAULT_LOCALE, type Locale } from './locales';
 
 export type Messages = Record<string, string>;
@@ -54,7 +55,7 @@ function isPrimitive(v: unknown): v is string | number | null | undefined | bool
 export function translateWith(messages: Messages, value: unknown, vars?: Record<string, unknown>): any {
   if (typeof value !== 'string') return value;
   const hit = Object.prototype.hasOwnProperty.call(messages, value) ? messages[value] : undefined;
-  const msg = typeof hit === 'string' && hit.length > 0 ? hit : value;
+  const msg = withHost(typeof hit === 'string' && hit.length > 0 ? hit : value);
   if (!vars) return msg;
   const keys = Object.keys(vars);
   if (keys.length === 0) return msg;

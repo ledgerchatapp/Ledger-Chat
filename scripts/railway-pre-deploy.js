@@ -47,7 +47,8 @@ const cliEnv = () => ({ ...process.env, NPM_CONFIG_UPDATE_NOTIFIER: 'false', NO_
 
 function sslFor(databaseUrl) {
   const isLocalhost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
-  if (isLocalhost) return false;
+  // sslmode=disable: a database on a private network of the same machine (selfhost/docker-compose.yml). pg obeys the address anyway.
+  if (isLocalhost || /[?&]sslmode=disable(&|$)/.test(databaseUrl)) return false;
   const sslStrict = process.env.DATABASE_SSL_STRICT === 'true' || Boolean(process.env.PGSSLROOTCERT);
   let privateNetwork = false;
   try {

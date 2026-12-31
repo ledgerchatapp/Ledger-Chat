@@ -10,6 +10,8 @@ Generada con `node scripts/audit/surface.mjs` el 23-dic-2026: 258 métodos en 18
 
 **27-dic-2026, `/api/chat/communities`.** El script mira el límite en el fichero entero, no en cada método. Desde la ola 101 (144) la ruta tiene uno, pero solo para archivar y desarchivar un canal (20 por minuto), así que sus tres pistas «sin límite propio» salen de la lista. POST limita aparte las comunidades creadas al día (`creationLimit`). **DELETE y las demás acciones de PATCH siguen sin límite propio**: solo tienen el general de `middleware.ts`.
 
+**31-dic-2026, `POST /api/server/invite`.** Pista nueva, revisada: «escritura sin extractor de identidad». Quien abre una invitación aún no tiene cuenta, así que no hay identidad que leer. No escribe en la base de datos: comprueba la firma de la invitación y la guarda en una cookie HttpOnly de ese navegador. Tiene su límite (10 por minuto y cliente), lee 1 KB como mucho y en ledgerchat.org responde 404. La invitación se gasta después, en `/api/siwe/verify`, con la firma de la cuenta. Con esta son 74.
+
 ## Pistas revisadas en la sesión 1
 
 | Pista | Resultado |

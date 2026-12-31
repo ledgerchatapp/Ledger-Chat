@@ -1,0 +1,4 @@
+# Another proxy of yours has the certificate and passes everything here (nginx, Traefik, a tunnel). Only this machine can knock.
+services:
+  door:
+    ports: ["127.0.0.1:${DOOR_PORT:-8080}:80"]

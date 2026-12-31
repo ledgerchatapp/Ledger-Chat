@@ -12,6 +12,7 @@ import { HUMAN_GATE_COOKIE, consumeHumanGateReceipt, humanGateRequiredFor, peekH
 import { readJson } from '@/lib/security/readJson';
 import { checkSignIn, rememberKey, signInMode } from '@/lib/auth/signInKeyServer';
 import { notifyOwnDevices } from '@/lib/push/notifyOwnDevices';
+import { SERVER_INVITE_COOKIE, mayEnter } from '@/lib/selfhost/access';
 
 // Normalizes Secp256k1 malleable (non-canonical) signatures from various wallets (MetaMask, Rabby, Ledger)
 function normalizeSignature(sig: string): string {
@@ -220,6 +221,10 @@ export async function POST(req: NextRequest) {
       const down = second.code === 'CHECK_UNAVAILABLE';
       return NextResponse.json({ ok: false, error: down ? 'Sign-in is not available right now. Try again in a minute.' : 'This account signs in with its passkey and an up-to-date Ledger Chat. Reload the page and use your passkey.', detail: second.code }, { status: down ? 503 : 401 });
     }
+
+    // Somebody else's server (lib/site/self-host.ts): a new account needs an invitation from whoever runs it. Never on ledgerchat.org.
+    const door = await mayEnter(normalizedAddress, req.cookies.get(SERVER_INVITE_COOKIE)?.value);
+    if (!door.ok) return NextResponse.json({ ok: false, error: door.error, detail: door.detail }, { status: door.status });
 
     // One check, one entry: the receipt is spent before anything is written.
     if (gateReceipt && !(await consumeHumanGateReceipt(gateReceipt))) {

@@ -27,6 +27,7 @@ import { t as tr, useT } from '@/lib/i18n/client';
 import { copyText } from '@/lib/ui/copyText';
 import { VerifiedName } from '@/components/personhood/GoldTick';
 import { ConfirmDialog } from '@/components/chat/ui/ConfirmDialog';
+import { appHost } from '@/lib/site/test-copy';
 
 const INK = '#141900';
 const INK_2 = '#626554';
@@ -515,7 +516,7 @@ async function qrCardPng(link: string, handle: string, colorId: QrColorId): Prom
   ctx.font = font(600, 32);
   ctx.fillStyle = INK_2;
   ctx.textAlign = 'left';
-  ctx.fillText('ledgerchat.org', side, H - 60);
+  ctx.fillText(appHost(), side, H - 60);
   ctx.textAlign = 'right';
   ctx.fillStyle = INK_3;
   ctx.font = font(500, 32);

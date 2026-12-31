@@ -51,6 +51,7 @@ import { urlLanguage } from '@/lib/seo/url-language';
 import { edgeCountry, isChatOnlyCountry } from '@/lib/security/geoPolicy';
 import { HTML_LANG } from '@/lib/i18n/locales';
 import { legacyReadOnlyOn } from '@/lib/communities/legacy';
+import { selfHost } from '@/lib/site/self-host';
 import { testCopy } from '@/lib/site/test-copy';
 import { wireConfig } from '@/lib/wire/config';
 
@@ -126,7 +127,7 @@ export const metadata = {
     'dc.subject': 'Encrypted messaging, private payments',
   },
 
-  metadataBase: new URL('https://ledgerchat.org'),
+  metadataBase: new URL(selfHost() ?? 'https://ledgerchat.org'),
 
   // No canonical address here: every page below inherits it, and until 30 December 2026 the documentation said that it was a copy of
   // the landing. Each page gives its own (lib/seo/metadata.ts). Nor "index": that is what a page is when nothing is said, and said
@@ -226,8 +227,8 @@ export default async function RootLayout({
   const signedIn = (await cookies()).has('hl_session');
 
   const nonce = headersList.get('x-nonce') || '';
-  // A country where the chat opens without its money (lib/security/geoPolicy.ts).
-  const chatOnly = isChatOnlyCountry(edgeCountry(headersList));
+  // A country where the chat opens without its money (lib/security/geoPolicy.ts), or a server that is not ledgerchat.org (lib/site/self-host.ts).
+  const chatOnly = selfHost() !== null || isChatOnlyCountry(edgeCountry(headersList));
   // The phone landing (/, a phone; set by middleware.ts from lib/landing/device.ts) is a page of
   // plain HTML: none of the app's fixed layers or providers, which cost frames while scrolling and
   // which it does not use. Its links into the app are full page loads, so the app arrives with

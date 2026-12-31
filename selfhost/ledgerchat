@@ -1,0 +1,469 @@
+#!/usr/bin/env bash
+# Ledger Chat on a server of your own: one program to install it, look after it and take it away. README.md explains each order.
+#
+#   ./ledgerchat install      ./ledgerchat doctor      ./ledgerchat invite      ./ledgerchat help
+#
+# It needs Docker with Compose 2.24 or later, and bash. Everything it writes is in state/, which only you can read.
+set -euo pipefail
+umask 077
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(dirname "$here")
+state=${LEDGERCHAT_STATE:-$here/state}
+envf=$state/.env
+parts=(app wire relay)
+
+# ---- Words --------------------------------------------------------------------------------------------------------------------
+lang=${LEDGERCHAT_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}}
+case $lang in es*) lang=es ;; *) lang=en ;; esac
+# say "English" "Español"
+t() { if [ $lang = es ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+say() { t "$@"; echo; }
+note() { t "$@" >&2; echo >&2; }
+stop() { note "$@"; exit 1; }
+yes() {
+  [ "${assume_yes:-}" = 1 ] && return 0
+  [ -t 0 ] || stop "Nobody is here to answer. Repeat it with --yes if you are sure." "No hay nadie que conteste. Repítelo con --yes si estás seguro."
+  local answer; read -r -p "$(t "$1 Write YES: " "$2 Escribe SI: ")" answer
+  [[ $answer =~ ^([Yy][Ee][Ss]|[Ss][IiÍí])$ ]]
+}
+
+# What is only for a moment, thrown away at the end whatever happens: it is a copy of everything, open.
+junk=()
+clean() { local j; for j in "${junk[@]}"; do rm -rf -- "$j"; done; [ -z "${checking:-}" ] || for j in app wire; do sql -c "DROP DATABASE IF EXISTS check_$j" >/dev/null 2>&1 || true; done; }
+trap clean EXIT
+folder() { mkdir -p "$state"; made=$(mktemp -d "$state/$1.XXXXXX"); junk+=("$made"); }
+
+# ---- Tools ---------------------------------------------------------------------------------------------------------------------
+have() { command -v "$1" >/dev/null 2>&1; }
+need_docker() {
+  have docker || stop "Docker is not installed: https://docs.docker.com/engine/install/" "Docker no está instalado: https://docs.docker.com/engine/install/"
+  docker info >/dev/null 2>&1 || stop "Docker does not answer. Start it, or run this as a user that may use it." "Docker no contesta. Enciéndelo, o ejecuta esto con un usuario que pueda usarlo."
+  local v; v=$(docker compose version --short 2>/dev/null | sed 's/^v//') || v=0
+  [ "$(printf '2.24.0\n%s\n' "${v:-0}" | sort -V | head -1)" = 2.24.0 ] || stop "Docker Compose 2.24 or later is needed (this is ${v:-none})." "Hace falta Docker Compose 2.24 o posterior (este es ${v:-ninguno})."
+}
+# The Node.js of this machine if it is recent, or the one of an image. Only the repository and state/ are within its reach.
+setup() {
+  if have node && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ]; then node "$here/setup.mjs" "$@"; return; fi
+  mkdir -p "$state"
+  docker run --rm --network none --user "$(id -u):$(id -g)" -v "$root:/repo:ro" -v "$state:$state" node:22-alpine node /repo/selfhost/setup.mjs "$@"
+}
+get() { setup get "$envf" "$1"; }
+installed() { [ -f "$envf" ] || stop "Nothing is installed here yet: ./ledgerchat install" "Aquí aún no hay nada instalado: ./ledgerchat install"; }
+load() {
+  installed
+  { read -r HOST; read -r ORIGIN; read -r MODE; read -r ACCESS; read -r CALLS; read -r PUBLIC_IP; read -r LOCAL_IP; read -r DOOR_PORT; } < <(setup get "$envf" HOST ORIGIN MODE ACCESS CALLS PUBLIC_IP LOCAL_IP DOOR_PORT)
+}
+# After load, which says how this server is. Compose believes the variables of the terminal before the ones of a file: a JWT_SECRET or
+# a HOST of something else would become the one of this server, without a word. So none of those names gets to it.
+dc() (
+  doorway=public extra=(); [ "$MODE" = behind ] && doorway=behind; [ "$CALLS" = yes ] && extra=(--profile calls)
+  # shellcheck disable=SC2046 # names, one by one
+  unset $(sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*/\1/p' "$envf") TAG COMPOSE_FILE COMPOSE_PROFILES COMPOSE_PROJECT_NAME COMPOSE_ENV_FILES
+  docker compose --project-directory "$here" --env-file "$envf" -f "$here/docker-compose.yml" -f "$here/door.$doorway.yml" "${extra[@]}" "$@"
+)
+in_app() { dc exec -T app node "scripts/selfhost/$1.mjs" "${@:2}"; }
+sql() { dc exec -T postgres psql -v ON_ERROR_STOP=1 -XAtq -U postgres "$@"; }
+megabytes() { awk -v k="$1" '$1 == k ":" { print int($2 / 1024) }' /proc/meminfo 2>/dev/null || echo 0; }
+running() { [ -n "$(dc ps -q --status running app 2>/dev/null)" ]; }
+
+# ---- Images --------------------------------------------------------------------------------------------------------------------
+version() { git -C "$root" describe --tags --always --dirty 2>/dev/null || echo unknown; }
+build() {
+  local memory; memory=$(($(megabytes MemTotal) + $(megabytes SwapTotal)))
+  if [ "$memory" -gt 0 ] && [ "$memory" -lt 8000 ] && [ "${force:-}" != 1 ]; then
+    note "Building the app needs 8 GB of memory, and here there are $((memory / 1024)) with swap. Using it needs much less. Two ways:
+  1. More swap on this machine, for the build:
+       sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+  2. Build on another computer with this same version ($(version)), and bring the images:
+       there:  selfhost/ledgerchat images make $(setup recipe "$envf") images.tar
+       here:   ./ledgerchat images load images.tar && ./ledgerchat start
+To try anyway: --force" "Compilar la app necesita 8 GB de memoria, y aquí hay $((memory / 1024)) contando la de intercambio. Usarla necesita mucho menos. Dos caminos:
+  1. Más memoria de intercambio en esta máquina, para compilar:
+       sudo fallocate -l 8G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+  2. Compilar en otro ordenador con esta misma versión ($(version)), y traer las imágenes:
+       allí:  selfhost/ledgerchat images make $(setup recipe "$envf") images.tar
+       aquí:  ./ledgerchat images load images.tar && ./ledgerchat start
+Para intentarlo de todas formas: --force"
+    exit 1
+  fi
+  say "Building. The first time it takes from 15 to 40 minutes." "Compilando. La primera vez tarda entre 15 y 40 minutos."
+  dc build "${parts[@]}"
+}
+built() { local p; for p in "${parts[@]}"; do docker image inspect "ledgerchat-selfhost/$p:current" >/dev/null 2>&1 || return 1; done; }
+keep_previous() { local p; for p in "${parts[@]}"; do docker tag "ledgerchat-selfhost/$p:current" "ledgerchat-selfhost/$p:previous" 2>/dev/null || true; done; }
+back_to_previous() { local p; for p in "${parts[@]}"; do docker tag "ledgerchat-selfhost/$p:previous" "ledgerchat-selfhost/$p:current"; done; }
+
+# ---- Is it alive? ----------------------------------------------------------------------------------------------------------------
+up() { dc up -d --remove-orphans --wait --wait-timeout "${LEDGERCHAT_WAIT:-420}"; }
+# From inside: each part answers, and is what it should be. Nothing here depends on the internet.
+alive() {
+  local bad=0 why
+  [[ $(dc exec -T app curl -fsS http://127.0.0.1:8080/api/health 2>/dev/null || true) == *'"ok":true'* ]] || { bad=1; note "  The app does not answer well: ./ledgerchat logs app" "  La app no contesta bien: ./ledgerchat logs app"; }
+  why=$(in_app probe wire ws://wire:8080/ "$(get ORIGIN)" 2>&1) || { bad=1; note "  The message server: $why. ./ledgerchat logs wire" "  El servidor de mensajes: $why. ./ledgerchat logs wire"; }
+  why=$(in_app probe relay http://relay:8080 2>&1) || { bad=1; note "  The relay: $why. ./ledgerchat logs relay" "  El relay: $why. ./ledgerchat logs relay"; }
+  return $bad
+}
+
+# ---- Orders --------------------------------------------------------------------------------------------------------------------
+ask() { # name "Question" "Pregunta" default
+  local v=${given[$1]:-}
+  if [ -z "$v" ] && [ -t 0 ] && [ "${assume_yes:-}" != 1 ]; then read -r -p "$(t "$2" "$3")${4:+ [$4]}: " v; fi
+  given[$1]=${v:-${4:-}}
+}
+declare -A given=()
+options() {
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --no-calls) given[calls]=no ;;
+      --calls) given[calls]=yes ;;
+      --no-build) no_build=1 ;;
+      --domain | --operator | --contact | --email | --access | --mode | --port | --public-ip | --keep-days)
+        [ $# -ge 2 ] || stop "$1 needs a value" "A $1 le falta el valor"
+        local k=${1#--}; given[${k//-/_}]=$2; shift ;;
+      *) stop "I do not know $1. ./ledgerchat help" "No conozco $1. ./ledgerchat help" ;;
+    esac
+    shift
+  done
+}
+write_settings() {
+  local k args=(); for k in "${!given[@]}"; do [ -n "${given[$k]}" ] && args+=("$k=${given[$k]}"); done
+  setup write "$envf" "${args[@]}"
+}
+address_of() { getent ahostsv4 "$1" 2>/dev/null | awk '{ print $1; exit }' || true; }
+own_address() { { ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p'; hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9.]+$'; } | head -1 || true; }
+
+install() {
+  options "$@"; need_docker
+  if [ -f "$envf" ]; then
+    load; say "$HOST is installed. Its secrets stay as they are; I change what you say." "$HOST ya está instalado. Sus secretos se quedan como están; cambio lo que digas."
+  else
+    say "Ledger Chat, on this machine. It will be at an address of yours, with accounts by invitation and no payments." \
+      "Ledger Chat, en esta máquina. Estará en una dirección tuya, con cuentas por invitación y sin pagos."
+    ask domain "Address, such as chat.example.org" "Dirección, por ejemplo chat.example.org"
+    [ -n "${given[domain]}" ] || stop "I need the address: --domain chat.example.org" "Necesito la dirección: --domain chat.example.org"
+    ask operator "Your name or the one of your group, which people will see" "Tu nombre o el de tu grupo, que la gente verá"
+    ask contact "How to reach you, which people will see (email or text)" "Cómo encontrarte, que la gente verá (correo o texto)"
+    given[local_ip]=$(own_address)
+    if [ -z "${given[public_ip]:-}" ]; then given[public_ip]=$(address_of "${given[domain]}"); [ "${given[mode]:-public}" = public ] && [ -n "${given[public_ip]}" ] || given[public_ip]=$(own_address); fi
+  fi
+  local changed; changed=$(write_settings) || exit 1
+  load
+  if [ "${no_build:-}" = 1 ]; then
+    say "Written. To build elsewhere: ledgerchat images make $(setup recipe "$envf") images.tar" "Escrito. Para compilar en otro sitio: ledgerchat images make $(setup recipe "$envf") images.tar"; return
+  fi
+  if [ "$changed" = build ] || ! built; then build; fi
+  start
+  echo
+  say "Ledger Chat is at $ORIGIN" "Ledger Chat está en $ORIGIN"
+  if [ "$ACCESS" = invite ]; then
+    say "This link opens the first account, yours. It is good once, for a day:" "Este enlace abre la primera cuenta, la tuya. Sirve una vez, durante un día:"
+    in_app invite 1 1
+  fi
+  say "Then:  ./ledgerchat doctor   ./ledgerchat backup --every-night" "Después:  ./ledgerchat doctor   ./ledgerchat backup --every-night"
+}
+start() {
+  need_docker; load
+  built || stop "There are no images yet: ./ledgerchat install, or ./ledgerchat images load" "Aún no hay imágenes: ./ledgerchat install, o ./ledgerchat images load"
+  same_address
+  up || { note "Something has not started:" "Algo no ha arrancado:"; dc ps -a >&2; exit 1; }
+  alive || exit 1
+}
+# The calls need to know which address of this machine is the one (docker-compose.yml, turn), and at home the router may give another.
+same_address() {
+  local now; now=$(own_address)
+  if [ -z "$now" ] || [ "$now" = "$LOCAL_IP" ]; then return; fi
+  if [ "$PUBLIC_IP" = "$LOCAL_IP" ]; then setup write "$envf" "local_ip=$now" "public_ip=$now" >/dev/null; else setup write "$envf" "local_ip=$now" >/dev/null; fi
+  load
+}
+invite() {
+  local people=1 days=7
+  while [ $# -gt 0 ]; do case $1 in --people) people=${2:-}; shift ;; --days) days=${2:-}; shift ;; *) stop "invite [--people 1] [--days 7]" "invite [--people 1] [--days 7]" ;; esac; shift; done
+  need_docker; load
+  [ "$ACCESS" = invite ] || note "This server is open: nobody needs an invitation." "Este servidor está abierto: nadie necesita invitación."
+  in_app invite "$people" "$days"
+}
+members() {
+  need_docker; load
+  case ${1:-list} in
+    list) in_app members list ;;
+    remove)
+      [ -n "${2:-}" ] || stop "members remove 0x… or @name" "members remove 0x… o @nombre"
+      yes "$2 will be signed out and will not be able to come back in." "Se cerrará la sesión de $2 y no podrá volver a entrar." || exit 1
+      in_app members remove "$2" >/dev/null
+      # An open connection to the messages lasts hours, and a permission to open one, ten minutes. With another key both end now.
+      # Everybody else comes back by themselves in seconds.
+      setup rotate "$envf" WIRE >/dev/null; up && alive
+      say "Done. In the groups they are in, take them out from the app: the server cannot." "Hecho. De los grupos en los que esté, sácalo desde la app: el servidor no puede." ;;
+    readmit) in_app members readmit "${2:-}" >/dev/null; say "Done." "Hecho." ;;
+    *) stop "members [list | remove | readmit]" "members [list | remove | readmit]" ;;
+  esac
+}
+
+# ---- Copies --------------------------------------------------------------------------------------------------------------------
+sealing_key() {
+  have gpg || stop "gpg is needed to seal the copies: sudo apt install gnupg" "Hace falta gpg para cerrar las copias: sudo apt install gnupg"
+  local k=$state/backup.key
+  if [ ! -s "$k" ]; then
+    od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > "$k"
+    note "The copies are sealed with the key in $k. Keep it somewhere else too: without it, a copy cannot be opened." \
+      "Las copias van cerradas con la llave de $k. Guárdala también en otro sitio: sin ella no se puede abrir ninguna."
+  fi
+  echo "$k"
+}
+seal() { local home r=0; home=$(mktemp -d); GNUPGHOME=$home gpg --batch --quiet --yes --pinentry-mode loopback --passphrase-file "$1" "${@:2}" || r=$?; rm -rf "$home"; return $r; }
+volume() { docker run --rm --network none -i -v "ledgerchat_$1:/v${3:-}" postgres:17-alpine sh -c "$2"; }
+sums() { (cd "$1" && find . -type f ! -name sums | sort | xargs sha256sum); }
+
+backup() {
+  local keep=14 out=$state/backups quiet=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --keep) keep=${2:-}; shift ;;
+      --to) out=${2:-}; shift ;;
+      --quiet) quiet=1 ;;
+      --check) shift; check_copy "${1:-}"; return ;;
+      --every-night) every_night; return ;;
+      *) stop "backup [--to folder] [--keep 14] [--check [file]] [--every-night]" "backup [--to carpeta] [--keep 14] [--check [fichero]] [--every-night]" ;;
+    esac; shift
+  done
+  [[ $keep =~ ^[1-9][0-9]*$ ]] || stop "--keep: how many copies stay, 1 or more" "--keep: cuántas copias se quedan, 1 o más"
+  need_docker; load; local key work file; key=$(sealing_key); mkdir -p "$out"
+  folder copy; work=$made; mkdir "$work/c"
+  # Each database in one instant, also while people write.
+  local db; for db in app wire; do dc exec -T postgres pg_dump -U postgres -Fc --no-owner --no-acl "$db" > "$work/c/$db.dump"; done
+  volume app-files 'tar -C /v -cf - .' :ro > "$work/c/files.tar"
+  volume relay-data 'tar -C /v -cf - .' :ro > "$work/c/relay.tar"
+  # The certificate, and on a network of one's own the authority that every device had to trust.
+  volume door-data 'tar -C /v -cf - .' :ro > "$work/c/door.tar"
+  cp "$envf" "$work/c/env"
+  printf 'host=%s\nversion=%s\nmade=%s\nmigration=%s\n' "$HOST" "$(version)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(last_migration)" > "$work/c/about"
+  sums "$work/c" > "$work/sums"; mv "$work/sums" "$work/c/sums"
+  file=$out/$HOST-$(date -u +%Y%m%d-%H%M%S).ledgerchat
+  tar -C "$work/c" -cf - . | seal "$key" --symmetric --cipher-algo AES256 --compress-algo zlib -o "$file.part"
+  mv "$file.part" "$file"; rm -rf "$work"
+  # The oldest go. Only the ones of this server, and only from here.
+  find "$out" -maxdepth 1 -name "$HOST-*.ledgerchat" | sort -r | tail -n "+$((keep + 1))" | while read -r old; do rm -f -- "$old"; done
+  [ -n "$quiet" ] || note "A sealed copy, $(du -h "$file" | cut -f1). It is still on this machine: take it to another." "Una copia cerrada, $(du -h "$file" | cut -f1). Sigue en esta máquina: llévala a otra."
+  echo "$file"
+}
+last_migration() { sql -d app -c 'SELECT max(migration_name) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL' 2>/dev/null || true; }
+newest() { [ ! -d "$state/backups" ] || find "$state/backups" -maxdepth 1 -name '*.ledgerchat' | sort | tail -1; }
+open_copy() { # file folder
+  [ -f "$1" ] || stop "There is no copy: $1" "No hay ninguna copia: $1"
+  seal "${LEDGERCHAT_BACKUP_KEY:-$state/backup.key}" --decrypt "$1" 2>/dev/null | tar -C "$2" -xf - 2>/dev/null || stop "It does not open. Is it whole, and is this its key? (LEDGERCHAT_BACKUP_KEY=file)" "No se abre. ¿Está entera, y es esta su llave? (LEDGERCHAT_BACKUP_KEY=fichero)"
+  diff -q <(sums "$2") "$2/sums" >/dev/null || stop "The copy is not whole." "La copia no está entera."
+}
+# Puts it in two databases of its own, looks whether it is whole, and throws them away. Nothing of the server changes.
+check_copy() {
+  need_docker; load; local file=${1:-$(newest)} work db bad n
+  [ -n "$file" ] || stop "There are no copies yet: ./ledgerchat backup" "Aún no hay copias: ./ledgerchat backup"
+  folder check; work=$made; checking=1
+  open_copy "$file" "$work"
+  for db in app wire; do
+    sql -c "DROP DATABASE IF EXISTS check_$db" 2>/dev/null; sql -c "CREATE DATABASE check_$db"
+    dc exec -T postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U postgres -d "check_$db" < "$work/$db.dump"
+  done
+  # The number of each group is the one of its last message (infra/wire/restore-drill.sh).
+  bad=$(sql -d check_wire -c 'SELECT count(*) FROM grp g JOIN (SELECT grp, max(seq) m FROM entry GROUP BY 1) e ON e.grp = g.id WHERE g.last_seq <> e.m')
+  [ "$bad" = 0 ] || stop "$bad groups are not whole in the copy." "$bad grupos no están enteros en la copia."
+  n=$(sql -d check_app -c 'SELECT count(*) FROM "User"')
+  say "$(basename "$file"): it opens, both databases can be put back, $n accounts and $(sql -d check_wire -c 'SELECT count(*) FROM entry') sealed messages." \
+    "$(basename "$file"): se abre, las dos bases se pueden devolver, $n cuentas y $(sql -d check_wire -c 'SELECT count(*) FROM entry') mensajes cerrados."
+}
+every_night() {
+  have crontab || stop "There is no cron here. Run «$here/ledgerchat backup --quiet» once a day by other means." "Aquí no hay cron. Lanza «$here/ledgerchat backup --quiet» una vez al día de otra forma."
+  installed; sealing_key >/dev/null
+  { crontab -l 2>/dev/null | grep -vF "$here/ledgerchat backup" || true; echo "17 3 * * * $here/ledgerchat backup --quiet >/dev/null"; } | crontab -
+  say "Every night at 3:17. cron sends you a mail if it fails, when the machine can. Take the copies to another machine." "Cada noche a las 3:17. cron te escribe si falla, cuando la máquina puede. Lleva las copias a otra máquina."
+}
+restore() {
+  local file=${1:-}; [ -n "$file" ] || stop "restore <copy>" "restore <copia>"
+  need_docker; local work; folder restore; work=$made
+  open_copy "$file" "$work"
+  local host; host=$(sed -n 's/^host=//p' "$work/about")
+  if [ -f "$envf" ]; then
+    load; [ "$HOST" = "$host" ] || stop "That copy is of $host, and this server is $HOST." "Esa copia es de $host, y este servidor es $HOST."
+    yes "What $HOST has now is replaced by the copy of $(sed -n 's/^made=//p' "$work/about")." "Lo que $HOST tiene ahora se cambia por la copia del $(sed -n 's/^made=//p' "$work/about")." || exit 1
+    dc stop -t 20 door app wire relay
+  fi
+  cp "$work/env" "$envf"; chmod 600 "$envf"
+  # Which invitations were used is not in the copy: the ones that are out stop being good.
+  setup rotate "$envf" SELF_HOST_INVITE_KEY >/dev/null; load
+  built || build
+  dc up -d --wait postgres redis
+  local db pass
+  for db in app wire; do
+    pass=$(get "$([ $db = app ] && echo APP_DB_PASSWORD || echo WIRE_DB_PASSWORD)")
+    sql -c "ALTER ROLE $db PASSWORD '$pass'"; sql -c "DROP DATABASE IF EXISTS $db WITH (FORCE)"; sql -c "CREATE DATABASE $db OWNER $db"; sql -c "REVOKE ALL ON DATABASE $db FROM PUBLIC"
+    dc exec -T postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl --role="$db" -U postgres -d "$db" < "$work/$db.dump"
+  done
+  # Keys that were given to somebody after the copy was made are good once: without this, whoever is let in with one could not come in.
+  sql -d wire < "$root/infra/wire/after-restore.sql"
+  dc create app relay door >/dev/null 2>&1
+  volume app-files 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/files.tar"
+  volume relay-data 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/relay.tar"
+  volume door-data 'find /v -mindepth 1 -delete; tar -C /v -xf -' < "$work/door.tar"
+  [ -s "$state/backup.key" ] || cp "$LEDGERCHAT_BACKUP_KEY" "$state/backup.key"
+  rm -rf "$work"
+  start
+  say "Put back. The devices notice, and send again what the copy did not have. New invitations: ./ledgerchat invite" "Devuelto. Los dispositivos lo notan y vuelven a enviar lo que la copia no tenía. Invitaciones nuevas: ./ledgerchat invite"
+}
+
+# ---- New versions ----------------------------------------------------------------------------------------------------------------
+upgrade() {
+  local pull=; [ "${1:-}" = --pull ] && pull=1
+  need_docker; load
+  if [ -n "$pull" ]; then git -C "$root" pull --ff-only || stop "The new version could not be brought." "No se ha podido traer la versión nueva."; exec "$here/ledgerchat" upgrade ${assume_yes:+--yes} ${force:+--force}; fi
+  local copy before; copy=$(backup --quiet); before=$(last_migration)
+  keep_previous; build
+  if up && alive; then say "$(version) is in place. The copy of before: $copy" "$(version) está puesta. La copia de antes: $copy"; return; fi
+  note "The new version does not work. Going back to the one of before." "La versión nueva no funciona. Vuelvo a la de antes."
+  dc logs --no-color --tail 200 app wire relay > "$state/failed-upgrade.log" 2>&1 || true
+  go_back "$copy" "$before"
+  note "Back, and working. Why it failed: $state/failed-upgrade.log" "De vuelta, y funciona. Por qué falló: $state/failed-upgrade.log"; exit 1
+}
+# The images of before. If the new version had changed the tables of the app, those too, from the copy made a moment earlier: an old
+# version does not always understand new tables. The ones of the messages only gain columns (infra/wire/README.md).
+go_back() { # copy migration
+  back_to_previous
+  if [ "$(last_migration)" != "$2" ]; then
+    local work; folder back; work=$made; open_copy "$1" "$work"
+    dc stop -t 10 app
+    sql -c 'DROP DATABASE app WITH (FORCE)'; sql -c 'CREATE DATABASE app OWNER app'; sql -c 'REVOKE ALL ON DATABASE app FROM PUBLIC'
+    dc exec -T postgres pg_restore --exit-on-error --single-transaction --no-owner --no-acl --role=app -U postgres -d app < "$work/app.dump"
+    rm -rf "$work"
+  fi
+  up && alive || stop "It does not start either. The copy is whole: $1" "Tampoco arranca. La copia está entera: $1"
+}
+rollback() {
+  need_docker; load
+  docker image inspect ledgerchat-selfhost/app:previous >/dev/null 2>&1 || stop "There is no version of before." "No hay versión de antes."
+  yes "The images of before come back. The messages and accounts stay as they are now." "Vuelven las imágenes de antes. Los mensajes y las cuentas se quedan como están." || exit 1
+  back_to_previous; up && alive && say "Done." "Hecho."
+}
+images() {
+  need_docker
+  case ${1:-} in
+    recipe) installed; setup recipe "$envf" ;;
+    make)
+      [ $# -eq 3 ] || stop "images make <recipe> <file.tar>" "images make <receta> <fichero.tar>"
+      state=$(mktemp -d); envf=$state/.env; junk+=("$state"); setup from-recipe "$envf" "$2"; load; build
+      local names=("${parts[@]/#/ledgerchat-selfhost/}"); docker save -o "$3" "${names[@]/%/:current}"
+      say "Take $3 to the server: ./ledgerchat images load $3" "Lleva $3 al servidor: ./ledgerchat images load $3" ;;
+    load) [ -f "${2:-}" ] || stop "images load <file.tar>" "images load <fichero.tar>"; keep_previous; docker load -i "$2"; say "Now: ./ledgerchat start" "Ahora: ./ledgerchat start" ;;
+    *) stop "images recipe | make | load" "images recipe | make | load" ;;
+  esac
+}
+rotate() {
+  [ $# -gt 0 ] || stop "rotate JWT_SECRET | NEXTAUTH_SECRET | ENCRYPTION_KEY | SELF_HOST_INVITE_KEY | TURN_SECRET | WIRE" "rotate JWT_SECRET | NEXTAUTH_SECRET | ENCRYPTION_KEY | SELF_HOST_INVITE_KEY | TURN_SECRET | WIRE"
+  need_docker; load; setup rotate "$envf" "$@"; if running; then up && alive; fi
+}
+uninstall() {
+  local data=; [ "${1:-}" = --delete-data ] && data=1
+  need_docker; load
+  if [ -n "$data" ]; then
+    yes "Everything of $HOST is deleted: accounts, messages, files and secrets. The copies in $state/backups stay." "Se borra todo lo de $HOST: cuentas, mensajes, ficheros y secretos. Las copias de $state/backups se quedan." || exit 1
+    dc down -v --remove-orphans; rm -f "$envf"
+  else dc down --remove-orphans; say "Stopped and taken away. The data stay: ./ledgerchat start brings it back." "Parado y retirado. Los datos se quedan: ./ledgerchat start lo devuelve."; fi
+}
+
+# ---- Doctor --------------------------------------------------------------------------------------------------------------------
+wrong=0
+ok() { printf '  \033[32m✓\033[0m '; say "$@"; }
+bad() { wrong=$((wrong + 1)); printf '  \033[31m✗\033[0m '; say "$1" "$2"; printf '      '; say "$3" "$4"; }
+hint() { printf '  \033[33m!\033[0m '; say "$@"; }
+doctor() {
+  need_docker; load; say "$ORIGIN" "$ORIGIN"
+  local free mode a own why days f
+  mode=$(stat -c %a "$envf" 2>/dev/null || echo 600)
+  [ "$mode" = 600 ] && ok "Only you can read its secrets" "Solo tú puedes leer sus secretos" || bad "Others can read its secrets ($mode)" "Otros pueden leer sus secretos ($mode)" "chmod 600 $envf" "chmod 600 $envf"
+  free=$(df -Pm "$state" | awk 'NR == 2 { print $4 }')
+  [ "$free" -ge 5000 ] && ok "$((free / 1024)) GB free" "$((free / 1024)) GB libres" || bad "Only $free MB free" "Solo quedan $free MB libres" "Make room: docker image prune, or take the old copies elsewhere" "Haz sitio: docker image prune, o llévate las copias viejas"
+  # Sign-ins and message permissions last minutes: with a clock that is off, nobody comes in.
+  [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null || true)" != no ] || bad "Nothing sets the clock of this machine" "Nada pone en hora el reloj de esta máquina" "sudo timedatectl set-ntp true" "sudo timedatectl set-ntp true"
+  if running && alive; then ok "The app, the messages and the relay answer" "La app, los mensajes y el relay contestan"; else bad "Something is not running" "Algo no está en marcha" "./ledgerchat start, and ./ledgerchat logs" "./ledgerchat start, y ./ledgerchat logs"; fi
+
+  a=$(address_of "$HOST"); own=$(own_address)
+  if [ -z "$a" ]; then bad "$HOST leads nowhere" "$HOST no lleva a ningún sitio" "Make an A record for it with the address of this machine${own:+ ($own)}" "Crea para él un registro A con la dirección de esta máquina${own:+ ($own)}"
+  else ok "$HOST is $a" "$HOST es $a"; fi
+  local insecure=(); [ "$MODE" = lan ] && insecure=(-k)
+  if [ "$MODE" = behind ]; then
+    [[ $(curl -fsS -m 10 "http://127.0.0.1:$DOOR_PORT/health" 2>/dev/null || true) == *'"ok":true'* ]] && ok "The door answers at 127.0.0.1:$DOOR_PORT" "La puerta contesta en 127.0.0.1:$DOOR_PORT" || bad "The door does not answer at 127.0.0.1:$DOOR_PORT" "La puerta no contesta en 127.0.0.1:$DOOR_PORT" "./ledgerchat logs door" "./ledgerchat logs door"
+  fi
+  if why=$(curl -fsS "${insecure[@]}" -m 15 -o /dev/null -w '%{http_code}' "$ORIGIN/api/health" 2>&1); then
+    ok "$ORIGIN opens from here" "$ORIGIN se abre desde aquí"
+    if [ "$MODE" != lan ]; then
+      days=$(echo | openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2); days=${days:+$((($(date -d "$days" +%s) - $(date +%s)) / 86400))}
+      [ -z "$days" ] || { [ "$days" -ge 10 ] && ok "The certificate is good for $days days, and renews itself" "El certificado vale $days días más, y se renueva solo" || bad "The certificate ends in $days days" "El certificado acaba en $days días" "Ports 80 and 443 have to be open: ./ledgerchat logs door" "Los puertos 80 y 443 tienen que estar abiertos: ./ledgerchat logs door"; }
+    fi
+  elif why=$(grep -o 'curl: .*' <<< "$why" | head -1 | cut -c7-); [ "$MODE" = behind ]; then bad "$ORIGIN does not open from here: $why" "$ORIGIN no se abre desde aquí: $why" "Your other proxy has to pass everything to 127.0.0.1:$DOOR_PORT, WebSocket too, with the same Host" "Tu otro proxy tiene que pasarlo todo a 127.0.0.1:$DOOR_PORT, también WebSocket, con el mismo Host"
+  else bad "$ORIGIN does not open from here: $why" "$ORIGIN no se abre desde aquí: $why" "Open ports 80 and 443 in the firewall and at your provider, then ./ledgerchat logs door" "Abre los puertos 80 y 443 en el cortafuegos y en tu proveedor, y mira ./ledgerchat logs door"; fi
+
+  if [ "$CALLS" = yes ]; then
+    [ -n "$(dc ps -q --status running turn 2>/dev/null)" ] && ok "The relay of the calls is running, for $PUBLIC_IP" "El relay de las llamadas está en marcha, para $PUBLIC_IP" || bad "The relay of the calls is not running" "El relay de las llamadas no está en marcha" "./ledgerchat logs turn. Port 3478 may be taken" "./ledgerchat logs turn. Puede que el puerto 3478 esté ocupado"
+    [ "$MODE" != public ] || [ -z "$a" ] || [ "$PUBLIC_IP" = "$a" ] || bad "Calls go to $PUBLIC_IP, and $HOST is $a" "Las llamadas van a $PUBLIC_IP, y $HOST es $a" "./ledgerchat install --public-ip $a" "./ledgerchat install --public-ip $a"
+    # Two callers, both through the relay, as in every call: what one says has to reach the other.
+    why=$(dc exec -T turn turnutils_uclient -W "$(get TURN_SECRET)" -u doctor -y -n 5 -m 1 -c "$LOCAL_IP" 2>&1 || true)
+    case $why in
+      *'Total lost packets 0 '*) ok "It passes the sound from one side to the other" "Pasa el sonido de un lado al otro" ;;
+      *'Total lost packets'* | *rror*) bad "It passes nothing from one side to the other" "No pasa nada de un lado al otro" "./ledgerchat start, and look at --public-ip" "./ledgerchat start, y mira --public-ip" ;;
+    esac
+    [ -z "$own" ] || [ "$own" = "$LOCAL_IP" ] || bad "This machine is now $own, and the calls are set for $LOCAL_IP" "Esta máquina es ahora $own, y las llamadas están puestas para $LOCAL_IP" "./ledgerchat start" "./ledgerchat start"
+    hint "I cannot see from here whether UDP 3478 and 49152 to 65535 are open. Try a call with one phone on mobile data." "Desde aquí no veo si están abiertos UDP 3478 y 49152 a 65535. Prueba una llamada con un móvil usando datos."
+  fi
+
+  f=$(newest)
+  if [ -z "$f" ]; then bad "There are no copies" "No hay copias" "./ledgerchat backup --every-night" "./ledgerchat backup --every-night"
+  elif [ -n "$(find "$f" -mtime +2)" ]; then bad "The last copy is of $(date -r "$f" +%F)" "La última copia es del $(date -r "$f" +%F)" "./ledgerchat backup --every-night" "./ledgerchat backup --every-night"
+  else ok "The last copy is of $(date -r "$f" +%F). To know that it can be put back: ./ledgerchat backup --check" "La última copia es del $(date -r "$f" +%F). Para saber que se puede devolver: ./ledgerchat backup --check"; fi
+  [ $wrong = 0 ] && say "All well." "Todo bien." || { say "To put right: $wrong" "Por arreglar: $wrong"; exit 1; }
+}
+
+usage() {
+  say "Ledger Chat on a server of your own
+
+  install [--domain …] [--operator …] [--contact …] [--email …]   install it, or change something of it
+          [--access invite|open] [--mode public|lan|behind] [--port 8080] [--calls|--no-calls] [--public-ip …] [--keep-days 90] [--no-build]
+  start · stop · restart · status · logs [part]
+  doctor                                    what is wrong, and how to put it right
+  invite [--people 1] [--days 7]            a link to open an account
+  members [list | remove … | readmit …]     who is in, and closing an account
+  backup [--check] [--every-night] [--to …] [--keep 14]
+  restore <copy>                            also on a new machine, with LEDGERCHAT_BACKUP_KEY=<its key>
+  upgrade [--pull] · rollback               a new version: with a copy before, and back by itself if it does not work
+  images recipe | make | load               build on another computer
+  rotate <secret> · certificate · uninstall [--delete-data] · version
+
+  --yes: do not ask.  LEDGERCHAT_LANG=es: in Spanish." "Ledger Chat en un servidor tuyo
+
+  install [--domain …] [--operator …] [--contact …] [--email …]   instalarlo, o cambiar algo de él
+          [--access invite|open] [--mode public|lan|behind] [--port 8080] [--calls|--no-calls] [--public-ip …] [--keep-days 90] [--no-build]
+  start · stop · restart · status · logs [parte]
+  doctor                                    qué va mal, y cómo arreglarlo
+  invite [--people 1] [--days 7]            un enlace para abrir una cuenta
+  members [list | remove … | readmit …]     quién está, y cerrar una cuenta
+  backup [--check] [--every-night] [--to …] [--keep 14]
+  restore <copia>                           también en una máquina nueva, con LEDGERCHAT_BACKUP_KEY=<su llave>
+  upgrade [--pull] · rollback               una versión nueva: con copia antes, y vuelve sola si no funciona
+  images recipe | make | load               compilar en otro ordenador
+  rotate <secreto> · certificate · uninstall [--delete-data] · version
+
+  --yes: no preguntar.  LEDGERCHAT_LANG=en: en inglés."
+}
+
+order=${1:-help}; [ $# -gt 0 ] && shift
+words=(); for word in "$@"; do case $word in --yes) assume_yes=1 ;; --force) force=1 ;; *) words+=("$word") ;; esac; done
+set -- "${words[@]}"
+case $order in
+  install | start | invite | members | backup | restore | upgrade | rollback | images | rotate | uninstall | doctor) "$order" "$@" ;;
+  stop) need_docker; load; dc stop -t 25 ;;
+  restart) need_docker; load; dc restart -t 25 "$@"; alive ;;
+  status) need_docker; load; dc ps ;;
+  logs) need_docker; load; dc logs --tail 200 "$@" ;;
+  # Of the authority that this server makes for itself on a network with no internet: each device has to trust it once.
+  certificate) need_docker; load; [ "$MODE" = lan ] || stop "Only with --mode lan. Yours is one that every device already trusts." "Solo con --mode lan. El tuyo ya lo aceptan todos los dispositivos."; dc exec -T door cat /data/caddy/pki/authorities/local/root.crt ;;
+  version) version ;;
+  help | --help | -h) usage ;;
+  *) usage >&2; exit 1 ;;
+esac

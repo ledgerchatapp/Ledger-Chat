@@ -1,0 +1,215 @@
+# Ledger Chat on a server of your own. Do not run this file by hand: `./ledgerchat install` writes state/.env, which has every value
+# here, and builds the images. What each part does: README.md.
+#
+# The names of the variables without a value fail at once, and say which one is missing.
+name: ledgerchat
+
+x-hard: &hard
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  # The only door. It gets and renews the certificate by itself.
+  door:
+    <<: *hard
+    image: caddy:2.10-alpine
+    # Its ports: door.public.yml, or door.behind.yml when another proxy is in front.
+    environment:
+      SITE: ${DOOR_SITE:?run ./ledgerchat install}
+      TLS: ${DOOR_TLS:-}
+      TRUSTED: ${DOOR_TRUSTED:-}
+      EMAIL: ${DOOR_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - door-data:/data
+      - door-config:/config
+    networks: [out, inside]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    depends_on:
+      app: { condition: service_healthy }
+
+  # The web app and its API. It holds no key of anybody and no private message.
+  app:
+    <<: *hard
+    image: ledgerchat-selfhost/app:${TAG:-current}
+    build:
+      context: ..
+      args:
+        LEDGER_SELF_HOST: ${ORIGIN:?run ./ledgerchat install}
+        NEXT_PUBLIC_WIRE: "on"
+        NEXT_PUBLIC_WIRE_URL: ${WIRE_URL:?run ./ledgerchat install}
+        NEXT_PUBLIC_LEDGER_RELAY: "1"
+        NEXT_PUBLIC_LEDGER_RELAYS: ${ORIGIN}
+        NEXT_PUBLIC_LEDGER_RELAY_PIN: "1"
+        NEXT_PUBLIC_WAKE_RELAY: ${ORIGIN}
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?run ./ledgerchat install}
+        # In a server open to anybody, the check that there is a person. By invitation it is not asked.
+        NEXT_PUBLIC_HUMAN_GATE: ${HUMAN_GATE:-}
+    environment:
+      LEDGER_SELF_HOST: ${ORIGIN}
+      PORT: "8080"
+      # Without one of its secrets it does not start, and says which: it never makes one up (start.sh).
+      STRICT_START: "1"
+      DATABASE_URL: postgresql://app:${APP_DB_PASSWORD:?run ./ledgerchat install}@postgres:5432/app?sslmode=disable
+      DATABASE_URL_UNPOOLED: postgresql://app:${APP_DB_PASSWORD}@postgres:5432/app?sslmode=disable
+      REDIS_URL: redis://:${REDIS_PASSWORD:?run ./ledgerchat install}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?run ./ledgerchat install}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?run ./ledgerchat install}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?run ./ledgerchat install}
+      PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:?run ./ledgerchat install}
+      ENCLAVE_PIN_PEPPER: ${ENCLAVE_PIN_PEPPER:?run ./ledgerchat install}
+      ENCLAVE_PIN_SECRET: ${ENCLAVE_PIN_SECRET:?run ./ledgerchat install}
+      PERSONHOOD_ID_SECRET: ${PERSONHOOD_ID_SECRET:?run ./ledgerchat install}
+      AGENT_KEY_PEPPER: ${AGENT_KEY_PEPPER:?run ./ledgerchat install}
+      WIRE_JWT_PRIVATE_JWK: ${WIRE_JWT_PRIVATE_JWK:?run ./ledgerchat install}
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?run ./ledgerchat install}
+      VAPID_EMAIL: ${VAPID_SUBJECT:?run ./ledgerchat install}
+      SELF_HOST_INVITE_KEY: ${SELF_HOST_INVITE_KEY:?run ./ledgerchat install}
+      SELF_HOST_ACCESS: ${ACCESS:-invite}
+      SELF_HOST_OPERATOR: ${OPERATOR:-}
+      SELF_HOST_CONTACT: ${CONTACT:-}
+      HUMAN_GATE_REQUIRED: ${HUMAN_GATE:-}
+      PERSONHOOD_DOMAIN: ${HOST:?run ./ledgerchat install}
+      # Whoever runs the server decides from where people come in.
+      GEOBLOCK_RESTRICTED_COUNTRIES: "off"
+      # What has ended is deleted: sessions, codes and stories, every six hours (lib/ops/retention.ts).
+      OPS_JOBS: "on"
+      # Relays for calls: only for who has signed in (app/api/calls/ice). coturn also answers STUN, so no phone has to ask Google or
+      # Cloudflare for its own address.
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_SECRET: ${TURN_SECRET:?run ./ledgerchat install}
+    volumes:
+      - app-files:/app/.data
+    networks: [out, inside, back]
+    cap_drop: [ALL]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      # The page answers, and also the database, Redis and the tables of this version.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/health | grep -q '\"ok\":true'"]
+      interval: 10s
+      timeout: 8s
+      retries: 3
+      start_period: 180s
+      start_interval: 3s
+
+  # The messages: it puts them in order and keeps them sealed. It cannot open any (docs/protocol/WIRE_SPEC.md, section 8).
+  wire:
+    <<: *hard
+    image: ledgerchat-selfhost/wire:${TAG:-current}
+    build:
+      context: ../engine
+      dockerfile: ../infra/wire/Dockerfile
+    environment:
+      WIRE_DATABASE_URL: postgresql://wire:${WIRE_DB_PASSWORD:?run ./ledgerchat install}@postgres:5432/wire?sslmode=disable
+      WIRE_TOKEN_KEYS: ${WIRE_TOKEN_KEYS:?run ./ledgerchat install}
+      WIRE_ORIGINS: ${ORIGIN}
+      WIRE_KEEP_DAYS: ${KEEP_DAYS:-90}
+      WIRE_WORKERS: "6"
+    networks: [inside, back]
+    cap_drop: [ALL]
+    read_only: true
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # It sets calls up, and wakes the devices whose app is closed (relay/README.md).
+  relay:
+    <<: *hard
+    image: ledgerchat-selfhost/relay:${TAG:-current}
+    build:
+      context: ../relay
+    environment:
+      RELAY_NAME: ${HOST}
+      RELAY_OPERATOR: ${OPERATOR:-}
+      RELAY_ALLOWED_ORIGINS: ${ORIGIN}
+      RELAY_TRUST_PROXY: "1"
+      RELAY_PUSH: "1"
+      RELAY_VAPID_SUBJECT: ${VAPID_SUBJECT}
+      # Its other two services are for anybody who asks, and this server is not for anybody: files go to the app, and so do the
+      # credentials of the calls.
+      RELAY_BLOB_DIR: ""
+    volumes:
+      - relay-data:/data
+    networks: [out, inside]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+
+  # Calls between networks that do not let each other through. It passes sealed packets. On the network of the machine itself: it uses
+  # thousands of ports.
+  turn:
+    <<: *hard
+    image: coturn/coturn:4.6
+    profiles: [calls]
+    network_mode: host
+    volumes:
+      - ../relay/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    # Every call goes through here (the app hides the address of each one from the other), so what it passes is from one of its own ports to
+    # another. For that it has to know which address of this machine is the one: Docker gives it several, and by itself it takes any of
+    # them. And it may reach that one, which on a home network or behind a provider's NAT is one of the private ranges that it refuses.
+    command:
+      - -c
+      - /etc/coturn/turnserver.conf
+      - --static-auth-secret=${TURN_SECRET}
+      - --realm=${HOST}
+      - --external-ip=${PUBLIC_IP:-127.0.0.1}/${LOCAL_IP:-127.0.0.1}
+      - --relay-ip=${LOCAL_IP:-127.0.0.1}
+      - --allowed-peer-ip=${LOCAL_IP:-127.0.0.1}
+      - --no-tcp-relay
+
+  postgres:
+    <<: *hard
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?run ./ledgerchat install}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      WIRE_DB_PASSWORD: ${WIRE_DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust --data-checksums
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./databases.sh:/docker-entrypoint-initdb.d/10-databases.sh:ro
+    networks: [back]
+    healthcheck:
+      # By its address: while it is being made, it only answers inside.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d wire"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  redis:
+    <<: *hard
+    image: redis:7-alpine
+    # Everything is written down: a used invitation stays used after a restart.
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    networks: [back]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  # With a way out to the internet: the door for its certificate, the app for the previews of links, the relay for the alerts.
+  out:
+  # Without one. The messages and the databases are only here.
+  inside:
+    internal: true
+  back:
+    internal: true
+
+volumes:
+  door-data:
+  door-config:
+  app-files:
+  relay-data:
+  postgres-data:
+  redis-data:

@@ -40,6 +40,7 @@ export const PAGES: Readonly<Record<string, PageKind>> = {
 
   '/chat': 'app',
   '/connect': 'app',
+  '/server': 'app',
   '/join/[code]': 'app',
   '/u': 'app',
   '/communities': 'app',

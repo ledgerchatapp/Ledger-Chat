@@ -1,0 +1,4 @@
+# The door is on the internet, or on your network: it answers at the ports that browsers use.
+services:
+  door:
+    ports: ["80:80", "443:443", "443:443/udp"]

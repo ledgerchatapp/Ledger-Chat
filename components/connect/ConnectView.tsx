@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { BuiltOnAztec } from "@/components/brand/AztecWordmark";
 import { StoreBadges } from "@/components/brand/StoreBadges";
+import { AgreeLine } from "@/components/connect/AgreeLine";
+import { selfHost } from "@/lib/site/self-host";
 import { WebOnly } from "@/components/edition/WebOnly";
 import { HLLogo } from "@/components/shared/HLLogo";
 import { LivePhone } from "@/components/landing/v2/PhoneShowcase";
@@ -333,7 +335,7 @@ function EthereumEntry(p: ConnectViewProps) {
           <Option icon={Wallet} name={t("Other wallets")} hint={t("Connect with WalletConnect")} onClick={p.onOtherWallets} />
         )}
       </div>
-      <p className={s.legal}>{t("By continuing you confirm you are at least 16 years old and agree to the{value}{0}, the {1} and the{value2}{2}.", { value: " ", 0: <Link href="/docs/terms">{t("Terms of Service")}</Link>, 1: <Link href="/docs/community-guidelines">{t("Community Guidelines")}</Link>, value2: " ", 2: <Link href="/docs/privacy">{t("Privacy Policy")}</Link> })}</p>
+      <AgreeLine className={s.legal} />
       <p className={s.legal} data-testid="independence-notice">{t(INDEPENDENCE_NOTICE)}</p>
     </>
   );
@@ -411,14 +413,15 @@ function ChatFirst(p: ConnectViewProps) {
               </div>
             </details>
           ) : null}
-          <section className={s.zkSlot} aria-labelledby="connect-zk-title">
+          {/* The document is for payments, and a server that is not ledgerchat.org has none (lib/site/self-host.ts). */}
+          {selfHost() ? null : <section className={s.zkSlot} aria-labelledby="connect-zk-title">
             <p id="connect-zk-title" className={s.sectionLabel}>{t("Verify with ZKPassport")}</p>
             <p className={s.sectionText}>
               {t("Optional. It adds the gold tick and lets you send private payments. Already verified? Sign in here.")}{" "}
               <a href="https://zkpassport.id" target="_blank" rel="noopener noreferrer" className={s.inlineLink}>{t("Get the ZKPassport app")}</a>
             </p>
             {p.verifyPanel}
-          </section>
+          </section>}
         </div>
       </details>
 
@@ -532,7 +535,7 @@ function Choose(p: ConnectViewProps) {
         ) : null}
       </div>
 
-      <p className={s.legal}>{t("By continuing you confirm you are at least 16 years old and agree to the{value}{0}, the {1} and the{value2}{2}.", { value: " ", 0: <Link href="/docs/terms">{t("Terms of Service")}</Link>, 1: <Link href="/docs/community-guidelines">{t("Community Guidelines")}</Link>, value2: " ", 2: <Link href="/docs/privacy">{t("Privacy Policy")}</Link> })}</p>
+      <AgreeLine className={s.legal} />
       <p className={s.legal} data-testid="independence-notice">{t(INDEPENDENCE_NOTICE)}</p>
     </>
   );

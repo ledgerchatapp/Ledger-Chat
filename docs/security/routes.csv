@@ -149,6 +149,7 @@ route,methods,is_public,auth_mechanism,tables,file_path
 "/api/qds/earn","POST",true,"none","none","app/api/qds/earn/route.ts"
 "/api/security/csp-report","POST",true,"none","none","app/api/security/csp-report/route.ts"
 "/api/security/integrity","GET",true,"none","none","app/api/security/integrity/route.ts"
+"/api/server/invite","POST",true,"none","none","app/api/server/invite/route.ts"
 "/api/session-logs","GET|POST",true,"none","none","app/api/session-logs/route.ts"
 "/api/settings","GET|POST",true,"requireWallet","none","app/api/settings/route.ts"
 "/api/siwe/logout","POST",true,"none","none","app/api/siwe/logout/route.ts"

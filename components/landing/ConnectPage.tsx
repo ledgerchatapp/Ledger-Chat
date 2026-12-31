@@ -824,7 +824,7 @@ export default function ConnectPage({ signedIn = false }: { signedIn?: boolean }
           signingRef.current = false;
           return;
         }
-        setSignError(detail?.error || t("Your signature could not be verified. Try again."));
+        setSignError(serverWords(detail?.error, detail?.error || t("Your signature could not be verified. Try again."), t));
         setAuthStatus("failed");
         signingRef.current = false;
       } catch (e: unknown) {
