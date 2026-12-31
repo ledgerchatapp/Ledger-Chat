@@ -10,6 +10,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { createWorker } from 'mediasoup';
+import { road } from './road.mjs';
 import { Refused, answerOf, fingerprint, incoming, offerOf, read, role } from './sdp.mjs';
 
 const CODECS = [
@@ -128,6 +129,14 @@ export async function createSfu(o, { say = () => {}, onDied = () => {}, now = Da
     await Promise.all(s.lines.filter((x) => x.open && x.consumer.paused).map(async (x) => { await x.consumer.resume(); if (x.kind === 'video') await x.consumer.requestKeyFrame(); }));
     return {};
   }
+  /** Each second, of each one that receives: whether they want pictures and are given none. */
+  const seeing = setInterval(() => {
+    for (const s of sessions.values()) {
+      if (!s.connected || !s.transport) continue; const on = s.lines.filter((x) => x.open && !x.consumer.paused && !x.consumer.producerPaused && x.src.producer.score.some((y) => y.score > 0));
+      const starved = on.some((x) => x.consumer.type === 'simulcast' && x.consumer.currentLayers == null), voice = Math.min(10, ...on.filter((x) => x.kind === 'audio').map((x) => x.consumer.score.score));
+      const { s: next, least } = road(s.road, { starved, voice }, now()); s.road = next; if (least !== null) s.transport.setMinOutgoingBitrate(least).catch(() => { /* it closed */ });
+    }
+  }, 1_000); seeing.unref();
   const lineOf = (s, mid) => (MID.test(String(mid)) ? s.lines.find((x) => x.mid === String(mid) && x.open) : undefined);
   const list = (x) => { if (!Array.isArray(x) || x.length > 64) throw new Refused(406, 'invalid_params'); return x; };
   async function update(s, tracks) { const out = []; for (const t of list(tracks)) { const l = lineOf(s, t?.mid); if (l) await prefer(l, t.simulcast); out.push({ mid: String(t?.mid), ...(l ? {} : { errorCode: 'track_not_found' }) }); } return { requiresImmediateRenegotiation: false, tracks: out }; }
@@ -154,5 +163,5 @@ export async function createSfu(o, { say = () => {}, onDied = () => {}, now = Da
   const well = async () => (await Promise.all(lanes.map((l) => Promise.race([l.worker.getResourceUsage().then(() => true, () => false), new Promise((r) => { setTimeout(r, 3_000, false).unref(); })])))).every(Boolean);
   const counts = () => { const all = [...sessions.values()]; return { sessions: all.length, people: all.filter((s) => s.local.size).length, handed: all.reduce((n, s) => n + s.lines.filter((x) => x.open).length, 0) }; };
   const use = async () => Promise.all(lanes.map((l) => l.worker.getResourceUsage().then((r) => ({ cpu_ms: Math.round(r.ru_utime + r.ru_stime), memory_kb: r.ru_maxrss }))));
-  return { handle, well, counts, use, ports: lanes.map((l) => o.mediaPort && o.mediaPort + l.i), sessions, pids: lanes.map((l) => l.worker.pid), shut: (id) => { const s = sessions.get(id); if (s) shut(s); }, close: () => { ended = true; for (const s of sessions.values()) shut(s); for (const l of lanes) l.worker.close(); } };
+  return { handle, well, counts, use, ports: lanes.map((l) => o.mediaPort && o.mediaPort + l.i), sessions, pids: lanes.map((l) => l.worker.pid), shut: (id) => { const s = sessions.get(id); if (s) shut(s); }, close: () => { ended = true; clearInterval(seeing); for (const s of sessions.values()) shut(s); for (const l of lanes) l.worker.close(); } };
 }

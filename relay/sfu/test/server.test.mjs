@@ -75,6 +75,19 @@ test('says of the packets with which it measures the road what they are, once, a
   // The numbers are of mediasoup: RtpProbationGenerator.
   assert.match(part, /^video 9 UDP\/TLS\/RTP\/SAVPF 127\r/); assert.match(part, /a=ssrc:1234 /); assert.match(part, /a=rtpmap:127 VP8\/90000/); assert.match(part, /a=rtcp-fb:127 transport-cc/); assert.match(part, /transport-wide-cc/); assert.match(part, /a=sendonly/);
 });
+test('whoever wants a picture and is given none gets the smallest one; the voice comes first', async () => {
+  const { road, LEAST } = await import('../src/road.mjs');
+  /** Second by second: what is said to the transport. */
+  const play = (seconds, at) => { let s; const said = []; for (let i = 0; i < seconds; i++) { const r = road(s, at(i, said.at(-1)?.least > 0), i * 1_000); s = r.s; if (r.least !== null) said.push({ i, least: r.least }); } return said; };
+  assert.deepEqual(play(60, () => ({ starved: false, voice: 10 })), []); assert.deepEqual(play(60, (i) => ({ starved: i % 2 === 0, voice: 10 })), [], 'a second of changing size is nothing');
+  // Firefox after a while with only voices: it fits, and the number goes up by itself.
+  assert.deepEqual(play(60, (i, on) => ({ starved: i >= 5 && i < 9, voice: 10 })), [{ i: 7, least: LEAST }, { i: 15, least: 0 }]);
+  // It falls again each time that it is let go: each try is longer.
+  const again = play(200, (i, on) => ({ starved: !on, voice: 10 })); assert.deepEqual(again.slice(0, 4).map((x) => x.i), [2, 10, 13, 37]);
+  // A road where it does not fit: out in two seconds, and each time later. And nothing is tried while the voices do not arrive.
+  const thin = play(400, (i, on) => ({ starved: true, voice: on ? 5 : 10 })), tries = thin.filter((x) => x.least); assert.ok(thin.every((x, k) => k % 2 === 0 || x.i - thin[k - 1].i <= 2)); assert.ok(tries.length <= 6, `${tries.length} tries`); assert.ok(tries.slice(1).every((x, k) => x.i - tries[k].i >= 10));
+  assert.deepEqual(play(60, () => ({ starved: true, voice: 6 })), []);
+});
 test('there is a number of sessions that it does not go beyond, shared between its processes', async () => {
   for (const id of [...it.sfu.sessions.keys()]) it.sfu.shut(id); const { id: inIt } = await publish(), first = await open();
   // Whoever asks without end only pushes out what asked and never came: there is always a place for somebody else, and nobody who is in a call loses theirs.
