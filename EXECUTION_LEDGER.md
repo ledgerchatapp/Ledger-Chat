@@ -17,7 +17,6 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
   - Pitfall: a 401 meant two things in one route (no session, wrong PIN), and the screen heard only one. And a read of the database with `.catch(() => null)` said «there is none» when it was down.
   - For the operator: two phones and docs/runbooks/avisos-app-cerrada.md §3; sign and upload Android 1.2.0.
   - Evidence: docs/audit/VERIFICATION_2026-12-31_PIN_LLAMADAS_LIMPIEZA.md. Not verified: any real phone, a real passkey taking a PIN away.
-
 - [~] SESSION 31-Dic-ES-MIO-SE-QUEDA (Claude, asked by the operator with a photo of an iPhone: «Yes, it is mine» comes back again and again) | claude/es-mio-se-queda
   - Done: before a yes only the owner's Face ID is asked for (`lib/same-person/its-me.ts`); it needed our server, the PRF and a chunk that a deploy removes. The sheet says why it failed. `unlockPasskeyFor` knows the account's own passkey without our server, and does not forget it when the server fails. No derivation changes.
   - Pitfall: an error caught in a sheet never reaches the recovery of old chunks (`app/layout.tsx`): whatever a button downloads after a deploy fails at each press.
