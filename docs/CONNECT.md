@@ -71,6 +71,10 @@ wallet use AppKit's sign-in: the wallet connects and signs in one step where it 
 to the same `/api/siwe/verify`; /connect then only waits for that session, for that address, and does
 not ask for a second signature. Desktop and wallet in-app browsers are unchanged.
 
+The library asks for that signature only on /connect (`lib/wallet/signInWindow.ts`, 31 December 2026). In the chat, in
+the private wallet and for an account with a passkey, a wallet is connected to pay with it: it opens no session and
+closes none. X and Cancel close the window at once, whether the wallet answers or not.
+
 It is off by default because it changes the main sign-in path and must be checked on real phones
 first:
 

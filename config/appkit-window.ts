@@ -4,14 +4,19 @@
  */
 import { createAppKit } from '@reown/appkit/react';
 import { createSIWEConfig, formatMessage } from '@reown/appkit-siwe';
-import { getAccount } from '@wagmi/core';
+import { disconnect } from '@wagmi/core';
 import { activePasskeyAccount } from '@/lib/g8/passkeySession';
 import { guardWalletReports } from '@/lib/privacy/wallet-library';
+import { letWalletGo, serverOnlyWhile, signInOnlyWhereAsked, staysClosed, walletSignsInHere } from '@/lib/wallet/signInWindow';
 import type { WalletWindow } from '@/lib/wallet/walletWindow';
 import { ONE_CLICK_AUTH, config, dedicatedMainnet, metadata, networks, projectId, wagmiAdapter } from './appkit';
 
 //  1-Click Auth (SIWE) Configuration 
+// A wallet signs in only on /connect. In the chat or the private wallet, and for a passkey account anywhere, it is connected to pay
+// with it: the library is told that nobody is missing a signature, nothing is sent to the server, and the session stays as it is.
+const signingIn = () => walletSignsInHere(activePasskeyAccount());
 const siweConfig = createSIWEConfig({
+  signOutOnNetworkChange: false, // a session is of an account, whatever network its wallet is on
   getMessageParams: async () => ({
     domain: typeof window !== 'undefined' ? window.location.host : 'ledgerchat.org',
     uri: typeof window !== 'undefined' ? window.location.origin : 'https://ledgerchat.org',
@@ -24,54 +29,53 @@ const siweConfig = createSIWEConfig({
     if (!res.ok) throw new Error('Failed to fetch nonce');
     return await res.text();
   },
-  // A passkey account connects a wallet only to add AZTEC (lib/g8/passkeySession.ts): that is never a
-  // sign-in. Report the funding wallet as already signed so AppKit asks for no SIWE signature, never
-  // send its signature to the server, and never sign the account out when it disconnects.
-  getSession: async () => {
-    if (activePasskeyAccount()) {
-      const a = getAccount(config);
-      return a.address ? { address: a.address, chainId: a.chainId ?? 1 } : null;
-    }
-    try {
-      const res = await fetch('/api/siwe/session', { cache: 'no-store' });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return { address: data.address, chainId: data.chainId };
-    } catch {
-      return null;
-    }
-  },
-  verifyMessage: async ({ message, signature }) => {
-    if (activePasskeyAccount()) return true;
-    try {
-      const res = await fetch('/api/siwe/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, signature })
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
-  },
-  signOut: async () => {
-    if (activePasskeyAccount()) return true;
-    try {
-      await fetch('/api/siwe/logout', { method: 'POST', credentials: 'include' });
-    } catch {}
-    return true;
-  }
+  ...serverOnlyWhile<{ message: string; signature: string }>(signingIn, {
+    getSession: async () => {
+      try {
+        const res = await fetch('/api/siwe/session', { cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return { address: data.address, chainId: data.chainId };
+      } catch {
+        return null;
+      }
+    },
+    verifyMessage: async ({ message, signature }) => {
+      try {
+        const res = await fetch('/api/siwe/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, signature })
+        });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    },
+    signOut: async () => {
+      try {
+        await fetch('/api/siwe/logout', { method: 'POST', credentials: 'include' });
+      } catch {}
+      return true;
+    },
+  }),
 });
+
+const forgetWallet = () => {
+  if (config.state.status !== 'disconnected') config.setState((x) => ({ ...x, connections: new Map(), current: null, status: 'disconnected' }));
+};
 
 export function createWindow(): WalletWindow {
     guardWalletReports();
-    return createAppKit({
+    // Leaving the sign window lets the wallet go too, as its text says, but the window does not wait for it.
+    const leave = () => { left(); void letWalletGo(() => disconnect(config), forgetWallet); };
+    const kit = createAppKit({
         adapters: [wagmiAdapter],
         networks,
         defaultNetwork: dedicatedMainnet,
         projectId,
         metadata,
-        ...(ONE_CLICK_AUTH ? { siweConfig } : {}),
+        ...(ONE_CLICK_AUTH ? { siwx: signInOnlyWhereAsked(siweConfig.mapToSIWX(), signingIn, leave) } : {}),
         enableWalletConnect: true,
         enableInjected: true,
         allowUnsupportedChain: true,
@@ -108,5 +112,7 @@ export function createWindow(): WalletWindow {
         },
         enableEIP6963: true, // MUST BE TRUE for wagmi 2.x to detect injected wallets like MetaMask properly
         enableCoinbase: true,
-    }) as unknown as WalletWindow;
+    });
+    const { open, left } = staysClosed(kit as never);
+    return { open };
 }

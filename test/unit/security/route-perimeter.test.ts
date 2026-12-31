@@ -31,7 +31,6 @@ const PUBLIC: Record<string, string> = {
   'GET /api/auth/session-heal': 'says there is no session',
   'POST /api/auth/session-heal': 'says there is no session',
   'GET /api/aztec/account': 'state of the public Aztec node',
-  'GET /api/aztec/identity-status': 'a public count',
   'GET /api/aztec/value-mode': 'whether payments are open',
   'POST /api/bridge/generate': 'an empty pairing code',
   'GET /api/communities': 'public communities, for Discover',

@@ -11,6 +11,12 @@
  * never listed (they are called from outside this repository), unless they cannot work, as /api/internal/audit.
  */
 export const RETIRED_API_ROUTES: readonly string[] = [
+  // 31 Dec 2026: nothing calls them. The first offered an airdrop of 200 identities "on aztec-mainnet" that does not exist, to anybody
+  // who asked. The second read a session by email, a way in that was removed on 11 Nov, so it could only refuse or fail. The last one
+  // read the positions of an exchange of an earlier product.
+  '/api/aztec/identity-status',
+  '/api/wallet/address-book',
+  '/api/user/pnl',
   // 29 Dec 2026: the API with a paid key of an earlier product, and the notices of Alchemy to it. They asked for tables and
   // columns that this database does not have (apiSubscription, keyHash, hash), so every request failed. Nothing called them.
   '/api/v1/ledger',

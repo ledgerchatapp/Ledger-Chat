@@ -5,6 +5,9 @@ import { stripe } from '@/lib/payments/stripe';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  // An empty secret is not a missing one for Stripe's library: it would accept a signature that anybody can make.
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!secret) return new Response('Webhook not configured', { status: 503 });
   const body = await req.text(); // Raw body validation
   const signatureList = await headers();
   const signature = signatureList.get('stripe-signature') as string;
@@ -14,7 +17,7 @@ export async function POST(req: Request) {
     const event = stripe.webhooks.constructEvent(
       body, 
       signature, 
-      process.env.STRIPE_WEBHOOK_SECRET!
+      secret
     );
     
     // 2. Enqueue event to BullMQ immediately (Zero data loss)

@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Who sees your photo, who sees your info and who can add you to groups can be chosen again. No row of Settings opened them.
 - `docs/audit/VERIFICATION_2026-12-30_PRESENCIA_SIN_NOMBRAR.md`. The plan: `docs/plan/PROMPT_PRIVACIDAD_TOTAL_2026-12-30.md`. Not tried on real phones yet.
 
+### The wallet window does not get in the way of the private wallet (31 December 2026)
+
+- On a phone, opening the private wallet could bring «Ledger Chat needs to connect to your wallet» on top, and nothing closed it: neither X,
+  nor Cancel, nor Sign. It came to people who were signed in already, for instance with their wallet on another network than that day.
+- A signature is asked for only on the sign-in page. Anywhere else a wallet is connected to pay, and it neither opens a session nor ends one:
+  until now, a wallet that disconnected could sign its owner out of Ledger Chat.
+- X and Cancel close the window at once, also when the wallet does not answer, and the sign-in goes back to its first screen.
+- The Stripe webhook takes nothing while its secret is empty.
+- Three routes of earlier products are gone: one offered an airdrop that does not exist.
+- `docs/audit/VERIFICATION_2026-12-31_VENTANA_DE_FIRMA.md`. Not tried on a real phone yet.
+
 ### With Ledger Chat closed, a call rings until it is over (30 December 2026)
 
 - The relay runs the version of `main` and wakes devices since 18:48 UTC of that day. It had stood on the one of 25 December: Railway looked

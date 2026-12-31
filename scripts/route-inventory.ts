@@ -35,7 +35,6 @@ const PUBLIC_PREFIXES = [
   '/api/aztec/balance',
   '/api/aztec/transactions',
   '/api/aztec/derive-address',
-  '/api/aztec/identity-status',
   '/api/webhooks/',
   '/api/registry/',
   '/api/user/register',

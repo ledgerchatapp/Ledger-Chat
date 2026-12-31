@@ -101,7 +101,7 @@ export const isChatOnlyCountry = (country: string, raw: string | undefined = pro
 
 const MONEY_PATHS = ['/wallet', '/dashboard', '/beta', '/alpha', '/fees', '/studio', '/api/alpha', '/api/beta', '/api/bridge', '/api/gifts', '/api/market', '/api/oxide', '/api/payments', '/api/portal', '/api/qds', '/api/zk', '/api/wallet', '/api/wallets', '/api/aztec'];
 /** Under /api/aztec, but about the account: the copies of its passkeys, and the switch that only ever restricts. */
-const NOT_MONEY = ['/api/aztec/passkeys', '/api/aztec/value-mode', '/api/aztec/identity-status'];
+const NOT_MONEY = ['/api/aztec/passkeys', '/api/aztec/value-mode'];
 const under = (pathname: string, p: string) => pathname === p || pathname.startsWith(`${p}/`);
 export const isMoneyPath = (pathname: string): boolean => MONEY_PATHS.some((p) => under(pathname, p)) && !NOT_MONEY.some((p) => under(pathname, p));
 

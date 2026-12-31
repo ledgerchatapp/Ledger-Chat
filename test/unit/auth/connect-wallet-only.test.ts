@@ -77,9 +77,11 @@ describe('wallet apps from Safari and Chrome', () => {
   it('one-click sign-in is opt-in, phone browsers only, and /connect then waits instead of asking again', () => {
     const appkit = read('config/appkit.tsx');
     expect(appkit).toMatch(/export const ONE_CLICK_AUTH = process\.env\.NEXT_PUBLIC_ONE_CLICK_AUTH === 'true' && isPhoneBrowserWithoutWallet\(\);/);
-    expect(read('config/appkit-window.ts')).toMatch(/\.\.\.\(ONE_CLICK_AUTH \? \{ siweConfig \} : \{\}\)/);
+    expect(read('config/appkit-window.ts')).toMatch(/\.\.\.\(ONE_CLICK_AUTH \? \{ siwx: signInOnlyWhereAsked\(siweConfig\.mapToSIWX\(\), signingIn, leave\) \} : \{\}\)/);
     const page = read('components/landing/ConnectPage.tsx');
     expect(page).toMatch(/if \(ONE_CLICK_AUTH && !inAppWallet\) \{/);
+    // Whoever closes the wallet window goes back to the ways in, without waiting two minutes for a signature.
+    expect(page).toMatch(/if \(wagmiConfig\.state\.status === "disconnected"\) \{ signingRef\.current = false; setAuthStatus\("idle"\); return; \}/);
     // The session must be for the connected address, not any session.
     expect(page).toMatch(/d\?\.authenticated && d\.user\?\.address\?\.toLowerCase\(\) === address\.toLowerCase\(\)/);
   });

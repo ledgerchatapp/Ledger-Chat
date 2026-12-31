@@ -40,8 +40,9 @@ describe('a funding wallet never becomes a passkey account', () => {
     expect(w).toMatch(/const passkeyAccount = typeof window !== 'undefined' && !connectedIsAccount && !!sessionAddress && isPasskeySession\(sessionAddress\);/);
     expect(w).toMatch(/if \(!activeAddress && sessionAddress && isPasskeySession\(sessionAddress\)\) \{/);
     const a = read('config/appkit-window.ts');
-    expect(a).toMatch(/verifyMessage: async \(\{ message, signature \}\) => \{\s*if \(activePasskeyAccount\(\)\) return true;/);
-    expect(a).toMatch(/signOut: async \(\) => \{\s*if \(activePasskeyAccount\(\)\) return true;/);
+    // Neither its signature nor its disconnection reaches the server (lib/wallet/signInWindow.ts, test/unit/wallet/sign-in-window.dom.test.ts).
+    expect(a).toMatch(/const signingIn = \(\) => walletSignsInHere\(activePasskeyAccount\(\)\);/);
+    expect(a).toMatch(/\.\.\.serverOnlyWhile<[^>]*>\(signingIn, \{\s*getSession: [\s\S]*?verifyMessage: [\s\S]*?signOut: /);
   });
 });
 
