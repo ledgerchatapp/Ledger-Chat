@@ -71,12 +71,14 @@ interface CredentialsLike { get: (o: CredentialRequestOptions) => Promise<Creden
 
 /**
  * Asks the system to confirm it is the person (user verification required). No PRF, no credential
- * list: any passkey of this site on this device answers, as when signing in.
+ * list: any passkey of this site on this device answers, as when signing in. With `only`, one of those
+ * and no other (lib/same-person/its-me.ts).
  */
 export async function confirmWithPasskey(
   credentials: CredentialsLike | undefined = typeof navigator !== 'undefined' ? (navigator.credentials as unknown as CredentialsLike) : undefined,
   hostname: string = typeof location !== 'undefined' ? location.hostname : '',
   random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n)),
+  only?: ArrayBuffer[],
 ): Promise<UnlockResult> {
   if (!credentials || typeof credentials.get !== 'function') return 'unavailable';
   try {
@@ -85,6 +87,7 @@ export async function confirmWithPasskey(
         // A cast both TypeScript 5.5 (the repo's) and 5.7+ (generic Uint8Array) accept.
         challenge: random(32) as BufferSource,
         rpId: lockRpId(hostname),
+        ...(only ? { allowCredentials: only.map((id) => ({ type: 'public-key' as const, id })) } : {}),
         userVerification: 'required',
         timeout: 60_000,
       },

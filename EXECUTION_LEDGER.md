@@ -12,6 +12,10 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 31-Dic-ES-MIO-SE-QUEDA (Claude, asked by the operator with a photo of an iPhone: «Yes, it is mine» comes back again and again) | claude/es-mio-se-queda
+  - Done: before a yes only the owner's Face ID is asked for (`lib/same-person/its-me.ts`); it needed our server, the PRF and a chunk that a deploy removes. The sheet says why it failed. `unlockPasskeyFor` knows the account's own passkey without our server, and does not forget it when the server fails. No derivation changes.
+  - Pitfall: an error caught in a sheet never reaches the recovery of old chunks (`app/layout.tsx`): whatever a button downloads after a deploy fails at each press.
+  - Evidence: docs/audit/VERIFICATION_2026-12-31_ES_MIO_SE_QUEDA.md (`npx vitest run test/unit/same-person/yes-with-the-real-passkey.dom.test.ts`). Not verified: which of the causes it was on that iPhone, and any real phone.
 - [~] SESSION 31-Dic-SERVIDOR-PROPIO (Claude, asked by the operator: integrate the master prompt, beginning with being self-hosted) | claude/selfhost
   - Done: the whole of Ledger Chat on somebody's own machine with one program (`selfhost/`), chat only, by invitation, over our own engine. The prompt against the code, phase by phase: docs/plan/MATRIZ_PROMPT_MAESTRO_2026-12-31.md.
   - For the operator: the name on other people's servers (TRADEMARKS.md), the foot of the identity card (protected), and a week of use on two phones before 15 January.
