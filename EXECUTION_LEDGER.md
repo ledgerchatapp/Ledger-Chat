@@ -1793,6 +1793,7 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: the padding of `<body>` for the camera does not reach what is `fixed`. What covers the screen carries `hl-safe-x`; the chat's root has it already.
 - Pitfall: in dark mode `.lg-ink` sets its words for paper, and wins over `disabled:text-*`.
 - Pitfall: a pixel size in a component is 12 % larger on a phone. The 18 to 22 px of Communities were written before that.
+- Pitfall: `scripts/ui/device-keys.mjs` cut the sign-in code out of `/connect` by pixels of the 67 % page, and at 80 % no reader could read it. It takes the place of the code from the page now.
 - D11 (the scale of `/connect` on a computer) was open. It is at 80 %, as its row recommended: one line in `app/globals.css` takes it back.
 - Not verified: a phone, Safari, Firefox, the screens with real data.
 

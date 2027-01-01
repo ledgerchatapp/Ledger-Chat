@@ -165,7 +165,9 @@ try {
     const [made] = await Promise.all([d.page.waitForResponse((r) => r.url().endsWith('/api/auth/qr-init'), { timeout: 60_000 }), d.page.goto(`${base}/connect?link=1&e2e=connect`, { waitUntil: 'load' })]);
     check(`${name}: its one-time key is accepted (P-256 and X-Wing, ${JSON.parse(made.request().postData()).pub.length} characters)`, made.ok(), String(made.status()));
     await d.page.waitForTimeout(1_500);
-    return Object.assign(d, { qr: await d.page.screenshot({ path: `${out}/${name}-qr.png`, clip: { x: 140, y: 205, width: 320, height: 320 } }) });
+    // The code where it is, with some of what is around it. The place was written in pixels, and when the page went from 67 % to 80 % it cut the code.
+    const at = await d.page.getByRole('img', { name: 'Sign-in QR code' }).first().boundingBox(), round = at.width * 0.14;
+    return Object.assign(d, { qr: await d.page.screenshot({ path: `${out}/${name}-qr.png`, clip: { x: at.x - round, y: at.y - round, width: at.width + 2 * round, height: at.height + 2 * round } }) });
   };
   /** The phone, in this engine, says yes to the computer it has just read. */
   const linksIt = async (from, to, name) => {
