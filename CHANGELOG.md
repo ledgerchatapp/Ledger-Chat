@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ claude/modo-oscuro
+### Dark mode (1 January 2027)
+
+- The whole app in dark, for whoever wants it: chats, settings, calls, communities, the private wallet and the public pages, with the logo in its night version.
+  Light is what there was and what there is by default; nothing looks at what the device prefers.
+- It is turned on in Settings, Chat appearance, or at the foot of the public pages. The choice goes with the account to the other devices.
+- Light is the same as before: every stylesheet paints the same colours (`test/unit/theme/light-stays.test.ts`).
+- Codes to scan, photos, the camera, video calls and games look the same in both modes. On paper it is always light.
+- `docs/design/DARK_MODE.md`, `docs/audit/VERIFICATION_2027-01-01_MODO_OSCURO.md`. Not seen on real phones, in Safari or in Firefox yet.
+
+
+ main
 ### On a phone everything is as large as in Signal (1 January 2027)
 
 - Letters, icons and buttons are 12 % larger on every page, on iPhone and on Android: a name in the list of chats goes from 15 to 17 points.

@@ -8,6 +8,7 @@
  *              silenced for good.
  *  - caution : warning card, "Be careful", the reasons, "This chat is fine" (kept on this device).
  */
+import { ground, line, words } from '@/lib/theme/colours';
 import React, { useMemo, useState } from 'react';
 import { useT } from '@/lib/i18n/client';
 import { LdIcon } from '@/components/ledger-ds';
@@ -72,14 +73,14 @@ export function ScamShieldBanner({ enabled, owner, peer, messages, myInboxId, on
       <div
         role="alert"
         className="max-w-[460px] w-full rounded-[14px] px-4 py-3 border"
-        style={likely ? { background: '#fdeeec', borderColor: '#f1c7c3' } : { background: '#fdf5e6', borderColor: '#f1dcb0' }}
+        style={likely ? { background: ground('#fdeeec'), borderColor: line('#f1c7c3') } : { background: ground('#fdf5e6'), borderColor: line('#f1dcb0') }}
       >
         <div className="flex items-start gap-2.5">
-          <span className="shrink-0 mt-[2px]" style={{ color: likely ? '#c0362c' : '#8f5b00' }} aria-hidden="true">
+          <span className="shrink-0 mt-[2px]" style={{ color: likely ? words('#c0362c') : words('#8f5b00') }} aria-hidden="true">
             <LdIcon name="alert" size={16} strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <p className="text-[14px] font-semibold" style={{ color: likely ? '#c0362c' : '#8f5b00' }}>{likely ? t('Possible scam') : t('Be careful')}</p>
+            <p className="text-[14px] font-semibold" style={{ color: likely ? words('#c0362c') : words('#8f5b00') }}>{likely ? t('Possible scam') : t('Be careful')}</p>
             <ul className="mt-1 space-y-1">
               {reasons.map((r) => <li key={r} className="text-[13px] leading-snug text-[#4b4f3b]">{t(SIGNAL_TEXT[r])}</li>)}
             </ul>

@@ -71,7 +71,7 @@ describe('official Ledger Chat logo', () => {
   /** The flat bubble was one colour from edge to edge. In glass it is lighter below than above, in every picture that is served. */
   it('no picture is left with the flat drawing', async () => {
     const icon = (p: string, scale = 0.84) => ({ p, at: (x: number, y: number) => [0.5 + ((x - 50) / 100) * scale, 0.5 + ((y - 50) / 100) * scale] });
-    const pictures = [icon('public/apple-touch-icon.png'), icon('public/icon-192.png'), icon('public/icon-512.png'), icon('public/icon-maskable-512.png', 0.68), icon('public/icons/icon-192x192.png'), icon('app/icon.png'), icon('app/apple-icon.png'), icon('public/boot-mark.webp', 0.96), icon('packages/ledgerchat-agent/installer/icon.png'), icon('public/brand/ledger-chat/mail/mark.png'), icon('public/brand/ledger-chat/logo/ledger-chat-icon-1024.png'), icon('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')];
+    const pictures = [icon('public/apple-touch-icon.png'), icon('public/icon-192.png'), icon('public/icon-512.png'), icon('public/icon-maskable-512.png', 0.68), icon('public/icons/icon-192x192.png'), icon('app/icon.png'), icon('app/apple-icon.png'), icon('packages/ledgerchat-agent/installer/icon.png'), icon('public/brand/ledger-chat/mail/mark.png'), icon('public/brand/ledger-chat/logo/ledger-chat-icon-1024.png'), icon('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')];
     for (const { p, at } of pictures) {
       const { data, info } = await sharp(p).flatten({ background: '#fff' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
       const light = ([u, v]: number[]) => { const i = (Math.round(v * info.height) * info.width + Math.round(u * info.width)) * 3; return data[i] + data[i + 1] + data[i + 2]; };

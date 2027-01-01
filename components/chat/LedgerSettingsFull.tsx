@@ -69,6 +69,7 @@ import { measureStorage, purgeCachedMedia, purgeProverCrs, purgeOfflineCaches, f
 import { downscaleAvatar, pushPublicProfile } from '@/lib/chat/profileSync';
 import { cleanProfileName, isPlaceholderName } from '@/lib/chat/public-name';
 import { GiftShelf } from '@/components/gifts/GiftShelf';
+import { AppearancePicker } from '@/components/theme/AppearancePicker';
 import { PLAY_HREF, ThemePickerSheet, type AppearanceTab } from './ThemePickerSheet';
 import { GuessGlyph } from '@/components/guess/parts';
 import { GUESS_PATH } from '@/lib/guess/game';
@@ -233,7 +234,7 @@ const SETTINGS_SECTIONS: { title: string; items: SettingsItem[] }[] = [
   {
     title: 'Messages',
     items: [
-      { id: 'chat', label: 'Chat appearance', sublabel: 'Theme, wallpaper, text size, bubbles', glyph: 'chat' as SettingsGlyphName },
+      { id: 'chat', label: 'Chat appearance', sublabel: 'Dark mode, theme, wallpaper, text size', glyph: 'chat' as SettingsGlyphName },
       { id: 'notifications', label: 'Notifications', sublabel: 'Sounds, vibration, alerts', glyph: 'notifications' as SettingsGlyphName },
       { id: 'calls', label: 'Calls', sublabel: 'Hide my IP address, video, vibration', glyph: 'calls' as SettingsGlyphName },
       // By Bluetooth (lib/nearby): only in the Android app that has it.
@@ -1541,7 +1542,8 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
                 </div>
               </Group>
 
-              <Group title={tr("Appearance and themes")}>
+              <Group title={tr("Appearance and themes")} footer={tr("Light or dark changes the whole app and its logo, here and on your other devices. The icon on your home screen does not change.")}>
+                <AppearancePicker account={myAddress} />
                 <LanguagePicker account={myAddress} />
                 <Row
                   icon={<Palette size={18} />}

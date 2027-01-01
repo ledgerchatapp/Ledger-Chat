@@ -5,6 +5,7 @@
  * who cannot tell red from green, sees. It steps through once when it comes into view, then the
  * visitor drives it. Under reduced motion it opens on the last step.
  */
+import { words } from '@/lib/theme/colours';
 import React from 'react';
 import d from './deep.module.css';
 import { useT } from '@/lib/i18n/client';
@@ -18,7 +19,7 @@ function Balls({ colours }: { colours: [string, string] }) {
       <circle className={d.ballB} cx="168" cy="44" r="22" fill={colours[1]} />
       <g className={d.rounds}>
         {Array.from({ length: 20 }, (_, i) => (
-          <rect key={i} x={20 + i * 10.2} y="86" width="6" height="12" rx="1" fill="#141900" />
+          <rect key={i} x={20 + i * 10.2} y="86" width="6" height="12" rx="1" fill={words('#141900')} />
         ))}
       </g>
     </svg>

@@ -7,6 +7,7 @@
  * Since 28 Dec 2026 it runs on the server: the page's one switch turns it, in CSS, and nothing of it is downloaded as a script.
  * When the page opens it shows its other side for a moment and then the words, once (phones.module.css, .opens).
  */
+import { words } from '@/lib/theme/colours';
 import React from 'react';
 import p from './phones.module.css';
 import { DeviceScreen, PhotoMockup } from './PhotoMockup';
@@ -65,7 +66,7 @@ export async function HeroConversation({ thread }: { thread: Thread }) {
                 <div className={p.sideOut}>
                   <div className={p.payTop}>
                     <span className={p.verifiedLine}>
-                      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" /><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke="#fff9f2" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" /><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke={words('#fff9f2')} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       {observer.proof}
                     </span>
                   </div>

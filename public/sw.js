@@ -42,7 +42,7 @@ async function trimStaticCache() {
     for (let i = 0; i < extra; i++) await cache.delete(keys[i]);
   } catch { /* storage unavailable: nothing to trim */ }
 }
-const SHELL = ['/manifest.json', '/favicon.ico', '/icon-192.png', '/icon-512.png', '/apple-icon.png', '/boot-mark.webp'];
+const SHELL = ['/manifest.json', '/favicon.ico', '/icon-192.png', '/icon-512.png', '/apple-icon.png'];
 // Web Share Target (9 Dec 2026): must match lib/chat/share-target.ts. Kept outside VERSION so an
 // update of this worker between a share and the chat opening does not lose it.
 const SHARE_CACHE = 'hl-share';

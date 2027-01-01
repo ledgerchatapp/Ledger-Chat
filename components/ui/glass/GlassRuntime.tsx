@@ -19,6 +19,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COHESION, getGlassEngine } from '@/components/liquid-glass/engine';
 import { GlassLayer, type GlassOptics } from '@/components/liquid-glass/glass-layer';
+import { onAppearance } from '@/lib/theme/appearance';
 import { choose, HOSTS, isClear, kindOf, MOST_LOSSES, touches, type GlassKind } from '@/lib/ui/glass-hosts';
 import { setGlassKit } from '@/lib/ui/glass-kit';
 import { watchStart } from '@/lib/ui/glass-support';
@@ -250,6 +251,8 @@ export default function GlassRuntime({ tier }: { tier: GlassTier }) {
     for (const e of VIDEO) document.addEventListener(e, ask, { capture: true });
     document.addEventListener('visibilitychange', check);
     window.addEventListener('pageshow', check);
+    // Light or dark: every glass has to ask for its colours again.
+    const noMode = onAppearance(() => { setEpoch((n) => n + 1); switches.again(); });
     document.addEventListener('pointerdown', check, { passive: true, capture: true });
     ask();
     const stop = () => {
@@ -257,6 +260,7 @@ export default function GlassRuntime({ tier }: { tier: GlassTier }) {
       switches.stop();
       mo.disconnect();
       io.disconnect();
+      noMode();
       if (frame) cancelAnimationFrame(frame);
       window.clearTimeout(later);
       noIdle();

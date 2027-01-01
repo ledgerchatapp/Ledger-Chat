@@ -17,7 +17,7 @@ type T = (key: string) => string;
 function Mark({ store }: { store: Store }) {
   const m = store.mark;
   return (
-    <span className={s.mark}>
+    <span className={s.mark} data-on-paper={m ? '' : undefined}>
       {m ? (
         <Image src={m.src} alt={store.name} width={Math.round((m.width / m.height) * MARK_HEIGHT)} height={MARK_HEIGHT} className={s.img} />
       ) : (

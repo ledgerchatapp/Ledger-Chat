@@ -17,5 +17,6 @@ export const generateMetadata = () => publicMetadata({ path: '/play', title: TIT
 export const viewport: Viewport = { themeColor: '#fdf6ec' };
 
 export default function Page() {
-  return <Overlap fontClass={archivo.variable} />;
+  // The sky of each stage has its own colours, the same in light and in dark mode.
+  return <div data-tone="fixed" style={{ display: 'contents' }}><Overlap fontClass={archivo.variable} /></div>;
 }

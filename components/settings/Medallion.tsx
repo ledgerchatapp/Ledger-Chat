@@ -7,6 +7,7 @@
  * SettingsGlyph: drawn for Ledger Chat, 24 px grid, 1.6 px ink line with a tinted body and, where it
  * means something, a gold detail (the chip of a card, a swatch, the seal). Decorative: aria-hidden.
  */
+import { ground, words } from '@/lib/theme/colours';
 import React, { useId } from 'react';
 import { GoldSeal } from '@/components/personhood/IdentityCard';
 
@@ -14,22 +15,22 @@ export type MedallionTone = 'ink' | 'gold' | 'danger';
 
 const TONES: Record<MedallionTone, { bg: string; ring: string; line: string; color: string }> = {
   ink: {
-    bg: 'linear-gradient(160deg, #fff9f2 0%, #f9f3ea 55%, #e8e8e6 100%)',
-    ring: 'rgba(20,25,0,0.09)',
-    line: 'rgba(20,25,0,0.07)',
-    color: '#141900',
+    bg: `linear-gradient(160deg, ${ground('#fff9f2')} 0%, ${ground('#f9f3ea')} 55%, ${ground('#e8e8e6')} 100%)`,
+    ring: ground('#141900', 0.09),
+    line: ground('#141900', 0.07),
+    color: words('#141900'),
   },
   gold: {
-    bg: 'linear-gradient(160deg, #fffdf6 0%, #fbf3dd 55%, #f1e1b6 100%)',
+    bg: `linear-gradient(160deg, ${ground('#fffdf6')} 0%, ${ground('#fbf3dd')} 55%, ${ground('#f1e1b6')} 100%)`,
     ring: 'rgba(176,122,30,0.32)',
     line: 'rgba(176,122,30,0.16)',
-    color: '#6e470c',
+    color: words('#6e470c'),
   },
   danger: {
-    bg: 'linear-gradient(160deg, #f9f3ea 0%, #fdeeec 60%, #f1c7c3 100%)',
+    bg: `linear-gradient(160deg, ${ground('#f9f3ea')} 0%, ${ground('#fdeeec')} 60%, ${ground('#f1c7c3')} 100%)`,
     ring: 'rgba(192,54,44,0.22)',
     line: 'rgba(192,54,44,0.10)',
-    color: '#c0362c',
+    color: words('#c0362c'),
   },
 };
 
@@ -66,7 +67,7 @@ export function Medallion({ children, tone = 'ink', size = 40, className }: { ch
         borderRadius: radius,
         background: c.bg,
         color: c.color,
-        boxShadow: `inset 0 0 0 1px ${c.ring}, inset 0 1px 0 rgba(255,249,242,0.95), 0 1px 1.5px rgba(20,25,0,0.06), 0 6px 14px -8px rgba(20,25,0,0.28)`,
+        boxShadow: `inset 0 0 0 1px ${c.ring}, inset 0 1px 0 ${ground('#fff9f2', 0.95)}, 0 1px 1.5px rgba(20,25,0,0.06), 0 6px 14px -8px rgba(20,25,0,0.28)`,
       }}
     >
       <Guilloche stroke={c.line} />
@@ -133,7 +134,7 @@ export function SettingsGlyph({ name, size = 22 }: { name: SettingsGlyphName; si
           <circle cx="12" cy="12" r="3.1" fill={`url(#${gold})`} />
           <circle cx="12" cy="12" r="3.1" {...line} strokeWidth={1.2} />
           <circle cx="12" cy="12" r="1.25" fill="currentColor" />
-          <circle cx="13.1" cy="10.9" r="0.55" fill="#fff9f2" />
+          <circle cx="13.1" cy="10.9" r="0.55" fill={words('#fff9f2')} />
         </>
       )}
       {name === 'security' && (

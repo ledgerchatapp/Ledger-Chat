@@ -113,7 +113,7 @@ const ISLAND = { top: pt(ISLAND_PT.top), width: pt(ISLAND_PT.width), height: pt(
  */
 export function DeviceScreen({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
   return (
-    <div className={`${p.handset} ${dark ? p.handsetDark : ''}`}>
+    <div className={`${p.handset} ${dark ? p.handsetDark : ''}`} data-tone={dark ? 'fixed' : undefined}>
       <div className={p.dStatus} aria-hidden="true">
         <span className={p.dClock}>9:41</span>
         <span className={`${p.dIsland} ${iosIsland}`} style={ISLAND}>

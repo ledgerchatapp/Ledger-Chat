@@ -56,6 +56,7 @@ export const SETTING_EFFECTS: Partial<Record<keyof LedgerProtocolSettings, Setti
   burn_on_read_seconds: { effect: 'lib/hooks/useSettingsEffect.ts', what: 'Seconds before a read message disappears.' },
 
   // Appearance
+  appearance: { effect: 'lib/wallet/SettingsEnginePXE.ts', what: 'Light or dark for the whole app (lib/theme/appearance.ts): data-theme on <html>, and app/theme-dark.css gives every colour its dark value. Empty = never chosen, each device keeps its own.' },
   text_size: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Message text size, one 0..4 scale.' },
   font_family: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Message font.' },
   bubble_style: { effect: 'components/terminal/LedgerChatV2.tsx', what: 'Bubble shape and material.' },

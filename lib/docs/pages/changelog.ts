@@ -27,6 +27,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-01",
+    title: "1 January 2027",
+    date: "2027-01-01",
+    changes: [
+      { kind: "new", text: "A dark mode for the whole app, its settings, the private wallet and the public pages. It is off until you turn it on, in Settings, Chat appearance, or at the foot of the public pages, and it goes with your account to your other devices. Codes to scan, photos, video calls and games look the same in both modes." },
+      { kind: "improved", text: "The logo is drawn in glass, with the same outline. In dark mode it has a version of its own." },
+    ],
+  },
+  {
     id: "2026-12-25",
     title: "25 December 2026",
     date: "2026-12-25",

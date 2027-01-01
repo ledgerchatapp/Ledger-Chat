@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { AppearanceSwitch } from '@/components/theme/AppearanceSwitch';
 import { HLLogo } from "@/components/shared/HLLogo";
 import { EXTERNAL_LINKS } from "@/lib/constants/links";
 import { LEGAL_ENTITY } from "@/lib/constants/legalEntity";
@@ -168,6 +169,7 @@ export function SiteFooter({ lead = true }: { lead?: boolean }) {
               ))}
             </nav>
           </div>
+          <AppearanceSwitch label={t("Dark mode")} />
           <p className={s.fine}>{t("Ledger Chat is in early access. Our contracts have had an internal security review, not an external audit, and private payments run{value}Please do not rely on the service to protect information or funds you cannot afford to lose.", { value: ALPHA_LIVE
               ? t(" on Aztec Alpha with real funds and a cap per payment. ")
               : t(" only on the Aztec test network with tokens that have no value. ") })}</p>

@@ -45,7 +45,8 @@ import { GuessRow } from '@/components/guess/GuessRow';
 import { StoryReplyBanner } from '@/components/chat/status/StoryQuote';
 import SwipeableConversationRow from '@/components/chat/SwipeableConversationRow';
 import { canvasStyle, canvasTone, chatThemeStyle } from '@/components/chat/ThemePickerSheet';
-import { DEFAULT_CHAT_THEME_ID, chromeTone, findChatTheme, isChatThemeId } from '@/lib/chat/themes';
+import { DEFAULT_CHAT_THEME_ID, canvasKept, chatThemeSeen, chromeTone, isChatThemeId } from '@/lib/chat/themes';
+import { useAppearance } from '@/lib/theme/useAppearance';
 import { ChatListRow, formatRowTime } from '@/components/chat/list/ChatListRow';
 import { ChatListFilterEmpty, ChatListFilters, ChatListInboxEmpty, ChatListLoading, ChatListSection, type ListFilter } from '@/components/chat/list/ChatListChrome';
 import { ChatFolderEditor, ChatFoldersSheet } from '@/components/chat/list/ChatFolders';
@@ -341,7 +342,8 @@ function Conversation() {
   const [menuOpen, setMenuOpen] = useState(false);
   // &theme=<id>: a chat theme, as Settings › Appearance sets it; unknown ids fall back to Classic.
   const themeParam = param('theme');
-  const THEME = findChatTheme(isChatThemeId(themeParam) ? themeParam : DEFAULT_CHAT_THEME_ID);
+  const appearance = useAppearance();
+  const THEME = chatThemeSeen(isChatThemeId(themeParam) ? themeParam : DEFAULT_CHAT_THEME_ID, appearance);
   const sheet = param('sheet');
   const tr = useT();
   // &state=typing: the other person is writing (103), in the header and at the end of the thread.
@@ -388,7 +390,7 @@ function Conversation() {
         onToggleMenu={() => setMenuOpen(v => !v)}
       />
       {/* The same container as LedgerChatV2's thread (the theme of &theme=, Classic by default; recessed glass). */}
-      <div data-chat-theme={THEME.id} className="ledger-chat-container flex-1 overflow-hidden flex flex-col min-h-0 relative lg-recessed" data-wallpaper-tone={canvasTone(THEME, null)} style={{ ...chatThemeStyle(THEME), ...canvasStyle(THEME, null) }}>
+      <div data-chat-theme={THEME.id} data-tone={canvasKept(THEME, appearance)} className="ledger-chat-container flex-1 overflow-hidden flex flex-col min-h-0 relative lg-recessed" data-wallpaper-tone={canvasTone(THEME, null)} style={{ ...chatThemeStyle(THEME), ...canvasStyle(THEME, null) }}>
       <div className="flex-1 overflow-y-auto px-3 md:px-8 py-4 flex flex-col gap-1.5" role="log" aria-label="Messages">
         {timeline.map(m => {
           if (isDeviceNotice(m)) return <DeviceChangeLine key={m.id} name={FIXTURE_PEER.displayLabel} change={m} onCompare={() => undefined} person={person} onCheck={() => undefined} />;

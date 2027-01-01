@@ -244,7 +244,7 @@ export function LivePhone({
 
   const fit = fill ?? (zoom && zoom <= 1 ? zoom : 0.9);
   return (
-    <div ref={ref} className={`${s.live} ${bare ? s.bare : ""} ${className ?? ""}`}>
+    <div ref={ref} data-tone="fixed" className={`${s.live} ${bare ? s.bare : ""} ${className ?? ""}`}>
       <PhoneTile ph={PHONES[i]} i={i} progress={p} active={visible} screen={ScreenOverride} fit={fit} />
     </div>
   );

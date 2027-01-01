@@ -13,6 +13,7 @@ const ENUMS: Record<string, (v: unknown) => boolean> = {
   text_size: v => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 4,
   emoji_style: isEmojiStyle,
   app_lock_after: isAppLockAfter,
+  appearance: v => v === '' || v === 'light' || v === 'dark',
   language: v => v === '' || v === 'en' || v === 'es' || v === 'de' || v === 'ru' || v === 'zh',
 };
 

@@ -48,10 +48,9 @@ have no light on their edge, because the system cuts the corners and lights them
 | `public/favicon.ico` | 16, 32, 48 | small | rounded |
 | `public/favicon.svg`, `app/icon.svg` | vector | small | rounded |
 | `app/icon.png` | 192 | icon | rounded |
-| `public/boot-mark.webp` | 112 | small | square (CSS rounds) |
 | `public/brand/ledger-chat/mail/mark.png` | 132 | icon | rounded |
 | `packages/ledgerchat-agent/installer/icon.png`, `icon.ico` | 192; 16, 32, 48 | icon, small | square, rounded |
-| `public/favicon-dark*`, `public/boot-mark-dark.webp` | as their light ones | Noche | as their light ones |
+| `public/favicon-dark*` | as their light ones | Noche | as their light ones |
 | `android/app/src/main/res/mipmap-*` | by density | icon, maskable | `scripts/android/generate.mjs` writes them, from the two 512 px ones |
 
 `assets/ios-icon/` has the four flat layers for Icon Composer, for the day there is an iPhone app. Glass is not baked into them: iOS draws it.

@@ -46,7 +46,6 @@
   place-items: center;
   flex: none;
 }
-.mark img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .product { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 
 /* ---------- Progress rule ---------- */

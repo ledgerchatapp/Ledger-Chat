@@ -10,6 +10,7 @@
  * address bar, and always offers the exact text, so what is shown here is what the wallet shows.
  * Neither message moves funds, approves a token or sends a transaction.
  */
+import { ground, line, words } from '@/lib/theme/colours';
 import React from 'react';
 import { useT } from '@/lib/i18n/client';
 
@@ -81,46 +82,46 @@ export function SignaturePreview({
   return (
     <section
       aria-label={tr("What your wallet will sign")}
-      style={{ width: '100%', textAlign: 'left', border: '1px solid #e8e8e6', borderRadius: 12, background: '#fff9f2', overflow: 'hidden' }}
+      style={{ width: '100%', textAlign: 'left', border: `1px solid ${line('#e8e8e6')}`, borderRadius: 12, background: ground('#fff9f2'), overflow: 'hidden' }}
       data-tone={tone}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: '1px solid #e8e8e6', background: '#f9f3ea' }}>
-        <span style={{ fontSize: 13.5, fontWeight: 600, color: '#141900' }}>{tr("What your wallet will sign")}</span>
-        <span style={{ fontSize: 12, color: '#3d6b00', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#6f9400" /><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke="#fff9f2" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderBottom: `1px solid ${line('#e8e8e6')}`, background: ground('#f9f3ea') }}>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: words('#141900') }}>{tr("What your wallet will sign")}</span>
+        <span style={{ fontSize: 12, color: words('#3d6b00'), display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill={words('#6f9400')} /><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke={words('#fff9f2')} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {tr("Free, no transaction")}
         </span>
       </div>
       <dl style={{ margin: 0, padding: '4px 14px' }}>
         {rows.map((r) => (
-          <div key={r.k} style={{ display: 'grid', gridTemplateColumns: '112px minmax(0,1fr)', gap: 12, padding: '9px 0', borderBottom: '1px solid #f2ede4' }}>
-            <dt style={{ fontSize: 13, color: '#626554' }}>{r.k}</dt>
-            <dd style={{ margin: 0, fontSize: r.mono ? 12.5 : 13.5, fontFamily: r.mono ? 'var(--font-code), ui-monospace, monospace' : undefined, color: r.warn ? '#c0362c' : '#141900', overflowWrap: 'anywhere', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div key={r.k} style={{ display: 'grid', gridTemplateColumns: '112px minmax(0,1fr)', gap: 12, padding: '9px 0', borderBottom: `1px solid ${line('#f2ede4')}` }}>
+            <dt style={{ fontSize: 13, color: words('#626554') }}>{r.k}</dt>
+            <dd style={{ margin: 0, fontSize: r.mono ? 12.5 : 13.5, fontFamily: r.mono ? 'var(--font-code), ui-monospace, monospace' : undefined, color: r.warn ? words('#c0362c') : words('#141900'), overflowWrap: 'anywhere', display: 'flex', alignItems: 'center', gap: 6 }}>
               {r.v}
-              {r.ok ? <span style={{ fontSize: 12, color: '#3d6b00' }}>{tr("matches this page")}</span> : null}
+              {r.ok ? <span style={{ fontSize: 12, color: words('#3d6b00') }}>{tr("matches this page")}</span> : null}
             </dd>
           </div>
         ))}
       </dl>
       {mismatch ? (
-        <p role="alert" style={{ margin: 0, padding: '10px 14px', fontSize: 13, color: '#c0362c', background: '#fff5f4', borderTop: '1px solid #f1c7c3' }}>
+        <p role="alert" style={{ margin: 0, padding: '10px 14px', fontSize: 13, color: words('#c0362c'), background: ground('#fff5f4'), borderTop: `1px solid ${line('#f1c7c3')}` }}>
           {tr("The website in this message is not the page you are on. Do not sign it.")}
         </p>
       ) : null}
       <div style={{ padding: '10px 14px 12px', display: 'grid', gap: 8 }}>
-        <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: '#626554' }}>
+        <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: words('#626554') }}>
           {tr("Signing proves this account is yours. It does not move funds, approve a token or send a transaction.")}
         </p>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          style={{ justifySelf: 'start', border: 0, background: 'none', padding: 0, font: 'inherit', fontSize: 13, fontWeight: 600, color: '#141900', cursor: 'pointer' }}
+          style={{ justifySelf: 'start', border: 0, background: 'none', padding: 0, font: 'inherit', fontSize: 13, fontWeight: 600, color: words('#141900'), cursor: 'pointer' }}
         >
           {open ? tr("Hide the exact text") : tr("Show the exact text")}
         </button>
         {open ? (
-          <pre style={{ margin: 0, padding: 12, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, lineHeight: 1.55, fontFamily: 'var(--font-code), ui-monospace, monospace', color: '#141900', background: '#f9f3ea', border: '1px solid #e8e8e6', borderRadius: 8 }}>
+          <pre style={{ margin: 0, padding: 12, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 12, lineHeight: 1.55, fontFamily: 'var(--font-code), ui-monospace, monospace', color: words('#141900'), background: ground('#f9f3ea'), border: `1px solid ${line('#e8e8e6')}`, borderRadius: 8 }}>
             {text}
           </pre>
         ) : null}

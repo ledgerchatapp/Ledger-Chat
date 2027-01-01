@@ -324,7 +324,7 @@ body:has([data-site="public"]) {
 
 
   /* Light mode (default) */
-  html:not(.dark) {
+  html:not([data-theme="dark"]) {
     color-scheme: light;
   }
 
@@ -789,78 +789,13 @@ html.no-hw-accel * {
   }
 }
 
-/* 
-   UNIVERSAL DARK MODE  Glass Surface System
-   Applied globally when html.dark is active (default theme = dark).
-   Ensures text is ALWAYS readable over the black wallpaper.
-    */
-
-/* Force all generic solid-white page shells to transparent in dark mode */
-html.dark [class*="bg-white"]:not([class*="bg-white/"]):not(button):not(a):not(input):not(textarea):not(select):not(img):not(svg):not(span):not(p):not(h1):not(h2):not(h3):not(h4):not(h5):not(h6) {
-  background-color: transparent !important;
-}
-
-/*  UNIVERSAL TEXT CONTRAST  DARK MODE ABSOLUTE ENFORCEMENT  */
-/* Every text element in dark mode must be white/light  zero exceptions */
-html.dark body {
-  color: inherit;
-}
-
-html.dark body {
-  color: #F2EDE4 !important;
-}
-
-/* Force white on ALL common text elements in dark mode */
-html.dark p,
-html.dark h1,
-html.dark h2,
-html.dark h3,
-html.dark h4,
-html.dark h5,
-html.dark h6,
-/* html.dark span rule removed to protect button labels */
-html.dark li,
-html.dark label,
-html.dark td,
-html.dark th {
-  color: #F2EDE4;
-}
-
-/* Fix text-black / text-[#141900] classes that render dark text on dark bg */
-html.dark .text-black,
-html.dark [class*="text-black"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-slate-900"],
-html.dark [class*="text-gray-900"],
-html.dark [class*="text-zinc-900"] {
-  color: #F2EDE4 !important;
-}
-
-/* Fix opacity-based dark text  make them light-opacity white instead */
-html.dark [class*="text-black/"] {
-  color: rgba(242, 237, 228, 0.85) !important;
-}
-
-/* Ensure all min-h-screen wrappers are transparent, not white */
-html.dark .min-h-screen:not([class*="bg-[#"]):not([class*="bg-black"]):not([class*="bg-white/"]):not([class*="bg-slate"]):not([class*="bg-transparent"]):not([data-doc-page]) {
-  background-color: transparent !important;
-}
-
-/* Documentation pages must ALWAYS be white — never dark */
+/* The ground of a documentation page is solid. Its dark value: scripts/theme/dark-colours.cjs. */
 [data-doc-page], [data-doc-page] * {
   --tw-bg-opacity: 1 !important;
 }
 [data-doc-page] {
   background-color: #fff9f2 !important;
   color: #141900 !important;
-}
-
-/* Remove remaining cream/ivory hardcoded backgrounds in dark mode */
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"] {
-  background-color: transparent !important;
 }
 
 /* 
@@ -892,86 +827,18 @@ nav > div[class*="max-w-"] {
 
 /*  DOCS LAYOUT: force dark-readable text in the docs panel  */
 
-/* 
-   Enterprise LIGHT-MODE FIREWALL  Zero Dark Mode. Ever.
-
-   This platform enforces light mode universally: connected, disconnected,
-   on wallet reconnect/disconnect cycles, and on AppKit modal open/close.
-
-   Even if the `dark` class is momentarily injected by next-themes, AppKit,
-   Wagmi, or any other provider before our React effects run, these rules
-   ensure the visual output is ALWAYS light-mode compliant.
-
-   Strategy: override the html.dark cascade back to light-mode values.
-    */
-
-/* Force the browser's built-in color scheme to stay light even if .dark exists */
-html,
-html.dark,
-html.light {
+/* Light is the default. Dark mode is data-theme="dark" on <html>, and only lib/theme/appearance.ts writes it (docs/design/DARK_MODE.md).
+   The class .dark means nothing here, so that a library that adds it by itself changes no screen. */
+html:not([data-theme="dark"]) {
   color-scheme: light !important;
   background-color: #FFF9F2 !important;
 }
 
-/* The white below the last section comes from the html background above (html.light), not from
-   a fixed layer. 21 November 2026: a full-screen `position: fixed` html::after was taken by
-   Safari on iOS 26 as a fixed bar at the bottom edge, and Safari painted a solid white band
-   beside its floating toolbar, cutting the page off above it. */
-
-/* Neutralize the dark-body text inversion */
-html.dark body {
-  background-color: #FFF9F2 !important;
-  color: #141900 !important; /* Slate-900  system light-mode text */
-}
-
-/* Neutralize white-text rules  restore dark system text on light bg */
-html.dark p,
-html.dark h1,
-html.dark h2,
-html.dark h3,
-html.dark h4,
-html.dark h5,
-html.dark h6,
-/* html.dark span rule removed to protect button labels */
-html.dark li,
-html.dark label,
-html.dark td,
-html.dark th {
-  color: #141900 !important;
-}
-
-html.dark .text-black,
-html.dark [class*="text-black"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-slate-900"],
-html.dark [class*="text-gray-900"],
-html.dark [class*="text-zinc-900"] {
-  color: #141900 !important;
-}
-
-/* Restore opacity-based dark text (do NOT invert to white) */
-html.dark [class*="text-black/"] {
-  color: unset !important;
-}
-
-/* Restore bg-white containers  do NOT make them transparent */
-html.dark [class*="bg-white"]:not([class*="bg-white/"]):not(button):not(a):not(input):not(textarea):not(select):not(img):not(svg):not(span):not(p):not(h1):not(h2):not(h3):not(h4):not(h5):not(h6) {
-  background-color: #fff9f2 !important;
-}
-
 /* RIGHT SIDEBAR + PANEL FIX: Any element with explicit bg-white Tailwind class
-   must always show white, even if the parent is transparent (avoids the
+   must always show its ground, even if the parent is transparent (avoids the
    black bleed-through from UniversalEliteWallpaper on dark sidebars) */
 [class*="bg-white"]:not([class*="bg-white/"]) {
   background-color: #fff9f2;
-}
-
-/* Restore cream/ivory inline-style backgrounds */
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"] {
-  background-color: inherit !important;
 }
 
 /* ============================================================
@@ -1221,7 +1088,6 @@ html[data-signed-in] .hl-opening-out { display: none; }
   display: grid;
   place-items: center;
 }
-.hl-boot-logo img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .hl-boot-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .hl-boot-line { position: relative; width: 120px; height: 2px; background: #e8e8e6; overflow: hidden; }
 .hl-boot-line::after {

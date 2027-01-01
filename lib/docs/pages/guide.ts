@@ -206,6 +206,7 @@ export const guide: DocPage = {
       t: "p",
       text: "Choose a theme, a wallpaper and a bubble style for all chats in **Settings, Chat appearance**, or for one chat from its menu.",
     },
+    { t: "p", text: "**Dark mode** is there too, and it is off until you turn it on. It changes the whole app and its logo, on all your devices. On the public pages the switch is at the foot." },
 
     { t: "h2", text: "Settings", id: "settings" },
     {
@@ -215,7 +216,7 @@ export const guide: DocPage = {
       rows: [
         ["Profile and devices", "Your verified name, photo and bio, your account address, your identity card and the devices linked to your account."],
         ["Notifications", "Sounds, vibration, alerts, do not disturb, and whether notifications show the message text."],
-        ["Chat appearance", "Theme, wallpaper, typography, text size and bubble style."],
+        ["Chat appearance", "Dark mode, theme, wallpaper, typography, text size and bubble style."],
         ["Privacy", "Who sees your last seen, read receipts, the typing indicator, blocked people, and screen protection."],
         ["Security", "Sessions, how your chats are protected, and WebRTC IP masking, which hides your IP address in calls."],
         ["Calls", "Camera, microphone, noise suppression and data saver."],

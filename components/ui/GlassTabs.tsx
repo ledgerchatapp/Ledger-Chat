@@ -23,6 +23,7 @@
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import { advance, boxAlong, FOLLOW, GLIDE, magnifier, nearest, settled, stretch, type Axis, type Box, type Spring } from '@/lib/ui/liquid';
 import { canRefract, refraction } from '@/lib/ui/refraction';
+import { darkHere } from '@/lib/theme/appearance';
 import { glassKit, onGlassKit, type GlassDrop } from '@/lib/ui/glass-kit';
 
 /** Travel before a press becomes a drag (a tap stays a tap), and how long a still finger rests before the drop lifts. */
@@ -94,8 +95,8 @@ export const GlassTabs = React.forwardRef<HTMLElement, GlassTabsProps>(function 
       drop.style.transform = `translate3d(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
       if (!copied) return;
       glass.style.transform = magnifier(b, 1 + zoomFor(b.w) * Math.min(1, l));
-      // The dark drop clears as it lifts: its words are light until it has.
-      if (tone === 'ink') glass.style.setProperty('--lg-words', kit && l < 0.45 ? '#fff9f2' : '#141900');
+      // The dark drop clears as it lifts: its words are light until it has. In dark mode the drop is the light one, and its words the dark ones.
+      if (tone === 'ink') glass.style.setProperty('--lg-words', !!(kit && l < 0.45) !== darkHere(drop) ? '#fff9f2' : '#141900');
     };
     /** The kit's glass, once it has been asked for: it then steps the springs, on the frame it draws. */
     let kit: GlassDrop | null = null;

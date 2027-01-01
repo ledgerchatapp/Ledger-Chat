@@ -14,6 +14,7 @@
  * come from and what leaves the device (lib/chat/expression-notes.ts).
  */
 
+import { ground, words } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Loader2, Search } from 'lucide-react';
@@ -345,22 +346,22 @@ function EmojiTab({ onEmoji }: { onEmoji: (e: string) => void }) {
         style={{
           border: 'none',
           borderRadius: 0,
-          ['--epr-bg-color' as string]: '#fff9f2',
-          ['--epr-category-label-bg-color' as string]: 'rgba(255,249,242,0.96)',
-          ['--epr-category-label-text-color' as string]: '#4b4f3b',
+          ['--epr-bg-color' as string]: ground('#fff9f2'),
+          ['--epr-category-label-bg-color' as string]: ground('#fff9f2', 0.96),
+          ['--epr-category-label-text-color' as string]: words('#4b4f3b'),
           ['--epr-emoji-size' as string]: '30px',
           ['--epr-emoji-padding' as string]: '8px',
           ['--epr-category-padding' as string]: '0 6px',
           ['--epr-horizontal-padding' as string]: '8px',
-          ['--epr-search-input-bg-color' as string]: '#f2ede4',
-          ['--epr-search-input-bg-color-active' as string]: '#fff9f2',
+          ['--epr-search-input-bg-color' as string]: ground('#f2ede4'),
+          ['--epr-search-input-bg-color-active' as string]: ground('#fff9f2'),
           ['--epr-search-input-border-radius' as string]: '999px',
           ['--epr-search-input-height' as string]: '40px',
-          ['--epr-hover-bg-color' as string]: '#f2ede4',
-          ['--epr-focus-bg-color' as string]: '#e8e8e6',
-          ['--epr-highlight-color' as string]: '#141900',
-          ['--epr-category-icon-active-color' as string]: '#141900',
-          ['--epr-text-color' as string]: '#141900',
+          ['--epr-hover-bg-color' as string]: ground('#f2ede4'),
+          ['--epr-focus-bg-color' as string]: ground('#e8e8e6'),
+          ['--epr-highlight-color' as string]: words('#141900'),
+          ['--epr-category-icon-active-color' as string]: words('#141900'),
+          ['--epr-text-color' as string]: words('#141900'),
           ['--epr-picker-border-color' as string]: 'transparent',
         } as React.CSSProperties}
       />

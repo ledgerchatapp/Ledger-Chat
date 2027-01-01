@@ -22,7 +22,8 @@ import '@/app/ledger-chat-settings.css';
 import { UserAvatar } from '@/components/chat/UserAvatar';
 import { MessageBubble } from '@/components/chat/MessageBubble';
 import { canvasStyle, canvasTone, chatThemeStyle } from '@/components/chat/ThemePickerSheet';
-import { DEFAULT_CHAT_THEME_ID, findChatTheme } from '@/lib/chat/themes';
+import { DEFAULT_CHAT_THEME_ID, canvasKept, chatThemeSeen } from '@/lib/chat/themes';
+import { useAppearance } from '@/lib/theme/useAppearance';
 import { ConversationHeader } from '@/components/chat/conversation/ConversationHeader';
 import { ChatDetailsPanel } from '@/components/chat/ChatDetailsPanel';
 import { ContactInfoModal, ContactInfoPanel } from '@/components/chat/ContactInfoPanel';
@@ -56,7 +57,6 @@ const MESSAGES = [
   { id: 'g3', content: 'Reservo para 4 a las 21:00.', senderInboxId: HARNESS_INBOX_ME, sentAtNs: ns(10), status: 'read', reactions: { '👍': [inboxOf(0), inboxOf(1), inboxOf(2)] } },
 ];
 
-const THEME = findChatTheme(DEFAULT_CHAT_THEME_ID);
 const noop = () => undefined;
 
 /**
@@ -87,6 +87,7 @@ const callTiles = (you: string): GroupCallTile[] => [
 ];
 
 export default function GroupHarness() {
+  const appearance = useAppearance(), THEME = chatThemeSeen(DEFAULT_CHAT_THEME_ID, appearance);
   const tr = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const view = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('view') : null;
@@ -126,7 +127,7 @@ export default function GroupHarness() {
             group
           />
           {view === 'call-line' && <GroupCallBanner count={3} inIt={false} onJoin={noop} />}
-          <div data-chat-theme={THEME.id} className="ledger-chat-container flex-1 overflow-hidden flex flex-col min-h-0 relative lg-recessed" data-wallpaper-tone={canvasTone(THEME, null)} style={{ ...chatThemeStyle(THEME), ...canvasStyle(THEME, null) }}>
+          <div data-chat-theme={THEME.id} data-tone={canvasKept(THEME, appearance)} className="ledger-chat-container flex-1 overflow-hidden flex flex-col min-h-0 relative lg-recessed" data-wallpaper-tone={canvasTone(THEME, null)} style={{ ...chatThemeStyle(THEME), ...canvasStyle(THEME, null) }}>
             <div className="flex-1 overflow-y-auto px-3 md:px-8 py-4 flex flex-col justify-end gap-1.5" role="log" aria-label={tr("Messages")}>
               {MESSAGES.map((m) => {
                 const isMe = m.senderInboxId === HARNESS_INBOX_ME;

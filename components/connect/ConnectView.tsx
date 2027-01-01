@@ -840,7 +840,7 @@ export function ConnectView(props: ConnectViewProps) {
       </main>
 
       {/* The panel of a computer or a tablet: its phone shows a payment, so it is not part of the Android app 1.0. */}
-      {money && <aside className={s.about} aria-labelledby="connect-about-title">
+      {money && <aside className={s.about} data-tone="fixed" aria-labelledby="connect-about-title">
         {/* The brand's texture on ink (app/brand.css): what everybody else sees of a conversation. */}
         <div className={`${s.aboutField} brand-cipher-ink`} aria-hidden="true" />
         <div className={s.aboutTop}>

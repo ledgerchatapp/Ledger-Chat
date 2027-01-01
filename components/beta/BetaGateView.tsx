@@ -14,6 +14,7 @@
  * and whether its holder is a verified human (ZKPassport, gold tick). Display serif titles, ink
  * actions, hairline rows. Nothing pulses, shimmers or drifts.
  */
+import { words } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { allowAutoRedirect } from '@/lib/auth/session-check';
 import Link from 'next/link';
@@ -236,7 +237,7 @@ export default function BetaGateView() {
       <section>
         <div className={s.row} data-testid="beta-wallet">
           <span className={s.avatar} aria-hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141900" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2" /><path d="M3 9.5h18" /></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={words('#141900')} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2" /><path d="M3 9.5h18" /></svg>
           </span>
           <span className="min-w-0 flex-1">
             <span className={s.rowLabel}>{t("Signed in as")}</span>
@@ -377,7 +378,7 @@ function BetaPass({ wallet, human, signedOut, active }: { wallet?: string; human
   return (
     <aside className={s.about} aria-label={t("Beta pass")}>
       <div className={s.aboutInner}>
-        <div className={s.pass} data-testid="beta-pass" data-active={active ? 'true' : 'false'}>
+        <div className={s.pass} data-tone="fixed" data-testid="beta-pass" data-active={active ? 'true' : 'false'}>
           <div className={s.passTop}>
             <span className={s.chipRow}>
               <span className={s.goldChip} aria-hidden />
@@ -424,7 +425,7 @@ function BetaPass({ wallet, human, signedOut, active }: { wallet?: string; human
 function GoldTick({ label }: { label: string }) {
   return (
     <span className={s.tick} role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
-      <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="#141900" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke={words('#141900')} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </span>
   );
 }
@@ -484,7 +485,7 @@ function Stepper({ current }: { current: number }) {
         return (
           <li key={x.key} className={s.stepItem} aria-current={active ? 'step' : undefined} data-done={done ? 'true' : undefined}>
             <span className={s.stepMark} aria-hidden>
-              {done ? <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="#141900" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : i + 1}
+              {done ? <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke={words('#141900')} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : i + 1}
             </span>
             <span className="truncate">{t(x.label)}</span>
           </li>
@@ -518,7 +519,7 @@ function Notice({ status, agreed, onAgree }: { status: GateStatus; agreed: boole
         <input type="checkbox" checked={agreed} onChange={(e) => onAgree(e.target.checked)} className="peer sr-only" />
         <span className={s.check} aria-hidden>
           <svg width="12" height="12" viewBox="0 0 12 12" className={agreed ? 'opacity-100' : 'opacity-0'}>
-            <path d="M2.5 6.2l2.3 2.3L9.5 3.8" fill="none" stroke="#fff9f2" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2.5 6.2l2.3 2.3L9.5 3.8" fill="none" stroke={words('#fff9f2')} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
         <span className="text-[14px] leading-snug">{t("I have read the beta notice and I understand it.")}</span>
@@ -547,7 +548,7 @@ function Granted({ onOpen }: { onOpen: () => void }) {
       <div className={s.granted} aria-hidden>
         <span className={s.grantedInner}>
           <svg width="40" height="40" viewBox="0 0 76 76">
-            <path d="M24 39l9.5 9.5L53 29" fill="none" stroke="#141900" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className={s.successCheck} />
+            <path d="M24 39l9.5 9.5L53 29" fill="none" stroke={words('#141900')} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className={s.successCheck} />
           </svg>
         </span>
       </div>
