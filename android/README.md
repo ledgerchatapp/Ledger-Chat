@@ -22,6 +22,8 @@ La **1.1.1** (código 4) arregla la pantalla que enciende los mensajes de cerca:
 
 La **1.1.2** (código 5) recibe fotos, vídeos y archivos desde «Compartir» de otras apps, hasta diez de una vez. Además, un filtro sin categoría dice que la app es de todo `ledgerchat.org`: con él, Chrome debería enseñar los avisos con el nombre y el icono de Ledger Chat en vez de los suyos. Sale del código de `androidx.browser` y **no se ha visto en un teléfono**. **Es la que hay que firmar**: en el flujo de GitHub solo se ha firmado la 1.0 (25 de diciembre de 2026).
 
+La **1.2.1** (código 7) solo cambia el icono: el logo en vidrio (1 de enero de 2027). **No se ha visto en un teléfono.**
+
 ## Antes de subirla a Google Play (el operador)
 
 1. Crea la clave de subida en tu ordenador. Te pedirá una contraseña: no la escribas en un chat ni en el repositorio, y guarda dos copias cifradas del archivo.

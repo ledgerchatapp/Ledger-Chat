@@ -14,7 +14,7 @@ Source: the public page https://aztec.network/media, read on 23 December 2026. L
 | Text type: their face is a licensed one | We serve **Geist** and **Geist Mono**, open (SIL OFL) | Everything else |
 | Text as texture | The idea is theirs (their ASCII art); the tiles are ours (`scripts/brand/cipher.mjs`) | "Cipher": a conversation as the network sees it, in hexadecimal |
 | Their logo | Theirs, as published. See section 7 | The wordmark, linked, to name the network |
-| Our logo, Dialogue, and its gold | Ours, and it is **not touched**: no other colour, no redraw, no lime in it (the operator's decision, 23 December 2026). `NOT_OURS` in `scripts/brand/files.mjs` keeps the codemod away from it | App icon, tab, sign in |
+| Our logo, Dialogue, and its gold | Ours. In glass since 1 January 2027, "Lente" (the operator's decision, `docs/plan/DECISIONES_2027-01-01.md`). Its outline is **not touched**, and there is no lime in it. It is drawn by `scripts/brand/glass-logo`, not by hand. `NOT_OURS` in `scripts/brand/files.mjs` keeps the codemod away from it | App icon, tab, sign in |
 | The gold tick, the ID card, the QR | Ours, unchanged by the palette: they mean one thing, or they must scan. The QR carries our logo in the middle and round corners of its own (30 December 2026) | Verified identity |
 | The two tones of a person with no photo | Ours: nine pairs of the brand, chosen by the address (`lib/brand/person.ts`). The mosaic is the same as before | Avatars, groups, calls |
 | Photos, gifts, stickers, the game, token logos | Theirs who made them, unchanged | Content, not interface |

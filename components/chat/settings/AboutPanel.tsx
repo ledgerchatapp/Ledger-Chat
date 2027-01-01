@@ -22,6 +22,7 @@ import { moneyOnly, useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { WhatsNewPanel } from '@/components/chat/settings/WhatsNewPanel';
 import { LicensesPanel } from '@/components/chat/settings/LicensesPanel';
 import { appHost } from '@/lib/site/test-copy';
+import { LedgerChatLogo } from '@/components/shared/LedgerChatLogo';
 
 export const SOURCE_URL = 'https://github.com/ledgerchatapp/Ledger-Chat';
 
@@ -74,7 +75,7 @@ export function AboutPanel() {
   return (
     <div className="flex flex-col gap-4" data-testid="settings-about">
       <div className="flex flex-col items-center text-center gap-1 pt-2">
-        <img decoding="async" src="/icon-192.png" alt="" width={64} height={64} className="rounded-[16px]" />
+        <span aria-hidden="true"><LedgerChatLogo variant="mark" size={64} /></span>
         <p className="ld-title !mt-2">Ledger Chat</p>
         <p className="ld-small tabular-nums">{version ? `${version} · ` : ''}{appHost()}</p>
       </div>
