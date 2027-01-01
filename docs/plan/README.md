@@ -17,6 +17,7 @@ Esta carpeta tiene más de sesenta planes y órdenes, y varios se contradicen po
 | `soberania/PROMPT_2_UNIFICADO.md`, que sustituye a `soberania/PROMPT_2_INFRAESTRUCTURA_SOBERANA.md` | Que la app siga en pie si desaparece una empresa, que cada pantalla se vea bien y que vaya rápida | `soberania/CUENTA_2.md`, `soberania/DEPENDENCIAS.md`, y el tablero `docs/audit/TABLERO_SOBERANIA-2` |
 | `PROMPT_LIMPIEZA_Y_RENDIMIENTO.md` | Quitar lo que sobra y acelerar | `docs/cleanup/REGISTRO_LIMPIEZA.md` |
 | `PROMPT_INTEGRACION_TOTAL.md`, con `RELEVO_OLAS_2026-12-16.md` | Las pantallas de los 300 diseños | `docs/design/INTEGRATION_MAP.md`, `docs/plan/fichas/` |
+| `PROMPT_CHATS_VIVOS_2027-01-01.md` | Chats vivos: un trabajo por chat, que sigue con todo apagado. F1 a F5 escritas y apagadas; falta F0, la prueba con una clave real, y las personas | `docs/audit/VERIFICATION_2027-01-01_CHATS_VIVOS.md`, `docs/design/LIVING_CHATS.md` |
 | `PROMPT_LOGO_DE_VIDRIO_Y_MODO_OSCURO_2027-01-01.md` | El logo en vidrio y el modo oscuro opcional | `docs/audit/VERIFICATION_2027-01-01_LOGO_DE_VIDRIO.md` (el logo) |
 
 Si algo choca con el plan de los mensajes, ese va primero: es el único con una fecha que no se mueve.

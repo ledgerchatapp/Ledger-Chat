@@ -6,7 +6,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
- claude/phone-size-like-signal
 ### On a phone everything is as large as in Signal (1 January 2027)
 
 - Letters, icons and buttons are 12 % larger on every page, on iPhone and on Android: a name in the list of chats goes from 15 to 17 points.
@@ -24,7 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The codes read as before: 36 of 36 with the old logo and with the new one, at three sizes.
 - Android: 1.2.1 (7), with the new icon. It is not on Google Play until the operator signs it.
 - `docs/audit/VERIFICATION_2027-01-01_LOGO_DE_VIDRIO.md`. Not seen on real phones yet.
- main
+
+### Living chats: a work in each chat, done while you are away (1 January 2027). Off
+
+- From a chat, or from a message in it, you ask for a work: what you want, how you will know it is right and how much it may cost. Your own agent has it done in Anthropic's cloud, with your own key, and it goes on with the phone and the computer off.
+- Under the chat's name you see how it goes: how many steps of its plan are finished, what it needs from you, or that it is ready. Without a plan there is no number.
+- "I am going to sleep": nothing rings until the hour you choose, and then there is one message with everything.
+- Neither the agent nor Anthropic is told which chat a work comes from, or with whom. Ledger Chat's server receives nothing new.
+- It cannot write to anybody, pay, book or publish, and has no web when it carries messages of another person.
+- `ledgerchat-agent` 3.5.0. Off for everyone: `NEXT_PUBLIC_LIVING_CHATS`. `docs/design/LIVING_CHATS.md`, `docs/audit/VERIFICATION_2027-01-01_CHATS_VIVOS.md`. Not tried yet with a real Anthropic account nor on a phone.
 
 ### The operator's panel keeps itself up to date (1 January 2027)
 
