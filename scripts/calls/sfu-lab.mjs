@@ -67,8 +67,11 @@ export async function sfuLab({ ip = '127.0.0.1', token = 'lab', goneAfterMs = 30
   const prefer = async (r, simulcast) => { if (!r.src.rids || r.consumer.type !== 'simulcast') return; const i = r.src.rids.indexOf(simulcast?.preferredRid ?? r.src.rids.at(-1)); if (i < 0) throw err(406, 'invalid_params'); r.rid = simulcast?.preferredRid; await r.consumer.setPreferredLayers({ spatialLayer: i, temporalLayer: 2 }); };
 
   function offerOf(s) {
-    const h = head(s); const lines = start(s.mids.map((r) => r.mid));
-    for (const r of s.mids) {
+    // The packets with which mediasoup measures the road are said too (relay/sfu/src/sdp.mjs, `probe`): of what is Cloudflare's, only its orders are played here.
+    const at = s.mids.findIndex((r) => r.consumer.kind === 'video'), v = s.mids[at]?.consumer.rtpParameters;
+    const all = at < 0 ? s.mids : s.mids.toSpliced(at + 1, 0, { mid: 'probator', open: true, consumer: { kind: 'video', rtpParameters: { codecs: [{ ...v.codecs[0], payloadType: 127 }], headerExtensions: v.headerExtensions, encodings: [{ ssrc: 1234 }] } } });
+    const h = head(s); const lines = start(all.map((r) => r.mid));
+    for (const r of all) {
       const p = r.consumer.rtpParameters; const e = p.encodings[0];
       lines.push(`m=${r.consumer.kind} 9 UDP/TLS/RTP/SAVPF ${p.codecs.map((c) => c.payloadType).join(' ')}`, 'c=IN IP4 0.0.0.0', ...h.ice, h.dtls, 'a=setup:actpass', `a=mid:${r.mid}`, r.open ? 'a=sendonly' : 'a=inactive', 'a=rtcp-mux', 'a=rtcp-rsize', ...p.headerExtensions.map((x) => `a=extmap:${x.id} ${x.uri}`), ...codecLines(p), `a=msid:${r.mid} t${r.mid}`, ...(e.rtx ? [`a=ssrc-group:FID ${e.ssrc} ${e.rtx.ssrc}`] : []), `a=ssrc:${e.ssrc} cname:lab`, ...(e.rtx ? [`a=ssrc:${e.rtx.ssrc} cname:lab`] : []), ...h.candidates);
     }

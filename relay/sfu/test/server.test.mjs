@@ -64,6 +64,30 @@ test('what comes changed on purpose is refused, nothing of it is written in the 
   assert.equal((await ask('GET', '/health')).status, 200); assert.ok(!said.includes('died')); assert.ok(said.every((x) => !/[0-9a-f]{32}|\d+\.\d+\.\d+\.\d+/.test(x)), said.join(' | '));
 });
 
+test('says of the packets with which it measures the road what they are, once, and in a place that does not move', async () => {
+  const { offerOf } = await import('../src/sdp.mjs');
+  const t = { iceParameters: { usernameFragment: 'u', password: 'p' }, dtlsParameters: { fingerprints: [{ algorithm: 'sha-256', value: 'AA' }] }, iceCandidates: [] }, ext = [{ id: 4, uri: 'http://www.webrtc.org/experiments/rtp-hdrext/abs-send-time' }, { id: 5, uri: 'http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01' }];
+  const l = (mid, kind, open = true) => ({ mid, kind, open, rtpParameters: { codecs: [{ mimeType: kind === 'audio' ? 'audio/opus' : 'video/VP8', payloadType: kind === 'audio' ? 100 : 101, clockRate: kind === 'audio' ? 48_000 : 90_000, parameters: {}, rtcpFeedback: [{ type: 'transport-cc' }] }], headerExtensions: ext, encodings: [{ ssrc: 7 + Number(mid) }] } });
+  const mids = (lines) => [...offerOf(t, lines).matchAll(/a=mid:(\S+)/g)].map((m) => m[1]);
+  assert.deepEqual(mids([l('0', 'audio')]), ['0']); assert.deepEqual(mids([l('0', 'audio'), l('1', 'video')]), ['0', '1', 'probator']);
+  const later = [l('0', 'audio'), l('1', 'video', false), l('2', 'audio'), l('3', 'video')]; assert.deepEqual(mids(later), ['0', '1', 'probator', '2', '3']);
+  const sdp = offerOf(t, later), part = sdp.split('m=').find((x) => x.includes('a=mid:probator')); assert.match(sdp, /a=group:BUNDLE 0 1 probator 2 3\r/);
+  // The numbers are of mediasoup: RtpProbationGenerator.
+  assert.match(part, /^video 9 UDP\/TLS\/RTP\/SAVPF 127\r/); assert.match(part, /a=ssrc:1234 /); assert.match(part, /a=rtpmap:127 VP8\/90000/); assert.match(part, /a=rtcp-fb:127 transport-cc/); assert.match(part, /transport-wide-cc/); assert.match(part, /a=sendonly/);
+});
+test('whoever wants a picture and is given none gets the smallest one; the voice comes first', async () => {
+  const { road, LEAST } = await import('../src/road.mjs');
+  /** Second by second: what is said to the transport. */
+  const play = (seconds, at) => { let s; const said = []; for (let i = 0; i < seconds; i++) { const r = road(s, at(i, said.at(-1)?.least > 0), i * 1_000); s = r.s; if (r.least !== null) said.push({ i, least: r.least }); } return said; };
+  assert.deepEqual(play(60, () => ({ starved: false, voice: 10 })), []); assert.deepEqual(play(60, (i) => ({ starved: i % 2 === 0, voice: 10 })), [], 'a second of changing size is nothing');
+  // Firefox after a while with only voices: it fits, and the number goes up by itself.
+  assert.deepEqual(play(60, (i, on) => ({ starved: i >= 5 && i < 9, voice: 10 })), [{ i: 7, least: LEAST }, { i: 15, least: 0 }]);
+  // It falls again each time that it is let go: each try is longer.
+  const again = play(200, (i, on) => ({ starved: !on, voice: 10 })); assert.deepEqual(again.slice(0, 4).map((x) => x.i), [2, 10, 13, 37]);
+  // A road where it does not fit: out in two seconds, and each time later. And nothing is tried while the voices do not arrive.
+  const thin = play(400, (i, on) => ({ starved: true, voice: on ? 5 : 10 })), tries = thin.filter((x) => x.least); assert.ok(thin.every((x, k) => k % 2 === 0 || x.i - thin[k - 1].i <= 2)); assert.ok(tries.length <= 6, `${tries.length} tries`); assert.ok(tries.slice(1).every((x, k) => x.i - tries[k].i >= 10));
+  assert.deepEqual(play(60, () => ({ starved: true, voice: 6 })), []);
+});
 test('there is a number of sessions that it does not go beyond, shared between its processes', async () => {
   for (const id of [...it.sfu.sessions.keys()]) it.sfu.shut(id); const { id: inIt } = await publish(), first = await open();
   // Whoever asks without end only pushes out what asked and never came: there is always a place for somebody else, and nobody who is in a call loses theirs.

@@ -69,8 +69,15 @@ export function answerOf(transport, all) {
     ...x.rtpParameters.headerExtensions.map((e) => `a=extmap:${e.id} ${e.uri}`), ...codecs(x.rtpParameters), ...(x.rids ? [...x.rids.map((r) => `a=rid:${r} recv`), `a=simulcast:recv ${x.rids.join(';')}`] : []), ...(n ? [] : p.ways)));
   return `${out.join('\r\n')}\r\n`;
 }
+/**
+ * To know how much fits, mediasoup sends packets that are of nobody, always with these numbers. A browser that has not been told of them throws them away without
+ * saying that they came: in Firefox the server believed that everything was lost, brought the road down to 30 kbps, and that person saw nobody in the whole
+ * call (1 January 2027). After the first picture, because there it is always in the same place.
+ */
+const probe = ({ rtpParameters: r }) => ({ mid: 'probator', kind: 'video', open: true, rtpParameters: { codecs: [{ ...r.codecs[0], payloadType: 127 }], headerExtensions: r.headerExtensions, encodings: [{ ssrc: 1234 }] } });
 /** `lines`: [{ mid, kind, open, rtpParameters }], every one that there has ever been, because a line never goes away: it stays closed. */
-export function offerOf(transport, lines) {
+export function offerOf(transport, given) {
+  const video = given.findIndex((x) => x.kind === 'video'), lines = video < 0 ? given : given.toSpliced(video + 1, 0, probe(given[video]));
   const p = place(transport), out = begin(lines.map((x) => x.mid));
   lines.forEach((x, n) => {
     const r = x.rtpParameters, e = r.encodings[0];
