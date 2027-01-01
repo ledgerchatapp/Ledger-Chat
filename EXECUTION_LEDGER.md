@@ -1747,7 +1747,6 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Production had no operator: `ADMIN_ADDRESSES` was never set. It is since today.
 - Not verified: the stream through the door of production for hours; a phone.
 
- claude/phone-size-like-signal
 ## 1 Jan 2027 — On a phone everything is as large as in Signal (claude/phone-size-like-signal)
 - Asked for by the operator: older people could not read the app. Report: `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`.
 - The inline script of `app/layout.tsx` (`fit`) lays a phone's page out narrower and shows it larger. One number, `LARGER` (1.12). `test/unit/layout/phone-size.test.ts` runs that script in a model of WebKit's viewport.
@@ -1762,4 +1761,13 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `components/shared/LedgerChatLogo.tsx` has its colours and its picture in `--logo-*` variables with the light drawing as their own value: dark mode only has to define them.
 - Pitfall: a square icon must not carry the light of its edge, because the system cuts the corners. Pitfall: `duo_redress.py` needs the old screens; take them from git before drawing the new ones.
 - Not verified: a phone, Safari, `landing/duo/film.mp4` (still the flat logo), Icon Composer.
- main
+
+## 1 Jan 2027 — Dark mode, optional (claude/modo-oscuro)
+- The operator's decision: `docs/plan/DECISIONES_2027-01-01.md`, D-2 to D-4. How it works and what to write on a new screen: `docs/design/DARK_MODE.md`. Report: `docs/audit/VERIFICATION_2027-01-01_MODO_OSCURO.md`.
+- `lib/theme/appearance.ts` is the only place that puts `data-theme`. The colours turn while the styles are built (`scripts/theme/dark-colours.cjs`), so a screen needs nothing of its own. Light paints what it painted: one test for each stylesheet.
+- The files of the private wallet and the identity card are not touched (`protected-surfaces.json`): their inks in code are found from `app/theme-dark.css`.
+- Pitfall: the build cache knows nothing of a PostCSS plugin. A stylesheet that nobody touched came back from an older build and its screen stayed light. `next.config.js` puts the palette in the key of the cache.
+- Pitfall: a measure of contrast that skips gradients says everything is well. Every panel of Settings was light and it gave zero.
+- Pitfall: `theme` of useSettingsStore has said 'dark' for a year on light devices. Whoever reads it turns everybody's app dark.
+- Pitfall: a server component cannot import a file that has a React hook, and neither the types nor the tests say so.
+- Not verified: a phone, Safari, Firefox, native readers, the window of Reown in dark.

@@ -6,7 +6,11 @@ import { APPEARANCE_KEY, BOOT_SCRIPT, CHOSEN_HERE_KEY, THEME_COLOR, appearanceFr
 
 const html = document.documentElement;
 /** The page opens: the script of the <head>, as the browser runs it. */
-const open = () => { html.removeAttribute('data-theme'); window.eval(BOOT_SCRIPT); };
+const open = () => {
+  html.removeAttribute('data-theme');
+  // eslint-disable-next-line no-eval -- our own constant, run as the page runs it
+  window.eval(BOOT_SCRIPT);
+};
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {

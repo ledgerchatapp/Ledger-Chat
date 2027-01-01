@@ -61,6 +61,9 @@ html[data-theme="dark"] body { background-color: #141900; color: #fff9f2; }
 :root[data-theme="dark"] [data-aztec-mark="paper"]:not([data-tone="fixed"] *) > img:not([hidden]) { display: none !important; }
 :root[data-theme="dark"] [data-aztec-mark="paper"]:not([data-tone="fixed"] *) > img[hidden] { display: block !important; }
 
+/* Somebody else's logo, whose letters are dark and whose only file is for a light ground: it brings its piece of paper. */
+:root[data-theme="dark"] [data-on-paper]:not([data-tone="fixed"] *) { width: max-content; max-width: 100%; padding: 0 10px; border-radius: 9px; background: #fff9f2; }
+
 /* Inks written in the code of the private wallet and the identity card, whose files stay as they are. */
 ${inStyle()}
 
