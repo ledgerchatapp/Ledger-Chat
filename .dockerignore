@@ -21,8 +21,8 @@
 
 # Heavy dev-only directories (not needed at runtime)
 /android
-/engine/target
-/engine/browser/pkg
+# The engine comes from its own repository (the stage wire-source)
+/wire
 /packages/ledgerchat-agent/engine
 # 'scripts' is required for production background workers (system-mesh.ts etc)
 /typechain-types

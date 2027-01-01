@@ -7,7 +7,8 @@
  *   node scripts/wire/deploy.mjs --test-copy https://…   the same, and also the pages of a test copy of the app can connect
  *                                          (docs/wire/COPIA_DE_PRUEBA.md). Without it, the next time they no longer can
  *
- * It needs Node.js 22 and `fly` with the session open, and nothing installed in the repository. It says what it is going to make
+ * It needs Node.js 22, git and `fly` with the session open, and nothing installed in the repository. What it puts is the version of
+ * Ledger-Chat-Wire that scripts/wire/source.txt says, and no other: it brings it to wire/, as scripts/wire/source.sh does. It says what it is going to make
  * and what it costs, and does nothing until the operator writes SI. It can be cut and run again: it goes on from where it was.
  * It prints no key, password or address of the database. It speaks Spanish, as the guides for the operator (docs/wire).
  */
@@ -23,12 +24,40 @@ export const APP = 'ledgerchat-wire', DB = `${APP}-db`, OLD = 'ledgerchat-xmtp',
 const HOST = process.env.WIRE_HOST ?? `wss://${APP}.fly.dev/`;
 const KEYS = process.env.WIRE_KEYS_FOLDER ?? path.join(os.homedir(), 'ledgerchat-wire-keys');
 const looking = process.argv.includes('--check');
-const CONFIG = path.join(root, 'infra/wire/fly.toml');
 /** What --name says, or nothing. */
 const option = (name) => { const i = process.argv.indexOf(name); return i < 0 ? undefined : process.argv[i + 1] ?? ''; };
 
 class Stop extends Error {}
 const stop = (text) => { throw new Stop(text); };
+let brought;
+/** Where the source of the server is, in the version of source.txt. In Node.js and not with source.sh: the operator's computer is a Windows. */
+function source() {
+  if (brought) return brought;
+  // A test has its own, and asks nobody.
+  if (process.env.WIRE_SOURCE) return (brought = path.resolve(process.env.WIRE_SOURCE));
+  const [repo, commit] = fs.readFileSync(path.join(import.meta.dirname, 'source.txt'), 'utf8').trim().split(' ');
+  const to = path.join(root, 'wire');
+  fs.mkdirSync(to, { recursive: true });
+  if (!fs.existsSync(path.join(to, '.git')) && spawnSync('git', ['init', '-q', to], { stdio: 'ignore' }).status !== 0) {
+    stop('No encuentro «git» en este ordenador. Hace falta para traer el código del servidor.');
+  }
+  // Its own git, said each time: without it, a folder inside this repository would be this repository. And the lines as they are there: a
+  // Windows would change their ends, and the server is built on Linux.
+  const git = (...a) => {
+    const r = spawnSync('git', [`--git-dir=${path.join(to, '.git')}`, `--work-tree=${to}`, '-c', 'core.autocrlf=false', '-c', 'core.fileMode=false', '-c', 'advice.detachedHead=false', ...a], { cwd: to, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return r.status === 0 ? r.stdout.trim() : null;
+  };
+  if (git('rev-parse', '-q', '--verify', 'HEAD') !== commit) {
+    if (git('fetch', '-q', '--depth', '1', repo, commit) === null) stop(`No he podido traer el código del servidor de ${repo}. ¿Hay conexión?`);
+    git('checkout', '-q', commit);
+  }
+  if (git('rev-parse', 'HEAD') !== commit || git('status', '--porcelain') !== '') {
+    stop('La carpeta wire/ no es la versión elegida, o tiene cambios. Bórrala entera y repite la orden: es solo una copia.');
+  }
+  return (brought = to);
+}
+/** What the server is told when it is put, such as its name and the pages that may connect. */
+const config = () => path.join(source(), 'infra/wire/fly.toml');
 /** Which pages may connect, for this deployment alone. The ones of ledgerchat.org always; those of a test copy, if it is said. */
 function pagesOf(copy) {
   if (copy === undefined) return [];
@@ -37,7 +66,7 @@ function pagesOf(copy) {
   if (!u || u.protocol !== 'https:' || u.origin !== copy.replace(/\/$/, '')) {
     stop('Detrás de --test-copy va la dirección de la copia de prueba, y nada más: https://…');
   }
-  const ours = /WIRE_ORIGINS = "([^"]+)"/.exec(fs.readFileSync(CONFIG, 'utf8'))[1];
+  const ours = /WIRE_ORIGINS = "([^"]+)"/.exec(fs.readFileSync(config(), 'utf8'))[1];
   return ['--env', `WIRE_ORIGINS=${ours},${u.origin}`];
 }
 const say = (text = '') => console.log(text);
@@ -72,7 +101,7 @@ const get = (o, ...names) => names.reduce((v, n) => v?.[Object.keys(v).find((k) 
 /** Whether the server greets with its own name, through the public door. Nothing is sent to it. */
 async function greets(ms = 15_000) {
   if (typeof WebSocket === 'undefined') return stop('Hace falta Node.js 22 o posterior.');
-  const name = /WIRE_NAME = "([^"]+)"/.exec(fs.readFileSync(CONFIG, 'utf8'))[1];
+  const name = /WIRE_NAME = "([^"]+)"/.exec(fs.readFileSync(config(), 'utf8'))[1];
   return new Promise((ok) => {
     const ws = new WebSocket(HOST);
     const end = (v) => { clearTimeout(late); ws.close(); ok(v); };
@@ -86,6 +115,7 @@ async function greets(ms = 15_000) {
 async function main() {
   const copy = option('--test-copy'), pages = pagesOf(copy);
   command = findFly();
+  source(); // before anything that costs money
   if (!ask(['auth', 'whoami'], { quiet: true }).ok) stop('Abre la sesión con «fly auth login» y repite.');
   // The options that keep the password of the database off the screen are recent.
   if (!ask(['mpg', 'attach', '--help'], { quiet: true }).out.includes('--hide-connection-string') || !ask(['mpg', 'create', '--help'], { quiet: true }).out.includes('--json')) {
@@ -147,7 +177,7 @@ async function main() {
   say('\n4. El servidor. Se compila en fly.io: la primera vez, unos diez minutos.');
   say('   La base recién creada puede tardar un cuarto de hora en dar su certificado. El servidor la espera solo.');
   // Whole paths: fly goes into the folder of the program before it looks for the other two.
-  const deployed = show(['deploy', path.join(root, 'engine'), '--config', CONFIG, '--dockerfile', path.join(root, 'infra/wire/Dockerfile'), '--remote-only', '--wait-timeout', '20m', ...pages]);
+  const deployed = show(['deploy', path.join(source(), 'engine'), '--config', config(), '--dockerfile', path.join(source(), 'infra/wire/Dockerfile'), '--remote-only', '--wait-timeout', '20m', ...pages]);
   if (!deployed) stop(`El servidor no ha arrancado. Mira por qué con «fly logs -a ${APP} --no-tail» y pásame lo que diga: no lleva contraseñas.`);
   must(['scale', 'count', '2', '-a', APP, '--yes'], 'dejar dos máquinas');
 

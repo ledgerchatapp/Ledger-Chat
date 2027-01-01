@@ -88,14 +88,19 @@ COPY scripts/ ./scripts/
 RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
 #  STAGE 3b: THE MESSAGE ENGINE, only in a build that uses it
-# From the source of this same commit: there is no built program in the repository that somebody would have to trust. The
-# workflow "Message engine" builds this same stage, and what it tries in the three browsers is what comes out of it. Without
-# the switch, Docker does not even start "on".
+# From its source, in Ledger-Chat-Wire, at the commit that scripts/wire/source.txt says: there is no built program in the repository that
+# somebody would have to trust. The workflow "Message engine" builds this same stage, and what it tries in the three browsers is what
+# comes out of it. Without the switch, Docker does not even start "on", nor asks for the source.
+# With a clone of it beside this one: docker build --build-context wire-source=../Ledger-Chat-Wire
+FROM rust:1.97.1-bookworm AS wire-fetched
+COPY scripts/wire/source.sh scripts/wire/source.txt /scripts/wire/
+RUN /scripts/wire/source.sh /wire
+FROM scratch AS wire-source
+COPY --from=wire-fetched /wire /
 FROM rust:1.97.1-bookworm AS wire-engine-on
 RUN apt-get update && apt-get install -y --no-install-recommends clang && rm -rf /var/lib/apt/lists/*
 RUN rustup target add wasm32-unknown-unknown && cargo install wasm-bindgen-cli --version 0.2.131 --locked
-COPY engine /src/engine
-COPY scripts/wire/engine.sh /src/scripts/wire/engine.sh
+COPY --from=wire-source / /src
 RUN /src/scripts/wire/engine.sh /out
 FROM runtime AS wire-engine-off
 RUN mkdir -p /out
@@ -305,7 +310,7 @@ CMD ["sh", "/app/start.sh"]
 # relay, the door, the database, the calls and the copies.
 FROM rust:1.97.1-bookworm AS selfhost-wire
 WORKDIR /engine
-COPY engine .
+COPY --from=wire-source /engine .
 RUN cargo build --release --locked -p wire-server --features server
 FROM selfhost-app AS selfhost-one
 USER root

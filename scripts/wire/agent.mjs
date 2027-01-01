@@ -4,7 +4,7 @@
  *
  *   node scripts/wire/agent.mjs                writes src/wire/{core,runner}.js from lib/wire/{core,runner}.ts
  *   node scripts/wire/agent.mjs --check        only says if they are the same
- *   node scripts/wire/agent.mjs --engine DIR   puts the engine that scripts/wire/engine.sh built where the package takes it from
+ *   node scripts/wire/agent.mjs --engine DIR   puts the engine that the image of the app built (Dockerfile, wire-engine) where the package takes it from
  *
  * How a connection is kept is the same for a person's browser and for an agent, and it is written once. The two files are kept
  * in the repository because the package is also used and tested without this one (test/unit/wire/agent-files.test.ts holds
@@ -31,7 +31,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
     fs.rmSync(to, { recursive: true, force: true });
     fs.mkdirSync(to, { recursive: true });
     for (const f of ['wire_wasm.js', 'wire_wasm_bg.wasm']) fs.copyFileSync(path.join(path.resolve(process.argv[at + 1]), f), path.join(to, f));
-    fs.copyFileSync(path.join(root, 'engine/licenses.json'), path.join(to, 'licenses.json'));
+    fs.copyFileSync(path.join(root, 'scripts/wire/engine-licenses.json'), path.join(to, 'licenses.json'));
     // The package says "type": "module" already, and this says it for a folder on its own.
     fs.writeFileSync(path.join(to, 'package.json'), '{ "type": "module" }\n');
     console.log(`the engine is in ${path.relative(root, to)}`);

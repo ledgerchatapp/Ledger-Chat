@@ -4,16 +4,21 @@ import fs from 'node:fs';
 import { CRYPTO_FORMATS } from '@/lib/security/crypto-formats';
 import { openArchive } from '@/lib/backup/encrypted-archive';
 
+// The formats of the message engine are in its own repository, which scripts/wire/source.sh brings to wire/. The workflow "Message engine"
+// brings it before this, each time that the version changes, and there it cannot be missing (WIRE_BIN).
+const here = (file: string) => !file.startsWith('wire/') || !!process.env.WIRE_BIN || fs.existsSync('wire');
+
 describe('crypto format register', () => {
   for (const f of CRYPTO_FORMATS) {
-    it(`${f.id}: its identifiers are in ${f.file}`, () => {
+    it.runIf(here(f.file))(`${f.id}: its identifiers are in ${f.file}`, () => {
       const src = fs.readFileSync(f.file, 'utf8');
       for (const id of f.identifiers) expect(src, id).toContain(id);
     });
   }
   it('every id is unique and every file exists', () => {
     expect(new Set(CRYPTO_FORMATS.map((f) => f.id)).size).toBe(CRYPTO_FORMATS.length);
-    for (const f of CRYPTO_FORMATS) expect(fs.existsSync(f.file), f.file).toBe(true);
+    for (const f of CRYPTO_FORMATS) if (here(f.file)) expect(fs.existsSync(f.file), f.file).toBe(true);
+    expect(CRYPTO_FORMATS.filter((f) => f.file.startsWith('wire/')).map((f) => f.id)).toEqual(['wire-group']);
   });
   it('no curve is used for our own keys or signatures outside the register (24 Dec 2026)', () => {
     // Until then the transfer of the account root to a new device, on P-256 alone, was in no inventory.

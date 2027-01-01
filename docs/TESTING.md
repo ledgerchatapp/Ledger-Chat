@@ -13,7 +13,7 @@
 | `aztec test`, inside each folder of `contracts/aztec/` | The Aztec contracts | The Aztec 6.0.0 tools |
 | `npm run test:aztec:e2e` | A real payment on the Aztec test network | Network, and a few minutes |
 
-CI runs the first two on every change. The others have workflows of their own in `.github/workflows/`: `aztec-contracts.yml`, `wire.yml`, `wire-engine.yml`, `g8-circuit.yml`, and `r8-two-browser.yml`, which has two browsers talk and pay on the test network.
+CI runs the first two on every change. The others have workflows of their own in `.github/workflows/`: `aztec-contracts.yml`, `wire.yml`, `g8-circuit.yml`, and `r8-two-browser.yml`, which has two browsers talk and pay on the test network.
 
 ## What each claim rests on
 
@@ -21,7 +21,7 @@ CI runs the first two on every change. The others have workflows of their own in
 |---|---|---|
 | Private payments use real proofs | `test/aztec_e2e_no_simulation.test.ts` reads that the end-to-end script has no made-up proof; `r8-two-browser.yml` makes real ones | Verified on the test network. On Aztec Alpha, only between the operator's own accounts |
 | Messages cannot be read by the server, nor by a member who was removed | XMTP does the MLS | Relied on, not tested by us |
-| The same, in our own engine | `engine/crates/wire-sim`, `engine/crates/wire-spike/tests/library_facts.rs` | Tested by us, switched off, not reviewed by anybody outside |
+| The same, in our own engine | `engine/crates/wire-sim` and `engine/crates/wire-spike/tests/library_facts.rs` in [Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire), with their own CI | Tested by us, switched off, not reviewed by anybody outside |
 | The Ethereum contracts have no way out for the owner | `test/contracts_invariants.test.ts` | Verified |
 | The server cannot work out the keys of an account | `test/key_custody.test.ts` | Verified |
 | Random input finds no failure in small helpers | `test/property_fuzz.test.ts`, `test/property/` | No counterexample found. It is not a proof |

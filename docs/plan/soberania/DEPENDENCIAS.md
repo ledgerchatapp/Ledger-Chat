@@ -40,10 +40,10 @@ N3: 10 · N2: 0 · N1: 2 · N0: 0
 
 | Quién | Para qué | Nivel | En su lugar |
 |---|---|---|---|
-| XMTP Labs | Su red lleva todos los mensajes directos. Cierra el 1 de febrero de 2027 | N3 | El motor propio (engine/, docs/wire/DIA_DEL_PASO.md) |
+| XMTP Labs | Su red lleva todos los mensajes directos. Cierra el 1 de febrero de 2027 | N3 | El motor propio (Ledger-Chat-Wire, docs/wire/DIA_DEL_PASO.md) |
 | Railway | La app, su base de datos y Redis | N3 | selfhost/ en cualquier máquina. Sin ensayar con una copia de producción (B7-01) |
 | Cloudflare | La puerta de ledgerchat.org (nombres y TLS) y el almacén de archivos cifrados (R2) | N3 | selfhost/door, y cualquier almacén que hable S3 (B3-01 y B3-03) |
-| fly.io | El servidor del motor propio | N3 | infra/wire en otra máquina (A8-01) |
+| fly.io | El servidor del motor propio | N3 | infra/wire de Ledger-Chat-Wire en otra máquina (A8-01) |
 | GitHub | El código, sus comprobaciones y las imágenes | N3 | Un espejo, y las comprobaciones en cualquier máquina (B8-02 y B8-03) |
 | npm, crates.io y Docker Hub | Construir la app | N3 | Un almacén propio con sus huellas (B8-01) |
 | Resend | Los correos que la gente pide y una de las dos alarmas | N1 |  |

@@ -84,7 +84,7 @@ async function salida(person, app) {
 /** The message server, behind TLS as in production. */
 async function servidor(base, out, ends) {
   const jwks = fs.readFileSync(path.join(process.env.KEYS, 'public.jwks.json'), 'utf8');
-  const wire = spawn(path.join(process.env.WIRE_BIN || 'engine/target/release', 'wire-server'), {
+  const wire = spawn(path.join(process.env.WIRE_BIN || 'wire/engine/target/release', 'wire-server'), {
     stdio: ['ignore', 'pipe', 'inherit'],
     env: { ...process.env, WIRE_TOKEN_KEYS: jwks, WIRE_ORIGINS: base.origin, WIRE_LISTEN: `127.0.0.1:${WIRE_PORT}`, WIRE_INSIDE: '127.0.0.1:19464' },
   });

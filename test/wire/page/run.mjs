@@ -19,8 +19,8 @@ import { WebSocketServer } from 'ws';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(here, '../../..');
-const ENGINE = resolve(process.env.ENGINE ?? join(root, 'engine/browser/pkg'));
-const BIN = resolve(process.env.WIRE_BIN ?? join(root, 'engine/target/release'));
+const ENGINE = resolve(process.env.ENGINE ?? join(root, 'wire/engine/browser/pkg'));
+const BIN = resolve(process.env.WIRE_BIN ?? join(root, 'wire/engine/target/release'));
 const name = process.env.BROWSER ?? 'chromium';
 const playwright = await import('playwright');
 

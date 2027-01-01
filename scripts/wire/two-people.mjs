@@ -27,7 +27,7 @@ import { newKey } from './new-key.mjs';
 
 const base = process.argv[2] || 'http://localhost:3100', out = path.resolve(process.argv[3] || 'wire-two-people');
 const DEV = process.env.DEV === '1', LIVE = process.env.LIVE ? new URL(process.env.LIVE) : null;
-const BIN = path.resolve(process.env.WIRE_BIN || 'engine/target/release');
+const BIN = path.resolve(process.env.WIRE_BIN || 'wire/engine/target/release');
 const TLS_PORT = 3443, PORT = 3444;
 fs.mkdirSync(out, { recursive: true });
 const playwright = await import(process.env.PLAYWRIGHT_CORE || 'playwright').then((m) => m.default ?? m);

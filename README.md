@@ -85,7 +85,7 @@ Our goal is a messenger where paying is as natural as talking, for anyone, on Et
 |---|---|---|
 | **Proofs** | Every device proves its own payments, so each new person brings the computing power they need | Running in the beta |
 | **Payments** | They settle on Aztec, and Aztec settles on Ethereum. We run no sequencer, no prover and no bridge | Aztec Alpha |
-| **Messages** | They travel as ciphertext over XMTP. Next, over our own engine ([`engine/`](engine), MLS in Rust), on servers that we run | Hosted by XMTP Labs; our engine is written, tested and switched off |
+| **Messages** | They travel as ciphertext over XMTP. Next, over our own engine ([Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire), MLS in Rust), on servers that we run | Hosted by XMTP Labs; our engine is written, tested and switched off |
 | **Server** | It holds no wallet keys and no direct messages. Rate limits and queues live in Redis, and busy reads can move to a replica, so instances can be added | Ready in code; production runs one instance and one database |
 | **Open tabs** | A test in CI fails if a visible tab asks our server for 0.2 background requests per second or more. With the event stream on, the ceiling drops to 0.06 | [Enforced](test/unit/scale/polling-budget.test.ts) |
 | **Call set up** | [Ledger Relay](relay), a small service that any community or company can run | Live for calls; files and notifications in design |
@@ -112,7 +112,7 @@ Everything on one page: [`docs/TRUST.md`](docs/TRUST.md).
 
 | Next | Why it matters | State |
 |---|---|---|
-| **Our own message engine** | XMTP Labs closes its hosted network on 1 February 2027, and every direct message uses it today. This comes first | Written and switched off; no user moved yet, and nobody outside has reviewed it ([state, in Spanish](docs/wire/STATUS.md), [protocol](docs/protocol/WIRE_SPEC.md)). An [XMTP backend of our own](docs/xmtp/SELF_HOSTED_MIGRATION.md) is the plan B |
+| **Our own message engine** | XMTP Labs closes its hosted network on 1 February 2027, and every direct message uses it today. This comes first | Written and switched off; no user moved yet, and nobody outside has reviewed it ([state, in Spanish](docs/wire/STATUS.md), [protocol](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)). An [XMTP backend of our own](docs/xmtp/SELF_HOSTED_MIGRATION.md) is the plan B |
 | **A payment between two independent people** | Every payment archived so far went between accounts of the operator | Waiting for archived evidence ([record](docs/alpha/R8_LEVEL2_RECORD.md)) |
 | **A second lock beside the proof** | Oxide, by Aztec Labs, adds an enclave check for funds bridged through it, on top of BN254 proofs | Pilot with two operator accounts, off for everyone else ([notes](docs/aztec/OXIDE_INTEGRATION.md)) |
 | **Load test, second instance, read replica** | To replace design with measured numbers | Code ready, not run and not turned on |
@@ -177,7 +177,7 @@ More in [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 |---|---|
 | [`app/`](app), [`components/`](components) | The web app, its screens and its API (Next.js 15, React 19) |
 | [`lib/xmtp/`](lib/xmtp), [`lib/chat/`](lib/chat) | Encrypted messaging, files and device sync |
-| [`engine/`](engine), [`lib/wire/`](lib/wire) | Our own message engine and its server, in Rust, and how the app uses it. Switched off |
+| [`lib/wire/`](lib/wire) | How the app uses our own message engine. Switched off. The engine and its server, in Rust, are in [Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire); [`scripts/wire/source.txt`](scripts/wire/source.txt) says which version |
 | [`lib/aztec/`](lib/aztec) | The private wallet, the PXE in the browser and the G7 check |
 | [`contracts/aztec/`](contracts/aztec) | Aztec contracts: escrow, streams, identity, portal token |
 | [`contracts/portal/`](contracts/portal) | The Ethereum portal, in Solidity |

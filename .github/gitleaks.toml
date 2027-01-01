@@ -60,4 +60,5 @@ description = "A token that the web app's own code signed, for the test of the m
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^eyJhbGciOiJFUzI1NiIsImtpZCI6IndpcmUtMTgwMDAwMDAwMDAwMCJ9\.''']
-paths = ['''^engine/crates/wire-server/tests/fixtures/app-token\.json$''']
+# In the history, where engine/ was until 1 January 2027; and the copy of it that the app's own test reads.
+paths = ['''^engine/crates/wire-server/tests/fixtures/app-token\.json$''', '''^test/fixtures/wire/app-token\.json$''']

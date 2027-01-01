@@ -13,8 +13,8 @@ vi.mock('@/lib/security/requireWallet', () => ({
 vi.mock('@/lib/security/rateLimiter', () => ({ checkRateLimit: async () => ({ allowed: !h.limited }), getClientIP: () => '203.0.113.7' }));
 
 const WALLET = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
-/** A token of this file and the keys to check it. The Rust server opens it too: engine/crates/wire-server/tests/door.rs */
-const fixture = JSON.parse(fs.readFileSync('engine/crates/wire-server/tests/fixtures/app-token.json', 'utf8'));
+/** A token of this file and the keys to check it. The Rust server opens the same one: scripts/wire/source.sh holds the two copies together */
+const fixture = JSON.parse(fs.readFileSync('test/fixtures/wire/app-token.json', 'utf8'));
 
 beforeEach(() => {
   h.caller = WALLET;

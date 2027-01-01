@@ -1,6 +1,7 @@
-# Our own message engine (engine/, lib/wire, docs/protocol/WIRE_SPEC.md). In the app it is behind a switch that is off.
-# Rules, attacks and simulations; the same simulations over a real PostgreSQL; and the engine and the app's code in three browsers.
-# Invented people, no secrets, no server that anybody uses.
+# The app over our own message engine (lib/wire, docs/protocol/WIRE_SPEC.md). In the app it is behind a switch that is off.
+# The engine has a repository of its own, Ledger-Chat-Wire, where each change of it goes through its rules, its attacks, its simulations
+# and three browsers. Here: that the version of scripts/wire/source.txt is the one that it says, and that the app, the agent and the old
+# history work over it. Invented people, no secrets, no server that anybody uses.
 
 name: Message engine
 
@@ -10,7 +11,6 @@ on:
     - cron: '17 2 * * *'
   pull_request:
     paths:
-      - 'engine/**'
       - 'infra/wire/**'
       - 'lib/wire/**'
       - 'lib/xmtp/**'
@@ -20,6 +20,7 @@ on:
       - 'scripts/agent-installer.mjs'
       - 'scripts/xmtp/lab/**'
       - 'test/fixtures/wire/**'
+      - 'lib/security/crypto-formats.ts'
       - 'Dockerfile'
       - '.dockerignore'
       - '.github/workflows/wire.yml'
@@ -32,96 +33,33 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The one of engine/rust-toolchain.toml, which wins over this anyway.
+  # The one of wire/engine/rust-toolchain.toml, which wins over this anyway.
   RUST: '1.97.1'
-  WASM_BINDGEN: '0.2.131'
   CARGO_TERM_COLOR: never
 
 defaults:
   run:
     shell: bash
-    working-directory: engine
 
 jobs:
-  rules:
-    name: Rules, attacks and simulations
+  source:
+    name: The version of the engine
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    services:
-      postgres:
-        image: postgres:17
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: scripts/wire/source.sh && npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx vitest run test/unit/security/crypto-formats.test.ts test/unit/wire --retry=0
         env:
-          POSTGRES_PASSWORD: wire
-          POSTGRES_DB: wire
-        ports: ['5432:5432']
-        # The database says a lot, at the end, on top of what the tests say.
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
-          --log-opt max-size=1k --log-opt max-file=1
-    env:
-      WIRE_DATABASE_URL: host=127.0.0.1 user=postgres password=wire dbname=wire sslmode=disable
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - run: rustup toolchain install "$RUST" --profile minimal -c clippy,rustfmt && rustup default "$RUST"
-      - run: cargo fmt --all --check
-      - run: cargo clippy --release --locked --workspace --all-features --all-targets -- -D warnings
-      - run: node ../scripts/wire/licenses.mjs --check
-      - run: cargo test --release --locked --workspace --all-features
-      # The first seed changes with each run and is written in the summary: with it, the same run is made again.
-      - name: Bad luck, in memory
-        run: |
-          cargo build --release --locked -p wire-sim --bin wire-sim
-          ./target/release/wire-sim ${{ github.run_number }}0000 ${{ github.event_name == 'schedule' && '9000' || '2000' }} 900 | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Bad luck, over PostgreSQL
-        run: |
-          cargo build --release --locked -p wire-sim --bin wire-sim --features postgres
-          ./target/release/wire-sim ${{ github.run_number }}0000 200 700 | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Two servers, and one of them dies
-        run: ./kill-a-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Somebody with bad intentions
-        run: ./attack-the-server.sh | tee -a "$GITHUB_STEP_SUMMARY"
-      # On what the step before left in the database.
-      # With the tools of the version of the database: those of another refuse it.
-      - name: A copy, put back and compared
-        run: |
-          psql "$WIRE_DATABASE_URL" -qc 'CREATE DATABASE wire_copy'
-          docker run --rm --network host -v "$PWD/../infra/wire:/w:ro" -e FROM="$WIRE_DATABASE_URL" \
-            -e INTO='host=127.0.0.1 user=postgres password=wire dbname=wire_copy' postgres:17 bash /w/restore-drill.sh | tee -a "$GITHUB_STEP_SUMMARY"
-
-  # The same file that the operator uses.
-  image:
-    name: The image of the server
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - run: docker build -f ../infra/wire/Dockerfile -t wire-server .
-      # Without a database, or without keys, it does not open: it stops and says why.
-      - run: |
-          set +e
-          said=$(docker run --rm -e WIRE_TOKEN_KEYS='{"keys":[]}' -e WIRE_DATABASE_URL='postgres://a@b/c?sslmode=disable' wire-server 2>&1); code=$?
-          echo "$code $said"; [ "$code" -ne 0 ] && docker image ls wire-server
-      # The authorities that every system knows are in the image: it gets as far as looking for the database, and says so.
-      - run: |
-          docker run --network none -e WIRE_TOKEN_KEYS="$(node -e 'import("../scripts/wire/new-key.mjs").then(async (m) => console.log(JSON.stringify((await m.newKey()).open)))')" -e WIRE_DATABASE_CA=system -e WIRE_DATABASE_URL='postgres://a:b@db.invalid/c' --name waits -d wire-server
-          sleep 3; docker logs waits | tee /dev/stderr | grep 'waiting for the database'; docker rm -f waits
-
-  # Takes the protections away one at a time. If the simulator does not notice, it is not looking.
-  mutants:
-    name: The simulator sees
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
-      - run: python3 mutants.py 400 900 | tee -a "$GITHUB_STEP_SUMMARY"
+          WIRE_BIN: ${{ github.workspace }}/wire/engine/target/release
+      # In main of its repository, which is where it was tried; and what is kept here too is the same.
+      - run: scripts/wire/source.sh check | tee -a "$GITHUB_STEP_SUMMARY"
 
   wasm:
     name: Build for browsers
@@ -131,15 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - run: rustup toolchain install "$RUST" --profile minimal -t wasm32-unknown-unknown && rustup default "$RUST"
-      - run: cargo install wasm-bindgen-cli --version "$WASM_BINDGEN" --locked
-      - run: ./browser/build.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: wire-wasm
-          path: engine/browser/pkg
-          retention-days: 7
-      # The one that the app serves, without the laboratory: the stage of its own image that builds it. The other jobs try this one.
+      # The stage of the image of the app that builds it. The other jobs try this one.
       - run: |
           docker build --target wire-engine --build-arg NEXT_PUBLIC_WIRE=on --output "type=local,dest=$RUNNER_TEMP/engine" .
           version=$(node scripts/wire/engine.mjs --version "$RUNNER_TEMP/engine")
@@ -147,7 +77,6 @@ jobs:
           # Without the switch there is none, and nothing of Rust is built.
           docker build --target wire-engine --output "type=local,dest=$RUNNER_TEMP/none" .
           test -z "$(ls -A "$RUNNER_TEMP/none")"
-        working-directory: .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wire-engine
@@ -167,14 +96,13 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: scripts/wire/source.sh && rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
       - run: cargo build --release --locked -p wire-app --features host && cargo build --release --locked -p wire-sim --features door --bin wire-door
+        working-directory: wire/engine
       - run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: .
       - run: npx vitest run test/wire --retry=0
-        working-directory: .
         env:
-          WIRE_BIN: ${{ github.workspace }}/engine/target/release
+          WIRE_BIN: ${{ github.workspace }}/wire/engine/target/release
 
   # Ledger Chat Agent with the engine of the browser over the disk of a computer: on each system, and on Linux also talking
   # to a person through the real service, and installed as people install it.
@@ -187,10 +115,6 @@ jobs:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -206,15 +130,14 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund && node --test test/engine.test.js test/wire.test.js
         working-directory: packages/ledgerchat-agent
       - if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-app --features host && cargo build --release --locked -p wire-sim --features door --bin wire-door
-        working-directory: engine
+        run: scripts/wire/source.sh && rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cd wire/engine && cargo build --release --locked -p wire-app --features host && cargo build --release --locked -p wire-sim --features door --bin wire-door
       # The agent runs on 22.12 and later; the tests of the app need a newer one.
       - if: ${{ !cancelled() && runner.os == 'Linux' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
       - if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: npm ci --ignore-scripts --no-audit --no-fund && AGENT_ENGINE=wire-engine WIRE_BIN="$PWD/engine/target/release" npx vitest run test/wire/agent.test.ts --retry=0
+        run: npm ci --ignore-scripts --no-audit --no-fund && AGENT_ENGINE=wire-engine WIRE_BIN="$PWD/wire/engine/target/release" npx vitest run test/wire/agent.test.ts --retry=0
       - if: ${{ !cancelled() && runner.os == 'Linux' }}
         name: The installer brings the engine
         run: |
@@ -243,11 +166,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund && npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.57.0
-        working-directory: .
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-        working-directory: .
       - run: node scripts/xmtp/lab/once-more.mjs scripts/wire/old-history.mjs ${{ matrix.large }} 12 | tee -a "$GITHUB_STEP_SUMMARY"
-        working-directory: .
         env:
           BROWSER: ${{ matrix.browser }}
           PLAYWRIGHT_CORE: playwright
@@ -274,28 +194,22 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: wire-wasm
-          path: engine/browser/pkg
-      - run: npm install --prefix browser --no-save --no-audit --no-fund --ignore-scripts playwright@1.57.0 && npx --prefix browser playwright install --with-deps ${{ matrix.browser }}
-      - run: node browser/run.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-      # And the app's own code: lib/wire in the page, with several windows, over the real service.
+      # The app's own code: lib/wire in the page, with several windows, over the real service.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: wire-engine
           path: ${{ runner.temp }}/engine
-      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-sim --features door --bin wire-door
+      - run: scripts/wire/source.sh && rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cd wire/engine && cargo build --release --locked -p wire-sim --features door --bin wire-door
       - run: |
           # Only what the page needs, at the versions of the app.
           v() { node -p "require('./package-lock.json').packages['node_modules/$1'].version"; }
           npm install --prefix "$RUNNER_TEMP/page" --no-save --no-audit --no-fund "esbuild@$(v esbuild)" "ws@$(v ws)" "viem@$(v viem)" "@noble/hashes@$(v @noble/hashes)" playwright@1.57.0
           ln -s "$RUNNER_TEMP/page/node_modules" node_modules
+          npx playwright install --with-deps "$BROWSER"
           node test/wire/page/run.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-        working-directory: .
         env:
           ENGINE: ${{ runner.temp }}/engine
-          WIRE_BIN: ${{ github.workspace }}/engine/target/release
+          WIRE_BIN: ${{ github.workspace }}/wire/engine/target/release
 
   # The app itself, built with the switch on: its screens, its session and its token, our message server and its database, and
   # two people with a wallet in two browsers.
@@ -330,11 +244,7 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:3100
       NEXT_PUBLIC_WIRE: 'on'
       NEXT_PUBLIC_WIRE_URL: wss://localhost:3443/wire
-      WIRE_BIN: ${{ github.workspace }}/engine/target/release
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
+      WIRE_BIN: ${{ github.workspace }}/wire/engine/target/release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -351,8 +261,7 @@ jobs:
           path: ${{ runner.temp }}/engine
       - run: node scripts/wire/engine.mjs "$RUNNER_TEMP/engine"
       - run: npm run build
-      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-server --features server
-        working-directory: engine
+      - run: scripts/wire/source.sh && rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cd wire/engine && cargo build --release --locked -p wire-server --features server
       - run: npm install --no-save --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps chromium
       - run: |
           node scripts/wire/new-key.mjs "$RUNNER_TEMP/keys"

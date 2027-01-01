@@ -7,7 +7,7 @@ name: Again, if there was no machine
 
 on:
   workflow_run:
-    workflows: [Message database, Message engine, Own message engine, Sealed calls, Direct link, ledgerchat-agent]
+    workflows: [Message database, Message engine, Sealed calls, Direct link, ledgerchat-agent]
     types: [completed]
 
 permissions: {}

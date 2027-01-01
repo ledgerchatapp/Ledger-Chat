@@ -2,7 +2,7 @@
  * A server of one's own, whole, as `./ledgerchat install` leaves it: people come in through its public door with the code of the app and
  * the real engine, write to each other, and its owner looks after it with `./ledgerchat`. Nothing is played here but the browser.
  *
- *   SELFHOST=https://chat.example.test NODE_EXTRA_CA_CERTS=ca.crt WIRE_BIN=engine/target/release npx vitest run test/selfhost --retry=0
+ *   SELFHOST=https://chat.example.test NODE_EXTRA_CA_CERTS=ca.crt WIRE_BIN=wire/engine/target/release npx vitest run test/selfhost --retry=0
  *
  * The server is on this machine, empty and by invitation (.github/workflows/selfhost.yml). Without SELFHOST nothing runs.
  */
@@ -24,7 +24,7 @@ const h = vi.hoisted(() => ({ open: null as any }));
 vi.mock('@/lib/wire/open', () => ({ openWire: (...a: unknown[]) => h.open(...a), makeRoom: async () => 0 }));
 
 const AT = process.env.SELFHOST ?? '', HOST = AT && new URL(AT).host;
-const BIN = process.env.WIRE_BIN ?? path.resolve('engine/target/release');
+const BIN = process.env.WIRE_BIN ?? path.resolve('wire/engine/target/release');
 const ends: (() => void)[] = [];
 const owner = async (...a: string[]) => (await promisify(execFile)('selfhost/ledgerchat', a, { env: { ...process.env, LEDGERCHAT_LANG: 'en' }, maxBuffer: 1 << 26 })).stdout.trim();
 
