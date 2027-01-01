@@ -245,6 +245,8 @@ ARG NEXT_PUBLIC_SAME_PERSON
 # Claude on the phone with each person's own Anthropic key (docs/design/AGENT_ON_PHONE.md): "1" for everyone, "pilot" for
 # AGENT_PILOT_ACCOUNTS (a server variable, not a build one), off otherwise.
 ARG NEXT_PUBLIC_AGENT_CHAT
+# Living chats (docs/design/LIVING_CHATS.md): works asked from a chat. "1" for everyone, "pilot" for AGENT_PILOT_ACCOUNTS, off otherwise.
+ARG NEXT_PUBLIC_LIVING_CHATS
 # The laboratory of the blind mailboxes (/lab, docs/research/BLIND_MAILBOXES.md). Empty: it says that there are no servers.
 ARG NEXT_PUBLIC_BLIND_MAILBOX_A
 ARG NEXT_PUBLIC_BLIND_MAILBOX_B

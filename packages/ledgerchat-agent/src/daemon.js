@@ -60,10 +60,11 @@ export class Daemon {
   #poked = false;      // something happened while the loop was not asleep: do not sleep through it
   #more = { id: null, parts: [] }; // the parts of the last answer not sent yet, for /more
 
-  constructor({ bridge, local, cfg, runTask = realRunTask, log = () => {}, pollMs = HEARTBEAT_MS, activity = null, now = () => Date.now(), makeId = newId }) {
+  constructor({ bridge, local, cfg, works = null, runTask = realRunTask, log = () => {}, pollMs = HEARTBEAT_MS, activity = null, now = () => Date.now(), makeId = newId }) {
     this.makeId = makeId;
     this.bridge = bridge;
     this.local = local;          // from startLocalMcp
+    this.works = works;          // the works in the cloud (src/works/works.js); their codes are never a task's
     this.cfg = cfg;              // { projects, language, agentName, home, claudeBin, taskTimeoutMs }
     this.runTask = runTask;
     this.log = log;
@@ -144,6 +145,7 @@ export class Daemon {
     const [, name, arg] = cmd.match(/^\/(\S+)\s*(\S*)/).map((x) => x ?? '');
     switch (name.toLowerCase()) {
       case 'stop':
+        if (arg && this.works?.stop(arg)) return undefined; // a work in the cloud: it says itself how it ended
         // "/stop K7Q2" comes from a card's button: it stops that task only, never a newer one.
         if (arg && (!this.#running || this.#running.id !== arg.toUpperCase())) return this.#say('staleStop');
         if (this.#running) { this.#running.abort.abort(); return undefined; } // the run's end reports it
@@ -152,8 +154,9 @@ export class Daemon {
         lock(this.cfg.home);
         this.activity?.add('locked', { project: this.#project.name });
         this.#running?.abort.abort();
+        this.works?.stopAll();
         return this.#say('locked');
-      case 'status': return this.#say('status', this.#status());
+      case 'status': return this.#sayText(`${notice(this.lang, 'status', this.#status())}${this.works?.live ? ` ${notice(this.lang, 'worksStatus', this.works.live)}` : ''}`);
       case 'new':
         delete this.#sessions[this.#project.name];
         delete this.#interrupted[this.#project.name];
@@ -171,6 +174,7 @@ export class Daemon {
       }
       case 'log': return this.#say('log', this.#logRows());
       case 'more':
+        if (arg && this.works?.more(arg)) return undefined;
         if (arg && arg.toUpperCase() !== this.#more.id) return this.#say('staleMore');
         return this.#sendParts();
       default: return this.#say('help');
@@ -308,6 +312,8 @@ export class Daemon {
           run.acked = true;
           await this.#say('queued');
         }
+        // At night nothing is waiting for it, and ten of them would be there in the morning.
+        if (run && this.now() - run.toldAt >= STILL_AFTER_MS && this.bridge.quietNow?.()) run.toldAt = this.now();
         if (run && this.now() - run.toldAt >= STILL_AFTER_MS) {
           run.toldAt = this.now();
           await this.#sayText(withAction(notice(this.lang, 'still', Math.round((this.now() - run.startedAt) / 60_000), this.#doing(), run.steps), '/stop', run.id));

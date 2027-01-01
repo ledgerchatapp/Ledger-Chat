@@ -1764,6 +1764,19 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `components/shared/LedgerChatLogo.tsx` has its colours and its picture in `--logo-*` variables with the light drawing as their own value: dark mode only has to define them.
 - Pitfall: a square icon must not carry the light of its edge, because the system cuts the corners. Pitfall: `duo_redress.py` needs the old screens; take them from git before drawing the new ones.
 - Not verified: a phone, Safari, `landing/duo/film.mp4` (still the flat logo), Icon Composer.
+ claude/chats-vivos
+
+## 1 Jan 2027 — Living chats: a work in each chat (claude/chats-vivos)
+- Asked for by the operator. Plan: `docs/plan/PROMPT_CHATS_VIVOS_2027-01-01.md`. Design: `docs/design/LIVING_CHATS.md`. Report: `docs/audit/VERIFICATION_2027-01-01_CHATS_VIVOS.md`. Off: `NEXT_PUBLIC_LIVING_CHATS`.
+- The agent (`packages/ledgerchat-agent/src/works/`) does the work with Claude Managed Agents and the person's key; the phone (`lib/works/`, `components/works/`) asks, and works out how it stands from the messages alone. `LedgerChatV2.tsx` only has the hooks.
+- Pitfall: in `bridge.js`, with one question open, any text is its answer. Something new that is not an answer has to be recognised before that (`ORDER_RE`).
+- Pitfall: writing to the agent at night counts as being awake for five minutes; the good night itself must not (`quiet(until, since)`).
+- `LedgerChatV2.tsx` may not grow past 13,900 lines (test/unit/ops/debt-goes-down.test.ts): the menu entries about a message went to `components/chat/MessageAsks.tsx`, and the file is four lines shorter than before.
+- Pitfall: a message loses the spaces at its ends on the way. What is sent in pieces must not be cut at a space, nor in the middle of an emoji (`writeOrder`).
+- Pitfall: removing zero-width characters also removes the joiners of family emoji, Persian and Hindi.
+- Pitfall: `recentDmMessagesFull` gives the person's own messages with their disappearing wrapper still on.
+- Not verified: a real work in Anthropic's cloud (F0, it needs the operator's key), a phone, the container image, `next build`.
+
  claude/modo-oscuro
 
 ## 1 Jan 2027 — Dark mode, optional (claude/modo-oscuro)
@@ -1776,4 +1789,5 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: a server component cannot import a file that has a React hook, and neither the types nor the tests say so.
 - Not verified: a phone, Safari, Firefox, native readers, the window of Reown in dark.
 
+ main
  main

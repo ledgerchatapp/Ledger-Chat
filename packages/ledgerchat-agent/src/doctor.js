@@ -7,6 +7,8 @@ import { loadKey as realLoadKey } from './keystore.js';
 import { AgentCredentialSource } from './credentials.js';
 import { VERSION } from './version.js';
 import { networkLabel } from './transports.js';
+import { Api } from './works/api.js';
+import { explain } from './works/cli.js';
 
 export const MIN_NODE = [22, 12, 0];
 
@@ -38,6 +40,7 @@ export async function runDoctor({
   nowSeconds = () => Math.floor(Date.now() / 1000),
   probe = null,
   claudeVersion = findClaude,
+  worksApi = (key) => new Api({ key }),
 } = {}) {
   const checks = [];
   const add = (ok, label, detail, fix) => { checks.push({ ok, label, ...(detail ? { detail } : {}), ...(fix ? { fix } : {}) }); return ok; };
@@ -82,6 +85,15 @@ export async function runDoctor({
   // Needed by `run`, not by `serve` or `send-test`: a warning, not a failure.
   const cc = claudeVersion(cfg.claudeBin);
   checks.push({ ok: true, warn: !cc, label: 'Claude Code', detail: cc || `"${cfg.claudeBin}" was not found; "run" needs it (LEDGERCHAT_CLAUDE_BIN)` });
+
+  // Works in the cloud are optional: without a key it is said, and is not a failure.
+  if (!cfg.anthropicKey) checks.push({ ok: true, warn: true, label: 'Works in the cloud', detail: 'no Anthropic key; "ledgerchat-agent works-key" adds one' });
+  else if (offline) add(true, 'Works in the cloud', 'skipped (--offline)');
+  else {
+    try { await worksApi(cfg.anthropicKey).check(); add(true, 'Works in the cloud', `Anthropic accepts the key; model ${cfg.worksModel}`); } catch (e) {
+      add(false, 'Works in the cloud', explain(e), e?.kind === 'offline' ? 'Check the internet connection.' : 'Run "ledgerchat-agent works-key" with another key.');
+    }
+  }
 
   const net = networkLabel(cfg);
   if (offline) { add(true, net, 'skipped (--offline)'); return done(); }

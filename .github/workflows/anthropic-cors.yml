@@ -1,0 +1,19 @@
+name: Can a browser start a work in the cloud
+# Living chats needs the person's own agent because Anthropic refuses that call from a browser (docs/design/LIVING_CHATS.md §2). Once a week,
+# with no key: red the day it changes, and then a phone could do it with no computer. The server reads it and tells the operator (lib/ops/github.ts).
+on:
+  schedule:
+    - cron: '41 7 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - run: node scripts/ops/anthropic-cors.mjs

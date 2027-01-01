@@ -97,6 +97,7 @@ const PURPOSE = {
   TWILIO_ACCOUNT_SID: 'Server only. The Twilio account that sends that SMS (lib/ops/sms.ts).',
   TWILIO_AUTH_TOKEN: 'Secret. Server only. Its token.',
   TWILIO_FROM: 'Server only. Who the SMS comes from: a name of up to 11 letters (LedgerChat), a number of Twilio (+…) or a messaging service (MG…). To a Romanian phone it has to be a name, which needs a paid Twilio account.',
+  NEXT_PUBLIC_LIVING_CHATS: 'Living chats (docs/design/LIVING_CHATS.md): works asked from a chat and done in the cloud by the person\'s own linked agent, with their own Anthropic key. "1": everyone. "pilot": only AGENT_PILOT_ACCOUNTS see it. Anything else: off, and nothing of it is on screen. Fixed at build time: redeploy after changing it.',
   AGENT_PILOT_ACCOUNTS: 'Server only. Ethereum addresses of the accounts that see Ledger Chat Agent while NEXT_PUBLIC_AGENT_CHAT is "pilot", separated by commas, at most 10 (app/api/agents/pilot). Empty or malformed: nobody. Read at each request.',
   NEXT_PUBLIC_PQ_DM: '1 lets people turn on the post-quantum layer (X-Wing) in a private chat (lib/xmtp/pq-bridge.ts). Empty or anything else: off; layer messages are still hidden when read.',
   AZTEC_VALUE_MODE: '"exits-only" stops new value without a deploy (read at every value action). Empty or "open": normal.',

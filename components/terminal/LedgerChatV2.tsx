@@ -232,10 +232,15 @@ import { isTombstone, REVOKED_MARK, tombstoneOf } from '@/lib/chat/revoked-tombs
 import { ScamShieldBanner } from '@/components/chat/safety/ScamShieldBanner';
 import { detectSecret, loadWordlist, SECRET_TEXT, type SecretKind } from '@/lib/safety/secret-guard';
 import { useAgentEntry } from '@/lib/assistant/pilot';
-import { askableFile, messagesBefore, quotable } from '@/lib/assistant/handoff';
+import { quoteAround } from '@/lib/assistant/quote-around';
 import type { Quote } from '@/lib/assistant/types';
-import { loadAttachment } from '@/components/chat/RemoteAttachmentBubble';
+import { MessageAsks } from '@/components/chat/MessageAsks';
 import { AgentRow } from '@/components/assistant/AgentRow';
+import { ChatWorkLine } from '@/components/works/WorkLine';
+import { WorksRow } from '@/components/works/WorksRow';
+import { AskWorkItem, askWorkDrawer } from '@/components/works/AskWorkItem';
+import { useLivingChats } from '@/lib/works/flag';
+import { isQuietNews } from '@/lib/works/store';
 import { mergeIntoDraft } from '@/lib/chat/share-target';
 import { RevokedDeviceBanner } from '@/components/chat/RevokedDeviceBanner';
 import { attachmentPreview, isAttachmentMessage, parseAttachmentMessage } from '@/lib/chat/remote-attachment';
@@ -247,6 +252,7 @@ import { epochForPeer, RecordEpochError, setRecordEpochProvider } from '@/lib/ch
 import { installRecordWorker } from '@/lib/chat/record-worker';
 import { prepareAttachmentMessage, AttachmentError } from '@/lib/chat/send-attachment';
 const AgreementComposer = moneyOnly(dynamic(() => import('@/components/chat/AgreementComposer').then(m => m.AgreementComposer), { ssr: false }));
+const WorksMount = dynamic(() => import('@/components/works/WorksMount').then(m => m.WorksMount), { ssr: false });
 const GuessHost = dynamic(() => import('@/components/guess/GuessHost').then(m => m.GuessHost), { ssr: false });
 const GiftShop = dynamic(() => import('@/components/gifts/GiftShop').then(m => m.GiftShop), { ssr: false });
 const GiftLook = dynamic(() => import('@/components/gifts/GiftLook').then(m => m.GiftLook), { ssr: false });
@@ -406,7 +412,7 @@ export const isSystemSignal = (content: any): boolean => {
 // Scheduled-call invitations are stored as their label too: the list keeps only the first 30 characters, which would cut the JSON.
 // Articles too: the list would show the start of their JSON.
 // A message that disappears leaves no text in the list: its line outlives it, on the screen and on this device's disk (30 Dec 2026).
-const lastMessageOf = (content: string, burnAtNs?: number): string => (disappears(content, burnAtNs) ? DISAPPEARING_PREVIEW : carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::') || content.includes(CONTACT_PREFIX) || readGuess(unwrapMessage(content).text) !== null)) ? formatMessagePreview(content) : content);
+const lastMessageOf = (content: string, burnAtNs?: number): string => (disappears(content, burnAtNs) ? DISAPPEARING_PREVIEW : carriesSecret(content) || (typeof content === 'string' && (content.includes('__MEETING__::') || content.includes('__ARTICLE__::') || content.includes(CONTACT_PREFIX) || readGuess(unwrapMessage(content).text) !== null || content.startsWith('/work '))) ? formatMessagePreview(content) : content);
 
 const carriesSecret = (content: unknown): boolean => {
   if (typeof content !== 'string') return false;
@@ -445,6 +451,7 @@ export const formatMessagePreview = (content: string, burnAtNs?: number): string
   if (meeting) return meetingPreview(meeting);
   // A shared contact (099): its username, never the JSON.
   if (cleanContent.startsWith(CONTACT_PREFIX)) return contactCardPreview(parseContactCard(cleanContent));
+  if (/^\/work [A-Z2-9]{4} \d/.test(cleanContent)) return 'You asked for a work'; // Living chats: never its JSON
   // Guess me: its link, which the list would cut in half.
   if (readGuess(cleanContent)) return GUESS_PREVIEW;
 
@@ -575,7 +582,7 @@ function attachVideo(el: HTMLVideoElement | null, stream: MediaStream | null) {
   el.muted = true;
   if (stream && el.paused) el.play().catch(() => {});
 }
-import { Archive, ArchiveRestore, ChevronUp, ChevronDown, MessageSquare, MessageCircleQuestion, Plus, ArrowUp, WifiOff, Pin, Check, ScanQrCode, Camera, FileText, Sticker, ListChecks, CreditCard, Receipt, Waves, Navigation, Timer, Info, Minimize2, Mail, ShieldCheck, Reply, Forward, Pencil, Flag, MessagesSquare, Globe, Gift } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronUp, ChevronDown, MessageSquare, Plus, ArrowUp, WifiOff, Pin, Check, ScanQrCode, Camera, FileText, Sticker, ListChecks, CreditCard, Receipt, Waves, Navigation, Timer, Info, Minimize2, Mail, ShieldCheck, Reply, Forward, Pencil, Flag, MessagesSquare, Globe, Gift } from 'lucide-react';
 import { MonitorUp, SwitchCamera } from 'lucide-react';
 import { SquarePen, Palette, BellOff, Keyboard, CalendarClock, CalendarPlus, CircleDot, CheckCheck, PinOff, QrCode, AtSign, BookOpen, CheckSquare } from 'lucide-react';
 import { CONTACT_OPEN_EVENT, CONTACT_PREFIX, contactCardPreview, parseContactCard } from '@/lib/chat/contact-card';
@@ -1268,6 +1275,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
   // The agent over the chat, with the one message picked in the menu (lib/assistant/handoff.ts).
   const [askAgent, setAskAgent] = useState<{ quote: Quote | null; file?: () => Promise<File> } | 'open' | null>(null);
   const agentEntry = useAgentEntry(address || null);
+  const livingChats = useLivingChats(address || null); // docs/design/LIVING_CHATS.md
   const secretOkRef = useRef(false);
   const wordlistRef = useRef<ReadonlySet<string> | null>(null);
   useEffect(() => { let live = true; loadWordlist().then((l) => { if (live) wordlistRef.current = l; }); return () => { live = false; }; }, []);
@@ -8653,7 +8661,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 if (msgConvPeer) {
                   // Same rules and same words as the alert on this device, and no text unless previews are on (pushRelayText).
                   const shown = previewWords(formatMessagePreview(String(mappedContent || content || ''), burnAtNs), tr, content);
-                  const chatMuted = (() => { try { return !!localStorage.getItem('ledger_muted_' + String(msgConvPeer).toLowerCase()); } catch { return false; } })();
+                  // How a work goes on rings for nobody: it is there when one looks (Living chats).
+                  const chatMuted = isQuietNews(msgConvPeer, mappedContent) || (() => { try { return !!localStorage.getItem('ledger_muted_' + String(msgConvPeer).toLowerCase()); } catch { return false; } })();
                   const relay = pushRelayText(ledgerSettings, chatMuted, shown, chatAlwaysNotifies(msgConvPeer, typeof localStorage === 'undefined' ? null : localStorage));
                   if (relay.send && shown) push.notifyIfHidden(msgConvPeer, relay.body);
                   // Notifications allowed, and this browser never signed up for push (Settings › Notifications): nothing would come back to it.
@@ -8705,7 +8714,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     // a muted chat and the "Private messages" toggle all apply.
                     const dndOn = quietForChat((ledgerSettings as any)?.do_not_disturb, chatAlwaysNotifies(msgConvPeer, typeof localStorage === 'undefined' ? null : localStorage));
                     const chatMuted = (() => { try { return !!localStorage.getItem('ledger_muted_' + String(msgConvPeer || '').toLowerCase()); } catch { return false; } })();
-                    if (!dndOn && !chatMuted && ledgerSettings?.notifications_private !== false) {
+                    if (!dndOn && !chatMuted && ledgerSettings?.notifications_private !== false && !isQuietNews(msgConvPeer, content)) {
                       // Design 290: the same three choices as every message alert (the text, only the
                       // name, or only «New message»), in the person's language; the name as the app shows it.
                       const note = messageNotification(ledgerSettings as any, getDisplayName(String(msgConvPeer || '')) || shortAddr(msgConvPeer), previewWords(formatMessagePreview(content), tr, content));
@@ -8787,7 +8796,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               if (fromPeer && says && !heldByShield) {
                 // Design 217: Do not disturb as it applies to this chat ("Always notify" lifts it).
                 const dnd = quietForChat((ledgerSettings as any)?.do_not_disturb, chatAlwaysNotifies(bgPeerLower, typeof localStorage === 'undefined' ? null : localStorage));
-                const notifEnabled = ledgerSettings?.notifications_private !== false;
+                const notifEnabled = ledgerSettings?.notifications_private !== false && !isQuietNews(msgConvPeer, mappedContent);
                 const mutedPeer = (() => { try { return !!localStorage.getItem('ledger_muted_' + bgPeerLower); } catch { return false; } })();
                 // In front, the app makes the sound and the alert of the system comes without its own: one message, one sound.
                 const soundHere = !dnd && !mutedPeer && notifEnabled && !document.hidden && messageSoundsOn();
@@ -10992,6 +11001,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 <div className="pb-1">
                   <PrivateNotesRow active={privateNotesOpen} onOpen={() => { setPrivateNotesOpen(true); if (!compactLayout) setActivePeer(null); }} />
                   {agentEntry && <AgentRow onOpen={() => setAskAgent('open')} />}
+                  {livingChats && <WorksRow />}
                   <GuessRow />
                   <div className="mx-5 md:mx-4 mt-1 h-px bg-black/[0.06]" aria-hidden="true" />
                 </div>
@@ -11104,6 +11114,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                         readReceipts={ledgerSettings?.show_read_receipts !== false}
                         unreadCount={conv.unreadCount || 0}
                         avatar={<Avatar address={conv.peerAddress} size={48} />}
+                        work={livingChats ? <ChatWorkLine peer={conv.peerAddress} /> : undefined}
                         selected={chatSelection ? chatSelection.has(conv.peerAddress.toLowerCase()) : undefined}
                         onContextMenu={(e) => {
                           e.preventDefault();
@@ -11988,6 +11999,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                             { id: 'poll', group: 'Plan', icon: <ListChecks size={19} strokeWidth={1.8} />, label: tr("Poll"), sublabel: tr("Ask a question with options"), onClick: () => { setShowPollCreator(true); setShowAppDrawer(false); } },
                             ...(guessOn() ? [{ id: 'guess', group: 'Share' as const, icon: <GuessGlyph size={19} />, label: tr("Guess me"), sublabel: tr("Five picks a day: can they guess yours?"), onClick: () => { openGuess(); setShowAppDrawer(false); } }] : []),
                             { id: 'meeting', group: 'Plan', icon: <CalendarPlus size={19} strokeWidth={1.8} />, label: tr("Schedule a call"), sublabel: tr("Voice or video, at a set time"), onClick: () => { setShowMeetingSheet(true); setShowAppDrawer(false); } },
+                            ...askWorkDrawer(livingChats, activePeer, tr, () => setShowAppDrawer(false)),
                             { id: 'schedule', group: 'Plan', icon: <CalendarClock size={19} strokeWidth={1.8} />, label: tr("Schedule a message"), sublabel: tr("Write now, send later"), onClick: () => { setShowScheduleSheet(true); setShowAppDrawer(false); } },
                             ...(peerIsWallet && giftsShown() ? [{ id: 'gift', group: 'Share' as const, icon: <Gift size={19} strokeWidth={1.8} />, label: tr("Gift"), sublabel: giftsConfig()?.free ? tr("First edition: free") : giftsOn() ? tr("Something to keep, on Base") : tr("Look at them: they cannot be given yet"), onClick: () => { openGifts(); setShowAppDrawer(false); } }] : []),
                             ...(peerIsWallet ? [
@@ -12919,26 +12931,8 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                  }} className={item}>
                    <Copy size={16} strokeWidth={1.8} className="text-[var(--ld-text-2)]" />{" "}{tr("Copy")}
                  </button>
-                 {agentEntry && !targetMsg?.burnAtNs && (quotable(contextMenu.content, carriesSecret) || askableFile(contextMenu.content)) && (
-                   <button role="menuitem" type="button" data-testid="ask-agent" onClick={() => {
-                     const text = quotable(contextMenu.content, carriesSecret); const att = askableFile(contextMenu.content);
-                     setContextMenu(null);
-                     if (att) {
-                       setAskAgent({ quote: null, file: async () => { const d = await loadAttachment(att); return new File([await (await fetch(d.url)).blob()], att.filename, { type: d.type }); } });
-                       return;
-                     }
-                     if (!text || !activePeer) return;
-                     // The ones before it are only offered: the agent sends them if the person adds them there. The same rules as the
-                     // thread: nothing deleted, cleared or made to disappear.
-                     const conv = `dm-${activePeer.toLowerCase()}`; const cleared = clearedAtMs(activePeer, [effectiveAddress, address]);
-                     const near = messages.filter(m => (m.conversationId || '').toLowerCase() === conv && !m.burnAtNs && !isHidden(activePeer, m.id) && !isControlMessage(m)
-                       && (cleared <= 0 || survivesClear(m.sentAtNs ?? m.sentAt ?? m.sent, cleared)))
-                       .map(m => ({ id: String(m.id), content: m.content, sentAt: Number(m.sentAtNs) || 0, from: m.isMe || (client?.inboxId && m.senderInboxId === client.inboxId) ? 'me' : String(m.senderInboxId || m.senderAddress || '?') }));
-                     setAskAgent({ quote: { text, mine, before: messagesBefore(near, String(contextMenu.id), 'me', carriesSecret) } });
-                   }} className={item}>
-                     <MessageCircleQuestion size={16} strokeWidth={1.8} className="text-[var(--ld-text-2)]" aria-hidden="true" />{" "}{tr("Ask Ledger Chat Agent")}
-                   </button>
-                 )}
+                 <MessageAsks content={contextMenu.content} burns={!!targetMsg?.burnAtNs} peer={activePeer} agent={!!agentEntry} works={livingChats} secret={carriesSecret} className={item} onAskAgent={setAskAgent} onClose={() => setContextMenu(null)}
+                   quote={(peer, text) => quoteAround(messages, { peer, id: String(contextMenu.id), text, mine }, { inboxId: client?.inboxId, accounts: [effectiveAddress, address] }, carriesSecret)} />
                  {/* Design 097: the link carries only the message id; it opens for people already in this chat. */}
                  {canLinkMessage(contextMenu.id, contextMenu.content) && (
                    <button role="menuitem" type="button" data-testid="copy-message-link" onClick={() => {
@@ -13377,6 +13371,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                  ? <><ArchiveRestore size={16} strokeWidth={1.8} className="text-[#4b4f3b]" />{" "}{tr("Move to inbox")}</>
                  : <><Archive size={16} strokeWidth={1.8} className="text-[#4b4f3b]" />{" "}{tr("Archive")}</>}
              </button>
+             <AskWorkItem on={livingChats} peer={sidebarMenu.peer} onClose={() => setSidebarMenu(null)} testId="ask-work-row" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#141900] text-left" />
              <button role="menuitem" type="button" onClick={() => { const p = sidebarMenu.peer; setSidebarMenu(null); setChatSelection(startChatSelection(p)); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#f2ede4] text-[14.5px] text-[#141900] text-left">
                <CheckSquare size={16} strokeWidth={1.8} className="text-[#4b4f3b]" />{" "}{tr("Select")}
              </button>
@@ -13611,6 +13606,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           />
         )}
 
+        {livingChats && address && client && <WorksMount account={address} client={client} chats={conversations} nameOf={getDisplayName} onOpenChat={(peer) => { if (askPinFirst(peer)) return; setActiveCommunity(null); setActivePeer(peer); setShowList(false); }} />}
         {/* ── Guess me (docs/product/guess.md): opened by its card, the + menu, /guess or its line in the list ── */}
         <GuessHost
           to={activePeer ? getDisplayName(activePeer) : undefined}

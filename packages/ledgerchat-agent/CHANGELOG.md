@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.5.0 (2027-01-01)
+
+It can do works in Anthropic's cloud, which go on with this computer off.
+
+Added
+- **Works** (`src/works/`): what you ask for from a chat in Ledger Chat is done by Claude Managed Agents, with your own Anthropic key. This program starts it, looks at it every minute and tells you; if it is closed, the work goes on, and on coming back it catches up. Three at the same time, each with its own limit.
+- `works-key` checks your Anthropic key and saves it. `works` does only that, for a machine that is always on (`docker/Dockerfile`). `works-try` does one real work, to see it go on with this computer off: it costs money, and asks first. `doctor` checks the key.
+- **The night.** From "I am going to sleep" until the hour you choose it sends nothing, and then one message. What a task on the computer wanted to say waits for the morning too. What needs your approval is not done.
+
+Changed
+- A message of yours longer than 2,000 characters is still read only up to there, and now it says so.
+
+Fixed
+- With an approval open, anything about a work would have counted as the answer, and declined it. Works are now recognised before that.
+
 ## 3.4.0 (2026-12-27)
 
 It follows Ledger Chat to its own message network, by itself.
