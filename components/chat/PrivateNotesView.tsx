@@ -347,7 +347,7 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
       </div>
 
       {/* Composer: + circle and the message pill (Liquid Porcelain Glass) */}
-      <div className="shrink-0 px-3 sm:px-6 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 px-3 sm:px-6 pt-2 pb-[max(10px,var(--hl-safe-b))]">
         <AnimatePresence>
           {drawer && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ type: 'spring', damping: 30, stiffness: 420 }}

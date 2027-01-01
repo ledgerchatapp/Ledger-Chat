@@ -166,7 +166,7 @@ export default async function SecurityPage() {
 
         <section id="report" className={g.section} aria-labelledby="report-title">
           <div className={s.wrap}>
-            <div className={`${s.closing} brand-cipher-ink`}>
+            <div data-tone="fixed" className={`${s.closing} brand-cipher-ink`}>
               <h2 className={s.h2} id="report-title">{__t("Found a vulnerability?")}</h2>
               <p className={s.body}>{__t("Report it privately, first. Please do not open a public issue. The disclosure policy is in the trust centre.")}</p>
               <a className={s.btn} href={EXTERNAL_LINKS.github.security} target="_blank" rel="noopener noreferrer">{__t("Report privately on GitHub")}<Arrow /></a>

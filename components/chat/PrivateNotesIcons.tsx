@@ -10,14 +10,15 @@
  * concave cut, with one horizontal line inside for the pages.
  */
 
+import { words } from '@/lib/theme/colours';
 import React from 'react';
 import { AVATAR_RADIUS } from '@/components/chat/UserAvatar';
 
 export function VerifiedBlueCheckBadge({ size = 16, className = '', title = 'Verified' }: { size?: number; className?: string; title?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={title} className={`hl-verified-check shrink-0 ${className}`}>
-      <circle cx="12" cy="12" r="12" fill="#141900" />
-      <path d="M6.3 12.1 L10.45 16.95 L18.6 6.95" fill="none" stroke="#fff9f2" strokeWidth="2.1" strokeLinecap="butt" strokeLinejoin="miter" />
+      <circle cx="12" cy="12" r="12" fill={words('#141900')} />
+      <path d="M6.3 12.1 L10.45 16.95 L18.6 6.95" fill="none" stroke={words('#fff9f2')} strokeWidth="2.1" strokeLinecap="butt" strokeLinejoin="miter" />
     </svg>
   );
 }

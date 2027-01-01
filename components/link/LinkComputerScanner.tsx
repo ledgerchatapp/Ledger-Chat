@@ -301,7 +301,7 @@ export function LinkComputerScanner({
   })();
 
   return createPortal(
-    <div className="fixed inset-0 z-[700] flex flex-col bg-[#141900] text-white" role="dialog" aria-modal="true" aria-labelledby="link-scan-title">
+    <div data-tone="fixed" className="fixed inset-0 z-[700] flex flex-col bg-[#141900] text-white" role="dialog" aria-modal="true" aria-labelledby="link-scan-title">
       <style>{`
         @keyframes hl-scan-sweep { 0% { transform: translateY(0); opacity: 0 } 12% { opacity: 1 } 88% { opacity: 1 } 100% { transform: translateY(calc(var(--vf) - 2px)); opacity: 0 } }
         @keyframes hl-pop { 0% { transform: scale(.6); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
@@ -344,7 +344,7 @@ export function LinkComputerScanner({
       </div>
 
       {/* Sheet */}
-      <div className="relative z-10 rounded-t-[28px] bg-white px-5 pt-5 text-[#141900] shadow-[0_-12px_40px_rgba(20,25,0,0.25)]" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }} aria-live="polite">
+      <div className="relative z-10 rounded-t-[28px] bg-white px-5 pt-5 text-[#141900] shadow-[0_-12px_40px_rgba(20,25,0,0.25)]" style={{ paddingBottom: 'max(20px, var(--hl-safe-b))' }} aria-live="polite">
         <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-[#e8e8e6]" aria-hidden="true" />
         {sheet}
       </div>

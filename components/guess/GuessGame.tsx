@@ -293,7 +293,7 @@ export function GuessGame({ start, chat, onLit, onClose }: {
       </>
     );
   }
-  return <div className={`${s.stage} ${lit ? s.lit : ''}`} data-testid="guess" data-view={view.v}>{body}</div>;
+  return <div data-tone="fixed" className={`${s.stage} ${lit ? s.lit : ''}`} data-testid="guess" data-view={view.v}>{body}</div>;
 }
 
 /** Somebody who does not exist, to see the whole game without waiting for anybody. Their picks change each day. */

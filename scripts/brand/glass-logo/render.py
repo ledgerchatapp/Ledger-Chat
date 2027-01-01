@@ -54,7 +54,7 @@ FILES=[
  ('packages/ledgerchat-agent/installer/icon.png','lente',192,'icon',False),
  # dark mode, new files
  ('public/favicon-dark-32x32.png','noche',32,'small',True),
- ('public/boot-mark.webp','lente',112,'small',False),('public/boot-mark-dark.webp','noche',112,'small',False),
+ 
  # inside the app (components/shared/LedgerChatLogo.tsx), above 32 px
  (L+'app/lente-192.webp','lente',192,'icon',True),(L+'app/noche-192.webp','noche',192,'icon',True),
 ]

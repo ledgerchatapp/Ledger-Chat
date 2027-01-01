@@ -25,6 +25,9 @@ import './brand.css'
 import './liquid-glass-kit.css'
 
 import './smooth-scroll.css'
+// Dark mode, after everything it changes.
+import './theme-dark.css'
+import './logo-noche.css'
 
 
 
@@ -53,6 +56,8 @@ import { legacyReadOnlyOn } from '@/lib/communities/legacy';
 import { selfHost } from '@/lib/site/self-host';
 import { testCopy } from '@/lib/site/test-copy';
 import { wireConfig } from '@/lib/wire/config';
+import { AppearanceKeeper } from '@/components/theme/AppearanceKeeper';
+import { BOOT_SCRIPT, THEME_COLOR } from '@/lib/theme/appearance';
 
 /** New communities are MLS groups unless the operator turned it off (lib/communities/legacy.ts). */
 const NEW_COMMUNITIES_MLS = legacyReadOnlyOn();
@@ -184,7 +189,7 @@ export const metadata = {
 
 export const viewport = {
 
-  themeColor: '#FFF9F2',
+  themeColor: THEME_COLOR.light, // in dark mode BOOT_SCRIPT changes it
 
   width: 'device-width',
 
@@ -308,13 +313,12 @@ export default async function RootLayout({
 
   return (
 
-    <html lang={HTML_LANG[locale]} className={`light bg-white ${fontVariables}`} suppressHydrationWarning data-scroll-behavior="smooth" data-chat-only={chatOnly ? '' : undefined} data-by-invitation={selfHost() && process.env.SELF_HOST_ACCESS !== 'open' ? '' : undefined}
+    <html lang={HTML_LANG[locale]} className={`light bg-white ${fontVariables}`} suppressHydrationWarning data-theme="light" data-scroll-behavior="smooth" data-chat-only={chatOnly ? '' : undefined} data-by-invitation={selfHost() && process.env.SELF_HOST_ACCESS !== 'open' ? '' : undefined}
       data-signed-in={signedIn ? '' : undefined}>
 
       <head>
-        {/* The boot mark's image (components/layout/BootMark.tsx): fetched before the first paint so it never pops in.
-            Only the app shell shows it. */}
-        {withoutShell ? null : <link rel="preload" href="/boot-mark.webp" as="image" type="image/webp" />}
+        {/* Light or dark, before anything is painted (lib/theme/appearance.ts). First of all, so nobody sees the other one go by. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         <meta charSet="utf-8" />
         {/* The texts of the language: they download beside the page and delay nothing that is seen (lib/i18n/client.tsx waits for them). */}
         {texts ? <script async src={texts.path} nonce={nonce} suppressHydrationWarning /> : null}
@@ -346,7 +350,9 @@ export default async function RootLayout({
             from the physical screen, so a phone never gets the tablet or desktop layout. The one exception is
             the inner display of a book-style foldable held open in landscape (iPhone Duo: 669 x 951, laid out
             951 px wide): a short side of 600–699 px, a long side of at least 900 and a layout as wide as the
-            screen, never wider (lib/layout/mobileViewport.ts, docs/design/IPHONE_DUO.md). Next.js rewrites the tag on navigation, so it is put back whenever it changes. */}
+            screen, never wider (lib/layout/mobileViewport.ts, docs/design/IPHONE_DUO.md). Next.js rewrites the tag when it starts and on navigation, so ours is a tag of its own, after it: the last one rules. Theirs is never
+            touched, or React does not know it when it starts and puts another, and the whole page was laid out at the other width and then
+            again (Lighthouse, 1 Jan 2027: 344 ms blocked). If one comes after ours, ours goes behind it at once. */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(function(){try{
 var ua=navigator.userAgent||'';var mobile=/iPhone|iPad|iPod|Android/i.test(ua);
 var named=/MetaMaskMobile|TrustWallet|Trust\\/|CoinbaseWallet|CoinbaseBrowser|Rainbow|OKApp|Phantom|imToken|TokenPocket|BitKeep|Bitget|Zerion|BinanceWeb3|Rabby|SafePal|Uniswap/i.test(ua);
@@ -360,10 +366,11 @@ if(wallet)document.documentElement.setAttribute('data-wallet-browser','1');
 var width='device-width',scale='1';
 var locked=ios;
 var tag=function(){return 'width='+width+', initial-scale='+scale+', minimum-scale='+scale+', viewport-fit=cover'+(wallet?', interactive-widget=resizes-content':'')+(locked?', maximum-scale='+scale:'')};
-var busy=false;
-var si=function(){if(busy)return;busy=true;try{var c=tag();var m=document.querySelectorAll('meta[name="viewport"]');if(!m.length){var n=document.createElement('meta');n.name='viewport';n.content=c;document.head.appendChild(n)}else{for(var i=0;i<m.length;i++)if(m[i].getAttribute('content')!==c)m[i].setAttribute('content',c)}}finally{busy=false}};
-var mo=null;var watch=function(){try{if(mo)mo.disconnect();var m=document.querySelector('meta[name="viewport"]');if(m){mo=new MutationObserver(si);mo.observe(m,{attributes:true,attributeFilter:['content']})}}catch(e){}};
-var queued=false;var onHead=function(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;si();watch()})};
+var busy=false,own=null;
+var si=function(again){if(busy)return;busy=true;try{var c=tag();if(!own){own=document.createElement('meta');own.setAttribute('name','viewport');own.setAttribute('data-hl','')}
+var m=document.querySelectorAll('meta[name="viewport"]'),last=m[m.length-1]===own;if(own.getAttribute('content')!==c)own.setAttribute('content',c);if(again===true||!last)document.head.appendChild(own)}finally{busy=false}};
+var mo=null;var watch=function(){try{if(mo)mo.disconnect();var m=document.querySelector('meta[name="viewport"]:not([data-hl])');if(m){mo=new MutationObserver(function(){si(true)});mo.observe(m,{attributes:true,attributeFilter:['content']})}}catch(e){}};
+var queued=false;var onHead=function(){si();if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;watch()})};
 var LARGER=1.12,NARROW=320,NARROWEST=300,LOWEST=360;
 var vv=window.visualViewport,framed=window.parent!==window,want=0,tries=3,pinched=false,plain=false,stuck=false,letters=1,outer=0;
 var laid=function(){return de.clientWidth||innerWidth};
@@ -379,12 +386,12 @@ if(flat)t=Math.max(t,w*Math.min(1,LOWEST/s));
 t=Math.round(Math.min(raw,t));if(raw-t<2)return;
 want=t;width=String(t);scale=(raw/t).toFixed(4);si();
 }catch(e){}};
-var look=function(){if(framed||document.hidden||!laid())return;
+var look=function(){if(framed||document.hidden)return;si();if(!laid())return;
 var cut=!!(vv&&!pinched&&width!=='device-width'&&vv.width<want*0.96);
 if(!cut&&Math.abs(laid()-want)<=2){tries=3;return}
 if(tries>0){tries--;fit();setTimeout(look,300)}else{plain=true;stuck=cut;fit()}};
 var again=function(){if(document.hidden)return;tries=3;if(plain?!stuck:width!=='device-width'&&letterSize()!==letters){plain=false;fit()}setTimeout(look,120);setTimeout(look,900)};
-si();fit();watch();document.addEventListener('DOMContentLoaded',function(){si();watch();look()},{once:true});
+si();fit();watch();document.addEventListener('DOMContentLoaded',function(){si();watch()},{once:true});
 try{new MutationObserver(onHead).observe(document.head,{childList:true})}catch(e){}
 window.addEventListener('load',again);window.addEventListener('pageshow',again);document.addEventListener('visibilitychange',again);
 window.addEventListener('orientationchange',function(){pinched=false;tries=3;fit();setTimeout(look,350);setTimeout(look,900)});
@@ -508,13 +515,13 @@ document.addEventListener('focusout',off,true);
     box.setAttribute('role', 'alertdialog');
     box.setAttribute('aria-live', 'assertive');
     box.setAttribute('data-chunk-recovery', '1');
-    box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff9f2;color:#141900;font:16px/1.5 system-ui,-apple-system,sans-serif;text-align:center';
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:rgb(var(--b-fff9f2, 255 249 242));color:rgb(var(--t-141900, 20 25 0));font:16px/1.5 system-ui,-apple-system,sans-serif;text-align:center';
     var inner = document.createElement('div');
     inner.style.cssText = 'max-width:420px';
     var h = document.createElement('h1'); h.textContent = TEXTS.title; h.style.cssText = 'font-size:20px;font-weight:600;margin:0 0 8px';
-    var p = document.createElement('p'); p.textContent = TEXTS.body; p.style.cssText = 'margin:0 0 20px;color:#4b4f3b';
+    var p = document.createElement('p'); p.textContent = TEXTS.body; p.style.cssText = 'margin:0 0 20px;color:rgb(var(--t-4b4f3b, 75 79 59))';
     var b = document.createElement('button'); b.type = 'button'; b.textContent = TEXTS.button;
-    b.style.cssText = 'min-height:48px;padding:0 24px;border-radius:999px;border:0;background:#141900;color:#fff9f2;font:inherit;font-weight:600;cursor:pointer';
+    b.style.cssText = 'min-height:48px;padding:0 24px;border-radius:999px;border:0;background:rgb(var(--b-141900, 20 25 0));color:rgb(var(--t-fff9f2, 255 249 242));font:inherit;font-weight:600;cursor:pointer';
     b.onclick = function() { try { sessionStorage.removeItem(RELOAD_TS_KEY); } catch (e) {} clearAndReload(); };
     inner.appendChild(h); inner.appendChild(p); inner.appendChild(b); box.appendChild(inner);
     document.body.appendChild(box);
@@ -681,6 +688,7 @@ document.addEventListener('focusout',off,true);
 
         <I18nProvider locale={locale} urlLocale={await urlLanguage()} messages={few ?? (texts ? undefined : {})} file={texts?.path}>
         {/* The app's shell (components/layout/AppShell.tsx). The phone landing, /play and /lab neither draw nor download it. */}
+        <AppearanceKeeper />
         {withoutShell ? <>{children}<GlassStart /></> : <AppShellLoader cookies={wallet}>{children}</AppShellLoader>}
         </I18nProvider>
 

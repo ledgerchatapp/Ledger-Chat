@@ -178,7 +178,7 @@ export async function HomeLanding() {
         </section>
 
         {/* What everyone else sees: the page turns to ink */}
-        <section id="visibility" className={h.ink} aria-labelledby="visibility-title">
+        <section id="visibility" data-tone="fixed" className={h.ink} aria-labelledby="visibility-title">
           <div className={s.wrap}>
             <div className={h.inkHead}>
               <h2 className={s.h2} id="visibility-title">{H.SEES.title}</h2>
@@ -265,7 +265,7 @@ export async function HomeLanding() {
         {/* Every screen */}
         <section id="start" className={h.start} aria-labelledby="start-title">
           <div className={s.wrap}>
-            <div className={`${s.closing} brand-cipher-ink`}>
+            <div data-tone="fixed" className={`${s.closing} brand-cipher-ink`}>
               <h2 className={s.h2} id="start-title">{K.CLOSING.title}</h2>
               <p className={s.body}>{K.CLOSING.body}</p>
               <a className={s.btn} href="/chat">{t('Open Ledger Chat')}<Arrow /></a>

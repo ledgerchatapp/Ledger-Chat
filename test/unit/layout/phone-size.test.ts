@@ -19,12 +19,16 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebK
 const ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0 Mobile Safari/537.36';
 const METAMASK = `${ANDROID} MetaMaskMobile`;
 
+const NEXT = 'width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover';
+type Tag = { style: object; getAttribute: (n: string) => string | null; setAttribute: (n: string, v: string) => void };
 type Phone = { ua: string; w: number; h: number; pageZoom?: number; letters?: number; flat?: boolean; ignoresTag?: boolean; cropsTag?: boolean; framed?: number; touch?: boolean };
 
 function open(phone: Phone) {
   const ios = /iPhone|iPad/.test(phone.ua);
   const state = { pageZoom: phone.pageZoom ?? 1, letters: phone.letters ?? 17, flat: !!phone.flat, hidden: false, lost: 0 };
-  const tag = { content: 'width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover', writes: 0 };
+  /** The tags of the page, and the one that rules: the last that was put or written, as in WebKit and Blink. */
+  const tag = { content: NEXT, writes: 0 };
+  const tags: Tag[] = [];
   const view = () => (phone.framed ? phone.framed : state.flat ? phone.h : phone.w);
   /** WebKit: the layout width and the scale on screen, from the tag and the page zoom. */
   const page = () => {
@@ -40,7 +44,11 @@ function open(phone: Phone) {
   const heard: Record<string, Listener[]> = {};
   const listen = (on: string) => (name: string, f: Listener) => { (heard[`${on}:${name}`] ??= []).push(f); };
   const attributes: Record<string, string> = {};
-  const meta = { getAttribute: () => tag.content, setAttribute: (_: string, v: string) => { tag.content = v; tag.writes++; state.lost = 0; } };
+  const rule = (v: string) => { tag.content = v; tag.writes++; state.lost = 0; };
+  const newTag = (content?: string): Tag => { const has: Record<string, string> = content ? { name: 'viewport', content } : {}; const el: Tag = { style: {}, getAttribute: (n) => has[n] ?? null, setAttribute: (n, v) => { has[n] = v; if (n === 'content' && tags.includes(el)) rule(v); } }; return el; };
+  const head = { appendChild: (el: Tag) => { if (tags.includes(el)) tags.splice(tags.indexOf(el), 1); tags.push(el); rule(el.getAttribute('content')!); } };
+  tags.push(newTag(NEXT));
+  const observers: { f: () => void; on?: unknown }[] = [];
   const timers: { at: number; f: () => void }[] = [];
   let now = 0;
   const de = {
@@ -63,12 +71,12 @@ function open(phone: Phone) {
     get innerWidth() { return page().laid; },
     matchMedia: window.matchMedia,
     document: {
-      documentElement: de, head: {}, activeElement: null, get hidden() { return state.hidden; },
-      querySelector: () => meta, querySelectorAll: () => [meta], addEventListener: listen('document'),
-      createElement: () => ({ style: {} }),
+      documentElement: de, head, activeElement: null, get hidden() { return state.hidden; },
+      querySelector: () => tags.find((t) => t.getAttribute('data-hl') === null) ?? null, querySelectorAll: () => tags, addEventListener: listen('document'),
+      createElement: () => newTag(),
     },
     getComputedStyle: () => ({ fontSize: `${state.letters}px` }),
-    MutationObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class { me: { f: () => void; on?: unknown }; constructor(f: () => void) { this.me = { f }; observers.push(this.me); } observe(on: unknown) { this.me.on = on; } disconnect() { this.me.on = undefined; } },
     requestAnimationFrame: (f: () => void) => timers.push({ at: now + 16, f }),
     setTimeout: (f: () => void, ms = 0) => timers.push({ at: now + ms, f }), clearTimeout: () => {},
     Math, parseFloat, String, Number,
@@ -83,7 +91,9 @@ function open(phone: Phone) {
   };
   const fire = (name: string, e?: unknown) => { for (const f of heard[name] ?? []) f(e); settle(); };
   fire('document:DOMContentLoaded'); fire('window:load');
-  return { state, tag, fire, laid: () => page().laid, scale: () => page().scale, seen: () => view() / page().scale, device: () => attributes['data-hl-device'] };
+  /** Another script writes the tag: what the observers do before anything is drawn, and only then the rest. */
+  const rewrite = (content: string) => { head.appendChild(newTag(content)); tag.writes = 0; for (const o of observers) if (o.on === sandbox.document.head) o.f(); const at = { laid: page().laid, writes: tag.writes }; settle(); return at; };
+  return { state, tag, theirs: () => tags[0].getAttribute('content'), fire, rewrite, laid: () => page().laid, scale: () => page().scale, seen: () => view() / page().scale, device: () => attributes['data-hl-device'] };
 }
 
 /** On screen, in points: what the app draws at `px`. */
@@ -145,6 +155,18 @@ describe('it stays right while the app is used', () => {
     p.fire('document:visibilitychange');
     expect(p.laid()).toBe(348);
     expect(p.seen()).toBeCloseTo(348, 0);
+  });
+
+  it('the tag of Next.js is never touched: React knows it when it starts, and the page is laid out once', () => {
+    for (const ua of [IPHONE, ANDROID, METAMASK]) expect(open({ ua, w: 390, h: 844 }).theirs()).toBe(NEXT);
+  });
+
+  it('if another tag comes, ours rules again before anything is drawn, and nothing is measured again', () => {
+    for (const ua of [IPHONE, ANDROID]) {
+      const p = open({ ua, w: 390, h: 844 });
+      expect(p.rewrite(NEXT)).toEqual({ laid: 348, writes: 1 });
+      expect(p.tag.writes).toBe(1);
+    }
   });
 
   it('turning the phone and back', () => {

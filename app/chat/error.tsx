@@ -68,7 +68,7 @@ export default function ChatError({
           <Link href="/connect" className="mt-5 inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[#141900] underline underline-offset-4">{t("Reconnect wallet")}</Link>
         </div>
       </div>
-      <div className="ld-bar" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}>
+      <div className="ld-bar" style={{ paddingBottom: "max(20px, var(--hl-safe-b))" }}>
         <div className="flex gap-2 max-w-[440px] mx-auto">
           <Link href="/" className="ld-btn ld-btn--secondary" style={{ flex: 1, height: 48, fontSize: 15 }}>{t("Home")}</Link>
           <button type="button" onClick={() => reset()} className="ld-btn ld-btn--primary" style={{ flex: 1 }}>{t("Try again")}</button>

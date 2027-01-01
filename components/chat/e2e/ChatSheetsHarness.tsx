@@ -110,9 +110,10 @@ function InChatSearchWithQuery() {
 function SettingsSheetFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="lg-scrim fixed inset-0 z-50 flex items-end justify-center">
-      <div className="w-full max-w-lg lg-sheet rounded-t-[28px] overflow-hidden" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+      {/* As LedgerSettingsFull has it since 16 Dec 2026: as high as the screen at most, and what it holds scrolls. */}
+      <div className="w-full max-w-lg lg-sheet rounded-t-[28px] overflow-hidden flex flex-col" style={{ paddingBottom: 'max(1.5rem, var(--hl-safe-b))', maxHeight: 'calc(100dvh - max(12px, env(safe-area-inset-top)))' }}>
         <div className="flex justify-center pt-3 pb-1"><div className="w-10 h-1 rounded-full bg-[#e8e8e6]" /></div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2.5">{children}</div>
       </div>
     </div>
   );

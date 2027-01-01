@@ -27,7 +27,7 @@ export async function ReadFrame({ crumbs, ld, children }: { crumbs: readonly { n
       <main id="main-content">
         {children}
         <section className={site.wrap} style={{ paddingBottom: 'clamp(56px, 8vw, 104px)' }}>
-          <div className={`${site.closing} brand-cipher-ink`}>
+          <div data-tone="fixed" className={`${site.closing} brand-cipher-ink`}>
             <h2 className={site.h2}>{W.closing[l]}</h2>
             <p className={site.body}>{W.closingBody[l]}</p>
             <a className={site.btn} href="/chat">{W.open[l]} <Arrow /></a>

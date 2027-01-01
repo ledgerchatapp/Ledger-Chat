@@ -157,7 +157,7 @@ export function PhotoEditorFrame({
         </>
       )}
 
-      <div className="ld-bar flex-none" style={{ background: 'var(--ld-surface)', borderTop: '1px solid var(--ld-line)', paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+      <div className="ld-bar flex-none" style={{ background: 'var(--ld-surface)', borderTop: '1px solid var(--ld-line)', paddingBottom: 'max(16px, var(--hl-safe-b))' }}>
         <div className="w-full max-w-[560px] mx-auto">
         {failed && <p className="ld-meta m-0 !mb-2" role="alert" style={{ color: 'var(--ld-ink)' }}>{t("The photo could not be prepared. Nothing was sent.")}</p>}
         {phase === 'error' ? (

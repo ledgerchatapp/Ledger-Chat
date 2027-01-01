@@ -1,4 +1,5 @@
 "use client";
+import { ground } from '@/lib/theme/colours';
 import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -158,7 +159,7 @@ export function LedgerChatStatusBar({ address, contacts }: LedgerChatStatusBarPr
                     className="w-[50px] h-[50px] flex items-center justify-center"
                     style={{
                       borderRadius: AVATAR_RADIUS,
-                      background: `conic-gradient(#6f9400 ${((Date.now() - status.postedAt) / (24 * 60 * 60 * 1000)) * 360}deg, #e8e8e6 0deg)`,
+                      background: `conic-gradient(${ground('#6f9400')} ${((Date.now() - status.postedAt) / (24 * 60 * 60 * 1000)) * 360}deg, ${ground('#e8e8e6')} 0deg)`,
                       padding: 2,
                     }}
                   >
@@ -241,6 +242,7 @@ export function LedgerChatStatusBar({ address, contacts }: LedgerChatStatusBarPr
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
+            data-tone="fixed"
             className="fixed inset-0 z-[99999] bg-black flex flex-col items-center justify-center"
             onClick={closeViewModal}
           >

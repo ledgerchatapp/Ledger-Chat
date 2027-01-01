@@ -40,7 +40,7 @@
   box-shadow: var(--lg-caustic), var(--lg-shine-border), var(--lg-float-lg);
   color: var(--ld-ink, #141900);
   font-family: var(--hl-font);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--hl-safe-b);
 }
 
 @media (min-width: 640px) {

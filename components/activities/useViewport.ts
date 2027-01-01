@@ -10,7 +10,7 @@ import type { Viewport } from '@/lib/activities/geometry';
 function readInsets(): Viewport['insets'] {
   if (typeof document === 'undefined') return { top: 0, right: 0, bottom: 0, left: 0 };
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) var(--hl-safe-b) env(safe-area-inset-left,0px)';
   document.body.appendChild(probe);
   const cs = getComputedStyle(probe);
   const insets = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };

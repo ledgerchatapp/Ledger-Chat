@@ -39,6 +39,8 @@ export function KeyboardViewport() {
         wasOpen = open;
         root.style.setProperty('--hl-vv-h', `${Math.round(vv.height)}px`);
         root.style.setProperty('--hl-vv-top', `${Math.round(vv.offsetTop)}px`);
+        // What is covered at the bottom: a sheet that is drawn on the page stands on the keyboard too (app/globals.css).
+        root.style.setProperty('--hl-kb', `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
         root.classList.toggle('hl-kb-open', open);
       });
     };
@@ -67,6 +69,7 @@ export function KeyboardViewport() {
       root.classList.remove('hl-kb-open');
       root.style.removeProperty('--hl-vv-h');
       root.style.removeProperty('--hl-vv-top');
+      root.style.removeProperty('--hl-kb');
     };
   }, []);
   return null;

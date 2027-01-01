@@ -308,7 +308,7 @@ export function QrScanner({ className, mode = 'scan', onScanSuccess, projectValu
             <div className={`w-full flex flex-col items-center gap-4 ${className ?? ''}`} data-testid="qr-scanner-ld" data-state={state}>
                 <input id={inputId} type="file" accept="image/*" onChange={handleFileUpload} hidden tabIndex={-1} />
                 {state === 'scanning' ? (
-                    <div className={`${box} bg-black`} role="group" aria-label={t("Camera viewfinder")}>
+                    <div data-tone="fixed" className={`${box} bg-black`} role="group" aria-label={t("Camera viewfinder")}>
                         <div id={QR_CONTAINER_ID} className="w-full h-full [&>video]:w-full [&>video]:h-full [&>video]:object-cover" />
                         <div className="absolute inset-0 rounded-[24px] border-2 border-white/70 pointer-events-none" aria-hidden="true" />
                     </div>

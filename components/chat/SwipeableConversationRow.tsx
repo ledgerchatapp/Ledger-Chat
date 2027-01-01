@@ -19,6 +19,7 @@
  *   - Only on touch screens. With a mouse the row does not slide: right click opens the same actions.
  */
 
+import { ground } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   motion,
@@ -107,13 +108,13 @@ export default function SwipeableConversationRow({
   const ticked = useRef(false);
 
   const right: Action[] = [
-    { id: "pin", label: isPinned ? "Unpin" : "Pin", Icon: isPinned ? PinOff : Pin, color: "#8f5b00", run: onPin },
-    { id: "read", label: t("Mark as read"), Icon: CheckCheck, color: "#3d6b00", run: onMarkAsRead },
+    { id: "pin", label: isPinned ? "Unpin" : "Pin", Icon: isPinned ? PinOff : Pin, color: ground('#8f5b00'), run: onPin },
+    { id: "read", label: t("Mark as read"), Icon: CheckCheck, color: ground('#3d6b00'), run: onMarkAsRead },
   ].filter((a) => a.run);
   const left: Action[] = [
-    { id: "archive", label: isArchived ? "Move to inbox" : "Archive", Icon: isArchived ? ArchiveRestore : Archive, color: "#141900", run: onArchive },
-    { id: "mute", label: isMuted ? "Unmute" : "Mute", Icon: isMuted ? Bell : BellOff, color: "#4b4f3b", run: onMute },
-    { id: "delete", label: t("Delete"), Icon: Trash2, color: "#c0362c", run: onDelete },
+    { id: "archive", label: isArchived ? "Move to inbox" : "Archive", Icon: isArchived ? ArchiveRestore : Archive, color: ground('#141900'), run: onArchive },
+    { id: "mute", label: isMuted ? "Unmute" : "Mute", Icon: isMuted ? Bell : BellOff, color: ground('#4b4f3b'), run: onMute },
+    { id: "delete", label: t("Delete"), Icon: Trash2, color: ground('#c0362c'), run: onDelete },
   ].filter((a) => a.run);
 
   const RIGHT_W = right.length ? trayWidth(right.length) : 0;

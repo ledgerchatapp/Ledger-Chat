@@ -33,7 +33,7 @@
   min-height: 100%;
   display: grid;
   place-items: center;
-  padding: 32px 20px max(32px, env(safe-area-inset-bottom, 0px));
+  padding: 32px 20px max(32px, var(--hl-safe-b));
   background: var(--hl-bg);
 }
 

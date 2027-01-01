@@ -4,6 +4,7 @@
  * The switch of the page (SideSwitch) shows one or the other, in CSS alone. They show the product as it looks and never carry
  * real data: no addresses, hashes or token names. The QR code is the app's own (BrandedQr), pointing to the site.
  */
+import { words } from '@/lib/theme/colours';
 import React from 'react';
 import p from './phones.module.css';
 import { BrandedQr } from '@/components/chat/profile/BrandedQr';
@@ -24,7 +25,7 @@ const Eye = () => (
   <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.7 8 3.7 14.5 8 14.5 8 12 12.3 8 12.3 1.5 8 1.5 8z" fill="none" stroke="currentColor" strokeWidth="1.4" /><circle cx="8" cy="8" r="1.9" fill="currentColor" /></svg>
 );
 const Check = () => (
-  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#6f9400" /><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke="#fff9f2" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill={words('#6f9400')} /><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke={words('#fff9f2')} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 const Mic = () => <svg width="19" height="19" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
 const Cam = () => <svg width="19" height="19" viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15 11l6-3v8l-6-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>;

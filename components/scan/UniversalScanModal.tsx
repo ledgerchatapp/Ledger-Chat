@@ -391,7 +391,7 @@ function UniversalScanModalInner({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#FFF9F2] overflow-y-auto py-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#FFF9F2] overflow-y-auto py-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+var(--hl-safe-b))]"
         >
           <button
             type="button"
@@ -575,7 +575,7 @@ function UniversalScanModalInner({
               )}
 
               {tab === 'camera' && (
-                <div className="relative w-full flex-1 min-h-[300px] bg-black">
+                <div data-tone="fixed" className="relative w-full flex-1 min-h-[300px] bg-black">
                   <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" autoPlay playsInline muted />
                   {/* Canvas must NOT be display:none — hidden prevents pixel reads in some browsers */}
                   <canvas ref={canvasRef} className="absolute opacity-0 pointer-events-none" style={{ width: 1, height: 1, top: 0, left: 0 }} />

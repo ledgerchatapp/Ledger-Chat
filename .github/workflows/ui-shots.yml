@@ -66,6 +66,7 @@ jobs:
         run: |
           node scripts/ui/alcance.mjs --self
           node scripts/ui/alcance.mjs http://localhost:3100 shots-reach h-open,h-reader,h-members,h-list,h-files,h-member,b-meeting,status,scan,docs,landing,dashboard-example
+          node scripts/ui/iphone.mjs http://localhost:3100 es
       - name: Publish to the ui-shots branch
         if: ${{ !cancelled() }}
         run: |

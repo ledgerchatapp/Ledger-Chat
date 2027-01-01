@@ -1,7 +1,7 @@
 /**
  * app/ledger-tokens.css
  *
- * The tokens of Ledger Chat: the site, the documentation, /connect and /chat. One light theme.
+ * The tokens of Ledger Chat: the site, the documentation, /connect and /chat. These are the light values; dark mode has its own in app/theme-dark.css (docs/design/DARK_MODE.md).
  *
  * Since 23 December 2026 they carry the design system of Aztec Network (https://aztec.network/media), on which the
  * private payments of Ledger Chat are built. Paper and ink carry everything, and lime is the one accent: the lit

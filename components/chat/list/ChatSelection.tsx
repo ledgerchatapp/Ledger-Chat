@@ -37,7 +37,7 @@ export function ChatSelectionActions({ plan, onArchive, onMute, onRead, onDelete
   return (
     <div
       className="ld-bar flex gap-1"
-      style={{ paddingTop: 8, paddingBottom: 'max(10px, env(safe-area-inset-bottom, 0px))' }}
+      style={{ paddingTop: 8, paddingBottom: 'max(10px, var(--hl-safe-b))' }}
       role="toolbar"
       aria-label={tr("Actions for the selected chats")}
       data-chat-selection-actions=""

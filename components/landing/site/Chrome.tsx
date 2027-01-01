@@ -7,6 +7,7 @@
 import { LanguageSelect } from '@/components/i18n/LanguageSelect';
 import React from 'react';
 import Link from 'next/link';
+import { AppearanceSwitch } from '@/components/theme/AppearanceSwitch';
 import { HLLogo } from '@/components/shared/HLLogo';
 import { EXTERNAL_LINKS } from '@/lib/constants/links';
 import { LEGAL_ENTITY } from '@/lib/constants/legalEntity';
@@ -151,6 +152,7 @@ export async function SiteFooter() {
         <div className={s.fine}>
           <nav aria-label={t("Legal")} className={s.legal}>{LEGAL.map((l) => <Item key={l.label} l={l} t={t} to={to} />)}</nav>
           <LanguageLinks label={t("Language")} className={s.legal} />
+          <AppearanceSwitch label={t("Dark mode")} />
           <p>© 2026 {t(LEGAL_ENTITY.tradingName)}</p>
           <p>{t("Ledger Chat is in early access. Our contracts have had an internal security review, not an external audit, and private payments run{value}Please do not rely on the service to protect information or funds you cannot afford to lose.", { value: ALPHA_LIVE
               ? t(" on Aztec Alpha with real funds and a cap per payment. ")

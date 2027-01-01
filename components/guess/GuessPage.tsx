@@ -29,7 +29,7 @@ export function GuessPage() {
     return () => window.removeEventListener('hashchange', read);
   }, []);
   return (
-    <main id="main-content" tabIndex={-1} className={`${s.page} ${lit ? s.lit : ''}`}>
+    <main id="main-content" data-tone="fixed" tabIndex={-1} className={`${s.page} ${lit ? s.lit : ''}`}>
       <div className={s.wide}>
         <div className={s.play}>
           <div className={s.head}><h1>{t('Guess me')}</h1><p>{start ? t('No. {n}', { n: start.day }) : ''}</p></div>

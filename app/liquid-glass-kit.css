@@ -29,7 +29,7 @@ html [data-glass-host][data-glass-ready]:not([data-glass-host='bar'], [data-glas
 html[data-lg-fx] [data-glass-host][data-glass-ready]::after { display: none; }
 /* The ring of the keyboard, in ink (the kit's own is blue). */
 html [data-glass-host]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-[data-ld-tone='dark'] [data-glass-host]:focus-visible, html [data-glass-host='lens']:focus-visible { outline-color: var(--paper); }
+[data-ld-tone='dark'] [data-glass-host]:focus-visible, html [data-glass-host='lens']:focus-visible { outline-color: #fff9f2; }
 
 /* A ROW OF ROUND BUTTONS IN ONE BODY of glass (the actions of a conversation), as on iOS 26: the row is the glass and its
    buttons are plain. This is the stylesheet's version, which the kit takes over. */
@@ -85,5 +85,5 @@ input[type='checkbox']:not(.sr-only, [data-lg-plain]):focus-visible { outline: 2
 @supports selector(:has(*)) {
   :is(.lg-recessed, .lg-composer, [class*='rounded-'][class*='border']) > input.bg-transparent:focus-visible { outline: none; box-shadow: none; }
   :is(.lg-recessed, [class*='rounded-'][class*='border']):not([class*='focus-within'], .lg-composer):has(> input.bg-transparent:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
-  [data-ld-tone='dark'] :is(.lg-recessed, [class*='rounded-'][class*='border']):not([class*='focus-within'], .lg-composer):has(> input.bg-transparent:focus-visible) { outline-color: var(--paper); }
+  [data-ld-tone='dark'] :is(.lg-recessed, [class*='rounded-'][class*='border']):not([class*='focus-within'], .lg-composer):has(> input.bg-transparent:focus-visible) { outline-color: #fff9f2; }
 }

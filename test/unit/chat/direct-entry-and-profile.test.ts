@@ -42,9 +42,9 @@ describe('one opening screen', () => {
     expect(read('components/terminal/LedgerChatV2.tsx')).toContain('<BootWait label="Loading your account" />');
     expect(read('components/layout/BootWait.tsx')).toContain('<ChatOpening label={label} />');
     expect(read('components/chat/surface/ChatKeepAlive.tsx')).toContain('loading: () => <ChatOpening />,');
-    expect(read('components/terminal/PadlockLoader.tsx')).toContain('/boot-mark.webp');
-    expect(read('app/layout.tsx')).toContain('href="/boot-mark.webp"');
-    expect(fs.statSync('public/boot-mark.webp').size).toBeLessThan(20_000);
+    // 1 Jan 2027: the mark of the wait is the drawing itself, in the HTML: no picture to load, and Noche in dark mode.
+    expect(read('components/terminal/PadlockLoader.tsx')).toContain('<LedgerChatIcon size={28} />');
+    expect(read('app/layout.tsx')).not.toContain('boot-mark');
   });
 });
 

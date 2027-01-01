@@ -3,6 +3,7 @@
 import { initErrorKind } from '@/lib/chat/init-errors';
 import React from 'react';
 import s from './PadlockLoader.module.css';
+import { LedgerChatIcon } from '@/components/shared/LedgerChatLogo';
 import { SignaturePreview } from '@/components/auth/SignaturePreview';
 import { detectConnectedMobileWallet, openMobileWalletApp, isMobileDevice } from '@/lib/wallet/mobileWallet';
 import { safeNativeWalletLink } from '@/lib/auth/wallet-links';
@@ -85,7 +86,7 @@ function Lockup() {
   return (
     <div className={s.lockup}>
       <span className={s.mark} aria-hidden="true">
-        <img src="/boot-mark.webp" alt="" width={28} height={28} draggable={false} />
+        <LedgerChatIcon size={28} />
       </span>
       <span className={s.product}>{tr("Ledger Chat")}</span>
     </div>

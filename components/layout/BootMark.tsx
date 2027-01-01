@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { LedgerChatIcon } from '@/components/shared/LedgerChatLogo';
 import { useT } from '@/lib/i18n/client';
 /**
  * The one loading mark of Ledger Chat. Every screen shown while the app opens (the PIN gate check,
@@ -17,7 +18,7 @@ export function BootMark({ label = 'Opening Ledger Chat' }: { label?: string }) 
     <div className="hl-boot" role="status" aria-label={label}>
       <span className="hl-boot-lockup" aria-hidden="true">
         <span className="hl-boot-logo">
-          <img src="/boot-mark.webp" alt="" width={28} height={28} draggable={false} decoding="sync" />
+          <LedgerChatIcon size={28} />
         </span>
         <span className="hl-boot-name">{t("Ledger Chat")}</span>
       </span>

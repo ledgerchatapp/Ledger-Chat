@@ -163,11 +163,9 @@ const applyDOMClasses = (state: Partial<SystemSettings>) => {
     if (typeof document === 'undefined') return;
     const html = document.documentElement;
 
-    // Theme — Always enforce pure sovereign light aesthetic (no dark mode per architecture)
+    // Light or dark is not decided here: `theme` of this store says 'dark' by default on devices that have always been light.
+    // lib/theme/appearance.ts is the only one that writes data-theme.
     html.classList.remove('dark');
-    html.setAttribute('data-theme', 'light');
-    html.style.backgroundColor = '#FFF9F2';
-    html.style.color = '#141900';
 
     // UI Density
     if (state.density) {

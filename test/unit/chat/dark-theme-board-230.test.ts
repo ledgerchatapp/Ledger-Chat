@@ -168,7 +168,7 @@ describe('where the tone goes (230)', () => {
     expect(chat.match(/data-ld-tone=/g)?.length).toBe(5);
   });
   it('the harness shows it: /chat?e2e=conversation&theme=ink, with its shot', () => {
-    expect(harness).toContain("const THEME = findChatTheme(isChatThemeId(themeParam) ? themeParam : DEFAULT_CHAT_THEME_ID);");
+    expect(harness).toContain("const THEME = chatThemeSeen(isChatThemeId(themeParam) ? themeParam : DEFAULT_CHAT_THEME_ID, appearance);");
     expect(harness).toContain('tone={chromeTone(THEME)}');
     expect(shots).toContain("['harness-conversation-dark-theme', '/chat?e2e=conversation&theme=ink']");
   });

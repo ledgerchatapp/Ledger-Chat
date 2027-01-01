@@ -4,6 +4,7 @@
  * same computer, and there was no button to leave. What the question does, with the real hook, the real layer and the real notice.
  */
 import React, { act } from 'react';
+import { readFileSync } from 'node:fs';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -165,8 +166,11 @@ describe('with Settings open, which covers the whole phone', () => {
     await open();
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(box.contains(sheet)).toBe(false);
-    expect(Number(sheet.style.zIndex)).toBeGreaterThan(1000);
-    expect(Number(sheet.style.zIndex)).toBeLessThan(99_999);
+    // Every sheet has the same layer since 1 Jan 2027, and it is in the style of its class.
+    expect(sheet.classList.contains('ld-sheet')).toBe(true);
+    const layer = Number(/\.ld-sheet \{[^}]*z-index: (\d+)/.exec(readFileSync('app/ledger-ds.css', 'utf8'))![1]);
+    expect(layer).toBeGreaterThan(1000);
+    expect(layer).toBeLessThan(99_999);
   });
 });
 

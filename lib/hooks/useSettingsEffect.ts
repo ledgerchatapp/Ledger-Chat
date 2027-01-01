@@ -8,6 +8,7 @@
  * Mount it once in the root chat component.
  */
 
+import { ground } from '@/lib/theme/colours';
 import { LAST_SEEN_CHANGED_EVENT } from '@/lib/chat/presencePolicy';
 import { useEffect, useRef } from 'react';
 import { LedgerProtocolSettings } from '@/lib/wallet/SettingsEnginePXE';
@@ -50,13 +51,13 @@ export function useSettingsEffect(
     // ─────────────────────────────────────────────────────────────
     if (!prev || prev.chat_background !== settings.chat_background) {
       const backgrounds: Record<string, string> = {
-        default:      '#FFF9F2',
+        default:      ground('#fff9f2'),
         amoled:       '#141900',
         holographic:  'linear-gradient(135deg, #b6b8b0 0%, #141900 100%)',
         matrix:       '#141900',
         gradient:     'linear-gradient(180deg, #f9f3ea 0%, #faffe6 100%)',
       };
-      const bg = backgrounds[settings.chat_background] || '#FFF9F2';
+      const bg = backgrounds[settings.chat_background] || ground('#fff9f2');
       document.documentElement.style.setProperty('--ledger-chat-bg', bg);
     }
 

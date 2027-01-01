@@ -244,7 +244,7 @@ export function NativeCryptoSendModal({
     >
       <div
         className="w-full max-w-[420px] max-h-[92dvh] flex flex-col bg-white rounded-t-[28px] sm:rounded-[24px] overflow-hidden border border-[#E8E8E6]"
-        style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'max(1.5rem, var(--hl-safe-b))' }}
       >
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-6 pt-6 pb-4">

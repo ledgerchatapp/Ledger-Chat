@@ -13,6 +13,7 @@
  * Usernames and links: lib/chat/usernames.ts, /api/chat/username. The QR code encodes the
  * profile link (a random token), never the wallet address or the username.
  */
+import { words } from '@/lib/theme/colours';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { textFace } from '@/lib/ui/canvasFont';
 import { toast } from 'sonner';
@@ -29,9 +30,9 @@ import { VerifiedName } from '@/components/personhood/GoldTick';
 import { ConfirmDialog } from '@/components/chat/ui/ConfirmDialog';
 import { appHost } from '@/lib/site/test-copy';
 
-const INK = '#141900';
-const INK_2 = '#626554';
-const INK_3 = '#626554';
+const INK = words('#141900');
+const INK_2 = words('#626554');
+const INK_3 = words('#626554');
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141900]';
 
 async function copy(text: string, what: string) {
@@ -171,7 +172,7 @@ export function ProfilePanel({ address, name, photo, onEditName, onEditUsername,
           </Row>
         ) : u.error && !u.username ? (
           <Row icon={<AtSign size={18} strokeWidth={1.8} style={{ color: INK }} />} trailing={<RetryButton onRetry={u.reload} />}>
-            <span className="text-[14px] leading-snug" style={{ color: '#C0362C' }} role="alert">{u.error}</span>
+            <span className="text-[14px] leading-snug" style={{ color: words('#c0362c') }} role="alert">{u.error}</span>
           </Row>
         ) : u.username ? (
           <div className="relative" ref={menuRef}>
@@ -488,12 +489,12 @@ async function qrCardPng(link: string, handle: string, colorId: QrColorId): Prom
   ctx.stroke();
   // Header: brand on the left, what the code is on the right.
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#141900';
   ctx.font = font(600, 40);
   ctx.textAlign = 'left';
   ctx.fillText('Ledger Chat', side, 104);
   ctx.textAlign = 'right';
-  ctx.fillStyle = INK_2;
+  ctx.fillStyle = '#626554';
   ctx.font = font(600, 30);
   ctx.fillText(tr('Personal code').toUpperCase(), W - side, 104);
   // The code in its frame.
@@ -505,7 +506,7 @@ async function qrCardPng(link: string, handle: string, colorId: QrColorId): Prom
   drawBrandedQr(ctx, link, side + 24, qy + 24, qrBox, logo, 28);
   // Identity and footer.
   ctx.textAlign = 'center';
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#141900';
   ctx.font = font(650, 60);
   ctx.fillText(`@${handle}`, W / 2, qy + qrBox + 48 + 92);
   ctx.strokeStyle = '#F2EDE4';
@@ -514,11 +515,11 @@ async function qrCardPng(link: string, handle: string, colorId: QrColorId): Prom
   ctx.lineTo(W, H - 120);
   ctx.stroke();
   ctx.font = font(600, 32);
-  ctx.fillStyle = INK_2;
+  ctx.fillStyle = '#626554';
   ctx.textAlign = 'left';
   ctx.fillText(appHost(), side, H - 60);
   ctx.textAlign = 'right';
-  ctx.fillStyle = INK_3;
+  ctx.fillStyle = '#626554';
   ctx.font = font(500, 32);
   ctx.fillText(tr('Scan to start a chat'), W - side, H - 60);
   return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'));

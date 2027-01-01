@@ -176,7 +176,6 @@ body.ios-scroll-lock-strict {
     */
 /* Webkit momentum scrolling for the bounded scroll container of ClientLayout */
 div.hl-shell-scroll {
-  -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
 }
 /* Prevent any child from expanding PAST its scroll container's height */
@@ -252,7 +251,8 @@ body:has([data-site="public"]) {
 [class*="overflow-y-scroll"],
 [class*="overflow-auto"],
 [class*="overflow-scroll"] {
-  -webkit-overflow-scrolling: touch;
+  /* NOTE: -webkit-overflow-scrolling: touch removed on 1 January 2027. Since iOS 13 every list scrolls with momentum without it, and it
+     gave each one a layer of its own: what opened inside a list stayed under the header and the tab bar (components/ui/OnPage.tsx). */
   /* NOTE: transform:translate3d removed  it forced ALL scroll containers into
      separate GPU stacking contexts, which caused the OS native scrollbar to
      misfire scroll events to the wrong target (document root vs inner container). */
@@ -324,7 +324,7 @@ body:has([data-site="public"]) {
 
 
   /* Light mode (default) */
-  html:not(.dark) {
+  html:not([data-theme="dark"]) {
     color-scheme: light;
   }
 
@@ -480,7 +480,6 @@ body,
   /* scroll-behavior managed by Lenis  not CSS */
   /* CRITICAL: height:100% removed  causes iPad Safari blank screen.
      Body/html height is auto by default; min-height:100vh on body handles full-page layout. */
-  -webkit-overflow-scrolling: touch;
 }
  
 
@@ -501,7 +500,6 @@ body,
 @media (max-width: 768px) {
   /* Enforce smooth scrolling on mobile without locking Safari's viewport */
   html, body {
-    -webkit-overflow-scrolling: touch !important;
     scroll-behavior: smooth !important;
   }
 
@@ -791,78 +789,13 @@ html.no-hw-accel * {
   }
 }
 
-/* 
-   UNIVERSAL DARK MODE  Glass Surface System
-   Applied globally when html.dark is active (default theme = dark).
-   Ensures text is ALWAYS readable over the black wallpaper.
-    */
-
-/* Force all generic solid-white page shells to transparent in dark mode */
-html.dark [class*="bg-white"]:not([class*="bg-white/"]):not(button):not(a):not(input):not(textarea):not(select):not(img):not(svg):not(span):not(p):not(h1):not(h2):not(h3):not(h4):not(h5):not(h6) {
-  background-color: transparent !important;
-}
-
-/*  UNIVERSAL TEXT CONTRAST  DARK MODE ABSOLUTE ENFORCEMENT  */
-/* Every text element in dark mode must be white/light  zero exceptions */
-html.dark body {
-  color: inherit;
-}
-
-html.dark body {
-  color: #F2EDE4 !important;
-}
-
-/* Force white on ALL common text elements in dark mode */
-html.dark p,
-html.dark h1,
-html.dark h2,
-html.dark h3,
-html.dark h4,
-html.dark h5,
-html.dark h6,
-/* html.dark span rule removed to protect button labels */
-html.dark li,
-html.dark label,
-html.dark td,
-html.dark th {
-  color: #F2EDE4;
-}
-
-/* Fix text-black / text-[#141900] classes that render dark text on dark bg */
-html.dark .text-black,
-html.dark [class*="text-black"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-slate-900"],
-html.dark [class*="text-gray-900"],
-html.dark [class*="text-zinc-900"] {
-  color: #F2EDE4 !important;
-}
-
-/* Fix opacity-based dark text  make them light-opacity white instead */
-html.dark [class*="text-black/"] {
-  color: rgba(242, 237, 228, 0.85) !important;
-}
-
-/* Ensure all min-h-screen wrappers are transparent, not white */
-html.dark .min-h-screen:not([class*="bg-[#"]):not([class*="bg-black"]):not([class*="bg-white/"]):not([class*="bg-slate"]):not([class*="bg-transparent"]):not([data-doc-page]) {
-  background-color: transparent !important;
-}
-
-/* Documentation pages must ALWAYS be white — never dark */
+/* The ground of a documentation page is solid. Its dark value: scripts/theme/dark-colours.cjs. */
 [data-doc-page], [data-doc-page] * {
   --tw-bg-opacity: 1 !important;
 }
 [data-doc-page] {
   background-color: #fff9f2 !important;
   color: #141900 !important;
-}
-
-/* Remove remaining cream/ivory hardcoded backgrounds in dark mode */
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"] {
-  background-color: transparent !important;
 }
 
 /* 
@@ -894,86 +827,18 @@ nav > div[class*="max-w-"] {
 
 /*  DOCS LAYOUT: force dark-readable text in the docs panel  */
 
-/* 
-   Enterprise LIGHT-MODE FIREWALL  Zero Dark Mode. Ever.
-
-   This platform enforces light mode universally: connected, disconnected,
-   on wallet reconnect/disconnect cycles, and on AppKit modal open/close.
-
-   Even if the `dark` class is momentarily injected by next-themes, AppKit,
-   Wagmi, or any other provider before our React effects run, these rules
-   ensure the visual output is ALWAYS light-mode compliant.
-
-   Strategy: override the html.dark cascade back to light-mode values.
-    */
-
-/* Force the browser's built-in color scheme to stay light even if .dark exists */
-html,
-html.dark,
-html.light {
+/* Light is the default. Dark mode is data-theme="dark" on <html>, and only lib/theme/appearance.ts writes it (docs/design/DARK_MODE.md).
+   The class .dark means nothing here, so that a library that adds it by itself changes no screen. */
+html:not([data-theme="dark"]) {
   color-scheme: light !important;
   background-color: #FFF9F2 !important;
 }
 
-/* The white below the last section comes from the html background above (html.light), not from
-   a fixed layer. 21 November 2026: a full-screen `position: fixed` html::after was taken by
-   Safari on iOS 26 as a fixed bar at the bottom edge, and Safari painted a solid white band
-   beside its floating toolbar, cutting the page off above it. */
-
-/* Neutralize the dark-body text inversion */
-html.dark body {
-  background-color: #FFF9F2 !important;
-  color: #141900 !important; /* Slate-900  system light-mode text */
-}
-
-/* Neutralize white-text rules  restore dark system text on light bg */
-html.dark p,
-html.dark h1,
-html.dark h2,
-html.dark h3,
-html.dark h4,
-html.dark h5,
-html.dark h6,
-/* html.dark span rule removed to protect button labels */
-html.dark li,
-html.dark label,
-html.dark td,
-html.dark th {
-  color: #141900 !important;
-}
-
-html.dark .text-black,
-html.dark [class*="text-black"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-[#141900]"],
-html.dark [class*="text-slate-900"],
-html.dark [class*="text-gray-900"],
-html.dark [class*="text-zinc-900"] {
-  color: #141900 !important;
-}
-
-/* Restore opacity-based dark text (do NOT invert to white) */
-html.dark [class*="text-black/"] {
-  color: unset !important;
-}
-
-/* Restore bg-white containers  do NOT make them transparent */
-html.dark [class*="bg-white"]:not([class*="bg-white/"]):not(button):not(a):not(input):not(textarea):not(select):not(img):not(svg):not(span):not(p):not(h1):not(h2):not(h3):not(h4):not(h5):not(h6) {
-  background-color: #fff9f2 !important;
-}
-
 /* RIGHT SIDEBAR + PANEL FIX: Any element with explicit bg-white Tailwind class
-   must always show white, even if the parent is transparent (avoids the
+   must always show its ground, even if the parent is transparent (avoids the
    black bleed-through from UniversalEliteWallpaper on dark sidebars) */
 [class*="bg-white"]:not([class*="bg-white/"]) {
   background-color: #fff9f2;
-}
-
-/* Restore cream/ivory inline-style backgrounds */
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"],
-html.dark [style*="#FFF9F2"] {
-  background-color: inherit !important;
 }
 
 /* ============================================================
@@ -1001,11 +866,6 @@ html.chat-page {
 @keyframes ledger-ctx-pop {
   from { opacity: 0; transform: scale(0.92) translateY(-4px); }
   to   { opacity: 1; transform: scale(1)   translateY(0); }
-}
-
-/* 4. iOS momentum scrolling on ALL scrollable elements */
-* {
-  -webkit-overflow-scrolling: touch;
 }
 
 /* 5. Prevent text selection on UI chrome (but allow in content) */
@@ -1166,6 +1026,21 @@ html.hl-kb-open [data-chat-root] {
   bottom: auto !important;
   height: var(--hl-vv-h, 100%) !important;
 }
+/* The room for the bar at the bottom of an iPhone, for everything in the app that stands there. With the keyboard open it is behind it. */
+:root { --hl-safe-b: env(safe-area-inset-bottom, 0px); }
+html.hl-kb-open { --hl-safe-b: 0px; }
+.hl-composer-dock { padding-bottom: max(8px, var(--hl-safe-b)); }
+.hl-composer-dock .lg-composer-row { padding-bottom: 4px; }
+/* While somebody writes, the room is for the messages: a shorter bar above, and the notices that say nothing of this message wait. */
+html.hl-kb-open [data-conversation-header] { height: 56px; }
+html.hl-kb-open [data-waits-for-keyboard] { display: none; }
+/* The tab bar is behind the keyboard: the list needs no room for it, and what is searched for has it. */
+html.hl-kb-open[data-hl-device] [data-hl-list-col] .overflow-y-auto { padding-bottom: 12px; }
+/* Sheets drawn on the page: above the keyboard, and never taller than what is seen. */
+html.hl-kb-open .ld-sheet { bottom: var(--hl-kb, 0px); max-height: calc(var(--hl-vv-h, 90dvh) - 8px); }
+/* What covers the screen covers what is seen of it: Settings, the private notes, a contact, an article, a photo with words. */
+html.hl-kb-open .fixed.inset-0:not(.pointer-events-none) { top: var(--hl-vv-top, 0px) !important; bottom: auto !important; height: var(--hl-vv-h, 100%) !important; }
+html.hl-kb-open .lg-scrim.fixed.inset-0 > * { max-height: calc(var(--hl-vv-h, 100%) - 8px); }
 
 /* Empty conversation (new chat or after Clear chat): the card rises in, the bubbles grow in,
    then the two lines follow. Nothing moves with reduce motion. */
@@ -1213,7 +1088,6 @@ html[data-signed-in] .hl-opening-out { display: none; }
   display: grid;
   place-items: center;
 }
-.hl-boot-logo img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .hl-boot-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .hl-boot-line { position: relative; width: 120px; height: 2px; background: #e8e8e6; overflow: hidden; }
 .hl-boot-line::after {

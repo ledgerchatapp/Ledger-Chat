@@ -23,7 +23,7 @@
 .pane[data-room]:not([data-room='ample']) .tools { margin-top: 6px; min-height: 44px; }
 .pane[data-room]:not([data-room='ample']) .tools button { min-height: 44px; min-width: 44px; }
 .pane[data-room]:not([data-room='ample']) .box { height: 48px; padding-block: 9px; }
-.pane[data-room]:not([data-room='ample']) .write { padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.pane[data-room]:not([data-room='ample']) .write { padding-top: 6px; padding-bottom: max(8px, var(--hl-safe-b)); }
 /* What is being written may need its lines: it grows up to three, and then scrolls. */
 .pane[data-room]:not([data-room='ample']) .box:not(:placeholder-shown) { height: auto; field-sizing: content; min-height: 48px; max-height: 104px; }
 
@@ -36,7 +36,7 @@
 .pane[data-room='least'][data-room]:has(.write:focus-within) .head { padding-block: 2px; }
 .pane[data-room='least'][data-room][data-wide] .box { height: 44px; min-height: 44px; padding-block: 7px; }
 .pane[data-room='least'][data-room][data-wide] .tools { margin-top: 4px; }
-.pane[data-room='least'][data-room][data-wide] .write { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+.pane[data-room='least'][data-room][data-wide] .write { padding-top: 4px; padding-bottom: max(4px, var(--hl-safe-b)); }
 
 /* A phone held sideways: the box and its buttons share the line. */
 .pane[data-room='tight'][data-wide='true'] .rows, .pane[data-room='least'][data-wide='true'] .rows { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 8px; max-width: none; }

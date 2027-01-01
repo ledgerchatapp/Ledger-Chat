@@ -47,7 +47,7 @@ export function SaveContactSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid="save-contact-sheet"
-        className="lg-sheet rounded-t-3xl sm:rounded-3xl px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom))] w-full sm:max-w-sm flex flex-col gap-4"
+        className="lg-sheet rounded-t-3xl sm:rounded-3xl px-5 pt-4 pb-[calc(20px+var(--hl-safe-b))] w-full sm:max-w-sm flex flex-col gap-4"
         onClick={e => e.stopPropagation()}
         onSubmit={e => { e.preventDefault(); if (clean) onSave(clean); }}
       >
