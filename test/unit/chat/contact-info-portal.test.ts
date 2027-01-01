@@ -25,7 +25,7 @@ describe('Contact info on phones', () => {
     expect(src).toContain("'lg-canvas fixed inset-0 z-[250001] w-full max-w-none flex flex-col'");
     expect(src).toContain('const compact = useCompactLayout();');
     expect(src).toContain('pt-[max(8px,env(safe-area-inset-top))]');
-    expect(src).toContain('pb-[max(28px,env(safe-area-inset-bottom))]');
+    expect(src).toContain('pb-[max(28px,var(--hl-safe-b))]');
   });
 
   it('dialogs fit the screen width and sit above the panel', () => {

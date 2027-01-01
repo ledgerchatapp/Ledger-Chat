@@ -77,7 +77,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
               <button type="button" onClick={this.handleGoConnect} className="mt-5 inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[#141900] underline underline-offset-4">{t("Reconnect wallet")}</button>
             </div>
           </main>
-          <div className="ld-bar" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}>
+          <div className="ld-bar" style={{ paddingBottom: "max(20px, var(--hl-safe-b))" }}>
             <div className="flex gap-2 max-w-[440px] mx-auto">
               <button type="button" onClick={this.handleGoHome} className="ld-btn ld-btn--secondary" style={{ flex: 1, height: 48, fontSize: 15 }}>{t("Home")}</button>
               <button type="button" onClick={this.handleReset} className="ld-btn ld-btn--primary" style={{ flex: 1 }}>{t("Try again")}</button>
@@ -130,7 +130,7 @@ function UpdateNotice({ message, onUpdate, onSignIn }: { message: string; onUpda
           ) : null}
         </div>
       </main>
-      <div className="ld-bar" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}>
+      <div className="ld-bar" style={{ paddingBottom: 'max(20px, var(--hl-safe-b))' }}>
         <div className="flex gap-2 max-w-[440px] mx-auto">
           <button type="button" onClick={onSignIn} className="ld-btn ld-btn--secondary" style={{ flex: 1, height: 48, fontSize: 15 }}>
             {t('Go to sign in')}

@@ -966,7 +966,7 @@ export function TuringShieldGate({
   return (
     <div
       className="fixed inset-0 z-[99999] overflow-y-auto flex flex-col items-center justify-center p-4"
-      style={{ WebkitOverflowScrolling: 'touch', background: 'linear-gradient(160deg, #f9f3ea 0%, #f2ede4 100%)' }}
+      style={{ background: 'linear-gradient(160deg, #f9f3ea 0%, #f2ede4 100%)' }}
     >
       {/* Subtle ambient accent */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-[#f2ede4] blur-[100px] rounded-full pointer-events-none" />

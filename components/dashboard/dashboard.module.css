@@ -322,7 +322,7 @@
 .tokenCell { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mono { font-family: var(--mono); font-size: 12.5px; }
-.scrollX { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px; }
+.scrollX { overflow-x: auto; padding: 4px 16px; }
 
 .row {
   display: grid;

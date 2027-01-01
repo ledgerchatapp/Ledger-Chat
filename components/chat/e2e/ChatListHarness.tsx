@@ -33,7 +33,7 @@
  *                                      article-editor, story)
  * scripts/ui/screenshots.mjs captures them at 390×844, 412×915 and 1440×900, light and dark.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 // The bubble styles (.bs-*): LedgerChatV2 imports them, and the harness does not mount it.
 import '@/app/ledger-chat-settings.css';
 import { MediaViewer } from '@/components/chat/MediaViewer';
@@ -80,6 +80,11 @@ import { useT } from '@/lib/i18n/client';
 import { ChatSheetsHarness, isHarnessSheet } from './ChatSheetsHarness';
 import { NewChatSheet } from '@/components/chat/list/NewChatSheet';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
+import { CrystalNavBar } from '@/components/chat/CrystalNavBar';
+import { ComposerDock } from '@/components/chat/conversation/ComposerDock';
+import { ComposerField } from '@/components/chat/ComposerField';
+import { CameraIcon, MicIcon, PlusIcon as ComposerPlusIcon, StickerIcon } from '@/components/chat/ComposerIcons';
+import { makeComposeBox } from '@/lib/chat/compose-box';
 import { fixtureGuess, FIXTURE_CHATS, FIXTURE_CONTACTS, FIXTURE_SEARCH_CHATS, FIXTURE_SEARCH_ITEMS, FIXTURE_MEDIA_MESSAGES, FIXTURE_MESSAGES, FIXTURE_PEER, FIXTURE_SEEN_STORIES, FIXTURE_STORIES, FIXTURE_STORY_MESSAGES, HARNESS_INBOX_ME, HARNESS_ME, fixtureDeviceChange, fixtureVerifiedName, type FixtureChat } from './chatFixtures';
 
 const param = (k: string) => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get(k) : null);
@@ -166,7 +171,7 @@ function ChatList({ empty, loading, archived = false, stories = false, select = 
     [chats, filter],
   );
   return (
-    <div className="flex w-full min-[900px]:w-96 flex-col border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden" data-hl-list-col="" data-harness="chatlist">
+    <div className="flex w-full min-[900px]:w-96 flex-col min-[900px]:border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden" data-hl-list-col="" data-harness="chatlist">
       <div className="lg-bar relative z-20 px-4 py-3 md:px-5 md:pt-5 md:pb-3 flex flex-col gap-3 md:gap-4" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))' }}>
         {selection ? (
           <ChatSelectionHeader count={liveSelection(selection, k => chats.some(c => c.peerAddress.toLowerCase() === k)).length} onClose={() => setSelection(null)} />
@@ -188,7 +193,11 @@ function ChatList({ empty, loading, archived = false, stories = false, select = 
         {chats.length > 0 && !query.trim() && <ChatListFilters value={filter} onChange={setFilter} unreadChats={chats.filter(c => c.unread > 0).length} folders={folderState ? HARNESS_FOLDERS : undefined} onFolders={folderState ? () => setFoldersOpen(true) : undefined} />}
         </>)}
       </div>
+      {/* The tab bar of phones, as LedgerChatV2 has it: what it covers is only seen with it (1 Jan 2027). */}
+      <div className={selection ? 'hidden' : 'md:hidden'}><CrystalNavBar activeTab="chats" onTabChange={() => undefined} unreadCounts={{ chats: 4 }} /></div>
       <div className="flex-1 overflow-y-auto flex flex-col bg-transparent">
+        {/* Design 015 (wave 99): &state=new-device | new-device-partial, the sheet after the first run, inside the list as in the app. */}
+        {harnessNewDevice() && <NewDeviceSheet address={HARNESS_ME} fixed={harnessNewDevice()} />}
         {archived && <ArchivedHeader count={chats.length} onBack={() => undefined} />}
         {stories && filter === 'all' && !query.trim() && <HarnessStories />}
         {param('state') === 'guess' && param('e2e') === 'chatlist' && (
@@ -307,6 +316,26 @@ function fixturePerson(state: string | null): SamePersonStatus | null {
   return state === 'unconfirmed' || state === 'denied' ? { state, pending: ['x'] } : null;
 }
 
+/** The row of the field with the real field (ComposerField), and its buttons as LedgerChatV2 draws them. */
+const HARNESS_BOX = makeComposeBox();
+function HarnessField() {
+  const field = useRef<HTMLTextAreaElement>(null);
+  const icon = 'icon-btn w-[38px] max-[374px]:w-[34px] h-[38px] rounded-full flex items-center justify-center';
+  return (
+    <div className="lg-composer-row flex items-end gap-2.5 px-3 max-[374px]:gap-1.5 max-[374px]:px-2 pt-2 w-full relative z-40 md:px-6 md:pt-3">
+      <button type="button" className="lg-orb w-[46px] h-[46px] shrink-0 rounded-full flex items-center justify-center text-[var(--ld-ink)]" aria-label="Attach"><ComposerPlusIcon size={24} strokeWidth={1.75} /></button>
+      <div className="lg-composer flex-1 min-w-0 flex items-end relative min-h-[46px] max-h-[184px] rounded-[23px]">
+        <ComposerField box={HARNESS_BOX} fieldRef={field} uploading={false} onWrite={() => undefined} onKeyDown={() => undefined} />
+        <div className="flex items-center self-end mb-[4px] mr-1 shrink-0 text-[var(--ld-ink)]">
+          <button type="button" className={`${icon} max-[299px]:hidden`} aria-label="Stickers"><StickerIcon size={22} strokeWidth={1.9} /></button>
+          <button type="button" className={`${icon} max-[299px]:hidden`} aria-label="Camera"><CameraIcon size={22} strokeWidth={1.9} /></button>
+          <button type="button" className={icon} aria-label="Microphone"><MicIcon size={22} strokeWidth={1.9} /></button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Conversation() {
   const money = useMoneyInApp();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -391,9 +420,14 @@ function Conversation() {
         })}
         {typing && <PeerTypingBubble label={tr("{name} is typing…", { name: FIXTURE_PEER.displayLabel })} />}
       </div>
-      {storyReplies && (
-        <StoryReplyBanner kind="text" snippet="Primer día en la obra nueva" authorName={FIXTURE_PEER.displayLabel} onCancel={() => undefined} />
-      )}
+      {/* The dock of LedgerChatV2: a notice, and the field with what stands beside it (1 Jan 2027: nothing looked at it with a keyboard). */}
+      <ComposerDock>
+        <div data-waits-for-keyboard="" className="flex items-center gap-2 px-4 min-h-9 py-1.5 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]">Aztec Alpha</div>
+        {storyReplies && (
+          <StoryReplyBanner kind="text" snippet="Primer día en la obra nueva" authorName={FIXTURE_PEER.displayLabel} onCancel={() => undefined} />
+        )}
+        <HarnessField />
+      </ComposerDock>
       </div>
       {isHarnessSheet(sheet) && <ChatSheetsHarness sheet={sheet} />}
       {guess && <GuessHost to={FIXTURE_PEER.displayLabel} send={async (text) => { setGuesses((x) => [...x, { id: `g${x.length}`, content: text, senderInboxId: HARNESS_INBOX_ME, sentAtNs: String(BigInt(Date.now()) * 1_000_000n) }]); return true; }} targets={() => []} sendTo={() => undefined} />}
@@ -443,7 +477,7 @@ export default function ChatListHarness({ view }: { view: 'chatlist' | 'conversa
             <>
               {contacts ? (
                 // The Contacts tab as LedgerChatV2 draws it under the same title bar (design 188).
-                <div className="flex w-full min-[900px]:w-96 flex-col border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden" data-hl-list-col="" data-harness="contacts">
+                <div className="flex w-full min-[900px]:w-96 flex-col min-[900px]:border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden" data-hl-list-col="" data-harness="contacts">
                   <div className="lg-bar relative z-20 px-4 py-3 md:px-5 md:pt-5 md:pb-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))' }}>
                     <ChatListDesktopTitle title="Contacts" showActions pendingRequestCount={0} onRequests={() => undefined} onNewChat={() => undefined} />
                     <ChatListMobileBar
@@ -468,8 +502,6 @@ export default function ChatListHarness({ view }: { view: 'chatlist' | 'conversa
               <div className="hidden min-[900px]:flex flex-1 min-w-0">
                 <ChatPickPane onNewChat={() => setNewChat(true)} onShowShortcuts={() => undefined} setup={harnessFirstSync()} />
               </div>
-              {/* Design 015 (wave 99): &state=new-device | new-device-partial, the sheet after the first run. */}
-              {harnessNewDevice() && <NewDeviceSheet address={HARNESS_ME} fixed={harnessNewDevice()} />}
             </>
           )}
         </div>

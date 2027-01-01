@@ -75,17 +75,17 @@ export function ChatSurface({ visible, onRequestVisible }: { visible: boolean; o
   // Counts this browser once a day for the live map on the landing page (lib/stats).
   useVisitBeacon();
   const debugDelivery = useDebugDelivery();
-  if (SettingsHarness && harnessOn()) return <SettingsHarness />;
+  if (SettingsHarness && harnessOn()) return <><KeyboardViewport /><SettingsHarness /></>;
   if (PaymentsHarness && harnessName() === 'payments') return <PaymentsHarness />;
   if (R8Harness && harnessName() === 'r8') return <R8Harness />;
   if (OxideHarness && harnessName() === 'oxide') return <OxideHarness />;
-  if (ChatListHarness && (harnessName() === 'chatlist' || harnessName() === 'conversation')) return <ChatListHarness view={harnessName() as 'chatlist' | 'conversation'} />;
-  if (GiftsHarness && harnessName() === 'gifts') return <GiftsHarness />;
-  if (GroupHarness && harnessName() === 'group') return <GroupHarness />;
-  if (CommunitiesHarness && harnessName() === 'communities') return <CommunitiesHarness />;
-  if (GlassHarness && harnessName() === 'glass') return <GlassHarness />;
-  if (BrandHarness && harnessName() === 'brand') return <BrandHarness />;
-  if (SupportHarness && (harnessName() === 'support' || harnessName() === 'operator')) return <SupportHarness view={harnessName() as 'support' | 'operator'} />;
+  if (ChatListHarness && (harnessName() === 'chatlist' || harnessName() === 'conversation')) return <><KeyboardViewport /><ChatListHarness view={harnessName() as 'chatlist' | 'conversation'} /></>;
+  if (GiftsHarness && harnessName() === 'gifts') return <><KeyboardViewport /><GiftsHarness /></>;
+  if (GroupHarness && harnessName() === 'group') return <><KeyboardViewport /><GroupHarness /></>;
+  if (CommunitiesHarness && harnessName() === 'communities') return <><KeyboardViewport /><CommunitiesHarness /></>;
+  if (GlassHarness && harnessName() === 'glass') return <><KeyboardViewport /><GlassHarness /></>;
+  if (BrandHarness && harnessName() === 'brand') return <><KeyboardViewport /><BrandHarness /></>;
+  if (SupportHarness && (harnessName() === 'support' || harnessName() === 'operator')) return <><KeyboardViewport /><SupportHarness view={harnessName() as 'support' | 'operator'} /></>;
   return (
     // Browser features, clock and storage (designs 294, 299, 300): components/system/DeviceChecks.
     <DeviceChecks active={visible}>

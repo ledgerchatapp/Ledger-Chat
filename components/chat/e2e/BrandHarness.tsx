@@ -31,6 +31,7 @@ import { WalletCreation } from '@/components/zk/WalletCreation';
 import { ActivityList } from '@/components/zk/wallet/WalletActivity';
 import { ReceiveIdentityCard, WalletCard, WalletDock } from '@/components/zk/wallet/WalletCard';
 import { AmountInput, Card, CardHead, KV, NetworkChip, Notice, Pill, PrimaryButton, SecondaryButton, Segmented, TextButton, TokenChips } from '@/components/zk/wallet/WalletUI';
+import { CrystalNavBar, type NavTab } from '@/components/chat/CrystalNavBar';
 import { useActivities } from '@/lib/activities/store';
 import { toAmount, toDisplayName, toNoticeText } from '@/lib/activities/values';
 import type { Activity } from '@/lib/aztec/wallet/history';
@@ -100,6 +101,14 @@ function Island({ what }: { what: string }) {
 
 function Broken(): never { throw new Error('example'); }
 
+/** A tab of the list as LedgerChatV2 draws it: what scrolls, under the tab bar of phones. */
+const InList = ({ tab, children }: { tab: NavTab; children: React.ReactNode }) => (
+  <div className="flex w-full h-full min-h-0 flex-col overflow-hidden" data-hl-list-col="">
+    <div className="md:hidden"><CrystalNavBar activeTab={tab} onTabChange={no} /></div>
+    <div className="flex-1 overflow-y-auto flex flex-col bg-transparent">{children}</div>
+  </div>
+);
+
 const SCENES: Record<string, () => React.ReactNode> = {
   incoming: () => <IncomingCallScreen peerName="Ana" peerAddress={ANA} isVideo={false} onDecline={no} onAnswer={no} onMessage={no} onQuickReply={no} />,
   incomingvideo: () => <IncomingCallScreen peerName="Luis" peerAddress={LUIS} isVideo onDecline={no} onAnswer={no} onMessage={no} />,
@@ -115,9 +124,9 @@ const SCENES: Record<string, () => React.ReactNode> = {
   onboarding: () => <LedgerChatOnboarding address={ANA} onComplete={no} />,
   picker: () => <div className="p-3 pt-10"><ExpressionPicker onEmoji={no} onSend={no} onClose={no} /></div>,
   stickers: () => <div className="p-3 pt-10"><ExpressionPicker initialTab="sticker" onEmoji={no} onSend={no} onClose={no} /></div>,
-  callstab: () => <LedgerCallsTab callHistory={[{ id: '1', peerAddress: ANA, peerName: 'Ana', direction: 'incoming', missed: true, type: 'voice', timestamp: Date.now() - 60_000 }, { id: '2', peerAddress: LUIS, peerName: 'Luis', direction: 'outgoing', type: 'video', timestamp: Date.now() - DAY, duration: 65 }]} myAddress={HASH} contacts={[{ peerAddress: ANA, name: 'Ana' }]} onStartCall={no} onOpenChat={no} onNew={no} onSchedule={no} onKeypad={no} onFavorites={no} onScheduleCall={no} />,
-  updates: () => <LedgerUpdatesTab myAddress={HASH} myName="Me" contacts={[{ peerAddress: ANA, name: 'Ana' }]} onOpenChat={no} />,
-  composer: () => <LedgerUpdatesTab myAddress={HASH} myName="Me" contacts={[{ peerAddress: ANA, name: 'Ana' }]} onOpenChat={no} startComposer onComposerStarted={no} />,
+  callstab: () => <InList tab="calls"><LedgerCallsTab callHistory={[{ id: '1', peerAddress: ANA, peerName: 'Ana', direction: 'incoming', missed: true, type: 'voice', timestamp: Date.now() - 60_000 }, { id: '2', peerAddress: LUIS, peerName: 'Luis', direction: 'outgoing', type: 'video', timestamp: Date.now() - DAY, duration: 65 }]} myAddress={HASH} contacts={[{ peerAddress: ANA, name: 'Ana' }]} onStartCall={no} onOpenChat={no} onNew={no} onSchedule={no} onKeypad={no} onFavorites={no} onScheduleCall={no} /></InList>,
+  updates: () => <InList tab="updates"><LedgerUpdatesTab myAddress={HASH} myName="Me" contacts={[{ peerAddress: ANA, name: 'Ana' }]} onOpenChat={no} /></InList>,
+  composer: () => <InList tab="updates"><LedgerUpdatesTab myAddress={HASH} myName="Me" contacts={[{ peerAddress: ANA, name: 'Ana' }]} onOpenChat={no} startComposer onComposerStarted={no} /></InList>,
   meeting: () => <div className="p-6 space-y-4">{[60, -1, -120].map((m) => <MeetingCard key={m} invite={{ v: 1, id: `m${m}`, title: 'Weekly call', startsAt: Date.now() + m * 60_000, durationMin: 30, kind: 'video' }} isMe={m > 0} peerName="Ana" />)}</div>,
   human: () => <div className="p-6"><HumanGateCard onPassed={no} /></div>,
   devices: () => <LinkedDevicesPanel address={ANA} onClose={no} />,

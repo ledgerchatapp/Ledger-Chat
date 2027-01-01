@@ -29,6 +29,7 @@ import { viewerName, type ViewerRow } from '@/lib/chat/story-views';
 import type { StoryReply } from '@/lib/chat/story-replies';
 import { storyQuoteKind, storyQuoteSnippet } from '@/lib/chat/story-reply';
 import { LdToggleRow } from '@/components/ledger-ds';
+import { OnPage } from '@/components/ui/OnPage';
 import s from './StoryViewer.module.css';
 
 export interface ViewerStory {
@@ -219,6 +220,7 @@ export function StoryViewer({ stories, authorName, isMine, sendViewReceipts, onC
     : storyQuoteKind(story.mediaType) === 'image' ? t('Photo') : t('Video');
 
   return (
+    <OnPage>
     <div className={s.root} role="dialog" aria-modal="true" aria-label={t('Status from {name}', { name: authorName })}>
       {/* Design 157: the screen's title, for screen readers (the frame shows the name). */}
       <h1 className={s.srOnly}>{t('Status from {name}', { name: authorName })}</h1>
@@ -434,5 +436,6 @@ export function StoryViewer({ stories, authorName, isMine, sendViewReceipts, onC
       )}
       </div>
     </div>
+    </OnPage>
   );
 }

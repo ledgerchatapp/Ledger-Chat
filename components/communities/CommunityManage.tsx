@@ -329,7 +329,7 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
       </header>
 
       {wide && (
-        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden pb-[max(16px,var(--hl-safe-b))]">
           <div className="w-full max-w-[1160px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-4 min-w-0">
             {noteBox}
             <Suspense fallback={loadingWide}>
@@ -345,7 +345,7 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
       )}
 
       {!wide && (
-      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4 pb-[max(16px,var(--hl-safe-b))]">
         <div className="w-full max-w-[720px] mx-auto flex flex-col gap-4 min-w-0">
           {noteBox}
 

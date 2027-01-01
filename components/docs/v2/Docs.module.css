@@ -925,7 +925,6 @@ ol.list li::marker {
   border: 1px solid var(--hl-border);
   border-radius: 12px;
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
 .table {
@@ -2361,7 +2360,6 @@ ol.list li::marker {
   border-radius: 16px;
   background: var(--hl-bg-subtle);
   padding: 22px 20px;
-  -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 640px) {

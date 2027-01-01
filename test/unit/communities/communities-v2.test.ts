@@ -106,7 +106,7 @@ describe('wiring', () => {
     for (const f of ['CommunityMediaSheet', 'MemberSheet', 'CreateCommunitySheet', 'PostBody']) {
       const s = read(`components/communities/${f}.tsx`);
       expect(s).toMatch(/dvh/);
-      expect(s).toMatch(/env\(safe-area-inset-(bottom|top)\)/);
+      expect(s).toMatch(/env\(safe-area-inset-top\)|var\(--hl-safe-b\)/);
     }
   });
 });

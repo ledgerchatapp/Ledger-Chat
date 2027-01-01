@@ -583,7 +583,7 @@ export default function ArticleEditor({ draftKey, onSend, onClose, encrypted = t
             </ScrollRow>
           ) : null}
 
-          <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6 py-5 pb-[max(48px,env(safe-area-inset-bottom))]">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6 py-5 pb-[max(48px,var(--hl-safe-b))]">
             <div className={`${card} mx-auto max-w-[720px] px-5 sm:px-10 py-7 sm:py-9`}>
               {preview ? (
                 <>

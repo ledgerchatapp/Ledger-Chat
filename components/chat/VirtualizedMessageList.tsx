@@ -253,7 +253,6 @@ export const VirtualizedMessageList: React.FC<VirtualizedMessageListProps> = ({
       ref={scrollRef}
       onScroll={handleScroll}
       className="ledger-msg-list flex-1 overflow-y-auto overscroll-contain flex flex-col px-3 py-4 sm:px-5 lg:px-8 space-y-2"
-      style={{ WebkitOverflowScrolling: 'touch' }}
     >
       {hiddenCount > 0 && (
         <div ref={topSentinelRef} className="w-full flex justify-center shrink-0">

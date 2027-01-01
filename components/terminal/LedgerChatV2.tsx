@@ -150,6 +150,7 @@ import { pxeEngine } from '@/lib/wallet/SettingsEnginePXE';
 import { useSettingsEffect, getChatBgStyle } from '@/lib/hooks/useSettingsEffect';
 import '@/app/ledger-chat-settings.css';
 import { VirtualizedMessageList } from '@/components/chat/VirtualizedMessageList';
+import { ComposerDock } from '@/components/chat/conversation/ComposerDock';
 import { revealMessage } from '@/lib/chat/reveal-message';
 import { canLinkMessage, isMessageLink, messageLink, parseMessageLinkHash, resolveMessageLink, type LinkContext, type LinkTarget } from '@/lib/chat/message-link';
 import { Link2 } from 'lucide-react';
@@ -10786,7 +10787,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       </GlassTabs>
 
       {/*  Sidebar: Conversation List — fixed width on desktop, full screen on mobile when no chat is active  */}
-      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'hidden min-[900px]:flex' : 'flex') : (showList ? 'flex' : 'hidden min-[900px]:flex')} w-full md:w-auto md:flex-1 md:min-w-0 min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden`} data-hl-list-col="" data-skip-to="">
+      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'hidden min-[900px]:flex' : 'flex') : (showList ? 'flex' : 'hidden min-[900px]:flex')} w-full md:w-auto md:flex-1 md:min-w-0 min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col min-[900px]:border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden`} data-hl-list-col="" data-skip-to="">
 
         {/* ── Sidebar Header ── */}
         <div className="lg-bar relative z-20 px-4 py-3 md:px-5 md:pt-5 md:pb-3 flex flex-col gap-3 md:gap-4" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))' }}>
@@ -11733,10 +11734,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               <div ref={messagesEndRef} />
             </div>
 
-            <div
-              className="sticky bottom-0 shrink-0 bg-transparent z-10"
-              style={{ paddingBottom: `max(8px, env(safe-area-inset-bottom, 0px))` }}
-            >
+            <ComposerDock>
               {/*  Alpha Network Banner — real funds warning, only on Aztec Alpha  */}
               <AlphaNetworkBanner variant="strip" />
               {/* This device's installation was revoked: nothing sent here reaches anyone (2 Dec 2026). */}
@@ -12066,7 +12064,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   <div
                     className="lg-composer-row flex items-end gap-2.5 px-3 max-[374px]:gap-1.5 max-[374px]:px-2 pt-2 w-full relative z-40 md:px-6 md:pt-3"
                     data-ld-tone={chromeDark}
-                    style={{ paddingBottom: 'max(12px, calc(0.5rem + env(safe-area-inset-bottom, 0px)))' }}
                   >
                     <button
                       type="button"
@@ -12209,7 +12206,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   </div>
                 </form>
 
-            </div>
+            </ComposerDock>
           </div>
           {sidebarTab === 'chats' && (
             <ChatDetailsPanel
@@ -12593,7 +12590,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       {(showCallSettings && isMounted && typeof document !== 'undefined')
         ? createPortal(
         <div className="lg-scrim fixed inset-0 z-[300000] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowCallSettings(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="call-settings-title" className="lg-sheet w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[85dvh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-labelledby="call-settings-title" className="lg-sheet w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[85dvh] overflow-y-auto overscroll-contain pb-[var(--hl-safe-b)]" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-start px-5 pt-5 pb-3">
               <div>
                 <h3 id="call-settings-title" className="text-[17px] font-semibold tracking-[-0.01em] text-[#141900]">{tr("Call settings")}</h3>
@@ -12691,7 +12688,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       {(showE2EE && isMounted && typeof document !== 'undefined')
         ? createPortal(
         <div className="lg-scrim fixed inset-0 z-[300001] flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowE2EE(false)}>
-          <div role="dialog" aria-modal="true" aria-labelledby="e2ee-title" className="lg-sheet w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] p-6 pb-[max(24px,env(safe-area-inset-bottom))]" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-labelledby="e2ee-title" className="lg-sheet w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] p-6 pb-[max(24px,var(--hl-safe-b))]" onClick={e => e.stopPropagation()}>
             <div className="flex justify-end -mt-2 -mr-2">
               <button type="button" onClick={() => setShowE2EE(false)} aria-label={tr("Close")} className="icon-btn lg-orb w-10 h-10 flex items-center justify-center rounded-full text-[#141900]">
                 <X size={18} strokeWidth={1.9} />
@@ -12781,7 +12778,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // Share (12 Dec 2026): top-aligned and scrollable on phones, centred on wider screens; the
         // choice between the username code and the wallet address is a segmented control at the top.
         <div role="dialog" aria-modal="true" aria-labelledby="share-title" className="fixed inset-0 z-[200000] lg-canvas overflow-y-auto overscroll-contain animate-in fade-in duration-200">
-           <div className="min-h-full w-full max-w-[360px] mx-auto flex flex-col justify-start sm:justify-center px-5 pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
+           <div className="min-h-full w-full max-w-[360px] mx-auto flex flex-col justify-start sm:justify-center px-5 pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,var(--hl-safe-b))]">
                <div className="flex justify-between items-center h-12 mb-3">
                    <h3 id="share-title" className="text-[20px] font-semibold tracking-[-0.015em] text-[#141900]">{myCodeView === 'username' ? tr("Username") : tr("Share")}</h3>
                    <button type="button" onClick={() => { setShowMyQR(false); setMyCodeView('share'); }} aria-label={tr("Close")} className="icon-btn lg-orb w-10 h-10 -mr-2 flex items-center justify-center rounded-full text-[#141900]">
@@ -13203,7 +13200,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                <button type="button" onClick={() => setSelection(null)} className="icon-btn tap-b lg-orb w-11 h-11 rounded-full flex items-center justify-center" aria-label={tr("Stop selecting")}><X size={20} strokeWidth={1.9} /></button>
                <span className="text-[17px] font-semibold text-[#141900]" aria-live="polite">{selection.size === 1 ? tr("1 message") : tr("{count} messages", { count: selection.size })}</span>
              </div>
-             <div className="lg-bar fixed bottom-0 inset-x-0 z-[90000] px-3 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] flex gap-1">
+             <div className="lg-bar fixed bottom-0 inset-x-0 z-[90000] px-3 pt-2 pb-[max(10px,var(--hl-safe-b))] flex gap-1">
                <button type="button" className={act} disabled={!chosen.length} onClick={() => { setForwardMany(texts); }}><Forward size={18} strokeWidth={1.8} aria-hidden="true" />{tr("Forward")}</button>
                <button type="button" className={act} disabled={!chosen.length} onClick={() => { try { navigator.clipboard.writeText(texts.join('\n')); toast.success(tr("Copied")); } catch {} setSelection(null); }}><Copy size={18} strokeWidth={1.8} aria-hidden="true" />{tr("Copy")}</button>
                <button type="button" className={act} disabled={!chosen.length} onClick={() => { for (const m of chosen) { if (!savedMessages.some(x => x.id === m.id)) toggleSaveMessage(String(m.id), m.content as string); } toast.success(tr("Saved")); setSelection(null); }}><Bookmark size={18} strokeWidth={1.8} aria-hidden="true" />{tr("Save")}</button>

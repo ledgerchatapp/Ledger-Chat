@@ -29,7 +29,7 @@ export function ChatListStill() {
         <Bar w={40} h={40} r={12} className="mb-4" />
         {[0, 1, 2, 3].map((k) => <span key={k} className="w-12 h-12 grid place-items-center"><Bar w={24} h={24} r={8} /></span>)}
       </div>
-      <div className="flex w-full md:w-auto md:flex-1 md:min-w-0 min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden">
+      <div className="flex w-full md:w-auto md:flex-1 md:min-w-0 min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col min-[900px]:border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden">
         <div className="lg-bar relative px-4 py-3 md:px-5 md:pt-5 md:pb-3 flex flex-col gap-3 md:gap-4" style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 12px))' }}>
           <div className="hidden md:flex items-center justify-between gap-3 pt-2">
             <span className="text-[26px] text-[#141900] font-display font-normal leading-[1.06] tracking-[-0.045em]">{t('Chats')}</span>

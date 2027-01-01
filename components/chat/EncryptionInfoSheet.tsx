@@ -82,7 +82,7 @@ export function EncryptionInfoSheet({
   return (
     <BodyPortal>
     <div className="lg-scrim fixed inset-0 z-[260500] flex items-end sm:items-center justify-center sm:p-3" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label={tr("Encryption details")} className="lg-sheet w-full max-w-[100%] sm:w-[min(calc(100vw-24px),448px)] rounded-t-[28px] sm:rounded-[28px] px-6 pt-5 pb-[max(24px,env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto overscroll-contain">
+      <div role="dialog" aria-modal="true" aria-label={tr("Encryption details")} className="lg-sheet w-full max-w-[100%] sm:w-[min(calc(100vw-24px),448px)] rounded-t-[28px] sm:rounded-[28px] px-6 pt-5 pb-[max(24px,var(--hl-safe-b))] max-h-[85dvh] overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between mb-1">
           <h3 className="text-[19px] font-semibold text-[#141900] flex items-center gap-2"><Lock size={18} />{" "}{tr("Verify encryption")}</h3>
           <button type="button" onClick={onClose} aria-label={tr("Close")} className="ld-icon-btn"><X size={18} aria-hidden="true" /></button>

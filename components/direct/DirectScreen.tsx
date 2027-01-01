@@ -257,7 +257,7 @@ function CallScreen(p: DirectViewProps) {
       </div>
       {c.camera ? <Play stream={c.mine} kind="mine" style={{ position: 'absolute', right: 16, top: 16, width: 'min(30%, 190px)', aspectRatio: '3 / 4', objectFit: 'cover', borderRadius: 'var(--ld-radius-card)', border: '2px solid var(--ld-surface)', transform: c.front ? 'scaleX(-1)' : undefined }} /> : null}
       <Trouble problem={p.problem} />
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', gap: 14, padding: '20px 16px calc(24px + env(safe-area-inset-bottom))' }}>
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', gap: 14, padding: '20px 16px calc(24px + var(--hl-safe-b))' }}>
         {c.phase === 'called' ? (
           <>
             <IconButton tone="danger" label={tr('Decline')} onClick={p.onHangUp}><PhoneOff size={24} aria-hidden /></IconButton>

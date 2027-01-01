@@ -35,7 +35,7 @@ export function JoinRequestSentSheet({ name, onClose }: { name: string | null; o
           aria-modal="true"
           aria-labelledby="join-request-sent-title"
           data-testid="join-request-sent"
-          className="w-full sm:max-w-[420px] max-h-[94dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] px-6 pt-6 pb-[max(18px,env(safe-area-inset-bottom))] flex flex-col items-center text-center"
+          className="w-full sm:max-w-[420px] max-h-[94dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] px-6 pt-6 pb-[max(18px,var(--hl-safe-b))] flex flex-col items-center text-center"
           onClick={(e) => e.stopPropagation()}
         >
           <span className="w-14 h-14 rounded-full grid place-items-center mb-3" style={{ background: 'var(--ld-subtle)', color: 'var(--ld-ink)' }}>

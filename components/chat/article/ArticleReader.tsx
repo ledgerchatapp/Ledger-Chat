@@ -53,7 +53,7 @@ export default function ArticleReader({ article, author, onClose }: { article: A
               ))}
             </nav>
           ) : null}
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-12 py-8 pb-[max(40px,env(safe-area-inset-bottom))]">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-12 py-8 pb-[max(40px,var(--hl-safe-b))]">
             <div className="mx-auto max-w-[720px]">
               {article.title ? <h1 className="ld-display"><Inline text={article.title} /></h1> : null}
               {article.subtitle ? <p className="mt-2 text-[17px] leading-[26px]" style={{ color: 'var(--ld-text-2)' }}><Inline text={article.subtitle} /></p> : null}
