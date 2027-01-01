@@ -33,8 +33,9 @@ Apagado hasta que el operador ponga las variables. Cómo: `docs/ops/support.md`.
 | Con Postgres de verdad: veinte avisos iguales a la vez, un ticket | `test/live/support-by-email.live.test.ts`, en «Access matrix» |
 | La migración, dos veces seguidas sobre tablas con datos | En local, con PGlite |
 | La carta a 320, 390 y 760 px, con las imágenes bloqueadas, en español y ruso | Capturas en Chromium |
+| El filtro de máquinas, con tres correos reales del buzón: GitHub y una campaña no abren ticket; el de una persona, sí | A mano, el 1 de enero; sus formas están en `inbound.test.ts` |
 
-Dos fallos propios que encontraron las pruebas, ya arreglados: la cita de un correo en español no se cortaba («escribió» acaba en tilde), y un HTML con miles de `<style>` sin cerrar tardaba segundos.
+Tres fallos propios que encontraron las pruebas, ya arreglados: Resend da una cabecera repetida como lista y no como texto, y un rebote podía pasar por una persona; la cita de un correo en español no se cortaba («escribió» acaba en tilde), y un HTML con miles de `<style>` sin cerrar tardaba segundos.
 
 ## No verificado
 

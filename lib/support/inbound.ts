@@ -14,7 +14,8 @@ import type { LetterLang } from './letters';
 /** What we use of GET /emails/receiving/{id}. */
 export interface ReceivedEmail {
   id: string; from: string; to: string[]; subject: string | null; text: string | null; html: string | null; message_id: string | null;
-  headers: Record<string, string> | null; reply_to?: string[] | null; attachments?: unknown[] | null;
+  /** A text, or a list when the email brings the header twice: return-path comes so from GitHub (seen on 1 Jan 2027). */
+  headers: Record<string, unknown> | null; reply_to?: string[] | null; attachments?: unknown[] | null;
   /** Computed by the server that received it: pass, fail, gray, processing_failed or unknown. Null in the old ones. */
   authentication?: { spf?: string; dkim?: string; dmarc?: string } | null;
 }
@@ -29,18 +30,24 @@ export function addressOf(from: unknown): string | null {
 /** The owner of a ticket that has no account. Not an address of Ethereum, so it never meets one. */
 export const mailOwner = (address: string): string => `mail:${createHash('sha256').update(address).digest('hex').slice(0, 40)}`;
 
-const header = (e: ReceivedEmail, name: string): string => { for (const [k, v] of Object.entries(e.headers ?? {})) if (k.toLowerCase() === name) return String(v ?? ''); return ''; };
+/** The text of a header, whatever shape it comes in. Null when the email does not have it, which is not the same as empty. */
+function header(e: ReceivedEmail, name: string): string | null {
+  for (const [k, v] of Object.entries(e.headers ?? {})) if (k.toLowerCase() === name) return v === null || v === undefined ? '' : typeof v === 'string' ? v : JSON.stringify(v);
+  return null;
+}
 const ROBOT = /^(no-?_?reply|do-?not-?reply|ne-?pas-?repondre|mailer-daemon|postmaster|bounces?|notifications?|alerts?|newsletter|daemon|automated)([.+_-]|@)/;
 
 /** A machine sent it. Says why, for the log; null when it looks like a person. */
 export function robot(e: ReceivedEmail, address: string): string | null {
   if (/@(.+\.)?ledgerchat\.org$/.test(address)) return 'ours';
   if (ROBOT.test(address) || /[.+_-](no-?reply|bounces?)@/.test(address)) return 'address';
-  const auto = header(e, 'auto-submitted').trim().toLowerCase();
-  if (auto && !auto.startsWith('no')) return 'auto-submitted';
-  if (/\b(bulk|junk|list|auto_reply)\b/i.test(header(e, 'precedence'))) return 'precedence';
+  const auto = header(e, 'auto-submitted')?.trim().toLowerCase();
+  if (auto && !/^no\b/.test(auto)) return 'auto-submitted';
+  if (/\b(bulk|junk|list|auto_reply)\b/i.test(header(e, 'precedence') ?? '')) return 'precedence';
   for (const h of ['list-id', 'list-unsubscribe', 'x-autoreply', 'x-autorespond', 'feedback-id']) if (header(e, h)) return h;
-  if (/^\s*<\s*>\s*$/.test(header(e, 'return-path'))) return 'bounce';
+  // A bounce has nobody to go back to. And what a server says of another email is a report, whoever signs it.
+  const back = header(e, 'return-path'); if (back !== null && !back.includes('@')) return 'bounce';
+  if (/multipart\/report|delivery-status|disposition-notification/i.test(header(e, 'content-type') ?? '')) return 'report';
   return null;
 }
 

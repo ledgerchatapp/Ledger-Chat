@@ -1,7 +1,7 @@
 /** Reading an email (lib/support/inbound.ts) and the letters of support (lib/support/letters.ts). */
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { addressOf, langOf, newWords, readEmail, refIn, wordsOf } from '@/lib/support/inbound';
+import { addressOf, langOf, newWords, readEmail, refIn, robot, wordsOf, type ReceivedEmail } from '@/lib/support/inbound';
 import { LETTER_LANGS, answerLetter, letterSubject, receivedLetter } from '@/lib/support/letters';
 import { letterHtml, letterText } from '@/lib/email-letter';
 import { alertText } from '@/lib/support/alert';
@@ -49,10 +49,25 @@ it('an SMS is one SMS: no accents, no link', () => {
   expect(alertText('CHILD_SAFETY_TICKET', { ref: 'LC-7KQ2MD', category: 'child_safety', priority: 'urgent' }).title).toBe('URGENTE: Nuevo ticket LC-7KQ2MD');
 });
 
+describe('the headers as Resend gives them (seen in our own inbox on 1 Jan 2027)', () => {
+  const twice = (a: string) => [{ value: [{ address: a, name: '' }], html: `<span>${a}</span>`, text: a }, { value: [{ address: a, name: '' }], html: `<span>${a}</span>`, text: a }];
+  const from = (address: string, headers: Record<string, unknown>) => robot({ id: 'x', from: address, to: [], subject: 's', text: 't', html: null, message_id: null, headers } as ReceivedEmail, address);
+  it('a person: one return-path as text, or two as a list', () => {
+    expect(from('ana@example.org', { 'return-path': 'ana@example.org', 'content-type': 'multipart/alternative' })).toBeNull();
+    expect(from('ana@example.org', { 'return-path': twice('ana@example.org') })).toBeNull(); expect(from('ana@example.org', {})).toBeNull();
+    expect(from('ana@example.org', { 'return-path': 'ana@example.org', 'auto-submitted': 'no' })).toBeNull();
+  });
+  it('a campaign, a service, and a bounce in each shape', () => {
+    expect(from('market@example.cn', { 'return-path': twice('market@example.cn'), 'feedback-id': 'default:market:batch:1' })).toBe('feedback-id'); expect(from('noreply@example.com', { 'return-path': twice('noreply@example.com') })).toBe('address');
+    for (const empty of ['', '<>', ' < > ', null, [], [{ value: [{ address: '', name: '' }], html: '', text: '' }]]) expect(from('ana@example.org', { 'return-path': empty })).toBe('bounce');
+    expect(from('ana@example.org', { 'return-path': 'ana@example.org', 'content-type': 'multipart/report; report-type=delivery-status' })).toBe('report'); expect(from('ana@example.org', { 'auto-submitted': ['auto-replied', 'auto-replied'] })).toBe('auto-submitted');
+  });
+});
+
 describe('whatever arrives', () => {
   const any = fc.record({
     id: fc.constant('x'), from: fc.oneof(fc.string(), fc.emailAddress(), fc.emailAddress().map((a) => `"A, B" <${a}>`)), to: fc.constant([]), subject: fc.option(fc.string({ unit: 'binary' })), text: fc.option(fc.string({ unit: 'binary', maxLength: 6_000 })), html: fc.option(fc.string({ maxLength: 500 }).map((x) => `<p>${x}<style>${x}</p>`)),
-    message_id: fc.option(fc.string()), headers: fc.option(fc.dictionary(fc.constantFrom('precedence', 'Auto-Submitted', 'list-id', 'return-path', '__proto__', 'x'), fc.string())), attachments: fc.option(fc.array(fc.constant({}))), authentication: fc.option(fc.record({ spf: fc.string(), dkim: fc.string(), dmarc: fc.constantFrom('pass', 'fail', 'gray') })),
+    message_id: fc.option(fc.string()), headers: fc.option(fc.dictionary(fc.constantFrom('precedence', 'Auto-Submitted', 'list-id', 'return-path', '__proto__', 'x'), fc.oneof(fc.string(), fc.constant(null), fc.array(fc.dictionary(fc.string(), fc.string()))))), attachments: fc.option(fc.array(fc.constant({}))), authentication: fc.option(fc.record({ spf: fc.string(), dkim: fc.string(), dmarc: fc.constantFrom('pass', 'fail', 'gray') })),
   });
   it('it never throws, and what goes into the ticket fits and can be stored', () => {
     fc.assert(fc.property(any, (e) => {
