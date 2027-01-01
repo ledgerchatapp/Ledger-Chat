@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { LdSheet } from '@/components/ledger-ds';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
 import { StoryViewer } from '@/components/chat/status/StoryViewer';
+import { PasskeyLock } from '@/components/chat/lock/PasskeyLock';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 afterEach(() => { document.body.innerHTML = ''; });
@@ -42,6 +43,17 @@ describe('what covers the screen is not drawn in the list that opens it', () => 
     const ds = read('app/ledger-ds.css');
     expect(z(ds, '.ld-scrim')).toBeGreaterThan(1000); expect(z(ds, '.ld-sheet')).toBeGreaterThan(z(ds, '.ld-scrim'));
     expect(z(read('components/chat/status/StoryViewer.module.css'), '.root')).toBeLessThan(260_000);
+  });
+
+  it('the app lock is on the page too, over every photo, sheet and story that was left open', async () => {
+    const s = await inList(React.createElement(PasskeyLock, { on: true, ready: true, after: 0, startLocked: true }));
+    const lock = document.querySelector<HTMLElement>('[data-testid=passkey-lock]')!;
+    expect(lock).toBeTruthy(); expect(s.list.contains(lock)).toBe(false);
+    const over = Number(lock.style.zIndex);
+    const open = spawnSync('git', ['grep', '-hoE', 'fixed inset-0 z-\\[[0-9]+\\]', '--', 'components/communities', 'components/chat/conversation', 'components/chat/ui', 'components/chat/article', 'components/chat/status', 'components/gifts'], { encoding: 'utf8' }).stdout;
+    const highest = Math.max(...[...open.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+    expect(highest).toBeGreaterThan(200_000); expect(over).toBeGreaterThan(highest);
+    await s.end();
   });
 
   it('no style gives a list a layer of its own on an iPhone', () => {

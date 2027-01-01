@@ -73,6 +73,7 @@ Buscando lo mismo en el resto:
 - «New community» y «Scan a code», aplastados en la hoja «New chat» en una pantalla baja: no se podían tocar.
 - El aviso de una comunidad antigua ocupaba toda la pantalla y dejaba fuera su botón.
 - Ajustes, notas privadas, ficha de contacto, editor de artículos y toda hoja con un campo cubren ahora solo lo que el teclado deja ver.
+- El bloqueo de la app con la llave de acceso se dibujaba dentro del chat: una foto, una hoja o la isla de avisos, que están en la página, quedaban por encima de la cortina. Ahora la cortina está en la página y lo cubre todo. También cubre la ventana flotante de una llamada, que sigue en curso: se ve al desbloquear.
 - Los archivos protegidos no cambian (`protected-surfaces.test.ts`).
 
 `scripts/ui/iphone.mjs`, nuevo y en CI, imita lo que tiene un iPhone y Chromium no: el teclado que acorta lo que se ve, la capa de cada lista, las zonas seguras y el tamaño de letra. Con él, en una conversación quedan 14-16 puntos bajo el campo y 238-259 para los mensajes.

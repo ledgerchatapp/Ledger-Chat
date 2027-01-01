@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The landing was cut by up to 20 pixels with large text, and the cards of its steps were short in German and Russian. They are not.
 - While you write on an iPhone the messages have 238 points where they had 93: no empty strip over the keyboard, and sheets, Settings and notes stand on it.
 - On an iPhone a sheet opened from the list came out under the header and the tab bar. Sheets, stories and photos are over everything.
+- The lock of the app with a passkey covers everything that was open: a photo, a sheet or a notice stayed over it.
 - «New community» and «Scan a code» were cut in New chat on a low screen. They are not.
-- `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`. The size was seen on the operator's iPhone; the last three lines, not yet.
+- `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`. The size was seen on the operator's iPhone; the lines on the keyboard, the sheets, the lock and New chat, not yet.
 
 ### The logo, in glass (1 January 2027)
 
