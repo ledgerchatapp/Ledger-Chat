@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The operator's panel keeps itself up to date (1 January 2027)
+
+- A new ticket, a reply, a report or a community to review appears in the panel by itself, and the tab of the browser says how many wait. What the operator
+  is writing or has chosen stays. Without the connection it asks every twenty seconds.
+- Opening the panel brings three numbers and not three lists. Two quick clicks on «Send answer» are one email.
+- Of several changes in the same second, the last one was not told to the open tabs. It is.
+- An answer to an email without a subject keeps the subject of the first letter.
+
 ### An email to help@ledgerchat.org is a ticket, and a ticket reaches the operator's phone (1 January 2027)
 
 - Whoever writes to help@ledgerchat.org gets an answer at once, in their language and with the number of their ticket. A reply to it joins the same

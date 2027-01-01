@@ -3,6 +3,7 @@
  * A person only ever reaches their own tickets: every read and write filters by wallet.
  */
 import { prisma } from '@/lib/prisma';
+import { tellOperators } from '@/lib/moderation/live';
 import { alertOperator } from './alert';
 import { firstMessages, makeTicketRef, priorityFor, statusAfterReply, type NewTicket, type TicketStatus, type TicketCategory, type TicketPriority } from './policy';
 
@@ -18,7 +19,7 @@ export async function createTicket(wallet: string, t: NewTicket, opts: { priorit
   const messages = firstMessages(w, t, opts.author ?? 'user');
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      return await db.supportTicket.create({
+      const made = await db.supportTicket.create({
         data: {
           ref: makeTicketRef(),
           wallet: w,
@@ -32,6 +33,8 @@ export async function createTicket(wallet: string, t: NewTicket, opts: { priorit
         },
         select: LIST_SELECT,
       });
+      void tellOperators();
+      return made;
     } catch (e: any) {
       if (e?.code !== 'P2002') throw e; // a reference collision: try another one
     }
@@ -73,13 +76,16 @@ export async function addMessage(id: string, current: TicketStatus, author: 'use
         : { status, lastUserAt: now, userSeenAt: now, closedAt: null },
     }),
   ]);
+  void tellOperators();
   return status;
 }
 
 export async function setStatus(id: string, status: TicketStatus, priority?: TicketPriority) {
   const data: any = { status, closedAt: status === 'CLOSED' || status === 'RESOLVED' ? new Date() : null };
   if (priority) data.priority = priority;
-  return db.supportTicket.update({ where: { id }, data, select: LIST_SELECT });
+  const ticket = await db.supportTicket.update({ where: { id }, data, select: LIST_SELECT });
+  void tellOperators();
+  return ticket;
 }
 
 export async function listTicketsForOperator(filter: { status?: TicketStatus | 'active'; category?: TicketCategory }) {

@@ -124,6 +124,7 @@ route,methods,is_public,auth_mechanism,tables,file_path
 "/api/operator/communities","GET",false,"requireOperator","none","app/api/operator/communities/route.ts"
 "/api/operator/me","GET",false,"operatorFor","none","app/api/operator/me/route.ts"
 "/api/operator/reports","GET|POST",false,"requireOperator","none","app/api/operator/reports/route.ts"
+"/api/operator/summary","GET",false,"requireOperator","moderationReport;community;supportTicket","app/api/operator/summary/route.ts"
 "/api/operator/suspensions/[id]","DELETE",false,"requireOperator","none","app/api/operator/suspensions/[id]/route.ts"
 "/api/operator/suspensions","GET|POST",false,"requireOperator","none","app/api/operator/suspensions/route.ts"
 "/api/operator/switches","GET|POST",false,"requireOperator","none","app/api/operator/switches/route.ts"

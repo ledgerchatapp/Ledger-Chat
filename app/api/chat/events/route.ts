@@ -53,6 +53,7 @@ export async function GET(req: NextRequest) {
     start(controller) {
       let closed = false;
       const lastSent = new Map<UserEventKind, number>();
+      const waiting = new Map<UserEventKind, ReturnType<typeof setTimeout>>();
       const write = (event: string, data: unknown = {}) => {
         if (closed) return;
         try { controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)); } catch { cleanup(); }
@@ -60,10 +61,12 @@ export async function GET(req: NextRequest) {
       const mode = () => ({ mode: userEventHub.healthy() ? 'live' : 'degraded' });
 
       const offEvents = userEventHub.on(account, (kind) => {
-        const now = Date.now();
-        if (now - (lastSent.get(kind) ?? 0) < COALESCE_MS) return;
-        lastSent.set(kind, now);
-        write(kind);
+        // The first at once, and the rest of the same second together when it ends. They used to be dropped: the tab had
+        // already asked, so the last change of a burst was not seen until the next slow check (1 Jan 2027).
+        if (waiting.has(kind)) return;
+        const send = () => { waiting.delete(kind); lastSent.set(kind, Date.now()); write(kind); };
+        const left = (lastSent.get(kind) ?? 0) + COALESCE_MS - Date.now();
+        if (left <= 0) send(); else waiting.set(kind, setTimeout(send, left));
       });
       const offHealth = userEventHub.onHealth(() => write('mode', mode()));
       const ping = setInterval(() => write('ping'), PING_MS);
@@ -78,6 +81,7 @@ export async function GET(req: NextRequest) {
         open = Math.max(0, open - 1);
         clearInterval(ping);
         clearTimeout(rotate);
+        for (const w of waiting.values()) clearTimeout(w);
         try { offEvents(); } catch { /* gone */ }
         try { offHealth(); } catch { /* gone */ }
         req.signal.removeEventListener('abort', cleanup);

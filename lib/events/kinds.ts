@@ -16,9 +16,11 @@
  *              every conversation now (hooks/useOwnDevicesCoverage.ts), instead of on the 2-minute check
  *   community — a post, reaction or vote in an open community you belong to (its posts are on our
  *              server, lib/communities/open.ts). No id and no text: the open screen asks again
+ *   operator — something changed in what waits for the operator: a ticket, a report or a community to
+ *              review. Only to the accounts of ADMIN_ADDRESSES (lib/moderation/live.ts)
  */
 
-export const USER_EVENT_KINDS = ['devkey', 'contacts', 'inbox', 'settings', 'welcome', 'devices', 'community'] as const;
+export const USER_EVENT_KINDS = ['devkey', 'contacts', 'inbox', 'settings', 'welcome', 'devices', 'community', 'operator'] as const;
 export type UserEventKind = (typeof USER_EVENT_KINDS)[number];
 
 export const isUserEventKind = (k: unknown): k is UserEventKind =>

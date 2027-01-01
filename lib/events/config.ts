@@ -9,7 +9,7 @@ export const PING_MS = 25_000;
 export const STALE_AFTER_MS = 70_000;
 /** The server closes a stream after about this long (±20 %); the tab reconnects at once. */
 export const ROTATE_MS = 10 * 60_000;
-/** The same kind twice within this window reaches a tab once. */
+/** The same kind many times within this window reaches a tab twice at most: at once, and when the window ends. */
 export const COALESCE_MS = 1_000;
 /** Reconnect delays after a failed stream: 15 s, 30 s, 1 min, 2 min, then every 5 min. */
 export const RECONNECT_MS = [15_000, 30_000, 60_000, 120_000, 300_000] as const;

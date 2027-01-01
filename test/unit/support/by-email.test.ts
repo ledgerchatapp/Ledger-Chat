@@ -193,6 +193,10 @@ describe('the operator answers in the panel', () => {
     const m = sent[1]; expect(m).toMatchObject({ from: 'Ledger Chat <help@ledgerchat.org>', to: 'ana@example.org', headers: { 'In-Reply-To': '<one@example.org>' } });
     expect(m.headers['Auto-Submitted']).toBeUndefined(); expect(m.html).toContain('Nuestra respuesta'); expect(m.html).toContain('Hola, Ana:<br><br>Abre &lt;ledgerchat.org/connect&gt;.');
   });
+  it('an email without a subject: both letters have the same one, and neither says «(no subject)»', async () => {
+    await arrives({ subject: null }); expect(db.tickets[0].subject).toBe('(no subject)'); await answers('Hola'); const { ref } = db.tickets[0];
+    expect(sent.map((m) => m.subject)).toEqual([`Re: [${ref}]`, `Re: [${ref}]`]); expect(JSON.stringify(sent)).not.toContain('(no subject)'); expect(sent[1].html).toContain('Sin asunto');
+  });
   it('if it does not leave, it is not written as sent', async () => {
     await arrives(); fail = 'resend.com/emails'; const r = await answers('Hola');
     expect(r.status).toBe(503); expect(db.tickets[0].messages).toHaveLength(1);
