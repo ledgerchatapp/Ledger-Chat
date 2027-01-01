@@ -14,7 +14,7 @@
 
 Respondes en `/operator` → Tickets. Si el ticket vino por correo, tu respuesta sale desde help@ledgerchat.org. Si el correo no sale, no se guarda como enviado.
 
-El aviso sale por dos caminos a la vez: una notificación de Ledger Chat y un correo a tu dirección personal (`OPS_ALERT_EMAIL`). Con Twilio puesto, el correo se cambia por un SMS. Lleva la referencia, el tema y la urgencia. Nunca el texto, el correo ni la cuenta de la persona.
+El aviso sale por dos caminos a la vez: una notificación de Ledger Chat y un correo a `OPS_ALERT_EMAIL`. Con Twilio puesto, el correo se cambia por un SMS. Lleva la referencia, el tema y la urgencia. Nunca el texto, el correo ni la cuenta de la persona.
 
 En un iPhone la notificación solo llega con Ledger Chat añadido a la pantalla de inicio y las notificaciones encendidas en Ajustes, con una cuenta de `OPS_ALERT_WALLETS`.
 
@@ -32,7 +32,7 @@ En un iPhone la notificación solo llega con Ledger Chat añadido a la pantalla 
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Para el SMS. Los de tu cuenta de Twilio |
 | `TWILIO_FROM` | Para el SMS. `LedgerChat`. También vale un número de Twilio (`+…`) o un servicio de mensajes (`MG…`) |
 | `OPS_ALERT_WALLETS` | Ya estaba: las cuentas que reciben la notificación |
-| `OPS_ALERT_EMAIL` | Tu correo personal. Recibe también los avisos de `alerts.md` |
+| `OPS_ALERT_EMAIL` | Por decisión del operador, help@ledgerchat.org. Un aviso que llega ahí no abre otro ticket: viene de nuestro dominio. Recibe también los avisos de `alerts.md` |
 
 5. **Prueba:** escribe a help@ledgerchat.org desde tu correo personal. Tienen que llegar el aviso y la respuesta.
 

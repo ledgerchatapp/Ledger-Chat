@@ -5,7 +5,7 @@ Pedido por el operador. Los tickets de la app existían, pero nadie se enteraba 
 ## Qué cambia
 
 - `POST /api/webhooks/resend`: comprueba la firma, pide el correo a Resend y crea el ticket (`lib/support/by-email.ts`).
-- Cada ticket avisa al operador por dos caminos a la vez (`lib/support/alert.ts`): una notificación de Ledger Chat y un correo a su dirección. Con Twilio, un SMS en lugar del correo (`lib/ops/sms.ts`); el operador decidió no usarlo de momento.
+- Cada ticket avisa al operador por dos caminos a la vez (`lib/support/alert.ts`): una notificación de Ledger Chat y un correo a help@ledgerchat.org. Con Twilio, un SMS en lugar del correo (`lib/ops/sms.ts`); el operador decidió no usarlo de momento.
 - Las notificaciones llegan a un dispositivo del operador desde el 30-12-2026: lo dice el registro de producción (`ops alert`, `told: push`).
 - Quien escribe recibe al instante una carta de la marca en su idioma, con su referencia. Lo que el operador contesta en `/operator` sale desde help@ en la misma conversación.
 - Tres columnas vacías en `SupportTicket` y una tabla nueva, `SupportInbound`. Solo añade: se puede volver a la versión anterior.

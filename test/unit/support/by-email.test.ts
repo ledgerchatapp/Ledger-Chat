@@ -172,6 +172,10 @@ describe('by which ways the operator hears of it', () => {
     await notifyOperator('SUPPORT_TICKET', { ref: 'LC-7KQ2MD', category: 'payments', priority: 'normal' }); expect(notice()[0].text).toMatch(/^pagos\n/);
     fail = 'resend.com/emails'; await expect(notifyOperator('SUPPORT_TICKET', { ref: 'LC-7KQ2MD', category: 'payments', priority: 'normal' })).resolves.toBeUndefined();
   });
+  it('a notice sent to help@ itself does not open another ticket, for ever', async () => {
+    noTwilio(); vi.stubEnv('OPS_ALERT_EMAIL', 'help@ledgerchat.org'); await arrives(); const [own] = sent.filter((m) => m.to === 'help@ledgerchat.org');
+    await arrives({ id: id(2), from: own.from, subject: own.subject, text: own.text }); expect(db.tickets).toHaveLength(1); expect(db.tickets[0].messages).toHaveLength(1); expect(sent).toHaveLength(2);
+  });
   it('a flood of tickets is not a flood of emails', async () => {
     noTwilio(); for (let n = 1; n <= 40; n++) await arrives({ id: id(n), from: `p${n}@example.org` });
     expect(db.tickets).toHaveLength(40); expect(notice()).toHaveLength(EMAILS_PER_HOUR);
