@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ claude/phone-size-like-signal
+### On a phone everything is as large as in Signal (1 January 2027)
+
+- Letters, icons and buttons are 12 % larger on every page, on iPhone and on Android: a name in the list of chats goes from 15 to 17 points.
+- On iPhone the size follows the text size chosen in the phone's settings, as Signal does. Android already did.
+- The app no longer stays at half its size, with Safari's page zoom at 50 % or when an installed web app wakes up (WebKit bug 262207).
+- Whoever enlarges the page, or uses two fingers, keeps what they chose. Tablets and computers do not change.
+- A channel of a community keeps more room for its posts: on a phone of 390 × 844, 407 px where there were 328. On one of 360 × 740 they had 27 % of the height.
+- The landing was cut by up to 20 pixels with large text, and the cards of its steps were short in German and Russian. They are not.
+- `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`. Not tried on a real iPhone or Android yet.
+
 ### The logo, in glass (1 January 2027)
 
 - The two bubbles and their gold are drawn in smoked glass. The outline is the same, point for point. It is on the tab, on the home screen, while the app
@@ -13,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The codes read as before: 36 of 36 with the old logo and with the new one, at three sizes.
 - Android: 1.2.1 (7), with the new icon. It is not on Google Play until the operator signs it.
 - `docs/audit/VERIFICATION_2027-01-01_LOGO_DE_VIDRIO.md`. Not seen on real phones yet.
+ main
 
 ### The operator's panel keeps itself up to date (1 January 2027)
 

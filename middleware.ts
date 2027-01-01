@@ -699,8 +699,8 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
          body { font-family: Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f9f3ea; color: #141900; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
          .card { max-width: 460px; padding: 36px; background: #fff9f2; border: 1px solid #e8e8e6; border-radius: 22px; }
          h1 { margin: 0; font-family: Martel, Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 400; line-height: 1.08; letter-spacing: -0.045em; }
-         p { color: #4b4f3b; font-size: 16px; line-height: 1.55; margin: 14px 0 24px; }
-         a { display: inline-block; padding: 14px 20px; background: #141900; color: #fff9f2; text-decoration: none; border-radius: 14px; font-weight: 560; font-size: 15px; }
+         p { color: #4b4f3b; font-size: 17px; line-height: 1.55; margin: 14px 0 24px; }
+         a { display: inline-block; padding: 14px 20px; background: #141900; color: #fff9f2; text-decoration: none; border-radius: 14px; font-weight: 560; font-size: 17px; }
          a:hover, a:active { background: #c8fa00; color: #141900; }
          a:focus-visible { outline: 2px solid #141900; outline-offset: 2px; box-shadow: 0 0 0 5px #c8fa00; }
        </style>

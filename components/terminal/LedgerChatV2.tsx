@@ -12064,7 +12064,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                   <SharedTextBanner place="composer" onInsert={(text) => setInputText((cur) => mergeIntoDraft(cur, text))} onFiles={isOffline ? undefined : sendSharedFiles} />
                   {/* ── Main input row ── */}
                   <div
-                    className="lg-composer-row flex items-end gap-2.5 px-3 pt-2 w-full relative z-40 md:px-6 md:pt-3"
+                    className="lg-composer-row flex items-end gap-2.5 px-3 max-[374px]:gap-1.5 max-[374px]:px-2 pt-2 w-full relative z-40 md:px-6 md:pt-3"
                     data-ld-tone={chromeDark}
                     style={{ paddingBottom: 'max(12px, calc(0.5rem + env(safe-area-inset-bottom, 0px)))' }}
                   >
@@ -12078,9 +12078,11 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                       <ComposerPlusIcon size={24} strokeWidth={1.75} className={`transition-transform duration-300 ${showAppDrawer ? 'rotate-45' : ''}`} />
                     </button>
 
-                    {/* A.2 (17 Dec 2026): from 375 to 1023 px the header hides its Pay button, so a private
-                        payment sits one tap away here in a DM. Under 375 px the field would be too narrow for
-                        "Mensaje"/"Сообщение" (measured), so it stays in the "+" drawer. It steps aside while the
+                    {/* A.2 (17 Dec 2026): from 335 to 1023 px the header hides its Pay button, so a private
+                        payment sits one tap away here in a DM. Under 335 px the field would be too narrow for
+                        "Mensaje"/"Сообщение" (measured), so it stays in the "+" drawer. It was 375 px until phones began
+                        to lay the page out narrower and show it larger (1 Jan 2027, app/layout.tsx): they are the same
+                        phones, and up to 374 px the row and its icons are tighter so that the word fits. It steps aside while the
                         person writes or records (lib/payments/pay-entry.ts); whether a payment may go out is still
                         decided by lib/payments/direct-private.ts and explained inside ZkMoneyModal. */}
                     {showsComposerPay(
@@ -12095,7 +12097,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                       <button
                         type="button"
                         onClick={() => { setShowAppDrawer(false); openPay(); }}
-                        className="hidden min-[375px]:flex lg:hidden lg-orb w-[46px] h-[46px] shrink-0 rounded-full items-center justify-center text-[var(--ld-ink)] transition-transform duration-200 active:scale-95"
+                        className="hidden min-[335px]:flex lg:hidden lg-orb w-[46px] h-[46px] shrink-0 rounded-full items-center justify-center text-[var(--ld-ink)] transition-transform duration-200 active:scale-95"
                         aria-label={tr("Send a private payment")}
                         title={tr("Send a private payment")}
                         data-testid="composer-pay"
@@ -12167,18 +12169,18 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                               onClick={() => setExpression(x => (x ? null : 'emoji'))}
                               aria-label={tr("Emojis, stickers and GIFs")}
                               aria-expanded={!!expression}
-                              className={`icon-btn max-[299px]:hidden w-[38px] h-[38px] rounded-full flex items-center justify-center transition-colors ${expression ? 'lg-active-capsule' : 'hover:bg-black/[0.05]'}`}
+                              className={`icon-btn max-[299px]:hidden w-[38px] max-[374px]:w-[34px] h-[38px] rounded-full flex items-center justify-center transition-colors ${expression ? 'lg-active-capsule' : 'hover:bg-black/[0.05]'}`}
                             >
                               <StickerIcon size={22} strokeWidth={1.9} />
                             </button>
                             {!look.has && (
                               <>
                                 <button type="button" onClick={openCamera} aria-label={tr("Camera")} title={tr("Camera")}
-                                  className="icon-btn max-[299px]:hidden w-[38px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
+                                  className="icon-btn max-[299px]:hidden w-[38px] max-[374px]:w-[34px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
                                   <CameraIcon size={22} strokeWidth={1.9} />
                                 </button>
                                 <button type="button" onClick={startRecording} aria-label={tr("Record a voice message")} title={tr("Record a voice message")}
-                                  className="icon-btn w-[38px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
+                                  className="icon-btn w-[38px] max-[374px]:w-[34px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05] transition-colors">
                                   <MicIcon size={22} strokeWidth={1.9} />
                                 </button>
                               </>

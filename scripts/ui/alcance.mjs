@@ -85,13 +85,15 @@ const watchJumps = () => { window.__jumps = []; try { new PerformanceObserver((l
 
 const engine = process.env.ENGINE || 'chromium';
 const browser = await pw[engine].launch({ ...(engine === 'chromium' && (process.env.CHROMIUM || process.env.CHROME) ? { executablePath: process.env.CHROMIUM || process.env.CHROME } : {}), args: engine === 'chromium' ? ['--no-sandbox'] : [] });
+/** A phone says so: app/layout.tsx lays its page out narrower and shows it larger (1 Jan 2027). The keyboard does not make its screen shorter. */
+const phone = (width, height, keyboard) => ({ userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36', ...(keyboard ? { screen: { width, height: width < 360 ? 568 : 844 } } : {}) });
 async function open(size, go) {
   const keyboard = size.endsWith('k'), [width, height] = size.replace('k', '').split('x').map(Number), touch = width < 1000;
-  const context = await browser.newContext({ viewport: { width, height }, locale: 'es-ES', serviceWorkers: 'block', reducedMotion: 'reduce', ...(engine === 'firefox' ? {} : { hasTouch: touch, isMobile: touch && width < 900 }) });
+  const context = await browser.newContext({ viewport: { width, height }, locale: 'es-ES', serviceWorkers: 'block', reducedMotion: 'reduce', ...(engine === 'firefox' ? {} : { hasTouch: touch, isMobile: touch && width < 900, ...(Math.min(width, height) < 600 && touch ? phone(width, height, keyboard) : {}) }) });
   const page = await context.newPage(); await page.addInitScript(watchJumps);
-  try { return await go(page, { keyboard, touch, height }); } finally { await context.close(); }
+  try { return await go(page, { keyboard, touch }); } finally { await context.close(); }
 }
-async function measure(page, { keyboard, touch, height }, reads) {
+async function measure(page, { keyboard, touch }, reads) {
   // Before the box is chosen from here: what gives way to the keyboard is not a jump, and a program's focus does not count as a touch.
   const jumps = await page.evaluate(() => [...(window.__jumps ?? [])]), sum = jumps.reduce((n, [v]) => n + v, 0);
   if (keyboard && reads) await page.locator(reads[1]).first().focus().catch(() => {});
@@ -99,7 +101,7 @@ async function measure(page, { keyboard, touch, height }, reads) {
   // Looked at twice: what is only on its way in or out is not a fault.
   let found = await page.evaluate(look, { touch, finger: FINGER });
   if (found.length) { await page.waitForTimeout(1_500); const still = new Set((await page.evaluate(look, { touch, finger: FINGER })).map((x) => x.join())); found = found.filter((x) => still.has(x.join())); }
-  if (reads) { const px = await page.evaluate(room, reads); if (px !== null && (px < height * 0.35 || px < Math.min(120, height * 0.5))) found.push(['room', `${px} px of ${height} to read`]); }
+  if (reads) { const height = await page.evaluate(() => innerHeight), px = await page.evaluate(room, reads); if (px !== null && (px < height * 0.35 || px < Math.min(120, height * 0.5))) found.push(['room', `${px} px of ${height} to read`]); }
   if (sum > MOST_JUMP) found.push(['jump', `${sum.toFixed(2)}, ${jumps.sort((a, b) => b[0] - a[0])[0][1]}`]);
   return found;
 }

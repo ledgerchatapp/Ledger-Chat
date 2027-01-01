@@ -95,7 +95,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
               <HLLogo size={44} />
             </div>
             <h1 style={{ margin: 0, fontFamily: "var(--font-display), Georgia, serif", fontSize: 32, fontWeight: 400, lineHeight: 1.06, letterSpacing: "-0.045em" }}>{title}</h1>
-            <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: 1.5, color: "#626554" }}>
+            <p style={{ margin: "8px 0 0", fontSize: 17, lineHeight: 1.5, color: "#626554" }}>
               {reloading ? "Reloading…" : text} Your wallet, keys and messages are not affected.
             </p>
 
@@ -130,7 +130,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
                   border: "none",
                   background: "#141900",
                   color: "#fff9f2",
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: 600,
                   cursor: "pointer",
                   fontFamily: "inherit",
@@ -146,7 +146,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
                   borderRadius: 999,
                   border: "1px solid #e8e8e6",
                   color: "#141900",
-                  fontSize: 15,
+                  fontSize: 17,
                   fontWeight: 600,
                   display: "inline-flex",
                   alignItems: "center",
