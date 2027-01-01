@@ -52,13 +52,20 @@
 /* On a phone each text is a card that comes up from below and stays, over the one before: the screen it talks about is always
    above it. All are as tall as the longest one, so that they stop at the same place, clear of the switch. */
 .steps { --card: 306px; grid-area: 1 / 1; position: relative; z-index: 2; margin: 0; padding: 0 0 84px; list-style: none; }
-.steps:lang(de), .steps:lang(ru) { --card: 342px; }
+.steps:lang(de), .steps:lang(ru) { --card: 346px; }
 .steps li { position: sticky; top: calc(100vh - 84px - var(--card)); top: calc(100svh - 84px - var(--card)); min-height: var(--card); margin-top: calc(60vh - var(--card)); display: grid; }
 .steps li:first-child { margin-top: 62vh; }
 .stepCard { width: 100%; padding: 22px 22px 24px; border-radius: 24px; background: var(--hl-paper, #fff9f2); border: 1px solid var(--line); box-shadow: 0 14px 30px -26px rgba(20, 25, 0, 0.5); }
 .stepCard h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(27px, 3.2vw, 42px); line-height: 1.1; letter-spacing: -0.045em; text-wrap: balance; }
 .stepCard > p:not(.seen) { margin: 10px 0 0; font-size: clamp(16px, 1.35vw, 18.5px); line-height: 1.55; color: var(--ink-2); }
 .stepCard .seen { margin-top: 14px; font-size: 14.5px; }
+/* A phone's page is narrower since 1 Jan 2027 (app/layout.tsx), and the same words take another line. Measured in the five languages, from
+   300 px: with less than its text needs, a card went under the switch. Also below, for a short screen. */
+@media (max-width: 374px) {
+  .steps { --card: 319px; }
+  .steps:lang(de) { --card: 396px; }
+  .steps:lang(ru) { --card: 366px; }
+}
 /* A phone with the bars of its browser is short (659 px on an iPhone 15): the render goes up under the header, where only its
    frame is lost, and the cards are smaller. */
 @media (max-width: 899px) and (max-height: 760px) {
@@ -70,6 +77,16 @@
   .stepCard h3 { font-size: 24px; }
   .stepCard > p:not(.seen) { margin-top: 6px; font-size: 15px; line-height: 1.5; }
   .stepCard .seen { margin-top: 10px; font-size: 13.5px; line-height: 1.45; }
+}
+@media (max-width: 347px) and (max-height: 760px) {
+  .steps { --card: 276px; }
+  .steps:lang(de) { --card: 344px; }
+  .steps:lang(ru) { --card: 318px; }
+}
+@media (max-width: 318px) and (max-height: 760px) {
+  .steps { --card: 294px; }
+  .steps:lang(de) { --card: 366px; }
+  .steps:lang(ru) { --card: 358px; }
 }
 @media (min-width: 900px) {
   .talkGrid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(40px, 7vw, 112px); }
@@ -90,7 +107,7 @@
 
 /* ── In a hand ────────────────────────────────────────────────────── */
 .split { padding: clamp(36px, 7vw, 96px) 0; }
-.splitGrid { display: grid; gap: clamp(32px, 5vw, 48px); align-items: center; }
+.splitGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(32px, 5vw, 48px); align-items: center; }
 .splitText h2 { font-size: clamp(36px, 4.3vw, 58px); }
 .splitText .note + a { margin-top: 24px; }
 .splitText > a { margin-top: 24px; min-height: 44px; }

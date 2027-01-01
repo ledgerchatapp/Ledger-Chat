@@ -319,12 +319,22 @@ export default async function RootLayout({
         {/* The texts of the language: they download beside the page and delay nothing that is seen (lib/i18n/client.tsx waits for them). */}
         {texts ? <script async src={texts.path} nonce={nonce} suppressHydrationWarning /> : null}
         {/* Proper viewport already handled by Next.js `viewport` export above */}
-        {/* Wallet in-app browsers (MetaMask, Trust, Coinbase, Rainbow, OKX, Phantom…) draw pages larger
-            than Safari or Chrome on the same phone, so Ledger Chat looked zoomed in. There the page
-            is laid out ~10% wider and shown at 0.9, which matches what the phone's own browser shows.
+        {/* The size of everything on a phone (1 January 2027). The app is drawn in pixels for a page as wide as the phone, and
+            that came out smaller than Signal (names of 15 px against 17), so older people could not read it. A phone's page is
+            now laid out narrower and shown larger, whole: letters, icons and buttons grow together and the margins stay in
+            proportion. The size is 1.12, times the text size chosen in the iPhone's settings (Safari tells it only through
+            -apple-system-body, 17 px being the normal one; Chrome on Android already applies the phone's). Never laid out
+            under 320 px (300 with the phone's letters larger than normal), and held sideways never under 360 px tall, so that everything still fits.
+            It also undoes a page shown at half size: with Safari's page zoom at 50 %, or after WebKit bug 262207 (an installed
+            web app that wakes up), the page is 780 px wide or more on a screen of 390. What the browser gives (`raw`) is measured
+            and the scale is taken from it, and it is looked at again each time the app comes back. Whoever enlarges the page keeps
+            what they chose. If a browser does not obey, the page stays as the browser gives it.
+            Only on a phone: data-hl-device also says phone on a tablet under 1024 px, and a tablet keeps its size.
+            Wallet in-app browsers (MetaMask, Trust, Coinbase, Rainbow, OKX, Phantom…) draw pages ~10% larger than Safari or
+            Chrome on the same phone, so there the size is 0.9 of that, which looks the same.
             On iPhone only a wallet's own browser counts (its name is in the user agent): Safari with a wallet
             extension also has window.ethereum, but draws at the normal size.
-            minimum-scale equal to the initial scale keeps the layout at the phone's width even if something
+            minimum-scale equal to the initial scale keeps the layout at that width even if something
             overflows, so the page is never shrunk to fit. On iOS, maximum-scale equal to the initial scale stops
             Safari zooming into the message field when it is tapped. Since iOS 10 Safari ignores
             maximum-scale for pinch zoom, so pinching still works there (WCAG 1.4.4).
@@ -347,16 +357,40 @@ dev();window.addEventListener('resize',dev,{passive:true});window.addEventListen
 if(!mobile&&!ios)return;
 var wallet=!!(named||(window.ethereum&&!ios));
 if(wallet)document.documentElement.setAttribute('data-wallet-browser','1');
-var scale=wallet?'0.9':'1';
-var base='width=device-width, initial-scale='+scale+', minimum-scale='+scale+', viewport-fit=cover'+(wallet?', interactive-widget=resizes-content':'');
+var width='device-width',scale='1';
 var locked=ios;
-var tag=function(){return base+(locked?', maximum-scale='+scale:'')};
+var tag=function(){return 'width='+width+', initial-scale='+scale+', minimum-scale='+scale+', viewport-fit=cover'+(wallet?', interactive-widget=resizes-content':'')+(locked?', maximum-scale='+scale:'')};
 var busy=false;
 var si=function(){if(busy)return;busy=true;try{var c=tag();var m=document.querySelectorAll('meta[name="viewport"]');if(!m.length){var n=document.createElement('meta');n.name='viewport';n.content=c;document.head.appendChild(n)}else{for(var i=0;i<m.length;i++)if(m[i].getAttribute('content')!==c)m[i].setAttribute('content',c)}}finally{busy=false}};
 var mo=null;var watch=function(){try{if(mo)mo.disconnect();var m=document.querySelector('meta[name="viewport"]');if(m){mo=new MutationObserver(si);mo.observe(m,{attributes:true,attributeFilter:['content']})}}catch(e){}};
 var queued=false;var onHead=function(){if(queued)return;queued=true;requestAnimationFrame(function(){queued=false;si();watch()})};
-si();watch();document.addEventListener('DOMContentLoaded',function(){si();watch()},{once:true});
+var LARGER=1.12,NARROW=320,NARROWEST=300,LOWEST=360;
+var vv=window.visualViewport,framed=window.parent!==window,want=0,tries=3,pinched=false,plain=false,stuck=false,letters=1,outer=0;
+var laid=function(){return de.clientWidth||innerWidth};
+var letterSize=function(){if(!ios)return 1;try{var p=document.createElement('i');p.style.cssText='font:-apple-system-body;position:absolute;visibility:hidden';de.appendChild(p);var n=parseFloat(getComputedStyle(p).fontSize);de.removeChild(p);return n>17?Math.min(n/17,1.4):1}catch(e){return 1}};
+var fit=function(){try{
+width='device-width';scale='1';si();var raw=laid();want=raw;outer=window.outerWidth;dev();
+var s=Math.min(screen.width,screen.height),l=Math.max(screen.width,screen.height);
+if(plain||framed||!raw||s>=600||de.getAttribute('data-hl-device')!=='phone')return;
+var flat=ios?Math.abs(window.orientation||0)===90:screen.width>screen.height;var w=flat?l:s;
+letters=letterSize();
+var t=Math.max(w/(LARGER*letters*(wallet?0.9:1)),Math.min(w,letters>1?NARROWEST:NARROW));
+if(flat)t=Math.max(t,w*Math.min(1,LOWEST/s));
+t=Math.round(Math.min(raw,t));if(raw-t<2)return;
+want=t;width=String(t);scale=(raw/t).toFixed(4);si();
+}catch(e){}};
+var look=function(){if(framed||document.hidden||!laid())return;
+var cut=!!(vv&&!pinched&&width!=='device-width'&&vv.width<want*0.96);
+if(!cut&&Math.abs(laid()-want)<=2){tries=3;return}
+if(tries>0){tries--;fit();setTimeout(look,300)}else{plain=true;stuck=cut;fit()}};
+var again=function(){if(document.hidden)return;tries=3;if(plain?!stuck:width!=='device-width'&&letterSize()!==letters){plain=false;fit()}setTimeout(look,120);setTimeout(look,900)};
+si();fit();watch();document.addEventListener('DOMContentLoaded',function(){si();watch();look()},{once:true});
 try{new MutationObserver(onHead).observe(document.head,{childList:true})}catch(e){}
+window.addEventListener('load',again);window.addEventListener('pageshow',again);document.addEventListener('visibilitychange',again);
+window.addEventListener('orientationchange',function(){pinched=false;tries=3;fit();setTimeout(look,350);setTimeout(look,900)});
+window.addEventListener('resize',function(){if(Math.abs(window.outerWidth-outer)>2){tries=3;fit();setTimeout(look,350)}},{passive:true});
+document.addEventListener('touchstart',function(e){if(e.touches&&e.touches.length>1)pinched=true},{capture:true,passive:true});
+var wait=0;if(vv)vv.addEventListener('resize',function(){if(pinched)return;clearTimeout(wait);wait=setTimeout(look,300)});
 if(ios)return;
 var editable=function(el){if(!el||el.nodeType!==1)return false;var t=el.tagName;if(t==='TEXTAREA'||el.isContentEditable)return true;if(t!=='INPUT')return false;return !/^(button|checkbox|radio|range|color|file|image|submit|reset|hidden)$/i.test(el.type||'')};
 var on=function(e){var el=e.target&&e.target.closest?e.target.closest('input,textarea,[contenteditable]'):null;if(editable(el)&&!locked){locked=true;si()}};

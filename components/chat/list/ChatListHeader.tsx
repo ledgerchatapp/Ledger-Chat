@@ -104,7 +104,7 @@ export function ChatListMobileBar(p: {
         <button
           type="button"
           onClick={p.onRequests}
-          className={`icon-btn tap-b relative w-10 h-10 [@media(any-pointer:coarse)_and_(min-width:360px)]:w-[44px] rounded-full hover:bg-[#f2ede4] flex items-center justify-center text-[#141900] transition-colors ${FOCUS}`}
+          className={`icon-btn tap-b relative w-10 h-10 [@media(any-pointer:coarse)_and_(min-width:320px)]:w-[44px] rounded-full hover:bg-[#f2ede4] flex items-center justify-center text-[#141900] transition-colors ${FOCUS}`}
           title={tr("Contact requests")}
           aria-label={p.pendingRequestCount > 0 ? tr("Contact requests, {pendingRequestCount} new", { pendingRequestCount: p.pendingRequestCount }) : tr("Contact requests")}
         >
@@ -114,7 +114,7 @@ export function ChatListMobileBar(p: {
           <button
             type="button"
             onClick={p.onToggleMore}
-            className={`icon-btn tap-b w-10 h-10 [@media(any-pointer:coarse)_and_(min-width:360px)]:w-[44px] rounded-full flex items-center justify-center text-[#141900] transition-colors ${FOCUS} ${p.moreOpen ? 'bg-[#f2ede4]' : 'hover:bg-[#f2ede4]'}`}
+            className={`icon-btn tap-b w-10 h-10 [@media(any-pointer:coarse)_and_(min-width:320px)]:w-[44px] rounded-full flex items-center justify-center text-[#141900] transition-colors ${FOCUS} ${p.moreOpen ? 'bg-[#f2ede4]' : 'hover:bg-[#f2ede4]'}`}
             title={tr("More")}
             aria-label={tr("More")}
             aria-haspopup="menu"

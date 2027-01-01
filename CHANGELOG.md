@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### On a phone everything is as large as in Signal (1 January 2027)
+
+- Letters, icons and buttons are 12 % larger on every page, on iPhone and on Android: a name in the list of chats goes from 15 to 17 points.
+- On iPhone the size follows the text size chosen in the phone's settings, as Signal does. Android already did.
+- The app no longer stays at half its size, with Safari's page zoom at 50 % or when an installed web app wakes up (WebKit bug 262207).
+- Whoever enlarges the page, or uses two fingers, keeps what they chose. Tablets and computers do not change.
+- A channel of a community keeps more room for its posts: on a phone of 390 × 844, 407 px where there were 328. On one of 360 × 740 they had 27 % of the height.
+- The landing was cut by up to 20 pixels with large text, and the cards of its steps were short in German and Russian. They are not.
+- `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`. Not tried on a real iPhone or Android yet.
+
 ### The operator's panel keeps itself up to date (1 January 2027)
 
 - A new ticket, a reply, a report or a community to review appears in the panel by itself, and the tab of the browser says how many wait. What the operator

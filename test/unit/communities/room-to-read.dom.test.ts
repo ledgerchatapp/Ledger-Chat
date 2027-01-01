@@ -13,7 +13,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 afterEach(() => { document.body.innerHTML = ''; vi.unstubAllGlobals(); });
 
 describe('the room of a pane', () => {
-  it.each([[900, 'ample'], [844, 'ample'], [667, 'short'], [568, 'short'], [508, 'tight'], [390, 'tight'], [315, 'least'], [190, 'least']])('%i px is «%s»', (h, room) => { expect(roomFor(h)).toBe(room); });
+  it.each([[900, 'ample'], [844, 'ample'], [832, 'ample'], [754, 'short'], [740, 'short'], [667, 'short'], [568, 'short'], [508, 'tight'], [390, 'tight'], [315, 'least'], [190, 'least']])('%i px is «%s»', (h, room) => { expect(roomFor(h)).toBe(room); });
+  it('a laptop of 768 px has room: in a wide pane the words take fewer lines', () => { expect([roomFor(768, true), roomFor(690, true), roomFor(768)]).toEqual(['ample', 'short', 'short']); });
 
   it('is said again each time the keyboard comes and goes, without drawing the pane again', async () => {
     let tell = () => {}; const stop = vi.fn(); let drawn = 0; let height = 844;

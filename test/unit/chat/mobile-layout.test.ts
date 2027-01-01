@@ -12,7 +12,8 @@ describe('chat on a phone', () => {
   it('the page is never laid out wider than the screen, and the tag is kept after Next.js rewrites it', () => {
     const layout = read('app/layout.tsx');
     expect(layout).toMatch(/minimumScale: 1,/);
-    expect(layout).toContain("var base='width=device-width, initial-scale='+scale+', minimum-scale='+scale+', viewport-fit=cover'");
+    // Since 1 Jan 2027 the width and the scale are the ones of fit() (test/unit/layout/phone-size.test.ts runs the script).
+    expect(layout).toContain("return 'width='+width+', initial-scale='+scale+', minimum-scale='+scale+', viewport-fit=cover'");
     // Safari with a wallet extension (window.ethereum) is not a wallet's own browser: normal size there.
     expect(layout).toContain('var wallet=!!(named||(window.ethereum&&!ios));');
     expect(layout).toMatch(/new MutationObserver\(onHead\)\.observe\(document\.head/);
@@ -26,7 +27,7 @@ describe('chat on a phone', () => {
     const layout = read('app/layout.tsx');
     // iOS: maximum-scale equal to the initial scale, always. Safari ignores it for pinch zoom since iOS 10.
     expect(layout).toContain('var locked=ios;');
-    expect(layout).toContain("var tag=function(){return base+(locked?', maximum-scale='+scale:'')};");
+    expect(layout).toContain("+(locked?', maximum-scale='+scale:'')};");
     // Android: locked from the touch that focuses a text field until focus leaves it.
     expect(layout).toContain("document.addEventListener('touchstart',on,{capture:true,passive:true});");
     expect(layout).toContain("document.addEventListener('focusout',off,true);");

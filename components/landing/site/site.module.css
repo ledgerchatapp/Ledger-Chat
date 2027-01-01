@@ -217,6 +217,7 @@
 @media (max-width: 900px) {
   .footCols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 320px) { .footCols { column-gap: 12px; } } /* «Sicherheitsprüfungen» in one column of two, with large text */
 .footTitle { margin: 0 0 14px; font-size: 14px; font-weight: 650; color: var(--ink); }
 .footCol nav { display: grid; gap: 10px; }
 .footCol a { font-size: 14.5px; color: var(--ink-3); }

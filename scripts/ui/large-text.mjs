@@ -11,7 +11,9 @@ const lib = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const { chromium } = lib.chromium ? lib : lib.default;
 const base = process.argv[2] || 'http://localhost:3100';
 const languages = (process.argv[3] || 'es,de').split(','), only = new RegExp(process.argv[4] || '.');
-const SIZES = { '130 %': [300, 649], '150 %': [260, 563], '200 %': [195, 422], sideways: [844, 390] };
+// The whole phones are since 1 Jan 2027: there app/layout.tsx lays the page out narrower and shows it larger (360 px wide is 321).
+const SIZES = { '130 %': [300, 649], '150 %': [260, 563], '200 %': [195, 422], sideways: [844, 390], 'sideways, small': [667, 375], 'phone of 360': [360, 740], 'phone of 375': [375, 667], 'phone of 390': [390, 844] };
+const PHONE = 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36';
 // The verified identity card is a protected surface (test/unit/design/protected-surfaces.json), so it is not in the list.
 const SCREENS = ['/connect?e2e=connect', '/account/delete', '/chat?e2e=chatlist', '/chat?e2e=conversation', '/chat?e2e=settings', '/chat?e2e=support',
   '/chat?e2e=group&view=info', '/chat?e2e=group&view=permissions', '/chat?e2e=group&view=add', '/chat?e2e=group&view=call', '/chat?e2e=communities&view=channels', '/chat?e2e=communities&view=mute', '/chat?e2e=communities&view=mute-list', ...['human', 'incoming', 'incomingvideo', 'outgoing', 'meeting', 'pin', 'onboarding', 'picker',
@@ -37,7 +39,8 @@ const look = async () => {
     const r = e.getBoundingClientRect();
     if (r.left > W - 8 || r.right < 8 || r.top > H - 8 || r.bottom < 8) { bad.push(`cannot be reached: «${name(e)}»`); continue; }
     if (r.right > W + 4 || r.left < -4) bad.push(`leaves the screen: «${name(e)}» ${Math.round(r.left)} to ${Math.round(r.right)}`);
-    const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const at = e.getClientRects()[0]; // a link that goes on in the next line: the middle of its whole box is another link
+    const over = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
     if (over && !e.contains(over) && !over.contains(e) && !over.closest('label')?.contains(e)) bad.push(`covered: «${name(e)}» by «${name(over)}»`);
   }
   if (document.scrollingElement.scrollWidth > W + 2) bad.push(`the page is ${document.scrollingElement.scrollWidth} px wide`);
@@ -53,7 +56,7 @@ const look = async () => {
 const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), args: ['--no-sandbox'] });
 let out = 0, seen = 0;
 for (const l of languages) {
-  const ctx = await browser.newContext({ locale: l, reducedMotion: 'reduce', isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
+  const ctx = await browser.newContext({ locale: l, reducedMotion: 'reduce', userAgent: PHONE, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
   await ctx.addCookies([{ name: 'hl_locale', value: l, url: base }]);
   const page = await ctx.newPage();
   for (const [size, [width, height]] of Object.entries(SIZES)) for (const path of SCREENS) {
@@ -62,6 +65,6 @@ for (const l of languages) {
   }
   await ctx.close();
 }
-console.log(out ? `${out} things out of reach` : `ok   ${seen} screens at four sizes, and everything can be reached and read`);
+console.log(out ? `${out} things out of reach` : `ok   ${seen} screens at their sizes, and everything can be reached and read`);
 await browser.close();
 process.exit(out ? 1 : 0);

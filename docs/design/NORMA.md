@@ -15,6 +15,8 @@
 
 Móvil 390 × 844 (referencia), escritorio 1440 × 900 en tres columnas (navegación 72, lista 360, contenido, información 360). Márgenes de 16 en móvil y 32 en escritorio. Texto de lectura a 720 de ancho como máximo.
 
+**En un teléfono todo se muestra un 12 % más grande (1-1-2027).** Se sigue dibujando con estos mismos números: `app/layout.tsx` maqueta la página a 348 en un móvil de 390 (321 en uno de 360, 335 en uno de 375) y la amplía entera, así que un texto de 15 se ve a 17, como en Signal. En iPhone crece además con el tamaño de letra del teléfono, hasta una página de 300. Dos consecuencias al diseñar: un punto de corte pensado para «móviles de 375» se escribe 335, y cada pantalla se mira también a 300. Lo comprueban `scripts/ui/large-text.mjs` y `test/unit/layout/phone-size.test.ts`.
+
 ## 3. Tokens
 
 | Token | Claro | Oscuro (opcional) | Uso |
