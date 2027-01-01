@@ -34,6 +34,7 @@
     "ship": "bash scripts/ship.sh",
     "blind:server": "tsx scripts/blind/server.ts",
     "blind:attack": "tsx scripts/blind/attack.ts",
+    "blind:real": "scripts/blind/real/run.sh",
     "blind:presence": "gcc -O3 -march=native -o /tmp/presence scripts/blind/presence.c -lm && /tmp/presence 20",
     "check:copy": "node scripts/check-forbidden-copy.mjs",
     "check:merge": "node scripts/ops/merge-leftovers.mjs",

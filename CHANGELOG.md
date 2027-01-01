@@ -6,6 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The wake-ups of the laboratory, attacked again (1 January 2027)
+
+- The design that `/lab` showed since 24 December does not hold: a better attack finds 14.3 % of the people in 90 days. By its own
+  model it also used a whole battery a day, not 2.19 %. The page says so.
+- What replaces it has one speed: the phone does the same at the same minutes with the application open or closed. In the simulation the attack is left with pure
+  chance. The price is waiting, also with the application open, and hours for long texts with the boxes of today.
+- The central idea was published before, in Groove (OSDI 2022), and the document says so. `docs/research/WAKEUP_PRIVACY.md`, `docs/audit/VERIFICATION_2027-01-01_DESPERTARES.md`.
+- The client of the laboratory writes, waits and reads in one wake-up, and `npm run blind:real` looks for who talks to whom in the packets of 64 real clients. One request of
+  91 bytes on opening the application finds 78 %; without it, nothing above chance.
+- Only the laboratory changes. The chats do not work this way, and nobody has tried it on a phone.
+
 ### Dark mode (1 January 2027)
 
 - The whole app in dark, for whoever wants it: chats, settings, calls, communities, the private wallet and the public pages, with the logo in its night version.
