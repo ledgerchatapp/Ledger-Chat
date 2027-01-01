@@ -176,7 +176,6 @@ body.ios-scroll-lock-strict {
     */
 /* Webkit momentum scrolling for the bounded scroll container of ClientLayout */
 div.hl-shell-scroll {
-  -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
 }
 /* Prevent any child from expanding PAST its scroll container's height */
@@ -252,7 +251,8 @@ body:has([data-site="public"]) {
 [class*="overflow-y-scroll"],
 [class*="overflow-auto"],
 [class*="overflow-scroll"] {
-  -webkit-overflow-scrolling: touch;
+  /* NOTE: -webkit-overflow-scrolling: touch removed on 1 January 2027. Since iOS 13 every list scrolls with momentum without it, and it
+     gave each one a layer of its own: what opened inside a list stayed under the header and the tab bar (components/ui/OnPage.tsx). */
   /* NOTE: transform:translate3d removed  it forced ALL scroll containers into
      separate GPU stacking contexts, which caused the OS native scrollbar to
      misfire scroll events to the wrong target (document root vs inner container). */
@@ -480,7 +480,6 @@ body,
   /* scroll-behavior managed by Lenis  not CSS */
   /* CRITICAL: height:100% removed  causes iPad Safari blank screen.
      Body/html height is auto by default; min-height:100vh on body handles full-page layout. */
-  -webkit-overflow-scrolling: touch;
 }
  
 
@@ -501,7 +500,6 @@ body,
 @media (max-width: 768px) {
   /* Enforce smooth scrolling on mobile without locking Safari's viewport */
   html, body {
-    -webkit-overflow-scrolling: touch !important;
     scroll-behavior: smooth !important;
   }
 
@@ -1003,11 +1001,6 @@ html.chat-page {
   to   { opacity: 1; transform: scale(1)   translateY(0); }
 }
 
-/* 4. iOS momentum scrolling on ALL scrollable elements */
-* {
-  -webkit-overflow-scrolling: touch;
-}
-
 /* 5. Prevent text selection on UI chrome (but allow in content) */
 button, label, nav, header, footer, [role="button"] {
   user-select: none;
@@ -1166,6 +1159,21 @@ html.hl-kb-open [data-chat-root] {
   bottom: auto !important;
   height: var(--hl-vv-h, 100%) !important;
 }
+/* The room for the bar at the bottom of an iPhone, for everything in the app that stands there. With the keyboard open it is behind it. */
+:root { --hl-safe-b: env(safe-area-inset-bottom, 0px); }
+html.hl-kb-open { --hl-safe-b: 0px; }
+.hl-composer-dock { padding-bottom: max(8px, var(--hl-safe-b)); }
+.hl-composer-dock .lg-composer-row { padding-bottom: 4px; }
+/* While somebody writes, the room is for the messages: a shorter bar above, and the notices that say nothing of this message wait. */
+html.hl-kb-open [data-conversation-header] { height: 56px; }
+html.hl-kb-open [data-waits-for-keyboard] { display: none; }
+/* The tab bar is behind the keyboard: the list needs no room for it, and what is searched for has it. */
+html.hl-kb-open[data-hl-device] [data-hl-list-col] .overflow-y-auto { padding-bottom: 12px; }
+/* Sheets drawn on the page: above the keyboard, and never taller than what is seen. */
+html.hl-kb-open .ld-sheet { bottom: var(--hl-kb, 0px); max-height: calc(var(--hl-vv-h, 90dvh) - 8px); }
+/* What covers the screen covers what is seen of it: Settings, the private notes, a contact, an article, a photo with words. */
+html.hl-kb-open .fixed.inset-0:not(.pointer-events-none) { top: var(--hl-vv-top, 0px) !important; bottom: auto !important; height: var(--hl-vv-h, 100%) !important; }
+html.hl-kb-open .lg-scrim.fixed.inset-0 > * { max-height: calc(var(--hl-vv-h, 100%) - 8px); }
 
 /* Empty conversation (new chat or after Clear chat): the card rises in, the bubbles grow in,
    then the two lines follow. Nothing moves with reduce motion. */

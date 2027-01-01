@@ -13,6 +13,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LdCard, LdNote, LdRow, LdSheet, LdStatus } from '@/components/ledger-ds';
 import { LinkedDevicesPanel } from '@/components/link/LinkedDevicesPanel';
+import { OnPage } from '@/components/ui/OnPage';
 import { useT } from '@/lib/i18n/client';
 import { getDeviceSetup, onDeviceSetup, type DeviceSetup } from '@/lib/sync/device-setup';
 import { FIRST_SYNC_BODY } from '@/lib/sync/first-sync';
@@ -56,12 +57,12 @@ export function NewDeviceSheet({ address, fixed }: { address?: string | null; /*
   // title and Close, so it is not wrapped in a second titled sheet).
   if (devices) {
     return (
-      <>
+      <OnPage>
         <button type="button" className="ld-scrim" aria-label={tr('Close')} onClick={close} />
         <div className="ld-sheet" role="dialog" aria-modal="true" aria-label={tr('Linked devices')} style={{ maxHeight: '90dvh', overflowY: 'auto' }} data-testid="new-device-sheet-devices">
           <LinkedDevicesPanel address={address} onClose={close} />
         </div>
-      </>
+      </OnPage>
     );
   }
 

@@ -48,13 +48,44 @@ Son tres causas:
 - `npx vitest run test/unit`, antes de los ajustes de canales, cabecera y portada: 9.602 pasan y 10 fallan, las de `user-settings-write.test.ts`, que fallan igual sin el cambio porque aquí no hay cliente de Prisma. Después, las carpetas que tocan: todas pasan. La batería entera la pasa CI en el PR.
 - `check:patterns`, `check:routes`, `check:copy`, `check:brand`, `check:artifacts`, `check:merge`, trazabilidad, versión única del SDK, ESLint en los archivos tocados y `npm audit` (0). `check:chrome` da 2 avisos en archivos que este cambio no toca.
 
+## Después de fusionar el PR #1106
+
+Se fusionó antes de que acabara CI, y CI encontró dos cosas:
+
+- **La portada se maquetaba tres veces al arrancar.** El guion escribía en la etiqueta `viewport` de Next.js; React no la reconocía y ponía otra, así que la página volvía a 412 px y luego a 368. Lighthouse en móvil: 0,84 y 344 ms de bloqueo, con límites de 0,85 y 100. Ya ocurría en iPhone, sin consecuencias porque las dos etiquetas daban el mismo ancho. Ahora la nuestra es una etiqueta aparte, detrás de la suya, que no se toca: una sola maquetación. En local, tres pasadas de dos en dos con la misma compilación: antes de todo 48-62 ms, ahora 50-74 ms. El dato de CI está en el PR de la corrección.
+- **Cuatro líneas de un conflicto** resuelto en la web de GitHub, en `CHANGELOG.md` y `EXECUTION_LEDGER.md`. Los textos de las dos ramas estaban enteros.
+
+En WebKit, `landing-webkit` y `settings-webkit` pasaron con el #1106: portada en un iPhone 15 y Ajustes.
+
+## Lo que enseñó el iPhone del operador (1-1-2027, 14:14 y 14:20)
+
+Dos capturas suyas, ya con el tamaño nuevo. El tamaño está bien; lo demás no lo había visto ninguna prueba:
+
+| Fallo | Causa | Arreglo |
+|---|---|---|
+| La hoja «New device on your account», debajo de la cabecera y de la barra de abajo | `-webkit-overflow-scrolling: touch` daba una capa propia a cada lista; nada de lo que se abre dentro sale de ella. Solo pasa en iPhone | Se quita de toda la app, y lo que cubre la pantalla se dibuja en la página (`components/ui/OnPage.tsx`): hojas, historias, fotos y encuestas de un canal |
+| Al escribir, unos 98 puntos vacíos sobre el teclado y 93 para los mensajes | El hueco de la barra de inicio se dejaba dos veces, también con el teclado abierto | Se deja una vez y solo con el teclado cerrado (`--hl-safe-b`, `ComposerDock`). Con el teclado, cabecera de 56 px y el aviso de Aztec Alpha espera: vuelve al cerrarlo |
+| Una raya oscura con halo arriba | iOS sube la página y la isla de avisos se iba con ella | La isla sigue a lo que se ve |
+| Raya vertical a la derecha y el último filtro cortado | Borde de columna también en el móvil; filtros sin final | Borde desde 900 px; los filtros se desvanecen mientras quedan más |
+
+Buscando lo mismo en el resto:
+
+- «New community» y «Scan a code», aplastados en la hoja «New chat» en una pantalla baja: no se podían tocar.
+- El aviso de una comunidad antigua ocupaba toda la pantalla y dejaba fuera su botón.
+- Ajustes, notas privadas, ficha de contacto, editor de artículos y toda hoja con un campo cubren ahora solo lo que el teclado deja ver.
+- El bloqueo de la app con la llave de acceso se dibujaba dentro del chat: una foto, una hoja o la isla de avisos, que están en la página, quedaban por encima de la cortina. Ahora la cortina está en la página y lo cubre todo. También cubre la ventana flotante de una llamada, que sigue en curso: se ve al desbloquear.
+- Los archivos protegidos no cambian (`protected-surfaces.test.ts`).
+
+`scripts/ui/iphone.mjs`, nuevo y en CI, imita lo que tiene un iPhone y Chromium no: el teclado que acorta lo que se ve, la capa de cada lista, las zonas seguras y el tamaño de letra. Con él, en una conversación quedan 14-16 puntos bajo el campo y 238-259 para los mensajes.
+
 ## Consecuencia conocida
 
 - En teléfonos de 360 px el escudo de «Verificar cifrado» deja la cabecera de la conversación y queda en el menú y en la ficha del contacto, como ya ocurría con letra grande.
 
 ## No verificado
 
-- **Un iPhone y un Android reales.** El motor de Safari no se puede descargar en este entorno; `landing-webkit` y `settings-webkit` lo ejecutan en CI.
+- **El iPhone del operador con estos arreglos.** Las capturas son de antes. El teclado, las capas y las zonas seguras están imitados.
+- **Un Android real.** El motor de Safari solo se ha probado en CI, y el que trae Playwright no tiene el zoom de página de Safari.
 - Que `-apple-system-body` dé el tamaño de letra dentro de la app instalada: se sabe de Safari.
 - Los navegadores de las wallets.
 - Lighthouse.

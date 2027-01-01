@@ -14,6 +14,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { LedgerChatLogo } from '@/components/shared/LedgerChatLogo';
 import { LdNote } from '@/components/ledger-ds';
+import { OnPage } from '@/components/ui/OnPage';
 import { useT } from '@/lib/i18n/client';
 import { confirmWithPasskey, shouldLockOnReturn, type UnlockResult } from '@/lib/security/app-lock';
 
@@ -81,6 +82,8 @@ export function PasskeyLock({ on, ready, after, unlock = () => confirmWithPasske
   };
 
   return (
+    // On the page itself: inside the chat, whatever was open on the page (a photo, a sheet, a story) stayed over the curtain (1 Jan 2027).
+    <OnPage>
     <div
       className="fixed inset-0 flex flex-col items-center justify-center px-6"
       style={{ zIndex: 300000, background: 'var(--ld-canvas)' }}
@@ -104,6 +107,7 @@ export function PasskeyLock({ on, ready, after, unlock = () => confirmWithPasske
         <LdNote icon="alert">{tr(PASSKEY_LOCK_NOTE)}</LdNote>
       </div>
     </div>
+    </OnPage>
   );
 }
 

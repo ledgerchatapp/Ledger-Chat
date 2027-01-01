@@ -132,7 +132,7 @@ export const CrystalNavBar: React.FC<CrystalNavBarProps> = ({ activeTab, onTabCh
       aria-label={t('Sections')}
       data-hl-dock=""
       className="fixed inset-x-0 bottom-0 z-[60] flex justify-center pointer-events-none px-3.5"
-      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
+      style={{ paddingBottom: 'max(10px, var(--hl-safe-b))' }}
     >
       <div className="flex items-center gap-2.5 w-[min(calc(100vw-28px),432px)] pointer-events-auto">
         <GlassTabs className="lg-dock flex-1 min-w-0 h-[64px] rounded-full p-1.5 flex" role="tablist" aria-label={t('Sections')}>

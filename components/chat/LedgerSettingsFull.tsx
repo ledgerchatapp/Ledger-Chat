@@ -996,7 +996,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
       {/* Rendered only when it is to be seen (both panes, or the list screen): never hidden by a
           display class that a global rule could override (see app/globals.css, nav centering). */}
       {(wide || activeTab === 'home') && (
-      <nav aria-label={tr("Settings sections")} className={`flex flex-col overflow-y-auto overscroll-contain ${wide ? 'w-[340px] lg:w-[360px] shrink-0 border-r border-black/[0.06] bg-transparent' : 'w-full'}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)', alignItems: 'stretch' }}>
+      <nav aria-label={tr("Settings sections")} className={`flex flex-col overflow-y-auto overscroll-contain ${wide ? 'w-[340px] lg:w-[360px] shrink-0 border-r border-black/[0.06] bg-transparent' : 'w-full'}`} style={{ paddingBottom: 'var(--hl-safe-b)', alignItems: 'stretch' }}>
           <div className="max-w-2xl mx-auto w-full px-4 py-4 pb-16 space-y-3">
             {/* You, as Signal shows it at the top of Settings: photo, name, @username, QR code. */}
             <ProfileHeaderCard
@@ -1053,7 +1053,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
       <div className={`${!wide && activeTab === 'home' ? 'hidden' : 'flex'} flex-1 flex-col min-w-0 min-h-0`}>
       {/* ── Content (shown when a section is selected) ── */}
       {activeTab !== 'home' && (
-      <div data-testid="settings-content" className="flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div data-testid="settings-content" className="flex-1 overflow-y-auto overscroll-contain" style={{ paddingBottom: 'var(--hl-safe-b)' }}>
         {/* Design 210 (settings on a computer): the open section's name as the page title, on the
             left in ld-display, with the 32 px desktop margin; a phone names it in the header instead. */}
         <div className={`max-w-2xl mx-auto w-full pb-16 ${wide ? 'px-8 pt-8' : 'px-4 pt-5'}`}>
@@ -1965,7 +1965,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
               aria-label={tr("Settings")}
               data-settings-sheet=""
               className="w-full max-w-lg lg-sheet rounded-t-[28px] overflow-hidden flex flex-col"
-              style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))', maxHeight: 'calc(100dvh - max(12px, env(safe-area-inset-top)))' }}
+              style={{ paddingBottom: 'max(1.5rem, var(--hl-safe-b))', maxHeight: 'calc(100dvh - max(12px, env(safe-area-inset-top)))' }}
             >
               {/* Handle */}
               <div className="flex justify-center pt-3 pb-1">

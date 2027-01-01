@@ -209,7 +209,7 @@ export function AgreementComposer({ dmPeerInboxId, selfInboxId, peerName, onClos
         role="dialog"
         aria-modal="true"
         aria-label={tr("Private agreement")}
-        className="w-full sm:max-w-[420px] lg-sheet rounded-t-3xl sm:rounded-3xl border border-black/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] overflow-y-auto overscroll-contain"
+        className="w-full sm:max-w-[420px] lg-sheet rounded-t-3xl sm:rounded-3xl border border-black/10 p-5 pb-[max(1.25rem,var(--hl-safe-b))] max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] overflow-y-auto overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

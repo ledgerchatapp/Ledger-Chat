@@ -95,7 +95,7 @@ export function NewChatSheet({
       >
         <LdHeader title={tr("New chat")} onBack={onClose} backLabel={tr("Back")} />
 
-        <div className="px-4 pb-3 flex flex-col gap-3" style={{ borderBottom: '1px solid var(--ld-divider)' }}>
+        <div className="px-4 pt-2 pb-3 flex flex-col gap-3" style={{ borderBottom: '1px solid var(--ld-divider)' }}>
           <label htmlFor="new-chat-query" className="sr-only">{tr("Username or name")}</label>
           <div className="flex items-center h-12 px-3 gap-2 rounded-[10px] border bg-[var(--ld-surface)]" style={{ borderColor: 'var(--ld-control-line)' }}>
             <Search size={18} aria-hidden="true" style={{ color: 'var(--ld-text-3)' }} className="shrink-0" />

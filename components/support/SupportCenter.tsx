@@ -239,7 +239,7 @@ export function SupportCenter() {
             ))}
           </ol>
           {open.status !== 'CLOSED' ? (
-            <form className="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-[#f9f3ea]/95 px-4 py-2 backdrop-blur" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }} onSubmit={(e) => { e.preventDefault(); void send(); }}>
+            <form className="sticky bottom-0 -mx-4 flex flex-col gap-2 bg-[#f9f3ea]/95 px-4 py-2 backdrop-blur" style={{ paddingBottom: 'max(8px, var(--hl-safe-b))' }} onSubmit={(e) => { e.preventDefault(); void send(); }}>
               <label className="sr-only" htmlFor="support-reply">{t('Your answer')}</label>
               <textarea id="support-reply" className={cx(field, 'min-h-[80px] resize-y')} value={reply} onChange={(e) => setReply(e.target.value)} maxLength={4000} placeholder={t('Your answer')} />
               <div className="grid grid-cols-2 gap-2">

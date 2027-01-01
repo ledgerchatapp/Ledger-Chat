@@ -45,6 +45,8 @@
   font-family: var(--font-text);
   -webkit-font-smoothing: antialiased;
 }
+/* iOS moves the page up under the open keyboard, and what is fixed goes with it: a strip of the island showed at the top (1 Jan 2027). */
+:global(html.hl-kb-open) .layer { top: var(--hl-vv-top, 0px); }
 .layer[data-theme='dark'] {
   --surface: #141900;
   --surface-2: #141900;

@@ -85,7 +85,7 @@ export function Viewer({ items, start, onClose }: { items: Extract<MediaItem, { 
         <span className="text-[14px] text-white/70 tabular-nums">{i + 1} / {items.length}</span>
         <button type="button" onClick={() => void downloadAttachment(it.att)} className="ld-icon-btn text-white ml-auto" aria-label={t('Download')}><Download size={20} /></button>
       </div>
-      <div className="relative flex-1 min-h-0 grid place-items-center px-2 pb-[max(12px,env(safe-area-inset-bottom))]">
+      <div className="relative flex-1 min-h-0 grid place-items-center px-2 pb-[max(12px,var(--hl-safe-b))]">
         {it.video
           ? <div className="w-full max-w-[720px]"><RemoteAttachmentBubble att={it.att} isMe={false} onOpenLightbox={() => {}} /></div>
           : url ? <img decoding="async" src={url} alt="" className="max-w-full max-h-full object-contain select-none" draggable={false} /> : <span className="text-white/60 text-[14px]">{t('Decrypting…')}</span>}
@@ -148,7 +148,7 @@ export function CommunityMediaSheet({ posts, messages, title, onClose, initialTa
           </label>
         </header>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[var(--hl-safe-b)]">
           {items.length === 0 ? (
             <div className="px-8 py-16 text-center">
               <p className="text-[15.5px] font-medium text-[#141900]">{q ? t('Nothing matches your search.') : t('Nothing shared here yet.')}</p>

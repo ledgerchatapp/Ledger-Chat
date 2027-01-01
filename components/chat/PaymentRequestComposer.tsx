@@ -92,7 +92,7 @@ export function PaymentRequestComposer({ peerName, initialAmount, dmPeerInboxId,
   return (
     <div className="lg-scrim fixed inset-0 z-[600] flex items-stretch justify-end" onClick={onClose}>
       <div
-        className="h-full w-full max-w-[420px] overflow-y-auto bg-white p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
+        className="h-full w-full max-w-[420px] overflow-y-auto bg-white p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,var(--hl-safe-b))] space-y-4"
         role="dialog"
         aria-modal="true"
         aria-label={tr("Request a payment")}

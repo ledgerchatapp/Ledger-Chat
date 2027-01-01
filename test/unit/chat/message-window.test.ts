@@ -22,6 +22,7 @@ describe('message list windowing', () => {
 
   it('no spinning or pulsing status in the list; the composer sticks to the bottom with the safe area', () => {
     expect(list).not.toMatch(/animate-(spin|pulse|ping)/);
-    expect(chat).toMatch(/className="sticky bottom-0 shrink-0 bg-transparent z-10"\s*\n\s*style=\{\{ paddingBottom: `max\(8px, env\(safe-area-inset-bottom, 0px\)\)` \}\}/);
+    // Since 1 Jan 2027 the dock is ComposerDock, and its room is in app/globals.css (test/unit/chat/keyboard-room.dom.test.ts).
+    expect(chat).toContain('<ComposerDock>');
   });
 });

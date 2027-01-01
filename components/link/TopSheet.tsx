@@ -17,7 +17,7 @@ export function TopSheet({ labelledBy, testId, children }: { labelledBy: string;
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div className="fixed inset-0 z-[2000] bg-[#141900]/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" role="alertdialog" aria-modal="true" aria-labelledby={labelledBy} data-testid={testId}>
-      <div ref={box} tabIndex={-1} className="w-full sm:max-w-sm max-h-[100dvh] overflow-y-auto bg-white text-[#141900] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl outline-none" style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom))' }}>
+      <div ref={box} tabIndex={-1} className="w-full sm:max-w-sm max-h-[100dvh] overflow-y-auto bg-white text-[#141900] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl outline-none" style={{ paddingBottom: 'max(24px, var(--hl-safe-b))' }}>
         {children}
       </div>
     </div>,

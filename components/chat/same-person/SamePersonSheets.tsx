@@ -30,7 +30,7 @@ export function MyNewDeviceSheet({ at, id, refused = false, waiting = 1, busy, o
   const t = useT(), moment = useMoment();
   const [sure, setSure] = useState(refused);
   return (
-    <LdSheet open title={sure ? t('It is not mine') : t('Is this new device yours?')} onClose={onClose} over>
+    <LdSheet open title={sure ? t('It is not mine') : t('Is this new device yours?')} onClose={onClose}>
       <div data-testid="same-person-mine">
         {sure ? <>
           <p className="ld-meta" style={{ margin: '0 0 8px' }}>{t('We remove it from your chats and tell your contacts not to trust it. If you do not know who it is, check who can use your passkey or your wallet.')}</p>

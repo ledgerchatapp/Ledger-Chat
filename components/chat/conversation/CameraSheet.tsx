@@ -152,7 +152,7 @@ export function CameraFrame({
         </div>
       )}
 
-      <p className="ld-small text-center m-0 px-4" style={{ color: 'var(--ld-text-3)', paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}>
+      <p className="ld-small text-center m-0 px-4" style={{ color: 'var(--ld-text-3)', paddingBottom: 'max(16px, var(--hl-safe-b))' }}>
         {recording ? t("The video is encrypted on this device before it leaves.") : t("The photo is encrypted on this device before it leaves.")}
       </p>
     </div>

@@ -63,7 +63,7 @@ export function WallpaperPickerSheet({
             onClick={onClose}
           />
           <motion.div
-            className="lg-sheet fixed bottom-0 left-0 right-0 z-[260001] mx-auto w-full max-w-[100%] sm:max-w-md rounded-t-[28px] max-h-[85dvh] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]"
+            className="lg-sheet fixed bottom-0 left-0 right-0 z-[260001] mx-auto w-full max-w-[100%] sm:max-w-md rounded-t-[28px] max-h-[85dvh] overflow-y-auto overscroll-contain pb-[var(--hl-safe-b)]"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}

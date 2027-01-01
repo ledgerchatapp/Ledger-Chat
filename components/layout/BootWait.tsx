@@ -24,7 +24,7 @@ export function BootWait({ label, afterMs = SLOW_BOOT_MS }: { label: string; aft
       {/* The label is read by screen readers: translated when it is a known text. */}
       <ChatOpening label={label} />
       {slow && (
-        <div role="status" className="absolute inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))] mx-auto w-[calc(100%-32px)] max-w-[392px] lg-sheet rounded-[24px] p-5" data-testid="boot-slow">
+        <div role="status" className="absolute inset-x-0 bottom-[max(24px,var(--hl-safe-b))] mx-auto w-[calc(100%-32px)] max-w-[392px] lg-sheet rounded-[24px] p-5" data-testid="boot-slow">
           <p className="text-[15px] leading-snug text-[#4b4f3b]">
             {t("This is taking longer than usual. If Ledger Chat is open in another tab, close it there, then reload here.")}
           </p>
