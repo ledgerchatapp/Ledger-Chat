@@ -1747,6 +1747,7 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Production had no operator: `ADMIN_ADDRESSES` was never set. It is since today.
 - Not verified: the stream through the door of production for hours; a phone.
 
+ claude/phone-size-like-signal
 ## 1 Jan 2027 — On a phone everything is as large as in Signal (claude/phone-size-like-signal)
 - Asked for by the operator: older people could not read the app. Report: `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`.
 - The inline script of `app/layout.tsx` (`fit`) lays a phone's page out narrower and shows it larger. One number, `LARGER` (1.12). `test/unit/layout/phone-size.test.ts` runs that script in a model of WebKit's viewport.
@@ -1754,3 +1755,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: a check that does not say it is a phone sees a narrow computer. `screenshots.mjs`, `alcance.mjs` and `large-text.mjs` say it now.
 - Pitfall: `data-hl-device="phone"` also covers tablets under 1024 px. For a phone in the hand, look at the short side of the screen (under 600).
 - Not verified: a real iPhone, a real Android, WebKit (its engine cannot be downloaded in this sandbox; landing-webkit and settings-webkit run in CI).
+
+## 1 Jan 2027 — The logo, in glass (claude/logo-de-vidrio)
+- The operator's decision after seeing three versions: `docs/plan/DECISIONES_2027-01-01.md`. The order of work, with dark mode as its second part: `docs/plan/PROMPT_LOGO_DE_VIDRIO_Y_MODO_OSCURO_2027-01-01.md`. Report: `docs/audit/VERIFICATION_2027-01-01_LOGO_DE_VIDRIO.md`.
+- `scripts/brand/glass-logo/render.py` draws every file from the same curves; Android's come from `scripts/android/generate.mjs`. Nothing is touched up by hand.
+- `components/shared/LedgerChatLogo.tsx` has its colours and its picture in `--logo-*` variables with the light drawing as their own value: dark mode only has to define them.
+- Pitfall: a square icon must not carry the light of its edge, because the system cuts the corners. Pitfall: `duo_redress.py` needs the old screens; take them from git before drawing the new ones.
+- Not verified: a phone, Safari, `landing/duo/film.mp4` (still the flat logo), Icon Composer.
+ main

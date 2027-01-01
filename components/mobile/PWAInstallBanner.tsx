@@ -5,6 +5,7 @@ import { X, Download } from "lucide-react";
 import { InstallSteps, asAnApp } from "@/components/push/InstallSteps";
 import { isAppleMobile } from "@/lib/push/pushStatus";
 import { useT } from '@/lib/i18n/client';
+import { LedgerChatLogo } from '@/components/shared/LedgerChatLogo';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -105,8 +106,7 @@ export function PWAInstallBanner() {
           background: "var(--ld-surface)", // over a page of text: what is behind was read through it
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/apple-touch-icon.png" alt="" width={40} height={40} style={{ borderRadius: "10px", flexShrink: 0 }} />
+        <span aria-hidden="true" style={{ flexShrink: 0 }}><LedgerChatLogo variant="mark" size={40} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p className="ld-body" style={{ fontWeight: 600 }}>{t("Install Ledger Chat")}</p>
           <p className="ld-small">{isIOS ? t("On iPhone, messages and calls only ring from the Home Screen.") : t("Open it from your home screen, like an app.")}</p>
