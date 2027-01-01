@@ -104,7 +104,7 @@ const SCENES: Record<string, () => React.ReactNode> = {
   incoming: () => <IncomingCallScreen peerName="Ana" peerAddress={ANA} isVideo={false} onDecline={no} onAnswer={no} onMessage={no} onQuickReply={no} />,
   incomingvideo: () => <IncomingCallScreen peerName="Luis" peerAddress={LUIS} isVideo onDecline={no} onAnswer={no} onMessage={no} />,
   outgoing: () => <OutgoingCallScreen peerName="Ana" peerAddress={ANA} isVideo={false} onCancel={no} />,
-  audio: () => <div className="fixed inset-0 bg-[#141900]"><AudioCallStage peerName="Ana" peerAddress={ANA} connected startedAt={Date.now() - 65_000} poorConnection /><CallDock tone="dark" isVideo={false} micMuted={false} onMore={no} onAudioOutput={no} onToggleMic={no} onEnd={no} /></div>,
+  audio: () => <div className="fixed inset-0 bg-[#f9f3ea]"><AudioCallStage peerName="Ana" peerAddress={ANA} connected startedAt={Date.now() - 65_000} poorConnection /><CallDock tone="dark" isVideo={false} micMuted={false} onMore={no} onAudioOutput={no} onToggleMic={no} onEnd={no} /></div>,
   wallet: () => <Wallet />,
   preparing: () => <Pay stage="preparing" />, proving: () => <Pay stage="proving" />, sending: () => <Pay stage="sending" />, settled: () => <Pay stage="settled" />, failed: () => <Pay stage="failed" />,
   creating: () => <WalletCreation phase="deploying" step="Making the proof" blocked={null} alpha networkName="Aztec Alpha" onOpen={no} />,

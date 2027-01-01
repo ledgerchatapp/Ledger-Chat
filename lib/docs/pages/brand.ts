@@ -91,7 +91,7 @@ export const brand: DocPage = {
           width: 1024,
           height: 1024,
           alt: "Ledger Chat logo on a dark square, with a white speech bubble and a white outlined speech bubble overlapping in gold",
-          caption: "Dark version, for dark materials. Vector file: ledger-chat-icon-dark.svg.",
+          caption: "Dark version, for dark materials and dark mode. Vector file: ledger-chat-icon-dark.svg.",
           download: "/brand/ledger-chat/logo/ledger-chat-icon-dark.svg",
           surface: "ink",
         },

@@ -37,6 +37,7 @@
  * Private payments, agreements and invoices are never posted here.
  */
 
+import { ground, line, words } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ModerationBanner } from './ModerationBanner';
 import { isControlContent, isControlMessage as isXmtpControlMessage } from '@/lib/xmtp/message-kind';
@@ -94,9 +95,9 @@ export const LEGACY_VISIBILITY_LINE = 'Our server can read these posts';
 export const MLS_VISIBILITY_LINE = 'End-to-end encrypted: only members can read this';
 
 /** Text colours on white used here, with their contrast ratio. All are at least 7:1. */
-const INK = '#141900'; // 17.9:1
-const INK_SOFT = '#4b4f3b'; // 10.4:1
-const DANGER = '#a82e25'; // 8.0:1
+const INK = words('#141900'); // 17.9:1
+const INK_SOFT = words('#4b4f3b'); // 10.4:1
+const DANGER = words('#a82e25'); // 8.0:1
 
 export interface ReaderPost {
   id: string;
@@ -2121,10 +2122,10 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                     {tr("You can recreate this channel: every member is added to a new encrypted channel at once. Posts of the old one stay on the devices that still have it.")}
                   </p>
                   <button type="button" onClick={() => { void recreateChannel(); }} disabled={restoring || !online} aria-busy={restoring}
-                    className="mt-2 w-full min-h-[44px] rounded-full text-[14.5px] font-semibold text-white disabled:opacity-60" style={{ background: '#141900' }} data-testid="mls-recreate-button">
+                    className="mt-2 w-full min-h-[44px] rounded-full text-[14.5px] font-semibold text-white disabled:opacity-60" style={{ background: ground('#141900') }} data-testid="mls-recreate-button">
                     {restoring ? tr("Recreating…") : tr("Recreate the encrypted channel")}
                   </button>
-                  {recreateError && <p className="mt-1.5 text-[13.5px]" style={{ color: '#c0362c' }} role="alert">{tr(recreateError)}</p>}
+                  {recreateError && <p className="mt-1.5 text-[13.5px]" style={{ color: words('#c0362c') }} role="alert">{tr(recreateError)}</p>}
                 </div>
               )}
             </div>
@@ -2260,7 +2261,7 @@ function AccessStep({ done, label }: { done: boolean; label: string }) {
       <span
         aria-hidden
         className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full"
-        style={done ? { background: '#c8fa00' } : { border: '1.5px solid #b6b8b0' }}
+        style={done ? { background: '#c8fa00' } : { border: `1.5px solid ${line('#b6b8b0')}` }}
       >
         {done && <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2.5 6.3l2.3 2.3L9.5 3.8" fill="none" stroke="#141900" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
       </span>

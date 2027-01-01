@@ -117,7 +117,7 @@ export function IdentityShowcase({ story, ctas }: { story: IdentityStory; ctas: 
     <>
       {/* 1. The document and its chip */}
       <div className={m.docWrap} data-part="doc" aria-hidden="true">
-        <div className={m.doc}>
+        <div className={m.doc} data-tone="fixed">
           <i className={m.docLine} style={{ top: 26 }} /><i className={m.docLine} style={{ top: 40, right: 70 }} />
           <div className={m.chip} />
           <i className={m.docLine} style={{ top: 152 }} /><i className={m.docLine} style={{ top: 168, right: 54 }} /><i className={m.docLine} style={{ top: 184, right: 90 }} />

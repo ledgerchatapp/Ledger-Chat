@@ -30,6 +30,7 @@
  * The SIWE flow itself is unchanged from the fix on 21 October 2026.
  */
 
+import { ground, words } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useAccount, useChainId, useConfig, useConnect, useSignMessage } from "wagmi";
@@ -1299,7 +1300,7 @@ export default function ConnectPage({ signedIn = false }: { signedIn?: boolean }
           deviceSlot={noPasskeyHere ? (
             <>
               {wrongAccount !== null ? (
-                <p role="alert" data-testid="wrong-passkey" style={{ margin: "0 0 12px", padding: "12px 14px", borderRadius: 14, background: "#fdeeec", color: "#a82e25", fontSize: 15, lineHeight: 1.45 }}>
+                <p role="alert" data-testid="wrong-passkey" style={{ margin: "0 0 12px", padding: "12px 14px", borderRadius: 14, background: ground('#fdeeec'), color: words('#a82e25'), fontSize: 15, lineHeight: 1.45 }}>
                   {t("That passkey opens a different Ledger Chat account, so nothing was opened. Choose the passkey of your own account: if it is on your phone, choose \"Use a phone or tablet\" and scan the code. Or add this device below.")}
                 </p>
               ) : null}

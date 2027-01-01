@@ -72,6 +72,6 @@ describe('Private Notes store', () => {
     const icons = fs.readFileSync('components/chat/PrivateNotesIcons.tsx', 'utf8');
     expect(icons).toContain('export function VerifiedBlueCheckBadge');
     expect(icons).toContain('export function PrivateNotesBookIcon');
-    expect(icons).toContain('fill="#141900"');
+    expect(icons).toContain("fill={words('#141900')}");
   });
 });

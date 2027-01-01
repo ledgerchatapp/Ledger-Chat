@@ -1,0 +1,132 @@
+/* Written by scripts/theme/build.mjs from scripts/theme/dark-palette.cjs. Do not edit it here: docs/design/DARK_MODE.md. */
+/* Dark mode. The person turns it on (lib/theme/appearance.ts puts data-theme on <html>); light is the default, and nothing here runs in light. */
+@media not print { /* on paper it is always light */
+:root[data-theme="dark"] {
+  color-scheme: dark !important;
+  --t-141900: 255 249 242; --t-333922: 232 232 230; --t-626554: 182 184 176; --t-757869: 182 184 176; --t-2f351a: 232 232 230; --t-3b4126: 232 232 230;
+  --t-292e17: 232 232 230; --t-4b4f3b: 211 212 206; --t-c0362c: 255 106 92; --t-a82e25: 255 106 92; --t-8f5b00: 239 181 67; --t-6e470c: 239 181 67;
+  --t-7a5512: 239 181 67; --t-3d6b00: 156 194 26; --t-335a00: 156 194 26; --t-6f9400: 156 194 26; --t-93958a: 147 149 138; --t-b6b8b0: 98 101 84;
+  --t-d3d4ce: 75 79 59; --t-e8e8e6: 51 57 34; --t-c8fa00: 61 107 0; --t-ecffa8: 61 107 0; --t-f2ede4: 41 46 23; --t-f9f3ea: 20 25 0;
+  --t-fff9f2: 20 25 0; --t-faffe6: 20 25 0; --b-141900: 255 249 242; --b-333922: 232 232 230; --b-626554: 182 184 176; --b-757869: 182 184 176;
+  --b-2f351a: 232 232 230; --b-3b4126: 232 232 230; --b-292e17: 232 232 230; --b-4b4f3b: 211 212 206; --b-c0362c: 255 106 92; --b-a82e25: 255 106 92;
+  --b-8f5b00: 239 181 67; --b-6e470c: 239 181 67; --b-7a5512: 239 181 67; --b-3d6b00: 156 194 26; --b-335a00: 156 194 26; --b-6f9400: 156 194 26;
+  --b-fff9f2: 28 34 10; --b-f9f3ea: 20 25 0; --b-faf4ec: 20 25 0; --b-f2ede4: 41 46 23; --b-e8e8e6: 51 57 34; --b-d3d4ce: 75 79 59;
+  --b-faffe6: 34 42 0; --b-f4ffcc: 34 42 0; --b-ecffa8: 46 56 0; --b-fdeeec: 58 15 11; --b-f1c7c3: 111 29 23; --b-fdf5e6: 42 29 20;
+  --b-f1dcb0: 74 47 28; --b-fff5f4: 58 15 11; --b-fffdf6: 42 29 20; --b-fbf3dd: 42 29 20; --b-f1e1b6: 74 47 28; --b-93958a: 117 120 105;
+  --b-b6b8b0: 98 101 84; --l-141900: 255 249 242; --l-333922: 232 232 230; --l-626554: 147 149 138; --l-757869: 147 149 138; --l-2f351a: 232 232 230;
+  --l-3b4126: 232 232 230; --l-292e17: 232 232 230; --l-4b4f3b: 211 212 206; --l-c0362c: 255 106 92; --l-a82e25: 255 106 92; --l-8f5b00: 239 181 67;
+  --l-6e470c: 239 181 67; --l-7a5512: 239 181 67; --l-3d6b00: 156 194 26; --l-335a00: 156 194 26; --l-6f9400: 156 194 26; --l-fff9f2: 28 34 10;
+  --l-f9f3ea: 41 46 23; --l-faf4ec: 20 25 0; --l-f2ede4: 41 46 23; --l-e8e8e6: 51 57 34; --l-d3d4ce: 75 79 59; --l-faffe6: 46 56 0;
+  --l-f4ffcc: 46 56 0; --l-ecffa8: 63 77 0; --l-fdeeec: 58 15 11; --l-f1c7c3: 111 29 23; --l-fdf5e6: 42 29 20; --l-f1dcb0: 74 47 28;
+  --l-fff5f4: 58 15 11; --l-fffdf6: 42 29 20; --l-fbf3dd: 42 29 20; --l-f1e1b6: 74 47 28; --l-93958a: 117 120 105; --l-b6b8b0: 98 101 84;
+  --s-fff9f2: 75 79 59; --s-f9f3ea: 75 79 59; --s-f2ede4: 51 57 34; --s-e8e8e6: 51 57 34; --s-d3d4ce: 75 79 59; --s-b6b8b0: 98 101 84;
+  --s-93958a: 117 120 105; --v-141900: 255 249 242; --v-333922: 232 232 230; --v-626554: 182 184 176; --v-757869: 182 184 176; --v-2f351a: 232 232 230;
+  --v-3b4126: 232 232 230; --v-292e17: 232 232 230; --v-4b4f3b: 211 212 206; --v-c0362c: 255 106 92; --v-a82e25: 255 106 92; --v-8f5b00: 239 181 67;
+  --v-6e470c: 239 181 67; --v-7a5512: 239 181 67; --v-3d6b00: 156 194 26; --v-335a00: 156 194 26; --v-6f9400: 156 194 26; --v-fff9f2: 28 34 10;
+  --v-f9f3ea: 20 25 0; --v-faf4ec: 20 25 0; --v-f2ede4: 41 46 23; --v-e8e8e6: 51 57 34; --v-d3d4ce: 75 79 59; --v-faffe6: 34 42 0;
+  --v-f4ffcc: 34 42 0; --v-ecffa8: 46 56 0; --v-fdeeec: 58 15 11; --v-f1c7c3: 111 29 23; --v-fdf5e6: 42 29 20; --v-f1dcb0: 74 47 28;
+  --v-fff5f4: 58 15 11; --v-fffdf6: 42 29 20; --v-fbf3dd: 42 29 20; --v-f1e1b6: 74 47 28; --v-b6b8b0: 98 101 84;
+  --paper: #141900; --ink: #fff9f2; --lime-tint: #222a00; --lime-soft: #2e3800;
+  --grey-50: #333922; --grey-100: #626554; --grey-200: #93958a; --grey-300: #b6b8b0;
+  --hl-bg: #141900; --hl-bg-subtle: #1c220a; --hl-bg-muted: #292e17; --hl-bg-hover: #292e17;
+  --hl-bg-pressed: #333922; --hl-border: #333922; --hl-border-strong: #4b4f3b; --hl-ink: #fff9f2;
+  --hl-ink-2: #d3d4ce; --hl-ink-3: #b6b8b0; --hl-ink-4: #93958a; --hl-ink-inverse: #141900;
+  --hl-primary: #fff9f2; --hl-on-primary: #141900; --hl-primary-hover: #e8e8e6; --hl-accent: #fff9f2;
+  --hl-accent-hover: #d3d4ce; --hl-accent-subtle: #222a00; --hl-focus: #fff9f2; --hl-success: #9cc21a;
+  --hl-success-subtle: #2e3800; --hl-warning: #efb543; --hl-warning-subtle: #2a1d14; --hl-warning-border: #4a2f1c;
+  --hl-danger: #ff6a5c; --hl-danger-subtle: #3a0f0b; --hl-shadow-xs: 0 1px 2px rgba(20, 25, 0, 0.3); --hl-shadow-sm: 0 1px 3px rgba(20, 25, 0, 0.4);
+  --hl-shadow-md: 0 8px 24px -6px rgba(20, 25, 0, 0.6); --hl-shadow-lg: 0 24px 48px -12px rgba(20, 25, 0, 0.7); --ledger-n-900: #fff9f2; --ledger-n-800: #e8e8e6;
+  --ledger-n-700: #d3d4ce; --ledger-n-600: #b6b8b0; --ledger-n-500: #b6b8b0; --ledger-n-400: #93958a;
+  --ledger-n-300: #4b4f3b; --ledger-n-200: #333922; --ledger-n-100: #292e17; --ledger-n-000: #141900;
+  --bg-page: #141900; --bg-surface: #1c220a; --bg-card: #1c220a; --text-primary: #fff9f2;
+  --text-secondary: #d3d4ce; --text-muted: #93958a; --border-main: rgba(255, 249, 242, 0.10); --glass-bg: rgba(28, 34, 10, 0.60);
+  --glass-border: rgba(255, 249, 242, 0.08); --ld-ink: #fff9f2; --ld-text-2: #d3d4ce; --ld-text-3: #b6b8b0;
+  --ld-line: #333922; --ld-divider: #333922; --ld-canvas: #141900; --ld-surface: #1c220a;
+  --ld-subtle: #292e17; --ld-control-line: #4b4f3b; --ld-ok: #9cc21a; --ld-warn: #efb543;
+  --ld-warn-bg: #2a1d14; --ld-warn-line: #4a2f1c; --ld-danger: #ff6a5c; --ld-danger-line: #6f1d17;
+  --ld-on-ink: #141900; --ld-shadow-1: 0 1px 2px rgba(20, 25, 0, 0.4); --ld-scrim: rgba(20, 25, 0, 0.6); --lg-ink: #fff9f2;
+  --lg-ink-2: #e8e8e6; --lg-ink-soft: #d3d4ce; --lg-ink-mute: #b6b8b0; --lg-canvas: #141900;
+  --lg-dock: rgba(41, 46, 23, 0.78); --lg-sheet: rgba(28, 34, 10, 0.94); --lg-smoke: rgba(255, 249, 242, 0.14); --lg-bevel: inset 0 1px 0 0 rgba(255, 249, 242, 0.14), inset 0 0 0 1px rgba(255, 249, 242, 0.08);
+  --lg-hair: 0 0 0 0.5px rgba(255, 249, 242, 0.10); --lg-float-lg: 0 32px 64px -24px rgba(20, 25, 0, 0.7);
+}
+:root[data-theme="dark"].ld-contrast-more {
+  --ld-text-2: #e8e8e6; --ld-text-3: #d3d4ce; --ld-line: #757869; --ld-divider: #626554; --ld-control-line: #757869;
+}
+html[data-theme="dark"], html[data-theme="dark"].light { background-color: #141900 !important; color-scheme: dark !important; }
+html[data-theme="dark"] body { background-color: #141900; color: #fff9f2; }
+:root[data-theme="dark"] :is([data-chat-page="true"], .lg-canvas) { background-image: none; }
+:root[data-theme="dark"] :is(.lg-sheet, .lg-drawer) { background-image: none; }
+:root[data-theme="dark"] ::selection { color: #141900; } /* on lime */
+/* The drop of a tab bar and the switches: what moves is lighter than what it moves on, in both modes. */
+:root[data-theme="dark"] .lg-tabs[data-lg-tabs="pearl"] > .lg-tabs__lens { background: rgba(75, 79, 59, 0.94); box-shadow: inset 0 1px 0 rgba(255, 249, 242, 0.14), 0 0 0 0.5px rgba(255, 249, 242, 0.1); }
+:root[data-theme="dark"] .lg-tabs[data-lg-tabs="ink"] > .lg-tabs__lens { background: rgba(255, 249, 242, 0.94); box-shadow: 0 2px 5px -2px rgba(20, 25, 0, 0.5); }
+:root[data-theme="dark"] .lg-tabs[data-lg-held=""] > .lg-tabs__lens { background: #292e17; }
+:root[data-theme="dark"] .lg-tabs[data-lg-glass] > .lg-tabs__lens { background: none; box-shadow: none; }
+:root[data-theme="dark"] [role="switch"]:is(.ld-switch, .lg-ink, .lg-recessed) { background-color: #4b4f3b; }
+:root[data-theme="dark"] [role="switch"][aria-checked="true"]:is(.ld-switch, .lg-ink, .lg-recessed) { background-color: #3f4d00; }
+:root[data-theme="dark"] [role="switch"] :is(.ld-switch__knob, .brand-knob) { background-color: #fff9f2; }
+
+:root[data-theme="dark"] [data-aztec-mark="paper"]:not([data-tone="fixed"] *) > img:not([hidden]) { display: none !important; }
+:root[data-theme="dark"] [data-aztec-mark="paper"]:not([data-tone="fixed"] *) > img[hidden] { display: block !important; }
+
+/* Inks written in the code of the private wallet and the identity card, whose files stay as they are. */
+:root[data-theme="dark"] [style*="color: rgb(20, 25, 0)"]:not([style*="-color: rgb(20, 25, 0)"], [style*="background"]) { color: rgb(var(--t-141900, 20 25 0)) !important; }
+:root[data-theme="dark"] [style*="color: rgb(75, 79, 59)"]:not([style*="-color: rgb(75, 79, 59)"], [style*="background"]) { color: rgb(var(--t-4b4f3b, 75 79 59)) !important; }
+:root[data-theme="dark"] [style*="color: rgb(98, 101, 84)"]:not([style*="-color: rgb(98, 101, 84)"], [style*="background"]) { color: rgb(var(--t-626554, 98 101 84)) !important; }
+:root[data-theme="dark"] [style*="color: rgb(147, 149, 138)"]:not([style*="-color: rgb(147, 149, 138)"], [style*="background"]) { color: rgb(var(--t-93958a, 147 149 138)) !important; }
+:root[data-theme="dark"] [style*="color: rgb(61, 107, 0)"]:not([style*="-color: rgb(61, 107, 0)"], [style*="background"]) { color: rgb(var(--t-3d6b00, 61 107 0)) !important; }
+:root[data-theme="dark"] [style*="color: rgb(192, 54, 44)"]:not([style*="-color: rgb(192, 54, 44)"], [style*="background"]) { color: rgb(var(--t-c0362c, 192 54 44)) !important; }
+:root[data-theme="dark"] [style*="color: rgb(143, 91, 0)"]:not([style*="-color: rgb(143, 91, 0)"], [style*="background"]) { color: rgb(var(--t-8f5b00, 143 91 0)) !important; }
+:root[data-theme="dark"] [style*="color: rgb(122, 85, 18)"]:not([style*="-color: rgb(122, 85, 18)"], [style*="background"]) { color: rgb(var(--t-7a5512, 122 85 18)) !important; }
+
+/* A piece that is the same in both modes: a code that has to be read, a photo, a camera. Everything goes back to its light value in it.
+   No weight: a card that has tokens of its own (ConnectView, .about) keeps them. */
+:where(:root[data-theme="dark"] :is([data-tone="fixed"], .msg-bubble-sent:not(.msg-bubble-plain), .msg-bubble-fixed, .msg-bubble-own)) {
+  color-scheme: light;
+  --t-141900: initial; --t-333922: initial; --t-626554: initial; --t-757869: initial; --t-2f351a: initial; --t-3b4126: initial; --t-292e17: initial; --t-4b4f3b: initial;
+  --t-c0362c: initial; --t-a82e25: initial; --t-8f5b00: initial; --t-6e470c: initial; --t-7a5512: initial; --t-3d6b00: initial; --t-335a00: initial; --t-6f9400: initial;
+  --t-93958a: initial; --t-b6b8b0: initial; --t-d3d4ce: initial; --t-e8e8e6: initial; --t-c8fa00: initial; --t-ecffa8: initial; --t-f2ede4: initial; --t-f9f3ea: initial;
+  --t-fff9f2: initial; --t-faffe6: initial; --b-141900: initial; --b-333922: initial; --b-626554: initial; --b-757869: initial; --b-2f351a: initial; --b-3b4126: initial;
+  --b-292e17: initial; --b-4b4f3b: initial; --b-c0362c: initial; --b-a82e25: initial; --b-8f5b00: initial; --b-6e470c: initial; --b-7a5512: initial; --b-3d6b00: initial;
+  --b-335a00: initial; --b-6f9400: initial; --b-fff9f2: initial; --b-f9f3ea: initial; --b-faf4ec: initial; --b-f2ede4: initial; --b-e8e8e6: initial; --b-d3d4ce: initial;
+  --b-faffe6: initial; --b-f4ffcc: initial; --b-ecffa8: initial; --b-fdeeec: initial; --b-f1c7c3: initial; --b-fdf5e6: initial; --b-f1dcb0: initial; --b-fff5f4: initial;
+  --b-fffdf6: initial; --b-fbf3dd: initial; --b-f1e1b6: initial; --b-93958a: initial; --b-b6b8b0: initial; --l-141900: initial; --l-333922: initial; --l-626554: initial;
+  --l-757869: initial; --l-2f351a: initial; --l-3b4126: initial; --l-292e17: initial; --l-4b4f3b: initial; --l-c0362c: initial; --l-a82e25: initial; --l-8f5b00: initial;
+  --l-6e470c: initial; --l-7a5512: initial; --l-3d6b00: initial; --l-335a00: initial; --l-6f9400: initial; --l-fff9f2: initial; --l-f9f3ea: initial; --l-faf4ec: initial;
+  --l-f2ede4: initial; --l-e8e8e6: initial; --l-d3d4ce: initial; --l-faffe6: initial; --l-f4ffcc: initial; --l-ecffa8: initial; --l-fdeeec: initial; --l-f1c7c3: initial;
+  --l-fdf5e6: initial; --l-f1dcb0: initial; --l-fff5f4: initial; --l-fffdf6: initial; --l-fbf3dd: initial; --l-f1e1b6: initial; --l-93958a: initial; --l-b6b8b0: initial;
+  --s-fff9f2: initial; --s-f9f3ea: initial; --s-f2ede4: initial; --s-e8e8e6: initial; --s-d3d4ce: initial; --s-b6b8b0: initial; --s-93958a: initial; --v-141900: initial;
+  --v-333922: initial; --v-626554: initial; --v-757869: initial; --v-2f351a: initial; --v-3b4126: initial; --v-292e17: initial; --v-4b4f3b: initial; --v-c0362c: initial;
+  --v-a82e25: initial; --v-8f5b00: initial; --v-6e470c: initial; --v-7a5512: initial; --v-3d6b00: initial; --v-335a00: initial; --v-6f9400: initial; --v-fff9f2: initial;
+  --v-f9f3ea: initial; --v-faf4ec: initial; --v-f2ede4: initial; --v-e8e8e6: initial; --v-d3d4ce: initial; --v-faffe6: initial; --v-f4ffcc: initial; --v-ecffa8: initial;
+  --v-fdeeec: initial; --v-f1c7c3: initial; --v-fdf5e6: initial; --v-f1dcb0: initial; --v-fff5f4: initial; --v-fffdf6: initial; --v-fbf3dd: initial; --v-f1e1b6: initial;
+  --v-b6b8b0: initial;
+  --paper: #fff9f2; --ink: #141900; --lime-tint: #faffe6; --lime-soft: #ecffa8;
+  --grey-50: #e8e8e6; --grey-100: #b6b8b0; --grey-200: #93958a; --grey-300: #626554;
+  --hl-bg: var(--paper); --hl-bg-subtle: #f9f3ea; --hl-bg-muted: #f2ede4; --hl-bg-hover: #f2ede4;
+  --hl-bg-pressed: #e8e8e6; --hl-border: #e8e8e6; --hl-border-strong: #d3d4ce; --hl-ink: #141900;
+  --hl-ink-2: #4b4f3b; --hl-ink-3: #626554; --hl-ink-4: #93958a; --hl-ink-inverse: #fff9f2;
+  --hl-primary: var(--ink); --hl-on-primary: var(--paper); --hl-primary-hover: #292e17; --hl-accent: var(--ink);
+  --hl-accent-hover: #4b4f3b; --hl-accent-subtle: var(--lime-tint); --hl-focus: var(--ink); --hl-success: #3d6b00;
+  --hl-success-subtle: #ecffa8; --hl-warning: #8f5b00; --hl-warning-subtle: #fdf5e6; --hl-warning-border: #f1dcb0;
+  --hl-danger: #c0362c; --hl-danger-subtle: #fdeeec; --hl-shadow-xs: 0 1px 2px rgba(20, 25, 0, 0.05); --hl-shadow-sm: 0 1px 3px rgba(20, 25, 0, 0.07), 0 1px 2px rgba(20, 25, 0, 0.04);
+  --hl-shadow-md: 0 8px 24px -6px rgba(20, 25, 0, 0.12), 0 2px 6px rgba(20, 25, 0, 0.05); --hl-shadow-lg: 0 24px 48px -12px rgba(20, 25, 0, 0.18); --ledger-n-900: #141900; --ledger-n-800: #292e17;
+  --ledger-n-700: #4b4f3b; --ledger-n-600: #626554; --ledger-n-500: #757869; --ledger-n-400: #93958a;
+  --ledger-n-300: #d3d4ce; --ledger-n-200: #e8e8e6; --ledger-n-100: #f2ede4; --ledger-n-000: #fff9f2;
+  --bg-page: #FFF9F2; --bg-surface: #FFF9F2; --bg-card: #FFF9F2; --text-primary: #141900;
+  --text-secondary: #4B4F3B; --text-muted: #93958A; --border-main: rgba(20, 25, 0, 0.08); --glass-bg: rgba(255, 249, 242, 0.45);
+  --glass-border: rgba(20, 25, 0, 0.05); --ld-ink: #141900; --ld-text-2: #4b4f3b; --ld-text-3: #626554;
+  --ld-line: #e8e8e6; --ld-divider: #e8e8e6; --ld-canvas: #f9f3ea; --ld-surface: #fff9f2;
+  --ld-subtle: #f2ede4; --ld-control-line: #d3d4ce; --ld-ok: #3d6b00; --ld-warn: #8f5b00;
+  --ld-warn-bg: #fdf5e6; --ld-warn-line: #f1dcb0; --ld-danger: #c0362c; --ld-danger-line: #f1c7c3;
+  --ld-on-ink: #fff9f2; --ld-shadow-1: 0 1px 2px rgba(20, 25, 0, 0.08); --ld-scrim: rgba(20, 25, 0, 0.45); --lg-ink: #141900;
+  --lg-ink-2: #292e17; --lg-ink-soft: #4b4f3b; --lg-ink-mute: #626554; --lg-canvas: #fff9f2;
+  --lg-dock: rgba(249, 243, 234, 0.70); --lg-sheet: rgba(255, 249, 242, 0.88); --lg-smoke: rgba(255, 249, 242, 0.18); --lg-bevel: inset 0 1px 0 0 rgba(255, 249, 242, 0.96), inset 0 0 0 1px rgba(255, 249, 242, 0.65);
+  --lg-hair: 0 0 0 0.5px rgba(20, 25, 0, 0.07); --lg-float-lg: 0 32px 64px -24px rgba(20, 25, 0, 0.22), 0 12px 28px -12px rgba(20, 25, 0, 0.10), 0 2px 6px rgba(20, 25, 0, 0.04); --lg-surface-1: rgba(255, 249, 242, 0.78); --lg-composer: rgba(255, 249, 242, 0.82);
+  --lg-active-capsule: rgba(211, 212, 206, 0.56); --lg-recessed: rgba(117, 120, 105, 0.10); --lg-ink-glass: rgba(20, 25, 0, 0.88); --lg-caustic: inset 0 1.5px 0 0 rgba(255, 249, 242, 0.98), inset 0 -1px 0 0 rgba(20, 25, 0, 0.055), inset 0 0 0 1px rgba(255, 249, 242, 0.72);
+  --lg-sheen: linear-gradient(135deg, rgba(255, 249, 242, 0.52) 0%, rgba(255, 249, 242, 0.10) 40%, rgba(255, 249, 242, 0) 68%, rgba(255, 249, 242, 0.18) 100%); --lg-shine-border: 0 0 0 0.5px rgba(20, 25, 0, 0.08); --lg-float: 0 8px 30px -6px rgba(20, 25, 0, 0.10), 0 2px 8px rgba(20, 25, 0, 0.04);
+}
+:where(:root[data-theme="dark"] [data-tone="fixed"]) { color: #141900; } /* no weight: only for the words that say no colour */
+}
+/* While the mode changes nothing fades: each card would do it at its own pace. */
+html[data-theme-turning] *, html[data-theme-turning] *::before, html[data-theme-turning] *::after { transition: none !important; }

@@ -3,6 +3,7 @@ import { announceLocalSettingsChange } from '@/lib/sync/bus';
 import { registerRemoteSettingsSink, setSynced, syncDeviceSync } from '@/lib/sync/runtime';
 import { chatTextPx } from '@/lib/chat/textSize';
 import { applyHighContrast } from '@/lib/chat/contrast';
+import { appearanceFromAccount, chosenHere, toldToAccount } from '@/lib/theme/appearance';
 import { applyLessGlass } from '@/lib/ui/glass-support';
 import { applyEmojiStyle } from '@/lib/chat/emoji-style';
 import { sanitizeSyncedSettings } from '@/lib/settings/sanitize';
@@ -235,6 +236,7 @@ class SettingsEnginePXE {
         this.broadcast(k, fresh);
         if (pending) syncOwnProfileMirrors(pending as Record<string, unknown>);
         Object.entries(fresh).forEach(([field, v]) => this.applyDOMSideEffects(field as keyof LedgerProtocolSettings, v));
+        this.tellAppearance(k);
         return fresh;
       }
 
@@ -251,6 +253,7 @@ class SettingsEnginePXE {
         if (typeof (pending as any)?.language === 'string') syncRemoteLocale(migrated.language);
       }
       Object.entries(migrated).forEach(([field, v]) => this.applyDOMSideEffects(field as keyof LedgerProtocolSettings, v));
+      this.tellAppearance(k);
 
       // What this device changed and could not save (offline, for instance) goes up now. A copy that only looks
       // newer does not: its clock can be ahead, and it carried old values over the ones changed elsewhere.
@@ -265,6 +268,13 @@ class SettingsEnginePXE {
       this.cache[k] = fallback;
       return fallback;
     }
+  }
+
+  /** Light or dark, chosen on this device before signing in (lib/theme/appearance.ts): now it is the account's, and the other devices follow. */
+  private tellAppearance(k: string): void {
+    const mine = chosenHere();
+    if (!mine) return;
+    setTimeout(() => { toldToAccount(); if (this.cache[k]?.appearance !== mine) void this.mutate(k, 'appearance', mine); }, 0);
   }
 
   /**
@@ -648,6 +658,9 @@ class SettingsEnginePXE {
         break;
       case 'high_contrast':
         applyHighContrast(html, value);
+        break;
+      case 'appearance':
+        appearanceFromAccount(value);
         break;
       case 'reduce_glass':
         applyLessGlass(html, value);

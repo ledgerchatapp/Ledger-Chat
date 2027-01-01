@@ -1,5 +1,6 @@
 "use client";
 
+import { words } from '@/lib/theme/colours';
 import { InlineVideo } from './InlineVideo';
 import { secondsOnceRead, waitsToBeRead } from '@/lib/chat/burn';
 import { BurnLabel } from '@/components/chat/BurnLabel';
@@ -68,7 +69,7 @@ const AgreementCard = dynamic(() => import('./AgreementCard').then((m) => m.Agre
  * no matter who sent it. Colours follow app/ledger-tokens.css.
  */
 
-const INK = '#141900';
+const INK = words('#141900');
 
 /* Rich cards in high-density porcelain glass (≥ 0.94 white): ink stays ≥ 10:1 on any chat theme. */
 const CARD = 'rounded-2xl lg-card';
@@ -1114,7 +1115,7 @@ const MessageBubbleBody = React.memo(({
                     <span className={`w-[3px] rounded-full shrink-0 ${isMe ? 'bg-white/60' : 'bg-[#141900]'}`} aria-hidden="true" />
                     <span className="flex flex-col min-w-0">
                       <span className={`text-[12.5px] font-semibold truncate ${isMe ? 'text-white/85' : 'text-[#141900]'}`}>{quoted ? (quoted.isMe ? tr("You") : quoted.name) : tr("Reply")}</span>
-                      <span className={`text-[13px] truncate ${isMe ? 'text-white/70' : 'text-[#626554]'}`}>{previewWords(formatMessagePreview(replyMsg.content), tr, replyMsg.content)}</span>
+                      <span className={`text-[13px] truncate ${isMe ? 'text-white/85' : 'text-[#626554]'}`}>{previewWords(formatMessagePreview(replyMsg.content), tr, replyMsg.content)}</span>
                     </span>
                   </button>
                 )}

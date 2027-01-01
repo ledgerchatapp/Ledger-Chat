@@ -17,7 +17,7 @@ export function InlineVideo({ src, className, bytes }: { src: string; className?
   if (!url) return null;
   const meta = videoMetaLabel(duration, bytes ?? dataUrlBytes(src));
   return (
-    <figure className="m-0 flex flex-col" style={{ background: '#141900' }} data-video-card="">
+    <figure data-tone="fixed" className="m-0 flex flex-col" style={{ background: '#141900' }} data-video-card="">
       <video
         src={url}
         controls

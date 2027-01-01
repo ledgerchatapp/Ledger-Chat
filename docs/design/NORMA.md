@@ -38,7 +38,7 @@ Titulares en Martel 400: `ld-display` 28/30, espaciado -4,5 %. Todo lo demás en
 
 ## 5. Estados que resuelve cada pantalla
 
-Por defecto, cargando (esqueleto sin brillo animado), vacío, error (qué pasó y si se envió algo), sin conexión, sin permiso, texto largo y en alemán, texto al 200 % y tema oscuro.
+Por defecto, cargando (esqueleto sin brillo animado), vacío, error (qué pasó y si se envió algo), sin conexión, sin permiso, texto largo y en alemán, texto al 200 % y modo oscuro (`docs/design/DARK_MODE.md`; se mide con `scripts/ui/dark-audit.mjs`).
 
 ## 6. Texto
 

@@ -318,6 +318,7 @@ export default function ScanScreen() {
   return (
     <main
       id="main-content"
+      data-tone="fixed"
       className="fixed inset-0 bg-[#141900] flex flex-col overflow-hidden w-full h-[100dvh]"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >

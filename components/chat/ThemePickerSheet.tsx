@@ -19,7 +19,8 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { GlassTabs } from '@/components/ui/GlassTabs';
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Check, CheckCheck, Lock, Moon, X } from "lucide-react";
-import { CHAT_THEMES, CHAT_THEME_GROUPS, PLAY_THEMES, DARK_THEMES_NOTE, chatThemeHint, chatThemeVars, findChatTheme, type ChatTheme } from "@/lib/chat/themes";
+import { CHAT_THEMES, CHAT_THEME_GROUPS, PLAY_THEMES, DARK_THEMES_NOTE, canvasKept, chatThemeHint, chatThemeSeen, chatThemeVars, findChatTheme, type ChatTheme } from "@/lib/chat/themes";
+import { useAppearance } from "@/lib/theme/useAppearance";
 import { BUBBLE_STYLES, bubbleClasses } from "@/lib/chat/bubbleStyles";
 import { PLAY_WALLPAPERS, WALLPAPERS, WALLPAPER_GROUPS, canvasCss, resolveWallpaper, type Wallpaper } from "@/lib/chat/wallpapers";
 import { STAGES } from '@/lib/play/engine';
@@ -88,10 +89,11 @@ function Preview({ theme, bubbleStyle, wallpaper }: { theme: ChatTheme; bubbleSt
   const sent = bubbleClasses(bubbleStyle, true);
   const recv = bubbleClasses(bubbleStyle, false);
   const pad = "px-3.5 py-2";
-  const tone = canvasTone(theme, wallpaper);
+  const tone = canvasTone(theme, wallpaper), appearance = useAppearance();
   return (
     <div
       data-chat-theme={theme.id}
+      data-tone={canvasKept(theme, appearance)}
       data-wallpaper-tone={tone}
       style={{ ...chatThemeStyle(theme), ...canvasStyle(theme, wallpaper) }}
       className="relative h-full w-full overflow-hidden flex flex-col justify-end gap-1 px-4 py-5 md:px-6 md:py-6 transition-[background] duration-300"
@@ -134,8 +136,10 @@ function SelectedDot() {
   );
 }
 
-function ThemeTile({ theme, selected, onSelect }: { theme: ChatTheme; selected: boolean; onSelect: () => void }) {
+function ThemeTile({ theme: chosen, selected, onSelect }: { theme: ChatTheme; selected: boolean; onSelect: () => void }) {
   const tr = useT();
+  // Classic is drawn as it is going to be seen, under its own name.
+  const theme = { ...chatThemeSeen(chosen.id, useAppearance()), label: chosen.label };
   return (
     <button
       type="button"
@@ -204,7 +208,7 @@ function LockedTile({ label, how, preview, tall }: { label: string; how: string;
 function BubbleTile({ id, label, description, theme, wallpaper, selected, onSelect }: {
   id: string; label: string; description: string; theme: ChatTheme; wallpaper: Wallpaper | null; selected: boolean; onSelect: () => void;
 }) {
-  const tr = useT();
+  const tr = useT(), appearance = useAppearance();
   return (
     <button
       type="button"
@@ -216,6 +220,7 @@ function BubbleTile({ id, label, description, theme, wallpaper, selected, onSele
     >
       <span
         data-chat-theme={theme.id}
+        data-tone={canvasKept(theme, appearance)}
         data-wallpaper-tone={canvasTone(theme, wallpaper)}
         className="relative flex flex-col gap-1.5 w-full rounded-[10px] overflow-hidden px-3 py-3"
         style={{ ...chatThemeStyle(theme), ...canvasStyle(theme, wallpaper) }}
@@ -258,6 +263,8 @@ export function ThemePickerSheet({
 }: ThemePickerSheetProps) {
   const tr = useT();
   const theme = findChatTheme(currentThemeId);
+  // What is drawn: Classic follows light and dark mode, and keeps its name.
+  const seen: ChatTheme = { ...chatThemeSeen(currentThemeId, useAppearance()), label: theme.label };
   const style = BUBBLE_STYLES.some(s => s.id === currentBubbleStyle) ? currentBubbleStyle : "default";
   const wallpaper = resolveWallpaper(currentWallpaper ?? "default") ?? WALLPAPERS[0];
   const showWallpaper = typeof onSelectWallpaper === "function";
@@ -324,7 +331,7 @@ export function ThemePickerSheet({
     {PLAY_THEMES.filter(t => !wonThemes.includes(t)).map(t => <LockedTile key={t.id} label={tr(t.label)} how={tr("Level {n}", { n: THEME_LEVELS[t.id] })} preview={{ background: `linear-gradient(135deg, ${t.canvas} 0 34%, ${t.received} 34% 58%, ${t.accent} 58%)` }} />)}
   </>);
   const playWalls = (here: boolean) => here && playSection("play-wallpapers", wonWalls.length, PLAY_WALLPAPERS.length, <>
-    {wonWalls.map(w => <WallpaperTile key={w.id} wallpaper={w} theme={theme} selected={w.id === wallpaper.id} onSelect={() => onSelectWallpaper?.(w)} />)}
+    {wonWalls.map(w => <WallpaperTile key={w.id} wallpaper={w} theme={seen} selected={w.id === wallpaper.id} onSelect={() => onSelectWallpaper?.(w)} />)}
     {PLAY_WALLPAPERS.filter(w => !wonWalls.includes(w)).map(w => <LockedTile key={w.id} label={tr(w.label)} how={tr("{n} points", { n: STAGES[(SKIES as readonly string[]).indexOf(w.id)].toLocaleString("en-US") })} preview={canvasStyle(theme, w)} tall />)}
   </>);
 
@@ -362,7 +369,7 @@ export function ThemePickerSheet({
             >
               {/* Preview: top on phones, left on desktop */}
               <div className="h-[34%] min-h-[190px] md:h-auto md:min-h-0 border-b md:border-b-0 md:border-r border-[#e8e8e6] shrink-0">
-                <Preview theme={theme} bubbleStyle={style} wallpaper={wallpaper} />
+                <Preview theme={seen} bubbleStyle={style} wallpaper={wallpaper} />
               </div>
 
               <div className="flex-1 min-h-0 flex flex-col">
@@ -443,7 +450,7 @@ export function ThemePickerSheet({
                         <section key={group} aria-labelledby={`${titleId}-w-${group}`}>
                           <SectionTitle id={`${titleId}-w-${group}`} count={items.length}>{tr(group)}</SectionTitle>
                           <div className="grid grid-cols-3 gap-2.5">
-                            {items.map(w => <WallpaperTile key={w.id} wallpaper={w} theme={theme} selected={w.id === wallpaper.id} onSelect={() => onSelectWallpaper?.(w)} />)}
+                            {items.map(w => <WallpaperTile key={w.id} wallpaper={w} theme={seen} selected={w.id === wallpaper.id} onSelect={() => onSelectWallpaper?.(w)} />)}
                           </div>
                         </section>
                       ))}
@@ -472,7 +479,7 @@ export function ThemePickerSheet({
                         {onSelectDensity && <SectionTitle id={`${titleId}-bubble-style`} count={BUBBLE_STYLES.length}>{tr("Bubble style")}</SectionTitle>}
                         <div role="radiogroup" aria-label={tr("Bubble style")} onKeyDown={onStyleKeys} className="grid grid-cols-2 gap-2.5">
                           {BUBBLE_STYLES.map(b => (
-                            <BubbleTile key={b.id} id={b.id} label={tr(b.label)} description={tr(b.description)} theme={theme} wallpaper={wallpaper} selected={b.id === style} onSelect={() => onSelectBubbleStyle(b.id)} />
+                            <BubbleTile key={b.id} id={b.id} label={tr(b.label)} description={tr(b.description)} theme={seen} wallpaper={wallpaper} selected={b.id === style} onSelect={() => onSelectBubbleStyle(b.id)} />
                           ))}
                         </div>
                       </section>

@@ -10,6 +10,7 @@
  * at twice the size of the page at most, and on a phone of 2.6 or 3 its letters had steps. And all that is behind is
  * soft: sharp letters of a chat broke into coloured dots at the rim.
  */
+import { darkHere } from '@/lib/theme/appearance';
 import { clamp, getGlassEngine, lerp, rgbCss, surfaceColorOf, type GlassView, type Rgb } from '@/components/liquid-glass/engine';
 import { drawDom } from '@/components/liquid-glass/dom-snapshot';
 import { faceOf } from '@/components/liquid-glass/glass-surface';
@@ -22,6 +23,8 @@ const OPTICS = (UNITS * 1.35) / 120;
 const LIFT_PX = 15;
 const INK: Rgb = [20 / 255, 25 / 255, 0];
 const PAPER: Rgb = [1, 249 / 255, 242 / 255];
+/** The pearl of dark mode, as in app/theme-dark.css. */
+const SMOKE: Rgb = [75 / 255, 79 / 255, 59 / 255];
 
 export function createDrop(bar: HTMLElement, tone: 'pearl' | 'ink', step: (dt: number) => boolean, shape: () => DropShape | null): GlassDrop | null {
   const engine = getGlassEngine();
@@ -164,7 +167,7 @@ export function createDrop(bar: HTMLElement, tone: 'pearl' | 'ink', step: (dt: n
             back.fill();
             if (up < 1) {
               back.globalAlpha = 1 - up;
-              back.fillStyle = rgbCss(tone === 'ink' ? INK : PAPER);
+              back.fillStyle = rgbCss(darkHere(bar) ? (tone === 'ink' ? PAPER : SMOKE) : tone === 'ink' ? INK : PAPER);
               back.beginPath();
               back.roundRect(s.x + s.w / 2 - hx, s.y + s.h / 2 - hy, 2 * hx, 2 * hy, Math.min(radius, hx, hy));
               back.fill();

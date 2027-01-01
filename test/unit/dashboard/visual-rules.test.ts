@@ -1,7 +1,7 @@
 /**
  * The dashboard's visual rules (third version, 1 Dec 2026, in the landing's language): ink and
  * greys with one gold for identity; display serif titles on white cards; hover changes only and
- * none with reduce motion; no icons, spinners or skeletons; one light theme; tap sizes.
+ * none with reduce motion; no icons, spinners or skeletons; dark mode only through the build; tap sizes.
  * components/dashboard/dashboard.module.css says the same at its top.
  */
 import { describe, expect, it } from 'vitest';
@@ -76,7 +76,7 @@ describe('dashboard visual rules', () => {
     for (const { f, src } of TSX) expect(src, f).not.toMatch(/spinner|shimmer|skeleton|pulse|Loader2|<progress/i);
   });
 
-  it('one light theme: no dark mode switch', () => {
+  it('has no dark colours of its own: dark mode comes from the build (docs/design/DARK_MODE.md)', () => {
     expect(CSS).not.toMatch(/data-theme|prefers-color-scheme/);
     for (const { f, src } of TSX) expect(src, f).not.toMatch(/data-theme|prefers-color-scheme|toggleTheme|'dark'/);
   });

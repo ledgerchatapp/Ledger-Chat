@@ -4,6 +4,7 @@
  * shows each check in plain words, with the account code to compare on the phone and the computer.
  * "Copy report" gives a text without addresses, ids, contacts or messages, to send to support.
  */
+import { words } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, AlertTriangle, XCircle, Copy, RefreshCw, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,9 +13,9 @@ import { copyText } from '@/lib/ui/copyText';
 import { runMessagingHealth, reportText, type HealthReport, type Verdict } from '@/lib/xmtp/health';
 
 const ICON: Record<Verdict, { Icon: typeof CheckCircle2; color: string }> = {
-  ok: { Icon: CheckCircle2, color: '#3d6b00' },
-  warn: { Icon: AlertTriangle, color: '#8f5b00' },
-  fail: { Icon: XCircle, color: '#c0362c' },
+  ok: { Icon: CheckCircle2, color: words('#3d6b00') },
+  warn: { Icon: AlertTriangle, color: words('#8f5b00') },
+  fail: { Icon: XCircle, color: words('#c0362c') },
 };
 
 export function MessagingStatusPanel({ onClose }: { onClose: () => void }) {

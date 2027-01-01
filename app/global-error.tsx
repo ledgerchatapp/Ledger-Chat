@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { textFont } from "./fonts";
 import { HLLogo } from "@/components/shared/HLLogo";
+import { keptAppearance } from "@/lib/theme/appearance";
 import { isChunkLoadError, reloadForFreshChunks } from "@/lib/errors/chunk-recovery";
 
 /**
@@ -17,6 +18,12 @@ import { isChunkLoadError, reloadForFreshChunks } from "@/lib/errors/chunk-recov
 export default function GlobalError({ error }: { error: Error & { digest?: string }; reset: () => void }) {
   const chunk = isChunkLoadError(error);
   const [reloading, setReloading] = useState(false);
+  // It draws without the stylesheets, so it has the two sets of colours here (docs/design/DARK_MODE.md).
+  const [mode, setMode] = useState<"light" | "dark">("light");
+  useEffect(() => setMode(keptAppearance()), []);
+  const c = mode === "dark"
+    ? { page: "#141900", card: "#1c220a", ink: "#fff9f2", soft: "#b6b8b0", quiet: "#292e17", quietInk: "#d3d4ce", line: "#333922" }
+    : { page: "#fff9f2", card: "#fff9f2", ink: "#141900", soft: "#626554", quiet: "#f9f3ea", quietInk: "#4b4f3b", line: "#e8e8e6" };
 
   useEffect(() => {
     console.error("[HL] Root error:", error);
@@ -67,8 +74,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
     : "The page stopped because of an unexpected error. Reload to continue.";
 
   return (
-    <html lang="en">
-      <body className={textFont.className} style={{ margin: 0, background: "#fff9f2", color: "#141900" }}>
+    <html lang="en" data-theme={mode}>
+      <body className={textFont.className} style={{ margin: 0, background: c.page, color: c.ink }}>
         <main
           style={{
             minHeight: "100dvh",
@@ -83,8 +90,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
             style={{
               width: "100%",
               maxWidth: 420,
-              background: "#fff9f2",
-              border: "1px solid rgba(20,25,0,0.06)",
+              background: c.card,
+              border: mode === "dark" ? `1px solid ${c.line}` : "1px solid rgba(20,25,0,0.06)",
               borderRadius: 28,
               padding: "40px 28px 32px",
               textAlign: "center",
@@ -95,7 +102,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
               <HLLogo size={44} />
             </div>
             <h1 style={{ margin: 0, fontFamily: "var(--font-display), Georgia, serif", fontSize: 32, fontWeight: 400, lineHeight: 1.06, letterSpacing: "-0.045em" }}>{title}</h1>
-            <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: 1.5, color: "#626554" }}>
+            <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: 1.5, color: c.soft }}>
               {reloading ? "Reloading…" : text} Your wallet, keys and messages are not affected.
             </p>
 
@@ -108,10 +115,10 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
                   fontSize: 12,
                   whiteSpace: "pre-wrap",
                   wordBreak: "break-word",
-                  background: "#f9f3ea",
-                  border: "1px solid #e8e8e6",
+                  background: c.quiet,
+                  border: `1px solid ${c.line}`,
                   borderRadius: 12,
-                  color: "#4b4f3b",
+                  color: c.quietInk,
                 }}
               >
                 {error.message}
@@ -128,8 +135,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
                   padding: "0 22px",
                   borderRadius: 999,
                   border: "none",
-                  background: "#141900",
-                  color: "#fff9f2",
+                  background: c.ink,
+                  color: c.page,
                   fontSize: 15,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -144,8 +151,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
                   height: 44,
                   padding: "0 22px",
                   borderRadius: 999,
-                  border: "1px solid #e8e8e6",
-                  color: "#141900",
+                  border: `1px solid ${c.line}`,
+                  color: c.ink,
                   fontSize: 15,
                   fontWeight: 600,
                   display: "inline-flex",

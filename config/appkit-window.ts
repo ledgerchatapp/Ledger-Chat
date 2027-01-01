@@ -9,6 +9,7 @@ import { activePasskeyAccount } from '@/lib/g8/passkeySession';
 import { guardWalletReports } from '@/lib/privacy/wallet-library';
 import { letWalletGo, serverOnlyWhile, signInOnlyWhereAsked, staysClosed, walletSignsInHere } from '@/lib/wallet/signInWindow';
 import type { WalletWindow } from '@/lib/wallet/walletWindow';
+import { currentAppearance, onAppearance } from '@/lib/theme/appearance';
 import { ONE_CLICK_AUTH, config, dedicatedMainnet, metadata, networks, projectId, wagmiAdapter } from './appkit';
 
 //  1-Click Auth (SIWE) Configuration 
@@ -65,6 +66,8 @@ const forgetWallet = () => {
   if (config.state.status !== 'disconnected') config.setState((x) => ({ ...x, connections: new Map(), current: null, status: 'disconnected' }));
 };
 
+const accent = () => (currentAppearance() === 'dark' ? '#fff9f2' : '#141900');
+
 export function createWindow(): WalletWindow {
     guardWalletReports();
     // Leaving the sign window lets the wallet go too, as its text says, but the window does not wait for it.
@@ -103,9 +106,9 @@ export function createWindow(): WalletWindow {
             send: false,
             receive: false,
         },
-        themeMode: 'light',
+        themeMode: currentAppearance(),
         themeVariables: {
-            '--w3m-accent': '#141900',                    // ink (docs/design/BRAND.md)
+            '--w3m-accent': accent(),                     // ink, and paper in dark mode (docs/design/BRAND.md)
             '--w3m-border-radius-master': '1.5rem',       // slightly less extreme for mobile hit areas
             '--w3m-font-family': 'var(--font-text)',     // Geist: a custom property reaches into the wallet window
             '--w3m-z-index': 99999,  // must be above our fixed inset-0 container                    
@@ -113,6 +116,7 @@ export function createWindow(): WalletWindow {
         enableEIP6963: true, // MUST BE TRUE for wagmi 2.x to detect injected wallets like MetaMask properly
         enableCoinbase: true,
     });
+    onAppearance(() => { kit.setThemeMode(currentAppearance()); kit.setThemeVariables({ '--w3m-accent': accent() }); });
     const { open, left } = staysClosed(kit as never);
     return { open };
 }

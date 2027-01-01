@@ -78,7 +78,11 @@ On since 23 December 2026, by the operator's decision (D-1 closed). It names the
 - It does not say that Aztec makes, endorses or operates Ledger Chat. The sentences that say so stay, and "partner", "official" and "backed by" are not used.
 - The record is `public/brand/README.md`. There is no written permission on file; to take it off, both files go to `null` and the name comes back in text.
 
-## 8. Why it should last
+## 8. Dark mode
+
+The operator's decision, 1 January 2027. Light is the default. In dark mode ink is the ground and paper the word; lime is still the one thing that is lit, and what is written on it is still ink. No colour is new. `docs/design/DARK_MODE.md` says how it is done and what stays the same in both.
+
+## 9. Why it should last
 
 No gradient, no glass for its own sake, no shape of the year: ink on paper, one light, and letters drawn for reading. What dates a design is what it adds to be noticed; this one is built by taking away. The tokens are few and named by what they do, so a new screen of 2030 can be made with them without looking at this page.
 

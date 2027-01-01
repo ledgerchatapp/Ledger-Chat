@@ -1,0 +1,9 @@
+/* Written by scripts/theme/build.mjs: in dark mode the logo is Noche (docs/BRAND_ICON.md). In a piece that stays light, and on paper, it is Lente. */
+@media not print {
+:root[data-theme="dark"] {
+  --logo-plate-1: #272b34; --logo-plate-2: #08090b; --logo-back-1: #ffffff;
+  --logo-back-2: #c6c8d0; --logo-line-1: #ffffff; --logo-line-2: #c9ccd4;
+  --logo-inside: #0e0e11; --logo-gold: #ffc94f; --logo-glass: url('/brand/ledger-chat/logo/app/noche-192.webp');
+}
+:root[data-theme="dark"] [data-tone="fixed"] { --logo-plate-1: initial; --logo-plate-2: initial; --logo-back-1: initial; --logo-back-2: initial; --logo-line-1: initial; --logo-line-2: initial; --logo-inside: initial; --logo-gold: initial; --logo-glass: initial; }
+}

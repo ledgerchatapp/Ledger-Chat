@@ -79,7 +79,7 @@ export function Viewer({ items, start, onClose }: { items: Extract<MediaItem, { 
     return () => window.removeEventListener('keydown', k);
   }, [items.length, onClose]);
   return (
-    <div className="fixed inset-0 z-[265000] bg-black/95 flex flex-col" role="dialog" aria-modal="true" aria-label={t('Media viewer')}>
+    <div data-tone="fixed" className="fixed inset-0 z-[265000] bg-black/95 flex flex-col" role="dialog" aria-modal="true" aria-label={t('Media viewer')}>
       <div className="flex items-center gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))] pb-2 text-white">
         <button type="button" onClick={onClose} className="ld-icon-btn text-white" aria-label={t('Close')}><X size={22} /></button>
         <span className="text-[14px] text-white/70 tabular-nums">{i + 1} / {items.length}</span>

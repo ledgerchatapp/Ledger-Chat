@@ -7,6 +7,7 @@
  * plain words and offers the one action that fixes it: start this device over with a new
  * installation (one wallet signature). Earlier messages stay on the person's other devices.
  */
+import { ground } from '@/lib/theme/colours';
 import React, { useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
@@ -31,7 +32,7 @@ export function RevokedDeviceBanner({ address }: { address?: string | null }) {
   };
   return (
     // Design 012: the danger strip of the design standard, the one action in obsidian ink.
-    <div role="alert" data-testid="revoked-device-banner" className="flex flex-col gap-2 px-4 py-3 border-b" style={{ background: '#fdeeec', borderColor: 'var(--ld-danger-line)', color: 'var(--ld-danger)' }}>
+    <div role="alert" data-testid="revoked-device-banner" className="flex flex-col gap-2 px-4 py-3 border-b" style={{ background: ground('#fdeeec'), borderColor: 'var(--ld-danger-line)', color: 'var(--ld-danger)' }}>
       <div className="flex items-start gap-2.5">
         <ShieldAlert size={18} aria-hidden="true" className="mt-[1px] shrink-0" />
         <p className="text-[13px] leading-[19px]">

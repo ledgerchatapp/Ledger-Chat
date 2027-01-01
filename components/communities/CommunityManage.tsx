@@ -29,6 +29,7 @@
  * screen shows no hash and no contract address.
  */
 
+import { words } from '@/lib/theme/colours';
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { textFace } from '@/lib/ui/canvasFont';
 import { communityInviteUrl } from '@/lib/ui/format';
@@ -64,9 +65,9 @@ import { ROLE_ABILITIES, ROLE_LABEL, roleMay, staffCount, type CommunityRole } f
 const CommunityAnalytics = React.lazy(() => import('@/components/chat/CommunityAnalytics'));
 
 /** Text colours on white used here, with their contrast ratio. All are at least 7:1. */
-const INK = '#141900'; // 17.9:1
-const INK_SOFT = '#4b4f3b'; // 10.4:1
-const DANGER = '#a82e25'; // 8.0:1
+const INK = words('#141900'); // 17.9:1
+const INK_SOFT = words('#4b4f3b'); // 10.4:1
+const DANGER = words('#a82e25'); // 8.0:1
 
 export type ManageView =
   | 'rows' | 'pinned' | 'rules' | 'members' | 'invite' | 'profile' | 'channels' | 'permissions'

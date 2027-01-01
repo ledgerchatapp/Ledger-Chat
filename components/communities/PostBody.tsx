@@ -6,6 +6,7 @@
  * wallets and transaction hashes (lib/communities/daily.ts).
  * Text is never rendered as markup.
  */
+import { words } from '@/lib/theme/colours';
 import React, { useMemo, useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
@@ -22,7 +23,7 @@ import { MessageBoundary } from '@/components/chat/MessageBoundary';
 import { toast } from 'sonner';
 import { AZTECSCAN_TX, ETHERSCAN_TX, richSegments, shortHex } from '@/lib/communities/daily';
 
-const INK = '#141900';
+const INK = words('#141900');
 
 /**
  * Post text: links open in a new tab; "@0x<wallet>" shows as @Name (gold when it is you); a wallet
@@ -73,7 +74,7 @@ function RichText({ text, me, nameFor, onMember }: { text: string; me: string; n
 function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
   const t = useT();
   return (
-    <div className="fixed inset-0 z-[260] bg-black/95 grid place-items-center p-3" role="dialog" aria-modal="true" onClick={onClose}>
+    <div data-tone="fixed" className="fixed inset-0 z-[260] bg-black/95 grid place-items-center p-3" role="dialog" aria-modal="true" onClick={onClose}>
       <button type="button" onClick={onClose} className="absolute right-3 top-[max(10px,env(safe-area-inset-top))] kit-lens w-11 h-11 grid place-items-center rounded-full text-white bg-[#fff9f2]/15" aria-label={t('Close')}><X size={22} /></button>
       <img decoding="async" src={url} alt="" className="max-w-full max-h-full object-contain" onClick={(e) => e.stopPropagation()} />
     </div>

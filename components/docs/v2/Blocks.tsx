@@ -255,7 +255,7 @@ export function BlockView({ block, tr = null }: { block: Block; tr?: Tr }) {
         <div className={`${s.gallery} ${s[`galleryCols${cols}`]}`}>
           {block.items.map((item) => (
             <figure key={item.src} className={s.galleryItem}>
-              <div className={`${s.galleryFrame} ${s[`surface_${item.surface ?? "plain"}`]}`}>
+              <div className={`${s.galleryFrame} ${s[`surface_${item.surface ?? "plain"}`]}`} data-tone={item.surface ? 'fixed' : undefined}>
                 <img
                   src={item.src}
                   alt={item.alt}

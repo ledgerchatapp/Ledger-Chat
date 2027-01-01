@@ -14,6 +14,7 @@
  * Linked devices (components/link/PhoneLinkQr.tsx), scanned on /connect. No ZKPassport scan is needed:
  * the invite names the account and the computer confirms. The identity card comes along, sealed.
  */
+import { ground, line, words } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Clock, Fingerprint, HelpCircle, KeyRound, Laptop, RotateCcw, ScanLine, Smartphone, UserRound } from 'lucide-react';
 import { LdCard, LdNote, LdRow } from '@/components/ledger-ds';
@@ -59,9 +60,9 @@ const codeStyle: React.CSSProperties = {
   fontSize: 30,
   fontWeight: 650,
   letterSpacing: '0.14em',
-  color: '#141900',
-  background: '#f2ede4',
-  border: '1px solid #e8e8e6',
+  color: words('#141900'),
+  background: ground('#f2ede4'),
+  border: `1px solid ${line('#e8e8e6')}`,
   borderRadius: 16,
   padding: '14px 20px',
   margin: '6px 0 4px',

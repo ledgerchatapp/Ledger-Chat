@@ -9,6 +9,7 @@
  * server stores with each acceptance. While no signed version exists (OD-8), the page says so and
  * nothing can be redeemed.
  */
+import { ground, line, words } from '@/lib/theme/colours';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useT } from '@/lib/i18n/client';
@@ -16,12 +17,12 @@ import { useT } from '@/lib/i18n/client';
 type Terms = { version: string; sha256: string; url: string };
 type Status = { member: boolean; active: boolean; riskAcknowledged: boolean; terms: Terms };
 
-const INK = '#141900';
-const SOFT = '#F9F3EA';
-const LINE = '#E8E8E6';
-const VIOLET = '#141900';
-const OK = '#6F9400';
-const BAD = '#C0362C';
+const INK = words('#141900');
+const SOFT = ground('#f9f3ea');
+const LINE = line('#e8e8e6');
+const VIOLET = words('#141900');
+const OK = words('#6f9400');
+const BAD = words('#c0362c');
 
 /** SHA-256 of the exact bytes served (R2-7): decoding to text first would drop a BOM and differ from sha256sum. */
 async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
@@ -86,7 +87,7 @@ export default function AlphaJoin() {
     }
   };
 
-  const card: React.CSSProperties = { background: '#fff9f2', border: `1px solid ${LINE}`, borderRadius: 28, padding: 24, maxWidth: 640, margin: '0 auto' };
+  const card: React.CSSProperties = { background: ground('#fff9f2'), border: `1px solid ${LINE}`, borderRadius: 28, padding: 24, maxWidth: 640, margin: '0 auto' };
   const box = (k: keyof typeof boxes, label: string) => (
     <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '12px 0', borderTop: `1px solid ${LINE}`, cursor: 'pointer' }}>
       <input type="checkbox" checked={boxes[k]} onChange={(e) => setBoxes((b) => ({ ...b, [k]: e.target.checked }))} style={{ width: 20, height: 20, marginTop: 2, accentColor: VIOLET }} />
@@ -98,7 +99,7 @@ export default function AlphaJoin() {
     <main id="main-content" style={{ minHeight: '100dvh', background: SOFT, padding: '32px 12px', fontFamily: 'var(--font-text)', color: INK }}>
       <div style={card}>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 9.4vw, 36px)', fontWeight: 400, lineHeight: 1.06, margin: 0, letterSpacing: '-0.045em' }}>{tr("Join the closed alpha")}</h1>
-        <p style={{ fontSize: 15, color: '#4b4f3b', marginTop: 8 }}>
+        <p style={{ fontSize: 15, color: words('#4b4f3b'), marginTop: 8 }}>
           {tr("Ledger Chat on Aztec Alpha, an early network. Private payments use cUSDC in a closed beta, with a cap on every payment. Network fees are paid in Fee Juice, which does have value. Our contracts have had an internal security review, not an external audit.")}
         </p>
 
@@ -144,7 +145,7 @@ export default function AlphaJoin() {
               type="button"
               disabled={!canRedeem || busy}
               onClick={redeem}
-              style={{ marginTop: 16, minHeight: 48, width: '100%', borderRadius: 999, border: 0, background: canRedeem ? VIOLET : LINE, color: canRedeem ? '#fff9f2' : '#626554', fontSize: 16, fontWeight: 600, cursor: canRedeem ? 'pointer' : 'default' }}
+              style={{ marginTop: 16, minHeight: 48, width: '100%', borderRadius: 999, border: 0, background: canRedeem ? VIOLET : LINE, color: canRedeem ? words('#fff9f2') : words('#626554'), fontSize: 16, fontWeight: 600, cursor: canRedeem ? 'pointer' : 'default' }}
             >
               {busy ? tr("Joining…") : tr("Join the closed alpha")}
             </button>

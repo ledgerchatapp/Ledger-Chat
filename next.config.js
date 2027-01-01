@@ -1,4 +1,7 @@
 const path = require('path');
+/** What the colours of a stylesheet depend on, besides the stylesheet. */
+const darkColoursHash = ['postcss.config.js', 'scripts/theme/dark-colours.cjs', 'scripts/theme/dark-palette.cjs']
+    .reduce((h, f) => h.update(require('fs').readFileSync(path.join(__dirname, f))), require('crypto').createHash('sha256')).digest('hex').slice(0, 16);
 const { EntryOrderPlugin } = require('./scripts/repro/entry-order.js');
 const isExtension = process.env.EXT_BUILD === 'true';
 const testCopy = require('./scripts/test-copy.js')(process.env.LEDGER_TEST_COPY);
@@ -143,6 +146,9 @@ const nextConfig = {
         'three',
     ],
     webpack: (config, { isServer, dev }) => {
+        // Dark mode is written into every stylesheet while it is built (postcss.config.js). The build cache knows nothing of that plugin:
+        // without this, a stylesheet that nobody touched comes back from an older build as it was, and its screen stays light.
+        if (config.cache && typeof config.cache === 'object') config.cache.version = `${config.cache.version}|dark:${darkColoursHash}`;
         // [LEGENDARY BUILD FIX] Force bypass for missing third-party SDK dependencies
         // [DEPENDENCY FIX] Force-resolve packages that wagmi's nested node_modules
         // cannot find via the normal resolution chain on this machine.

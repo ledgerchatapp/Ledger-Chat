@@ -1,5 +1,6 @@
 'use client';
 
+import { ground, words } from '@/lib/theme/colours';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { ChatOpening } from '@/components/layout/ChatOpening';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -144,11 +145,11 @@ function RingProgress({ progress }: { progress: number }) {
   const offset = c - (progress / 100) * c;
   return (
     <svg width="72" height="72" viewBox="0 0 72 72" className="absolute inset-0">
-      <circle cx="36" cy="36" r={r} fill="none" stroke="#f2ede4" strokeWidth="3" />
+      <circle cx="36" cy="36" r={r} fill="none" stroke={ground('#f2ede4')} strokeWidth="3" />
       <motion.circle
         cx="36" cy="36" r={r}
         fill="none"
-        stroke="#141900"
+        stroke={words('#141900')}
         strokeWidth="3"
         strokeLinecap="round"
         strokeDasharray={c}
@@ -966,7 +967,7 @@ export function TuringShieldGate({
   return (
     <div
       className="fixed inset-0 z-[99999] overflow-y-auto flex flex-col items-center justify-center p-4"
-      style={{ WebkitOverflowScrolling: 'touch', background: 'linear-gradient(160deg, #f9f3ea 0%, #f2ede4 100%)' }}
+      style={{ WebkitOverflowScrolling: 'touch', background: `linear-gradient(160deg, ${ground('#f9f3ea')} 0%, ${ground('#f2ede4')} 100%)` }}
     >
       {/* Subtle ambient accent */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-[#f2ede4] blur-[100px] rounded-full pointer-events-none" />

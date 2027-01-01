@@ -109,6 +109,15 @@ export function findChatTheme(id: string | null | undefined): ChatTheme {
   return ALL_THEMES.find(t => t.id === id) ?? CHAT_THEMES[0];
 }
 
+/** Classic in dark mode: the theme drawn with the same ink and paper, turned over. */
+export const CLASSIC_IN_DARK = 'ink';
+
+/** The theme as it is seen. Classic is nobody's choice of a colour, so it follows the mode; a theme that was chosen stays as it is. */
+export function chatThemeSeen(id: string | null | undefined, appearance: 'light' | 'dark'): ChatTheme {
+  const theme = findChatTheme(id);
+  return appearance === 'dark' && theme.id === DEFAULT_CHAT_THEME_ID ? findChatTheme(CLASSIC_IN_DARK) : theme;
+}
+
 export function isChatThemeId(id: unknown): id is string {
   return typeof id === 'string' && ALL_THEMES.some(t => t.id === id);
 }
@@ -136,11 +145,15 @@ export const DARK_THEMES_NOTE = 'Dark themes keep the same minimum contrast as t
  * glass on a dark canvas, where ink on the translucent strips could not be read. The value goes on
  * `data-ld-tone`, which turns the --ld-* tokens (app/ledger-ds.css) and the --lg-* glass
  * (app/glassmorphism.css) dark for that element only. A secret chat keeps its own light look, as its
- * canvas does. Light is still the default: Classic is light, and nothing turns dark by itself.
+ * canvas does. Light is still the default: Classic is light, and nothing turns dark by itself. In dark mode (1 Jan 2027) Classic and the
+ * secret chats are seen as Ink (chatThemeSeen), and the whole app has the same tokens dark.
  */
 export function chromeTone(theme: Pick<ChatTheme, 'dark'> | null | undefined, secret = false): 'dark' | undefined {
   return theme?.dark === true && !secret ? 'dark' : undefined;
 }
+
+/** A light canvas in dark mode (a light theme that the person chose): what is on it keeps its light values. `data-tone`, docs/design/DARK_MODE.md. */
+export const canvasKept = (theme: Pick<ChatTheme, 'dark'>, appearance: 'light' | 'dark'): 'fixed' | undefined => (appearance === 'dark' && !theme.dark ? 'fixed' : undefined);
 
 /** CSS custom properties for a theme, set on the conversation container. */
 export function chatThemeVars(theme: ChatTheme): Record<string, string> {

@@ -91,6 +91,8 @@ export interface LedgerProtocolSettings {
   accent_color: string;
   /** A wallpaper id from lib/chat/wallpapers.ts; older values resolve through resolveWallpaper() */
   chat_background: string;
+  /** Light or dark, for the whole app (lib/theme/appearance.ts). '' is never chosen: each device keeps its own, and that is light */
+  appearance: '' | 'light' | 'dark';
   /** Colour theme of the conversation (lib/chat/themes.ts) */
   chat_theme?: string;
   /** Message font (lib/chat/fonts.ts) */
@@ -194,6 +196,7 @@ export const DEFAULT_PXE_SETTINGS: LedgerProtocolSettings = {
   burn_on_read: false,
   burn_on_read_seconds: 10,
   // Appearance
+  appearance: '',
   ui_density: 'compact',
   text_size: 2,
   bubble_style: 'default',

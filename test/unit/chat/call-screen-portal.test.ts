@@ -8,7 +8,7 @@ describe('the call screen shows wherever the call was answered', () => {
   it('the active call screen is rendered on document.body, not inside the chat area', () => {
     // The chat area is display:none below 1024 px while the list shows, and in Communities.
     // Minimised or off /chat it draws nothing here (the live-activity layer has it); otherwise a portal.
-    expect(chat).toMatch(/(?:\) :|\? null :) createPortal\(\s*\/\/[\s\S]{0,600}<div data-testid="call-screen" role="dialog" aria-modal="true" [^\n]{0,120}className=\{`fixed inset-0/);
+    expect(chat).toMatch(/(?:\) :|\? null :) createPortal\(\s*\/\/[\s\S]{0,600}<div data-testid="call-screen" role="dialog" aria-modal="true" [^\n]{0,220}className=\{`fixed inset-0/);
     expect(chat).toMatch(/<\/div>,\s*document\.body\s*\)\s*\)\}\s*<\/div> \{\/\* Close Chat Area \*\/\}/);
   });
   it('answering opens the caller chat and brings the chats view forward', () => {

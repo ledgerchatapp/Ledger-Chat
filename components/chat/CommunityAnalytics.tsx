@@ -14,6 +14,7 @@
  * chart has an empty state. Nothing comes from localStorage and nothing is estimated.
  */
 
+import { ground, line, words } from '@/lib/theme/colours';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GlassTabs } from '@/components/ui/GlassTabs';
 import { Download, RefreshCw, Search } from 'lucide-react';
@@ -72,12 +73,12 @@ export interface CommunityAnalyticsProps {
 type LoadState = 'loading' | 'ready' | 'forbidden' | 'error';
 type Tab = 'overview' | 'members' | 'channels' | 'treasury';
 
-const INK = '#141900';
-const INK_2 = '#4b4f3b';
-const INK_3 = '#757869';
-const GRID = '#e8e8e6';
-const ACCENT = '#141900';
-const MUTED = '#d3d4ce';
+const INK = words('#141900');
+const INK_2 = words('#4b4f3b');
+const INK_3 = words('#757869');
+const GRID = line('#e8e8e6');
+const ACCENT = words('#141900');
+const MUTED = ground('#d3d4ce');
 const cardCls = 'lg-card rounded-2xl border border-[#e8e8e6] bg-white shadow-[var(--hl-shadow-xs)] p-6 min-h-[240px] flex flex-col gap-3';
 const DRAW = `@keyframes hl-draw{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}@keyframes hl-rise{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.hl-anim{animation:none!important}}`;
 
@@ -135,7 +136,7 @@ function GrowthAreaSvg({ series, title, empty, legend }: { series: Array<{ label
             <text x={L - 6} y={y(max * f) + 4} textAnchor="end" fontSize={11} fill={INK_3}>{Math.round(max * f)}</text>
           </g>
         ))}
-        <path d={area} fill="rgba(20,25,0,0.08)" className="hl-anim" style={{ animation: 'hl-rise .6s ease both' }} />
+        <path d={area} fill={ground('#141900', 0.08)} className="hl-anim" style={{ animation: 'hl-rise .6s ease both' }} />
         <path d={line} fill="none" stroke={ACCENT} strokeWidth={2} strokeLinecap="round" className="hl-anim" style={{ strokeDasharray: 1200, animation: 'hl-draw .6s ease both' }} />
         {series.map((s, i) => (i % 7 === 0 || i === series.length - 1) && (
           <text key={s.label} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === series.length - 1 ? 'end' : 'middle'} fontSize={11} fill={INK_3}>{s.label}</text>
@@ -145,7 +146,7 @@ function GrowthAreaSvg({ series, title, empty, legend }: { series: Array<{ label
             <title>{`${s.label}: ${s.total}`}</title>
           </rect>
         ))}
-        <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={4} fill={ACCENT} stroke="#fff9f2" strokeWidth={2} />
+        <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={4} fill={ACCENT} stroke={words('#fff9f2')} strokeWidth={2} />
       </svg>
       <Legend items={[{ color: ACCENT, label: legend }]} />
     </>
@@ -217,7 +218,7 @@ function ActivityHeatmapSvg({ matrix, days, title, empty, note }: { matrix: numb
   const max = Math.max(0, ...matrix.flat());
   if (!max) return <Empty text={empty} />;
   const W = 400, H = 200, L = 34, T = 6, B = 20, cw = (W - L - 4) / 24, ch = (H - T - B) / 7;
-  const shade = (v: number) => (v === 0 ? '#f2ede4' : `rgba(20,25,0,${0.15 + 0.85 * (v / max)})`);
+  const shade = (v: number) => (v === 0 ? ground('#f2ede4') : ground('#141900', 0.15 + 0.85 * (v / max)));
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={title}>

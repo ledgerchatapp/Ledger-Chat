@@ -50,7 +50,7 @@ export function GuessCard({ code, isMe, who }: { code: Code; isMe: boolean; who:
   }
   const playable = !isMe && !!code.picks && !tried;
   return (
-    <div className={`${s.stage} ${s.card}`} style={{ borderRadius: isMe ? '18px 18px 6px 18px' : '18px 18px 18px 6px' }} data-testid="guess-card" data-state={code.guess ? 'answer' : playable ? 'open' : isMe ? 'mine' : 'tried'}>
+    <div data-tone="fixed" className={`${s.stage} ${s.card}`} style={{ borderRadius: isMe ? '18px 18px 6px 18px' : '18px 18px 18px 6px' }} data-testid="guess-card" data-state={code.guess ? 'answer' : playable ? 'open' : isMe ? 'mine' : 'tried'}>
       <p className={s.label}><span>{t('Guess me')}</span><span>{date}</span></p>
       <h3>{title}</h3>
       {middle}

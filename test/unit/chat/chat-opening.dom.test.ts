@@ -29,8 +29,9 @@ describe('the still list', () => {
   });
   it('says nothing in its attributes either', async () => {
     const { ChatOpening } = await import('@/components/layout/ChatOpening');
-    const html = renderToString(React.createElement(ChatOpening)).replace(/<link[^>]*>/g, '');
-    expect([...new Set([...html.matchAll(/ ([a-z-]+)="/g)].map((m) => m[1]))].sort()).toEqual(['alt', 'aria-hidden', 'aria-label', 'class', 'data-testid', 'decoding', 'draggable', 'height', 'role', 'src', 'style', 'width']);
+    // The logo is a drawing since 1 Jan 2027 (components/shared/LedgerChatLogo.tsx): its own attributes are lines and colours, the same for everybody.
+    const html = renderToString(React.createElement(ChatOpening)).replace(/<link[^>]*>/g, '').replace(/(<svg [^>]*>)[\s\S]*?<\/svg>/g, '$1');
+    expect([...new Set([...html.matchAll(/ ([a-z-]+)="/g)].map((m) => m[1]))].sort()).toEqual(['aria-hidden', 'aria-label', 'class', 'data-testid', 'height', 'role', 'style', 'width']);
   });
   it('leaves the notice of a slow start on the screen, also with the phone on its side', () => {
     expect(read('components/layout/BootWait.tsx')).toContain('className="absolute inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))]');

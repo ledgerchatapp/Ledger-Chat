@@ -162,7 +162,8 @@ import { CrystalNavBar, NavTab } from '@/components/chat/CrystalNavBar';
 import { GlassTabs } from '@/components/ui/GlassTabs';
 import SwipeableConversationRow from '@/components/chat/SwipeableConversationRow';
 import { ThemePickerSheet, chatThemeStyle, canvasStyle, canvasTone, type AppearanceTab } from '@/components/chat/ThemePickerSheet';
-import { chromeTone, findChatTheme, isChatThemeId, type ChatTheme } from '@/lib/chat/themes';
+import { chromeTone, isChatThemeId, type ChatTheme, chatThemeSeen, canvasKept, DEFAULT_CHAT_THEME_ID } from '@/lib/chat/themes';
+import { useAppearance } from '@/lib/theme/useAppearance';
 import { isBubbleStyleId } from '@/lib/chat/bubbleStyles';
 import { resolveWallpaper } from '@/lib/chat/wallpapers';
 import { StickerSceneHost } from '@/components/chat/StickerSceneHost';
@@ -1517,7 +1518,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
     }
   }, [pxeLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const chatThemeId = isChatThemeId(ledgerSettings?.chat_theme) ? ledgerSettings.chat_theme : 'default';
-  const chatTheme = findChatTheme(chatThemeId);
+  const appearance = useAppearance();
+  const chatTheme = chatThemeSeen(chatThemeId, appearance);
+  // A secret chat has no theme: Classic as it is in light, and as Ink in dark mode.
+  const canvasTheme = !isSecretChat ? chatTheme : appearance === 'dark' ? chatThemeSeen(DEFAULT_CHAT_THEME_ID, appearance) : null;
   // Design 230: a dark theme also darkens the conversation's bar, composer and composer strips.
   const chromeDark = chromeTone(chatTheme, isSecretChat);
   const [pinnedPeers, setPinnedPeers] = useState<Set<string>>(new Set());
@@ -11441,7 +11445,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             />
 
             {/* Dynamic Chat Background */}
-            <div data-chat-theme={isSecretChat ? 'default' : chatTheme.id} className={`ledger-chat-container flex-1 overflow-hidden flex flex-col min-h-0 relative ${isSecretChat ? 'bg-[#f9f3ea]' : 'lg-recessed'} ${ledgerSettings?.anti_screenshot ? 'select-none' : ''}`} data-wallpaper-tone={isSecretChat ? 'light' : canvasTone(chatTheme, activeWallpaper)} style={{ ...(isSecretChat ? {} : chatThemeStyle(chatTheme)), ...(isSecretChat ? {} : canvasStyle(chatTheme, activeWallpaper)), fontFamily, letterSpacing: resolveChatFont(chatFont).letterSpacing, fontSize: `${fontSizePx}px`, ...(ledgerSettings?.anti_screenshot && screenShielded ? { filter: 'blur(18px)', transition: 'filter 120ms ease' } : { transition: 'filter 160ms ease' }) }}>
+            <div data-chat-theme={canvasTheme?.id ?? 'default'} data-tone={canvasKept(canvasTheme ?? chatTheme, appearance)} className={`ledger-chat-container flex-1 overflow-hidden flex flex-col min-h-0 relative ${canvasTheme ? 'lg-recessed' : 'bg-[#f9f3ea]'} ${ledgerSettings?.anti_screenshot ? 'select-none' : ''}`} data-wallpaper-tone={canvasTheme ? canvasTone(canvasTheme, isSecretChat ? null : activeWallpaper) : 'light'} style={{ ...(canvasTheme ? { ...chatThemeStyle(canvasTheme), ...canvasStyle(canvasTheme, isSecretChat ? null : activeWallpaper) } : {}), fontFamily, letterSpacing: resolveChatFont(chatFont).letterSpacing, fontSize: `${fontSizePx}px`, ...(ledgerSettings?.anti_screenshot && screenShielded ? { filter: 'blur(18px)', transition: 'filter 120ms ease' } : { transition: 'filter 160ms ease' }) }}>
               {/* Matrix Rain Effect Layer */}
               {chatBackground === 'matrix' && (
                 <div className="absolute inset-0 pointer-events-none opacity-20" style={{ backgroundImage: 'radial-gradient(circle, rgba(236,255,168,0.1) 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
@@ -12336,7 +12340,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           // hidden whenever that area is (display: none below 1024 px while the chat list shows, and
           // in Communities): answering from outside the caller's chat connected the call but showed
           // neither face until that chat was opened.
-          <div data-testid="call-screen" role="dialog" aria-modal="true" aria-label={callType === 'video' ? tr("Video call") : tr("Voice call")} className={`fixed inset-0 w-full h-full flex flex-col ${callType === 'video' && callState === 'active' ? 'bg-[#141900]' : 'lg-recessed'}`} style={{ zIndex: 200000, touchAction: 'none' }}>
+          <div data-testid="call-screen" role="dialog" aria-modal="true" aria-label={callType === 'video' ? tr("Video call") : tr("Voice call")} data-tone={callType === 'video' && callState === 'active' ? 'fixed' : undefined} className={`fixed inset-0 w-full h-full flex flex-col ${callType === 'video' && callState === 'active' ? 'bg-[#141900]' : 'lg-recessed'}`} style={{ zIndex: 200000, touchAction: 'none' }}>
 
             {/* Background: the other person's video (or, swapped, your own), or their name and picture
                 for a voice call. A tap on a video shows or hides the call's chrome. */}
@@ -12373,7 +12377,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
 
             {/* The other person's shared screen, over everything but the controls */}
             {remoteScreen && (
-              <div className="absolute inset-0 z-10 bg-[#141900] flex items-center justify-center">
+              <div data-tone="fixed" className="absolute inset-0 z-10 bg-[#141900] flex items-center justify-center">
                 <video
                   ref={el => attachVideo(el, remoteScreen)}
                   autoPlay playsInline muted className="w-full h-full object-contain"
@@ -13842,7 +13846,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       <ThemePickerSheet
         open={showThemePicker}
         initialTab={themePickerTab}
-        currentThemeId={chatTheme.id}
+        currentThemeId={chatThemeId}
         currentBubbleStyle={isBubbleStyleId(bubbleStyle) ? bubbleStyle : 'default'}
         currentWallpaper={activeWallpaper?.id ?? 'default'}
         wallpaperScope={activePeer ? tr("Chat with {name}", { name: getDisplayName(activePeer) }) : tr("All chats")}
