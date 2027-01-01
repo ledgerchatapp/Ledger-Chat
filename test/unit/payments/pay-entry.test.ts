@@ -71,9 +71,10 @@ describe('wiring in the chat', () => {
     expect(i).toBeGreaterThan(0);
     const button = chat.slice(chat.lastIndexOf('<button', i), i);
     // Measured in Chrome with the app's compiled CSS (docs/audit/VERIFICATION_2026-12-17_pagos_atestaciones_pq.md):
-    // under 375 px the extra button left the field too narrow for "Mensaje" (es) and "Сообщение" (ru),
+    // (since 1 Jan 2027 a phone of 375 px is laid out at 335, app/layout.tsx, and the row is tighter there)
+    // under 335 px the extra button left the field too narrow for "Mensaje" (es) and "Сообщение" (ru),
     // so there the payment stays in the "+" drawer; from 1024 px the header has its own button.
-    expect(button).toMatch(/className="hidden min-\[375px\]:flex lg:hidden /);
+    expect(button).toMatch(/className="hidden min-\[335px\]:flex lg:hidden /);
     expect(button).toContain('aria-label={tr("Send a private payment")}');
   });
 

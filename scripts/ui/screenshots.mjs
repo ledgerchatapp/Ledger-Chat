@@ -32,9 +32,12 @@ const VIEWPORTS = [
 ];
 
 const browser = await chromium.launch();
+/** A narrow screen is a phone, and says so: app/layout.tsx lays a phone's page out narrower and shows it larger (1 Jan 2027), and the pictures have to show what a phone shows. */
+const PHONE = { userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36', isMobile: true, hasTouch: true };
+const newContext = (options) => browser.newContext(options.viewport.width < 500 ? { ...PHONE, ...options } : options);
 const report = [];
 for (const [vpName, viewport] of VIEWPORTS) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+  const ctx = await newContext({ viewport, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
   for (const [name, url] of PAGES) {
     const page = await ctx.newPage();
     const errors = [];
@@ -190,7 +193,7 @@ const HARNESS_VIEWPORTS = [
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
+    const ctx = await newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
     for (const [name, url] of HARNESS) {
       const page = await ctx.newPage();
       const errors = [];
@@ -222,7 +225,7 @@ for (const scheme of ['light', 'dark']) {
 // The sheets over a conversation (components/chat/e2e/ChatSheetsHarness.tsx), phone size, light and dark.
 const HARNESS_SHEETS = ['ask-agent', 'burn', 'safety', 'saved', 'schedule', 'search', 'notes', 'contact', 'files', 'links', 'report', 'report-account', 'revoke', 'forward', 'photo-edit', 'pdf', 'camera', 'call-incoming', 'call-outgoing', 'call-live', 'call-poor', 'call-waiting', 'backup', 'restore', 'aztec-node', 'relay', 'muted', 'notify-exceptions', 'export-chat', 'article', 'article-editor', 'story', 'story-mute', 'story-archive', 'story-replies', 'thread', 'meeting', 'call-ended', 'call-failed', 'call-sharing', 'call-desktop', 'call-minimised', 'call-minimised-open', 'call-relay-slow', 'contact-card', 'share-contact'];
 for (const scheme of ['light', 'dark']) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: 'reduce' });
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: 'reduce' });
   for (const sheet of HARNESS_SHEETS) {
     const page = await ctx.newPage();
     const errors = [];
@@ -244,7 +247,7 @@ for (const scheme of ['light', 'dark']) {
 // Designs 094, 095 and 157 are desktop boards: the same three sheets at 1440 × 900, light and dark.
 const DESKTOP_SHEETS = ['article', 'article-editor', 'story'];
 for (const scheme of ['light', 'dark']) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme, reducedMotion: 'reduce' });
+  const ctx = await newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme, reducedMotion: 'reduce' });
   for (const sheet of DESKTOP_SHEETS) {
     const page = await ctx.newPage();
     const errors = [];
@@ -267,7 +270,7 @@ for (const scheme of ['light', 'dark']) {
 // «Help» and «Support» are links to a page of their own, not sections: /status has its picture above.
 const SETTINGS_SECTIONS = ['profile', 'identity', 'security', 'privacy', 'agents', 'guides', 'chat', 'notifications', 'calls', 'storage', 'payments', 'about'];
 {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   for (const id of SETTINGS_SECTIONS) {
     const page = await ctx.newPage();
     const errors = [];
@@ -342,7 +345,7 @@ const SETTINGS_SECTIONS = ['profile', 'identity', 'security', 'privacy', 'agents
 // same page at 195 × 422 and scale 4 is that zoom: the list, then Privacy with its values.
 for (const [label, viewport, scale] of [['1440x900', { width: 1440, height: 900 }, 1], ['390x844-zoom200', { width: 195, height: 422 }, 4]]) {
   for (const scheme of ['light', 'dark']) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, colorScheme: scheme, reducedMotion: 'reduce' });
+    const ctx = await newContext({ viewport, deviceScaleFactor: scale, colorScheme: scheme, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
@@ -366,7 +369,7 @@ for (const [label, viewport, scale] of [['1440x900', { width: 1440, height: 900 
 const GROUP_VIEWS = [['harness-group', '/chat?e2e=group'], ['harness-group-info', '/chat?e2e=group&view=info'], ['harness-group-permissions', '/chat?e2e=group&view=permissions'], ['harness-group-add', '/chat?e2e=group&view=add'], ['harness-group-call', '/chat?e2e=group&view=call'], ['harness-group-call-line', '/chat?e2e=group&view=call-line'], ['harness-group-call-screen', '/chat?e2e=group&view=call-screen'], ['harness-group-call-sharing', '/chat?e2e=group&view=call-sharing']];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
+    const ctx = await newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
     for (const [name, url] of GROUP_VIEWS) {
       const page = await ctx.newPage();
       const errors = [];
@@ -415,7 +418,7 @@ const COMMUNITY_VIEWS = [
 ];
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
+    const ctx = await newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
     for (const [name, url] of COMMUNITY_VIEWS) {
       const page = await ctx.newPage();
       const errors = [];
@@ -439,7 +442,7 @@ for (const scheme of ['light', 'dark']) {
 // (components/support/ProblemReport.tsx), light and dark. The tickets API is answered here (page.route).
 for (const scheme of ['light', 'dark']) {
   for (const [vpName, viewport] of HARNESS_VIEWPORTS) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
+    const ctx = await newContext({ viewport, deviceScaleFactor: vpName === '1440x900' ? 1 : 2, colorScheme: scheme, reducedMotion: 'reduce' });
     for (const name of ['harness-support-problem', 'harness-support-problem-sent']) {
       const page = await ctx.newPage();
       const errors = [];
@@ -477,7 +480,7 @@ for (const scheme of ['light', 'dark']) {
 const host = new URL(base).hostname;
 for (const locale of ['es', 'ru', 'de', 'zh']) {
   for (const [vpName, viewport] of VIEWPORTS) {
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: vpName === 'mobile' ? 2 : 1 });
+    const ctx = await newContext({ viewport, deviceScaleFactor: vpName === 'mobile' ? 2 : 1 });
     await ctx.addCookies([{ name: 'hl_locale', value: locale, domain: host, path: '/' }]);
     for (const [name, url] of [['home', '/'], ['connect', '/connect'], ['connect-card', '/connect?e2e=connect'], ['docs', '/docs/overview'], ['diagrams', '/docs/diagrams-system']]) {
       const page = await ctx.newPage();
