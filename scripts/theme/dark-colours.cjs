@@ -38,7 +38,7 @@ module.exports = () => ({
     root.walkDecls((d) => {
       // A shadow falls in both modes. What is not a shadow but is written as one turns: a hairline all round, and the light on an edge.
       if (/^(box-shadow|--tw-shadow)$/.test(d.prop) || (own && /^--/.test(d.prop) && /\dpx/.test(d.value))) {
-        if (!/data-(ld-tone|chat-theme|theme)=/.test(d.parent?.selector || '')) d.value = layers(d.value).map((one) => {
+        if (!/data-(ld-tone|chat-theme|wallpaper-tone|theme)=/.test(d.parent?.selector || '')) d.value = layers(d.value).map((one) => {
           const round = /^\s*(inset\s+)?0(px)?\s+0(px)?\s+0(px)?\s+[\d.]+px\s/.test(one) || /^\s*[^(]*\)\s+0(px)?\s+0(px)?\s+0(px)?\s+[\d.]+px/.test(one);
           const turn = (key, alpha, whole) => { const r = key === '20 25 0' ? (round ? 'l' : null) : 's', h = r && KNOWN[r].get(key); return h ? `rgb(var(--${r}-${h}, ${key}) / ${alpha ?? 1})` : whole; };
           return one.replace(RGB, (m, r, g, b, a) => turn(`${+r} ${+g} ${+b}`, a, m)).replace(HEX, (m, h, a) => turn(triple(h.toLowerCase()), a ? (parseInt(a, 16) / 255).toFixed(3) : undefined, m));
@@ -46,7 +46,7 @@ module.exports = () => ({
         return;
       }
       // A block that is already for one tone says what it wants.
-      if (/data-(ld-tone|chat-theme|theme)=/.test(d.parent?.selector || '')) return;
+      if (/data-(ld-tone|chat-theme|wallpaper-tone|theme)=/.test(d.parent?.selector || '')) return;
       let k = roleOf(d.prop);
       if (!k && own && /^--/.test(d.prop) && !/\dpx/.test(d.value)) k = 'v';
       if (!k || (/^--/.test(d.prop) && !/^--tw-/.test(d.prop) && k !== 'v')) return;

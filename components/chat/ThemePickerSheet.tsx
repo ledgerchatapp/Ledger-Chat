@@ -21,6 +21,7 @@ import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Check, CheckCheck, Lock, Moon, X } from "lucide-react";
 import { CHAT_THEMES, CHAT_THEME_GROUPS, PLAY_THEMES, DARK_THEMES_NOTE, canvasKept, chatThemeHint, chatThemeSeen, chatThemeVars, findChatTheme, type ChatTheme } from "@/lib/chat/themes";
 import { useAppearance } from "@/lib/theme/useAppearance";
+import { ground } from "@/lib/theme/colours";
 import { BUBBLE_STYLES, bubbleClasses } from "@/lib/chat/bubbleStyles";
 import { PLAY_WALLPAPERS, WALLPAPERS, WALLPAPER_GROUPS, canvasCss, resolveWallpaper, type Wallpaper } from "@/lib/chat/wallpapers";
 import { STAGES } from '@/lib/play/engine';
@@ -100,7 +101,7 @@ function Preview({ theme, bubbleStyle, wallpaper }: { theme: ChatTheme; bubbleSt
       aria-hidden="true"
     >
       <div className="flex justify-center mb-3">
-        <span className={`px-3 py-1 rounded-full text-[12px] font-medium ${tone === "dark" ? "lg-smoke text-white/90" : "lg-pill text-[#626554]"}`}>{tr("Today")}</span>
+        <span data-tone={tone === "dark" ? "fixed" : undefined} className={`px-3 py-1 rounded-full text-[12px] font-medium ${tone === "dark" ? "lg-smoke text-white/90" : "lg-pill text-[#626554]"}`}>{tr("Today")}</span>
       </div>
       <div className="flex flex-col items-start max-w-[78%]">
         <div className={`${recv} ${pad}`}>
@@ -406,7 +407,7 @@ export function ThemePickerSheet({
                       >
                         <span className="relative" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
                           <span>{tr(t.label)}</span>
-                          <span aria-label={tr("{count} options", { count: t.count })} style={{ fontSize: 12, fontWeight: 600, lineHeight: '18px', minWidth: 22, padding: '0 6px', borderRadius: 999, background: tab === t.id ? '#f2ede4' : 'rgba(255,249,242,0.7)', color: 'var(--ld-text-3)', fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{t.count}</span>
+                          <span aria-label={tr("{count} options", { count: t.count })} style={{ fontSize: 12, fontWeight: 600, lineHeight: '18px', minWidth: 22, padding: '0 6px', borderRadius: 999, background: tab === t.id ? ground('#f2ede4') : ground('#fff9f2', 0.7), color: 'var(--ld-text-3)', fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{t.count}</span>
                         </span>
                       </button>
                     ))}
