@@ -123,7 +123,9 @@ build() {
   one() { local p=$1; shift; if [ -n "${LEDGERCHAT_PUSH:-}" ]; then docker buildx build --push --provenance=mode=max --sbom=true "${mark[@]}" -t "$registry-$p:$(revision)-$LEDGERCHAT_PUSH" "$@"; else docker build "${mark[@]}" -t "$ours/$p:generic" "$@"; fi; }
   site || one app "${args[@]}" --target selfhost-app "$root"
   site || one static "${args[@]}" --target selfhost-static "$root"
-  one wire -f "$root/infra/wire/Dockerfile" "$root/engine"
+  # The message server has a repository of its own: the version that this one says.
+  "$root/scripts/wire/source.sh" >/dev/null || stop "The source of the message server has not come. It needs git and a way out to github.com." "No ha llegado el código del servidor de mensajes. Hace falta git y salida a github.com."
+  one wire -f "$root/wire/infra/wire/Dockerfile" "$root/wire/engine"
   one relay "$root/relay"
   one sfu "$root/relay/sfu"
   # And all of it in one, for whoever has no use for this program (one/run.mjs, fly/deploy.mjs). It is only made to be published.

@@ -24,6 +24,7 @@ on:
       - 'test/selfhost/**'
       - 'relay/**'
       - 'infra/wire/**'
+      - 'scripts/wire/source.*'
       - 'middleware.ts'
       - 'start.sh'
       - 'Dockerfile'
@@ -71,8 +72,7 @@ jobs:
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc && df -h /
       - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund && npx prisma generate
       # The engine as a program, for the people of test/selfhost. The one of the browser is made inside the image.
-      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --release --locked -p wire-app --features host --bin wire-app-host
-        working-directory: engine
+      - run: scripts/wire/source.sh && rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && (cd wire/engine && cargo build --release --locked -p wire-app --features host --bin wire-app-host)
       # Once, for every server: nothing in them says whose they are. What takes long is here, and not in what follows.
       - name: The images
         run: |

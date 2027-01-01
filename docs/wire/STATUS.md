@@ -1,6 +1,7 @@
 # Motor propio de mensajes: por dónde va
 
-Plan: `docs/plan/PROMPT_MOTOR_PROPIO_2026-12-27.md`. Código: `engine/`. **En la app está detrás de un interruptor apagado** (`NEXT_PUBLIC_WIRE`): hoy nadie lo usa.
+Plan: `docs/plan/PROMPT_MOTOR_PROPIO_2026-12-27.md`. **En la app está detrás de un interruptor apagado** (`NEXT_PUBLIC_WIRE`): hoy nadie lo usa.
+Código: [Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire) desde el 1 de enero de 2027. Las rutas `engine/…` e `infra/wire/…` de este documento y de los comentarios del código son de ese repositorio. Aquí solo queda qué versión se usa (`scripts/wire/source.txt`); `scripts/wire/source.sh` la trae a `wire/`, y con `use <commit>` se cambia.
 Revisión interna; no sustituye a una externa.
 
 ## Fases
@@ -14,7 +15,7 @@ Revisión interna; no sustituye a una externa.
 | F4 y F6 · La app | **Escrita y apagada.** El chat, los grupos y las comunidades funcionan sobre nuestro motor sin cambiar sus pantallas. Dos personas hablan en la app compilada como en producción, con el servidor real. El agente del ordenador también, y cambia de red solo. Falta probarla en móviles | `lib/wire/`, `test/wire/`, `scripts/wire/two-people.mjs`, `packages/ledgerchat-agent/src/wire/` |
 | F5 · Grupos y comunidades | **En curso.** Hechas las comunidades cifradas de hoy. El cambio de cifrado está ensayado con la librería, no en el motor. Faltan entrar con un enlace sin que haya nadie, y «escribiendo» y llamadas con su clave aparte | `test/wire/communities.test.ts`, `engine/crates/wire-spike/tests/library_facts.rs` |
 | F7 · Historial antiguo | **Hecha.** Los grupos y los canales continúan. La copia antigua, que no está cifrada, se borra con un botón en Ajustes › Almacenamiento | `lib/wire/import/`, `scripts/wire/old-history.mjs`, `test/wire/old.test.ts` |
-| F8 · Romperlo | **En curso.** Los 22 ataques están intentados: 19 aguantan y 3 a medias | `docs/wire/ATAQUES.md` |
+| F8 · Romperlo | **En curso.** Los 22 ataques están intentados. En el motor, 20 aguantan y 2 a medias. El registro de cuentas (W3) está hecho y sin encender en la app ni en el servidor | `docs/wire/ATAQUES.md` |
 | F9 · Ensayo | **Preparada**, sin crear: la copia de prueba de la app | `docs/wire/COPIA_DE_PRUEBA.md` |
 | F10 y F11 | Sin empezar. La guía del día está en `docs/wire/DIA_DEL_PASO.md`. Los 67 textos de la app que nombran a XMTP ya tienen su pareja y cambian solos con el interruptor (`lib/i18n/network.ts`). Faltan la documentación (118 textos, algunos legales), y unas veinte frases sueltas de la portada y de `/trust` | |
 

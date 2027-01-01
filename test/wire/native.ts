@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline';
 import { fromHex, toHex, type WireCallName, type WireCalls, type WireCore, type WireNote } from '@/lib/wire/core';
 import type { Socket } from '@/lib/wire/runner';
 
-const BIN = process.env.WIRE_BIN ?? path.resolve('engine/target/release');
+const BIN = process.env.WIRE_BIN ?? path.resolve('wire/engine/target/release');
 export const built = ['wire-app-host', 'wire-door'].every((b) => fs.existsSync(path.join(BIN, b)));
 
 class Program {

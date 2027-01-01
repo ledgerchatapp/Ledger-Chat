@@ -31,13 +31,15 @@ process.stdout.write(out);
 process.exitCode = code;
 `;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-'));
+/** The source of the server, of which only this file is read here. */
+const source = path.join(dir, 'wire');
 const state = path.join(dir, 'state.json'), fly = path.join(dir, 'fly.mjs');
 let keys: string, server: http.Server, host: string, greeting = 'xx org.ledgerchat.wire xx';
 const now = () => JSON.parse(fs.readFileSync(state, 'utf8'));
 const put = (o: object) => fs.writeFileSync(state, JSON.stringify({ apps: ['ledgerchat-xmtp'], dbs: ['ledgerchat-xmtp-db'], secrets: [], asked: [], ...o }));
 function run(answer: string, ...args: string[]) {
   return new Promise<{ code: number | null; text: string }>((ok) => {
-    const p = spawn(process.execPath, ['scripts/wire/deploy.mjs', ...args], { env: { ...process.env, NODE_OPTIONS: '', FLY: fly, FAKE_STATE: state, WIRE_KEYS_FOLDER: keys, WIRE_HOST: host } });
+    const p = spawn(process.execPath, ['scripts/wire/deploy.mjs', ...args], { env: { ...process.env, NODE_OPTIONS: '', WIRE_SOURCE: source, FLY: fly, FAKE_STATE: state, WIRE_KEYS_FOLDER: keys, WIRE_HOST: host } });
     let text = '';
     p.stdout.on('data', (d) => { text += d; });
     p.stderr.on('data', (d) => { text += d; });
@@ -45,11 +47,13 @@ function run(answer: string, ...args: string[]) {
     p.on('close', (code) => ok({ code, text }));
   });
 }
-const made = () => now().asked.filter((l: string) => !/list|--help|whoami/.test(l)).map((l: string) => l.replaceAll(process.cwd(), '.'));
+const made = () => now().asked.filter((l: string) => !/list|--help|whoami/.test(l)).map((l: string) => l.replaceAll(source, './wire'));
 
 describe('our message server on fly.io, with one order', () => {
   beforeAll(async () => {
     fs.writeFileSync(fly, FAKE);
+    fs.mkdirSync(path.join(source, 'infra/wire'), { recursive: true });
+    fs.writeFileSync(path.join(source, 'infra/wire/fly.toml'), 'WIRE_ORIGINS = "https://ledgerchat.org,https://www.ledgerchat.org"\nWIRE_NAME = "org.ledgerchat.wire"\n');
     server = http.createServer();
     new WebSocketServer({ server }).on('connection', (ws) => ws.send(Buffer.from(greeting)));
     await new Promise<void>((r) => { server.listen(0, '127.0.0.1', r); });
@@ -74,7 +78,7 @@ describe('our message server on fly.io, with one order', () => {
       'mpg create --name ledgerchat-wire-db --org casa --region fra --plan dev-256 --json',
       'mpg attach id-ledgerchat-wire-db -a ledgerchat-wire --variable-name WIRE_DATABASE_URL --username fly-user --database fly-db --hide-connection-string',
       "secrets import -a ledgerchat-wire --stage < WIRE_TOKEN_KEYS='{…}'",
-      'deploy ./engine --config ./infra/wire/fly.toml --dockerfile ./infra/wire/Dockerfile --remote-only --wait-timeout 20m',
+      'deploy ./wire/engine --config ./wire/infra/wire/fly.toml --dockerfile ./wire/infra/wire/Dockerfile --remote-only --wait-timeout 20m',
       'scale count 2 -a ledgerchat-wire --yes',
     ]);
     const secret = JSON.parse(fs.readFileSync(path.join(keys, 'private.jwk.json'), 'utf8'));

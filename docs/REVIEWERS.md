@@ -38,7 +38,7 @@ The tests need no database and no keys. The whole history is heavy, because it h
 
 ## What we would ask first, in your place
 
-1. **What happens on 1 February 2027?** The network that carries every message today closes. Our own engine is to replace it (`engine/`, `lib/wire/`). It is written, tested in three browsers and switched off. No real phone has tried it on record, and nobody outside has read its cryptography. State: `docs/wire/STATUS.md`, in Spanish.
+1. **What happens on 1 February 2027?** The network that carries every message today closes. Our own engine is to replace it ([Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire), and `lib/wire/` here). It is written, tested in three browsers and switched off. No real phone has tried it on record, and nobody outside has read its cryptography. State: `docs/wire/STATUS.md`, in Spanish.
 2. **Does the money depend on BN254?** Yes. The proofs of Aztec and of ZKPassport do, and the Ethereum Foundation calls that curve insecure since 6 December 2026. Messages do not use it. Layer by layer: `lib/security/bn254.ts`.
 3. **Has a payment gone between two independent people?** The operator says so. The evidence is not archived, so we do not claim it: `docs/alpha/R8_LEVEL2_RECORD.md`.
 4. **Which contracts are live?** Escrow and streams run on the Aztec test network only. The Ethereum portal is deployed nowhere.

@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Our own message engine has one home (1 January 2027)
+
+- The engine and its server are in [Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire), and no longer here as well. `scripts/wire/source.txt`
+  says which commit this app uses, and `scripts/wire/source.sh` brings it. It is still switched off, and nothing changes for anybody who chats.
+- With it comes that nothing is written for a device that its account has taken out, while it is still in the group.
+- `docs/audit/VERIFICATION_2027-01-01_MOTOR_EN_SU_REPOSITORIO.md`.
+
 ### The list of chats does not wait for the messages (31 December 2026)
 
 - Your chats are on the screen as soon as they are read from your device, while the messages open behind. If those took six seconds, the list

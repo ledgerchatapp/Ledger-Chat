@@ -2,7 +2,8 @@
 /**
  * Puts the message engine where the app serves it: public/wire/<version>, and that version in lib/wire/engine-version.ts.
  *
- *   scripts/wire/engine.sh /tmp/engine && node scripts/wire/engine.mjs /tmp/engine
+ *   docker build --target wire-engine --build-arg NEXT_PUBLIC_WIRE=on --output type=local,dest=/tmp/engine .
+ *   node scripts/wire/engine.mjs /tmp/engine
  *   node scripts/wire/engine.mjs --version /tmp/engine    only says the version
  *
  * The version is the hash of what is inside, so a browser can keep it for ever and a new one is never confused with the old.

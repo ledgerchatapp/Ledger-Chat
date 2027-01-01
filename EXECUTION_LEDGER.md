@@ -1724,3 +1724,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `JournalEntry.final`: mined and proved are not the same. A payment goes back to "on its way" if its block is undone.
 - Pitfall: a branch without a pull request is lost work. When a session ends, its branches have one, or its ledger entry says why not.
 - Not verified: a real payment. Oxide stays a pilot of two accounts of the operator.
+
+## 1 Jan 2027 — The engine has one home (claude/motor-en-su-repositorio)
+- Asked for by the operator. `engine/` and `infra/wire` are in Ledger-Chat-Wire; here, `scripts/wire/source.txt` says one commit. Report: `docs/audit/VERIFICATION_2027-01-01_MOTOR_EN_SU_REPOSITORIO.md`.
+- A change of the engine is a pull request there, and then `scripts/wire/source.sh use <commit>` here. The list of the 22 attacks and WIRE_SPEC are there too; docs/wire/STATUS.md, the day of the switch and the test copy stay here.
+- Verified: `npx vitest run test/wire` with the programs of that version, 71; `npx vitest run test/unit/wire test/unit/security/crypto-formats.test.ts`; the whole suite gives the same as main.
+- Pitfall: `git -C folder rev-parse HEAD` in a folder without its own git answers with the repository around it. Say `--git-dir`.
+- Not verified: the deployment from Windows, and that Railway reaches github.com while it builds the test copy.

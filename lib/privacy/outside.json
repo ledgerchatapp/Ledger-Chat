@@ -22,10 +22,10 @@
     { "who": "Formatos, ejemplos y pruebas", "hosts": ["www.w3.org", "id.gs1.org", "relay.example.org", "catastro.gob.es"], "for": "Nombres a los que nadie pregunta", "asked": "name", "level": "N0" }
   ],
   "around": [
-    { "who": "XMTP Labs", "for": "Su red lleva todos los mensajes directos. Cierra el 1 de febrero de 2027", "level": "N3", "instead": "El motor propio (engine/, docs/wire/DIA_DEL_PASO.md)" },
+    { "who": "XMTP Labs", "for": "Su red lleva todos los mensajes directos. Cierra el 1 de febrero de 2027", "level": "N3", "instead": "El motor propio (Ledger-Chat-Wire, docs/wire/DIA_DEL_PASO.md)" },
     { "who": "Railway", "for": "La app, su base de datos y Redis", "level": "N3", "instead": "selfhost/ en cualquier máquina. Sin ensayar con una copia de producción (B7-01)" },
     { "who": "Cloudflare", "for": "La puerta de ledgerchat.org (nombres y TLS) y el almacén de archivos cifrados (R2)", "level": "N3", "instead": "selfhost/door, y cualquier almacén que hable S3 (B3-01 y B3-03)" },
-    { "who": "fly.io", "for": "El servidor del motor propio", "level": "N3", "instead": "infra/wire en otra máquina (A8-01)" },
+    { "who": "fly.io", "for": "El servidor del motor propio", "level": "N3", "instead": "infra/wire de Ledger-Chat-Wire en otra máquina (A8-01)" },
     { "who": "GitHub", "for": "El código, sus comprobaciones y las imágenes", "level": "N3", "instead": "Un espejo, y las comprobaciones en cualquier máquina (B8-02 y B8-03)" },
     { "who": "npm, crates.io y Docker Hub", "for": "Construir la app", "level": "N3", "instead": "Un almacén propio con sus huellas (B8-01)" },
     { "who": "Resend", "for": "Los correos que la gente pide y una de las dos alarmas", "level": "N1" },

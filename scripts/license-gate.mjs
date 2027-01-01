@@ -10,7 +10,7 @@
  *   node scripts/license-gate.mjs            checks package-lock.json (CI, job "TypeScript & Lint")
  *   node scripts/license-gate.mjs --list     also prints every decision and the packages it covers
  *
- * The engine has its own gate, for Rust: .github/workflows/wire-engine.yml. What each package declares is shown in the
+ * The engine has its own gate, for Rust, in its own repository (Ledger-Chat-Wire, engine/deny.toml). What each package declares is shown in the
  * app, in Settings › About (scripts/oss-licenses.mjs).
  */
 import fs from 'node:fs';
