@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Whoever writes to help@ledgerchat.org gets an answer at once, in their language and with the number of their ticket. A reply to it joins the same
   ticket, and what the operator answers in the panel reaches their email.
-- The operator gets a notification and an SMS for each ticket, from an email or from the app, with its reference and never its words.
+- The operator gets a notification and an email for each ticket, from help@ or from the app, with its reference and never its words. An SMS is possible, and off.
 - What a machine sends gets no answer, and neither does an address that cannot be proved. A recovery phrase or a private key is not kept.
 - It is off until the operator sets it up: `docs/ops/support.md`. Not tried yet with a real email or a real SMS.
 

@@ -5,7 +5,8 @@ Pedido por el operador. Los tickets de la app existían, pero nadie se enteraba 
 ## Qué cambia
 
 - `POST /api/webhooks/resend`: comprueba la firma, pide el correo a Resend y crea el ticket (`lib/support/by-email.ts`).
-- Cada ticket avisa al operador por dos caminos a la vez, una notificación y un SMS (`lib/support/alert.ts`, `lib/ops/sms.ts`). Si no sale ninguno, un correo.
+- Cada ticket avisa al operador por dos caminos a la vez (`lib/support/alert.ts`): una notificación de Ledger Chat y un correo a su dirección. Con Twilio, un SMS en lugar del correo (`lib/ops/sms.ts`); el operador decidió no usarlo de momento.
+- Las notificaciones llegan a un dispositivo del operador desde el 30-12-2026: lo dice el registro de producción (`ops alert`, `told: push`).
 - Quien escribe recibe al instante una carta de la marca en su idioma, con su referencia. Lo que el operador contesta en `/operator` sale desde help@ en la misma conversación.
 - Tres columnas vacías en `SupportTicket` y una tabla nueva, `SupportInbound`. Solo añade: se puede volver a la versión anterior.
 
@@ -20,7 +21,7 @@ Apagado hasta que el operador ponga las variables. Cómo: `docs/ops/support.md`.
 | Alguien ve la referencia de otra persona | Una respuesta solo entra en el ticket si viene de la dirección que lo abrió |
 | Una frase de recuperación en un correo | No se guarda ni se avisa con ella. Se le dice a la persona que la dé por descubierta |
 | Resend avisa dos veces | El id del correo es clave única, en la misma transacción que el ticket |
-| El SMS lo lee quien tenga el teléfono delante | Lleva referencia, tema y urgencia. Ni texto, ni correo, ni cuenta, ni enlace |
+| El aviso lo lee quien tenga el teléfono delante | Lleva referencia, tema y urgencia. Ni texto, ni correo, ni cuenta, ni enlace |
 | Alguien abre tickets sin parar | Límites por dirección y por hora, en `docs/ops/support.md` |
 
 ## Pruebas

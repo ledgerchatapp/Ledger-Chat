@@ -34,7 +34,7 @@ vi.mock('@/lib/moderation/store', () => ({ logAction: async () => undefined }));
 
 import { POST } from '@/app/api/webhooks/resend/route';
 import { POST as ANSWER } from '@/app/api/operator/tickets/[id]/route';
-import { SMS_PER_HOUR } from '@/lib/support/alert';
+import { EMAILS_PER_HOUR, SMS_PER_HOUR } from '@/lib/support/alert';
 
 const SECRET = Buffer.from('a secret of the webhook, 32 bytes').toString('base64'), PHONE = '+34600111222';
 const id = (n: number) => `56761188-7520-42d8-8898-${String(n).padStart(12, '0')}`;
@@ -155,15 +155,30 @@ describe('the door', () => {
   });
 });
 
-describe('a phone that cannot be reached', () => {
-  it('neither the notification nor the SMS leave: an email does', async () => {
-    vi.stubEnv('OPS_ALERT_EMAIL', 'operator@example.org'); phone.on = false; fail = 'twilio'; await arrives();
-    const notice = sent.find((m) => m.to === 'operator@example.org'); expect(notice.subject).toBe(`Nuevo ticket ${db.tickets[0].ref}`);
-    expect(JSON.stringify(notice)).not.toMatch(/ana@|no puedo/i); expect(db.tickets).toHaveLength(1);
+describe('by which ways the operator hears of it', () => {
+  const noTwilio = () => { for (const k of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN']) vi.stubEnv(k, ''); vi.stubEnv('OPS_ALERT_EMAIL', 'operator@example.org'); };
+  const notice = () => sent.filter((m) => m.to === 'operator@example.org');
+  it('without Twilio: the notification and an email, both, that open the tickets', async () => {
+    noTwilio(); await arrives(); const { ref } = db.tickets[0];
+    expect(sms).toEqual([]); expect(pushed).toHaveLength(1); expect(notice()).toHaveLength(1);
+    expect(notice()[0].subject).toBe(`Nuevo ticket ${ref}`); expect(notice()[0].text).toContain('https://ledgerchat.org/operator?tab=tickets'); expect(JSON.stringify(notice())).not.toMatch(/ana@|no puedo/i);
   });
-  it('one of them is enough: no email', async () => {
-    vi.stubEnv('OPS_ALERT_EMAIL', 'operator@example.org'); phone.on = false; await arrives();
-    expect(sms).toHaveLength(1); expect(sent.map((m) => m.to)).toEqual(['ana@example.org']);
+  it('an SMS that leaves is enough with the notification; one that does not is an email', async () => {
+    vi.stubEnv('OPS_ALERT_EMAIL', 'operator@example.org'); await arrives(); expect([sms.length, notice().length]).toEqual([1, 0]);
+    fail = 'twilio'; phone.on = false; await arrives({ id: id(2) }); expect(notice()).toHaveLength(1); expect(db.tickets).toHaveLength(2);
+  });
+  it('a ticket of the app too, and the email of the operator failing does not stop it', async () => {
+    noTwilio(); const { notifyOperator } = await import('@/lib/support/store');
+    await notifyOperator('SUPPORT_TICKET', { ref: 'LC-7KQ2MD', category: 'payments', priority: 'normal' }); expect(notice()[0].text).toMatch(/^pagos\n/);
+    fail = 'resend.com/emails'; await expect(notifyOperator('SUPPORT_TICKET', { ref: 'LC-7KQ2MD', category: 'payments', priority: 'normal' })).resolves.toBeUndefined();
+  });
+  it('a flood of tickets is not a flood of emails', async () => {
+    noTwilio(); for (let n = 1; n <= 40; n++) await arrives({ id: id(n), from: `p${n}@example.org` });
+    expect(db.tickets).toHaveLength(40); expect(notice()).toHaveLength(EMAILS_PER_HOUR);
+  });
+  it('nobody could be told: the log says it, and the ticket is there', async () => {
+    noTwilio(); vi.stubEnv('OPS_ALERT_EMAIL', ''); phone.on = false; await arrives(); expect(db.tickets).toHaveLength(1);
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls.concat(vi.mocked(console.log).mock.calls))).toContain('reached nobody');
   });
 });
 

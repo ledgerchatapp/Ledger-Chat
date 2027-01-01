@@ -56,9 +56,9 @@ export async function sendEnclaveResetEmail(email: string, otp: string): Promise
   throw lastError;
 }
 
-/** An alert for the operator (lib/ops/watch.ts): counts and names of parts, nothing about anybody. */
-export async function sendOperatorAlert(to: string, msg: { title: string; body: string }): Promise<void> {
-  const { error } = await resend().emails.send({ from: getSender('Ledger Chat'), to, subject: msg.title, text: `${msg.body}\n\nhttps://ledgerchat.org/status` });
+/** An alert for the operator (lib/ops/watch.ts, lib/support/alert.ts): counts, names of parts and references, nothing about anybody. */
+export async function sendOperatorAlert(to: string, msg: { title: string; body: string; path?: string }): Promise<void> {
+  const { error } = await resend().emails.send({ from: getSender('Ledger Chat'), to, subject: msg.title, text: `${msg.body}\n\nhttps://ledgerchat.org${msg.path ?? '/status'}` });
   // The name of the failure only: the service writes the address in its message.
   if (error) throw new Error(`Resend answered ${String((error as { name?: string }).name ?? 'an error').replace(/[^\w -]/g, '').slice(0, 40)}`);
 }
