@@ -220,12 +220,8 @@ export function StoryViewer({ stories, authorName, isMine, sendViewReceipts, onC
     : storyQuoteKind(story.mediaType) === 'image' ? t('Photo') : t('Video');
 
   return (
- claude/modo-oscuro
-    <div className={s.root} data-tone="fixed" role="dialog" aria-modal="true" aria-label={t('Status from {name}', { name: authorName })}>
-
     <OnPage>
-    <div className={s.root} role="dialog" aria-modal="true" aria-label={t('Status from {name}', { name: authorName })}>
- main
+    <div className={s.root} data-tone="fixed" role="dialog" aria-modal="true" aria-label={t('Status from {name}', { name: authorName })}>
       {/* Design 157: the screen's title, for screen readers (the frame shows the name). */}
       <h1 className={s.srOnly}>{t('Status from {name}', { name: authorName })}</h1>
       {/* Design 157, on a computer: visible buttons beside the frame (the tap halves stay). Hidden on a phone. */}
