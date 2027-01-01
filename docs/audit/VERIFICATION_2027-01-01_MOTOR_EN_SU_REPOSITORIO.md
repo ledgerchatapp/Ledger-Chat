@@ -29,15 +29,20 @@ Con la versión nueva entran el registro de cuentas (apagado: ni la app ni el se
 | Batería entera, 9.775 pruebas, comparada con `main` | Los mismos 15 ficheros fallan en los dos sitios: en esa máquina no se puede generar el cliente de Prisma. Los pasa GitHub |
 | Los controles de patrones, licencias, textos, marca y restos de fusión | Pasan |
 
-Las imágenes de Docker no se pueden construir en esa máquina: las construye GitHub en el PR.
+Las imágenes de Docker no se pueden construir en esa máquina. En GitHub, con el primer commit del PR (`ed6c8ca`), se construyeron la de producción, que con el interruptor apagado no pidió el código del motor, y las de un servidor propio, que lo trajeron. También pasaron los dos en el navegador con el motor encendido, el historial antiguo en los dos navegadores y el agente en Linux y Windows.
+
+## Lo que no coincide
+
+El motor que hace la imagen de la app **no tiene los mismos bytes** que el que hace GitHub en Ledger-Chat-Wire, con el mismo commit: la versión es `5598c389cbd21bfc` aquí y sería `8ceee0a7f71fc1dd` allí. Los dos pasan sus pruebas. Allí dos ordenadores con la misma receta sí dan los mismos bytes, así que lo que cambia es la receta: aquí es Debian dentro de Docker y allí es Ubuntu. Lo más probable es la versión de clang; no está comprobado. Hasta arreglarlo, quien quiera comprobar el programa que sirve la app tiene que construir la etapa `wire-engine` de este `Dockerfile`, y no fiarse de las huellas de allí. «Message engine» dice desde ahora las de aquí.
 
 ## Sin verificar
 
+- En un servidor propio, poner una copia y la imagen de un solo contenedor con el código traído. El trabajo «Installed, used and looked after» se para antes, en la llamada de tres: se oye y no se ve (0 imágenes). Es el mismo fallo, con las mismas cifras, que tiene `8aab1ad`, lo último fusionado en `main` (#1101). Este PR no lo toca.
 - El despliegue en fly.io desde Windows con el código traído. La orden es la misma, y se para sin gastar nada si no puede traerlo.
 - Que Railway pueda salir a github.com al construir la copia de prueba. Con el interruptor apagado no le hace falta.
 
 ## Para el operador
 
-1. Fusionar primero [Ledger-Chat-Wire #2](https://github.com/ledgerchatapp/Ledger-Chat-Wire/pull/2). Hasta entonces «The version of the engine» sale en rojo, a propósito: el commit elegido todavía no está en `main` de allí.
+1. Fusionar primero [Ledger-Chat-Wire #2](https://github.com/ledgerchatapp/Ledger-Chat-Wire/pull/2). Hasta entonces «The version of the engine» sale en rojo, a propósito: el commit elegido todavía no está en `main` de allí. Con un commit de fusión y no con «squash», que le cambiaría el número.
 2. Este PR.
 3. El servidor desplegado es anterior a todo esto: `node scripts/wire/deploy.mjs` cuando toque. Hace falta también `git` en el ordenador.
