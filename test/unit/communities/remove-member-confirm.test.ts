@@ -6,7 +6,7 @@ const read = (p: string) => fs.readFileSync(p, 'utf8');
 describe('remove a member asks first', () => {
   it('community management: Remove opens the dialog; the DELETE runs on confirm', () => {
     const src = read('components/communities/CommunityManage.tsx');
-    expect(src).toContain('onClick={() => setRemoving({ address: a, name: nameFor?.(a) || short(a) })}>');
+    expect(src).toContain('onSelect: () => setRemoving({ address: a, name: nameFor?.(a) || short(a) })');
     const dlg = src.slice(src.indexOf('<ConfirmDialog'), src.indexOf('<ConfirmDialog') + 1200);
     expect(dlg).toContain("call('DELETE', { walletAddress: r.address }");
   });

@@ -150,6 +150,8 @@
 @media (max-width: 560px) {
   .h1:lang(ru) { font-size: clamp(28px, 9.4vw, 50px); }
   .h2:lang(ru), .h2:lang(de) { font-size: clamp(26px, 8.4vw, 38px); }
+  /* «vulnerabilidad» broke in two on a phone of 360, laid out at 321 (1 Jan 2027). */
+  .h2:lang(es) { font-size: clamp(30px, 10.4vw, 38px); }
 }
 .lede { margin: 26px 0 0; max-width: 34em; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 .body { margin: 20px 0 0; max-width: 40em; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }

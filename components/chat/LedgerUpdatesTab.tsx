@@ -301,7 +301,7 @@ export const LedgerUpdatesTab: React.FC<LedgerUpdatesTabProps> = ({ myAddress, m
                   <span className="block text-[12.5px] text-[#626554] mt-0.5">
                     {ago(s.createdAt)} · {s.audienceSize ? t(s.audienceSize === 1 ? '{count} contact' : '{count} contacts', { count: s.audienceSize }) : t("All my contacts")}
                     {typeof s.viewCount === 'number' && (
-                      <button type="button" onClick={() => setViewingMine(true)} className="ml-1 font-medium text-[#4b4f3b] underline-offset-2 hover:underline">
+                      <button type="button" onClick={() => setViewingMine(true)} className="in-line ml-1 font-medium text-[#4b4f3b] underline-offset-2 hover:underline">
                         · {t("{n} views", { n: s.viewCount })}
                       </button>
                     )}

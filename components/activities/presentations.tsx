@@ -188,7 +188,7 @@ function present(a: AnyActivity, c: PresentContext): Presentation {
                 <PictureInPicture2 {...I} />
               </button>
               <button type="button" className={s.btn} onClick={() => c.controls?.openStage()} title={tr("Open the full call")} data-testid="island-call-back">
-                <Maximize2 {...I} />{" "}{tr("Back to the call")}
+                <Maximize2 {...I} />{" "}<span className={s.btnWords}>{tr("Back to the call")}</span>
               </button>
               <button type="button" className={`${s.btn} ${s.btnDanger}`} onClick={() => c.controls?.end()} aria-label={tr("End call")}>
                 <PhoneOff {...I} />{" "}{tr("End")}

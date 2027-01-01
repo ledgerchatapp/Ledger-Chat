@@ -220,7 +220,7 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
       aria-label={tr(PRIVATE_NOTES_NAME)}
       data-private-notes=""
       className={variant === 'screen'
-        ? 'lg-canvas fixed inset-0 z-[240000] flex flex-col'
+        ? 'hl-safe-x lg-canvas fixed inset-0 z-[240000] flex flex-col'
         : 'lg-canvas absolute inset-0 z-[40] flex flex-col'}
       style={variant === 'screen' ? { height: '100dvh' } : undefined}
     >

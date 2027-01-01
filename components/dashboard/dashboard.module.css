@@ -123,12 +123,14 @@
 .boardHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 12px; }
 .boardTitle { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
 /* The one lit thing on the page (BRAND §2): lime is the ground, ink writes on it. */
-.liveChip { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: var(--lit); color: var(--ink); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.liveChip { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: var(--lit); color: var(--ld-on-lit); font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .boardSum { font-size: 12.5px; color: var(--ink-3); }
 .boardHead .textBtn { margin-left: auto; }
 .tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
 .tile { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 12px; background: var(--card); border: 1px solid var(--rule); border-radius: 16px; }
-.tile[data-tone='bad'] { border-color: var(--ink); }
+/* What does not work is the whole tile in ink: in a phone the word broke in two lines inside a pill (1 Jan 2027). */
+.tile[data-tone='bad'] { border-color: var(--ink); background: var(--ink); }
+.tile[data-tone='bad'] :is(.tileLabel, .tileState, .tileDetail) { color: var(--card); }
 .tileLabel { font-size: 11px; font-weight: 560; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
 .tileState { display: inline-flex; align-items: center; gap: 7px; justify-self: start; max-width: 100%; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: break-word; hyphens: auto; }
 .tileDetail { font-size: 12px; line-height: 1.4; color: var(--ink-3); overflow-wrap: break-word; }
@@ -138,7 +140,6 @@
 .tile[data-tone='off'] .tileState { color: var(--ink-2); font-weight: 560; }
 .tile[data-tone='id'] .sign { background: var(--gold-2); box-shadow: inset 0 0 0 1px var(--gold-3); }
 /* Down or failed: the word itself turns to ink ground, so it reads without any colour. */
-.tile[data-tone='bad'] .tileState { padding: 2px 10px 2px 8px; border-radius: 10px; background: var(--ink); color: var(--card); }
 .tile[data-tone='bad'] .sign { width: 8px; height: 8px; border-radius: 1px; background: var(--card); }
 
 @media (max-width: 720px) {
@@ -409,6 +410,7 @@
 .btnLine:hover, .dash .btnLine:hover, .dash a.btnLine:hover { background: var(--soft); border-color: var(--ink); box-shadow: none; }
 .btnLine:disabled, .dash .btnLine:disabled { background: var(--card); }
 .textBtn { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 32px; }
+.mono + .textBtn { margin: -12px 0; } /* beside an address, in its line */
 .textBtn:hover { text-decoration-thickness: 2px; }
 .textBtn:disabled { color: var(--ink-3); text-decoration: none; cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin-top: 20px; }

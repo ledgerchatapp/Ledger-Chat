@@ -12,6 +12,9 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+/** What stands at the foot of a screen: the tabs, and where one writes. On a computer the tabs are a column at the side, and do not count. */
+const BARS = '[data-hl-dock], .hl-composer-dock, .lg-composer-row';
+
 export function PWAInstallBanner() {
   const t = useT();
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -64,7 +67,23 @@ export function PWAInstallBanner() {
     };
   }, []);
 
-  if (!show) return null;
+  // It stands over the bar of the screen, never on it: it covered the message field and the tabs of every phone until it was closed (1 Jan 2027).
+  // What stands at the foot changes as one goes from the list to a chat, so it is looked at again while the card is here. With less than 480 px of
+  // height (a phone held sideways, or writing) there is no room for it and it waits.
+  const [foot, setFoot] = useState<number | null>(null);
+  useEffect(() => {
+    if (!show) return;
+    const look = () => {
+      const tops = Array.from(document.querySelectorAll<HTMLElement>(BARS)).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.width > 0 && r.left < window.innerWidth && r.right > 0 && r.top < window.innerHeight && r.top > window.innerHeight / 2).map((r) => r.top);
+      setFoot(window.innerHeight < 480 || document.documentElement.classList.contains('hl-kb-open') ? null : tops.length ? Math.round(window.innerHeight - Math.min(...tops) + 8) : 0);
+    };
+    look();
+    const again = setInterval(look, 400);
+    window.addEventListener('resize', look);
+    return () => { clearInterval(again); window.removeEventListener('resize', look); };
+  }, [show]);
+
+  if (!show || foot === null) return null;
 
   const handleInstallClick = async () => {
     if (installPrompt) {
@@ -92,7 +111,7 @@ export function PWAInstallBanner() {
         className="ld-card"
         style={{
           position: "fixed",
-          bottom: "max(16px, env(safe-area-inset-bottom, 16px))",
+          bottom: foot ? `${foot}px` : "max(16px, env(safe-area-inset-bottom, 16px))",
           left: "16px",
           right: "16px",
           maxWidth: "420px",
@@ -106,7 +125,7 @@ export function PWAInstallBanner() {
           background: "var(--ld-surface)", // over a page of text: what is behind was read through it
         }}
       >
-        <span aria-hidden="true" style={{ flexShrink: 0 }}><LedgerChatLogo variant="mark" size={40} /></span>
+        <span aria-hidden="true" className="shrink-0 max-[399px]:hidden"><LedgerChatLogo variant="mark" size={40} /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p className="ld-body" style={{ fontWeight: 600 }}>{t("Install Ledger Chat")}</p>
           <p className="ld-small">{isIOS ? t("On iPhone, messages and calls only ring from the Home Screen.") : t("Open it from your home screen, like an app.")}</p>

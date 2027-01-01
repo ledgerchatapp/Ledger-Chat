@@ -525,20 +525,20 @@ export default function ArticleEditor({ draftKey, onSend, onClose, encrypted = t
 
   return (
     <BodyPortal>
-      <div className="fixed inset-0 z-[255000] bg-[#141900]/40 backdrop-blur-sm sm:p-5 flex items-stretch sm:items-center justify-center">
+      <div className="fixed inset-0 z-[255000] bg-[#141900]/40 backdrop-blur-sm sm:p-5 sm:pl-[max(20px,env(safe-area-inset-left))] sm:pr-[max(20px,env(safe-area-inset-right))] flex items-stretch sm:items-center justify-center">
         <section role="dialog" aria-modal="true" aria-label={t('Write an article')} onKeyDown={(e) => { if (e.key === 'Escape' && insertAt !== null) { e.stopPropagation(); setInsertAt(null); } }}
           className="relative w-full sm:max-w-[860px] h-full sm:h-[min(94dvh,1040px)] bg-[#f9f3ea] sm:rounded-[32px] shadow-[0_40px_90px_-30px_rgba(20,25,0,.5)] flex flex-col overflow-hidden">
           <header className="flex items-center gap-2 px-3 sm:px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2.5 border-b shrink-0" style={{ background: 'var(--ld-surface)', borderColor: 'var(--ld-line)' }}>
             <button type="button" onClick={discard} aria-label={t('Close')} title={t('Close. The draft stays on this device.')} className="ld-icon-btn"><X size={21} aria-hidden="true" /></button>
             <div className="flex-1 min-w-0">
               {/* Design 094: the screen's title is its only h1 (the preview shows the article's own title as h2). */}
-              <h1 className="ld-title truncate">{t('Write an article')}</h1>
+              <h1 className="ld-title truncate"><span className="sm:hidden" aria-hidden="true">{t('Article')}</span><span className="max-sm:sr-only">{t('Write an article')}</span></h1>
               {tooBig ? (
                 <p className="ld-small !mt-0.5 inline-flex items-center gap-1" role="status" style={{ color: 'var(--ld-danger)' }}>
                   <AlertTriangle size={14} aria-hidden="true" />{t('Too long to send in one message: shorten it')}
                 </p>
               ) : (
-                <p className="ld-small !mt-0.5 tabular-nums truncate">
+                <p className="ld-small !mt-0.5 tabular-nums truncate max-sm:!hidden">
                   {encrypted
                     ? t('{w} words · {n} min read · encrypted end to end', { w: words, n: readingMinutes(article) })
                     : t('{w} words · {n} min read', { w: words, n: readingMinutes(article) })}
@@ -549,11 +549,11 @@ export default function ArticleEditor({ draftKey, onSend, onClose, encrypted = t
               className="ld-btn ld-btn--secondary" style={preview ? { background: 'var(--ld-subtle)' } : undefined}>
               {preview ? <PenLine size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}<span className="hidden sm:inline">{preview ? t('Edit') : t('Preview')}</span>
             </button>
-            <button type="button" onClick={discard} disabled={empty} aria-label={t('Save draft')} className="ld-btn ld-btn--secondary" data-testid="article-save-draft">
+            <button type="button" onClick={discard} disabled={empty} aria-label={t('Save draft')} className="ld-btn ld-btn--secondary max-sm:!hidden" data-testid="article-save-draft">
               <Save size={16} aria-hidden="true" /><span className="hidden sm:inline">{t('Save draft')}</span>
             </button>
             <button type="button" onClick={() => void send()} disabled={empty || tooBig || sending}
-              className="ld-btn ld-btn--primary" style={{ width: 'auto', height: 40, padding: '0 16px', fontSize: 14 }}>
+              className="ld-btn ld-btn--primary" style={{ width: 'auto', minHeight: 40, fontSize: 14 }}>
               <Send size={15} aria-hidden="true" />{sending ? t('Sending…') : t('Send')}
             </button>
           </header>

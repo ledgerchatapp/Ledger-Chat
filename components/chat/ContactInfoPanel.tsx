@@ -676,7 +676,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({
         data-hl-side-panel={compact ? '' : undefined}
         style={compact ? { height: '100dvh' } : undefined}
         className={compact
-          ? 'lg-canvas fixed inset-0 z-[250001] w-full max-w-none flex flex-col'
+          ? 'hl-safe-x lg-canvas fixed inset-0 z-[250001] w-full max-w-none flex flex-col'
           : 'lg-canvas lg-drawer fixed inset-y-0 right-0 z-[250001] w-[400px] max-w-[100vw] flex flex-col'}
       >
         <div className="lg-bar sticky top-0 z-10 min-h-[60px] pt-[max(8px,env(safe-area-inset-top))] pb-1 flex items-center gap-2 px-2 shrink-0">

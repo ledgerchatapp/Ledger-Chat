@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useT } from '@/lib/i18n/client';
+import { LdSiteHeader } from '@/components/ledger-ds/SystemPage';
 import { AgentLinkByCode } from './AgentLinkByCode';
 
 /** /agent#ABCD2345: reads the code from the fragment once, then removes it from the address bar. */
@@ -13,12 +14,15 @@ export function AgentLinkPage() {
     if (window.location.hash) window.history.replaceState({}, '', window.location.pathname);
   }, []);
   return (
-    <main id="main-content" className="min-h-dvh bg-[#f9f3ea] px-4 py-8">
+    <div className="ld-page min-h-dvh flex flex-col bg-[#f9f3ea]">
+    <LdSiteHeader />
+    <main id="main-content" className="flex-1 px-4 py-8 md:py-12">
       <div className="mx-auto w-full max-w-md space-y-4">
-        <h1 className="text-[22px] text-[#141900] font-display font-normal leading-[1.06] tracking-[-0.045em]">Ledger Chat Agent</h1>
+        <h1 className="ld-display">Ledger Chat Agent</h1>
         {code !== null && <AgentLinkByCode initialCode={code} />}
         <Link href="/chat" className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-[#141900] underline underline-offset-4">{t('Open Ledger Chat')}</Link>
       </div>
     </main>
+    </div>
   );
 }

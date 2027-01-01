@@ -114,7 +114,8 @@ export function DirectView(p: DirectViewProps) {
     <main id="main-content" className="ld-screen" data-testid="direct" style={{ minHeight: '100%', background: 'var(--ld-canvas)', display: 'flex', flexDirection: 'column' }}>
       <LdHeader title={tr('Direct link')} onBack={p.onBack} backLabel={tr('Back')} />
       <Trouble problem={p.problem} />
-      <div style={{ ...COLUMN, flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* What is in a list that scrolls keeps its height: held sideways, the first card was squeezed to half a line (1 Jan 2027). */}
+      <div className="[&>*]:shrink-0" style={{ ...COLUMN, flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {pairing && p.view.code ? (
           <>
             <p className="ld-body" role="status" data-testid="direct-step" style={{ textAlign: 'center', fontWeight: 600 }}>

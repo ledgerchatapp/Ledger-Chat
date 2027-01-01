@@ -119,11 +119,11 @@ export function ProtocolDashboard() {
                 : t("Reading…")}
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 max-md:[&>*]:flex-auto max-md:[&>*]:justify-center">
             <button
               onClick={() => void load()}
               disabled={reading}
-              className="h-11 px-4 inline-flex items-center gap-1.5 bg-white border border-[#E8E8E6] rounded-xl text-[13px] font-medium hover:bg-[#F2EDE4] disabled:text-[#626554] transition-colors duration-150 ease-out"
+              className="h-11 px-4 inline-flex items-center gap-1.5 whitespace-nowrap bg-white border border-[#E8E8E6] rounded-xl text-[13px] font-medium hover:bg-[#F2EDE4] disabled:text-[#626554] transition-colors duration-150 ease-out"
             >
               <RefreshCw size={14} strokeWidth={1.5} />
               {reading ? t("Reading…") : t("Read again")}
@@ -131,7 +131,7 @@ export function ProtocolDashboard() {
             <a
               href="/api/protocol/metrics?download=1"
               aria-disabled={!report}
-              className={`h-11 px-4 inline-flex items-center gap-1.5 rounded-xl text-[13px] font-medium transition-colors duration-150 ease-out ${
+              className={`h-11 px-4 inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl text-[13px] font-medium transition-colors duration-150 ease-out ${
                 report ? 'bg-[#141900] hover:bg-[#292E17] text-white' : 'bg-[#F2EDE4] text-[#626554] pointer-events-none'
               }`}
             >

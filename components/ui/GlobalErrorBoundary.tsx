@@ -79,8 +79,8 @@ export class GlobalErrorBoundary extends Component<Props, State> {
           </main>
           <div className="ld-bar" style={{ paddingBottom: "max(20px, var(--hl-safe-b))" }}>
             <div className="flex gap-2 max-w-[440px] mx-auto">
-              <button type="button" onClick={this.handleGoHome} className="ld-btn ld-btn--secondary" style={{ flex: 1, height: 48, fontSize: 15 }}>{t("Home")}</button>
-              <button type="button" onClick={this.handleReset} className="ld-btn ld-btn--primary" style={{ flex: 1 }}>{t("Try again")}</button>
+              <button type="button" onClick={this.handleGoHome} className="ld-btn ld-btn--secondary" style={{ flex: '1 1 auto', minHeight: 48, fontSize: 15 }}>{t("Home")}</button>
+              <button type="button" onClick={this.handleReset} className="ld-btn ld-btn--primary" style={{ flex: '1 1 auto', width: 'auto' }}>{t("Try again")}</button>
             </div>
           </div>
         </div>
@@ -132,10 +132,10 @@ function UpdateNotice({ message, onUpdate, onSignIn }: { message: string; onUpda
       </main>
       <div className="ld-bar" style={{ paddingBottom: 'max(20px, var(--hl-safe-b))' }}>
         <div className="flex gap-2 max-w-[440px] mx-auto">
-          <button type="button" onClick={onSignIn} className="ld-btn ld-btn--secondary" style={{ flex: 1, height: 48, fontSize: 15 }}>
+          <button type="button" onClick={onSignIn} className="ld-btn ld-btn--secondary" style={{ flex: '1 1 auto', minHeight: 48, fontSize: 15 }}>
             {t('Go to sign in')}
           </button>
-          <button type="button" onClick={onUpdate} className="ld-btn ld-btn--primary" style={{ flex: 1 }}>
+          <button type="button" onClick={onUpdate} className="ld-btn ld-btn--primary" style={{ flex: '1 1 auto', width: 'auto' }}>
             {t('Update now')}
           </button>
         </div>

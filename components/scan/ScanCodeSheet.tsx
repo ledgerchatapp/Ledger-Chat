@@ -31,7 +31,7 @@ export function ScanCodeSheet({ onClose, onScan }: { onClose: () => void; onScan
       aria-modal="true"
       aria-labelledby="scan-code-title"
       data-testid="scan-code-sheet"
-      className="fixed inset-0 z-[200000] lg-canvas flex flex-col overflow-y-auto overscroll-contain"
+      className="hl-safe-x fixed inset-0 z-[200000] lg-canvas flex flex-col overflow-y-auto overscroll-contain"
     >
       <header className="ld-header" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(64px + env(safe-area-inset-top))' }}>
         <button type="button" onClick={onClose} className="ld-icon-btn" aria-label={t("Close")}>

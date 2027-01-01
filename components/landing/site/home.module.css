@@ -18,6 +18,12 @@
 .switch input:checked + span { background: var(--lime); color: var(--ink); }
 .switch input:focus-visible + span { outline: 2px solid var(--lime); outline-offset: 3px; }
 @media (max-width: 420px) { .switch span { padding: 6px 15px; font-size: 13.5px; } }
+/* On a low screen the first words of the page and its two buttons reach the foot, and the switch was drawn on them: on a phone of 360 × 668 it hid
+   «Everything it does» (1 Jan 2027). ScrollMotion says when it covers nothing (data-clear). Without scripts it is always there. */
+@media (scripting: enabled) and (max-width: 980px) and (max-height: 760px) {
+  .switch { transition: opacity 0.2s var(--ease), visibility 0s; }
+  .switch:not([data-clear]) { opacity: 0; visibility: hidden; transition: none; }
+}
 @media print { .switch { display: none; } }
 
 /* What is seen from outside, under each text: always there, and forward on the other side of the page. */

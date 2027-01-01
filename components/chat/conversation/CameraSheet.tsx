@@ -68,7 +68,7 @@ export function CameraFrame({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[260000] flex flex-col"
+      className="hl-safe-x fixed inset-0 z-[260000] flex flex-col"
       style={{ background: 'var(--ld-canvas)', color: 'var(--ld-ink)', paddingTop: 'env(safe-area-inset-top)' }}
     >
       <header className="flex items-center gap-1 px-2 h-16 flex-none" style={{ borderBottom: '1px solid var(--ld-line)' }}>

@@ -115,7 +115,7 @@ describe('121: members and roles', () => {
     expect(manage).toContain("t('No members match.')");
     expect(manage).toContain("t('Roles decide who moderates. No role, not even the owner, can read the private chats of members.')");
     // Removing still asks first (design 136), with the same call.
-    expect(manage).toContain('onClick={() => setRemoving({ address: a, name: nameFor?.(a) || short(a) })}>');
+    expect(manage).toContain('onSelect: () => setRemoving({ address: a, name: nameFor?.(a) || short(a) })');
   });
 });
 

@@ -23,7 +23,7 @@ describe('avatars', () => {
 
 describe('settings on phones', () => {
   it('is pinned to the screen and measures the visible width', () => {
-    expect(settings).toMatch(/phone \? 'fixed inset-0 z-\[1000\] w-screen h-\[100dvh\]'/);
+    expect(settings).toMatch(/phone \? 'hl-safe-x fixed inset-0 z-\[1000\] w-screen h-\[100dvh\]'/);
     expect(settings).toMatch(/const w = Math\.min\(el\.clientWidth, screenW\);/);
   });
 });

@@ -219,11 +219,11 @@ export function NotificationExceptionsSheet({ account, onClose, doNotDisturb, ch
                 </span>
                 {r.kind === 'always' ? (
                   <button type="button" onClick={() => remove(r.peer)} className="ld-btn ld-btn--secondary ld-btn--compact" style={{ width: 'auto', minHeight: 44 }} aria-label={tr("Remove the exception for {name}", { name })}>
-                    {tr("Remove")}
+                    <X size={18} strokeWidth={1.9} aria-hidden="true" className="min-[400px]:hidden" /><span className="max-[399px]:hidden">{tr("Remove")}</span>
                   </button>
                 ) : (
                   <button type="button" onClick={() => unmute(r.peer)} className="ld-btn ld-btn--secondary ld-btn--compact" style={{ width: 'auto', minHeight: 44 }} aria-label={tr("Unmute {name}", { name })}>
-                    {tr("Unmute")}
+                    <Bell size={18} strokeWidth={1.9} aria-hidden="true" className="min-[400px]:hidden" /><span className="max-[399px]:hidden">{tr("Unmute")}</span>
                   </button>
                 )}
               </li>

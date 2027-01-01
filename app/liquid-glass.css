@@ -144,8 +144,8 @@ html[data-lg-fx] [role="switch"][data-lg-press]:is(.lg-ink, .lg-recessed) > span
   transition: transform var(--lg-dur-glide) var(--lg-spring-glide), scale 180ms var(--lg-ease-press);
 }
 /* Moved by transform, not by the row's alignment, which cannot be animated. */
-.ld-switch[aria-checked="true"] { justify-content: flex-start; }
-.ld-switch[aria-checked="true"] .ld-switch__knob { transform: translateX(20px); }
+.ld-switch[aria-checked="true"], .ld-switch[data-on="true"] { justify-content: flex-start; }
+.ld-switch[aria-checked="true"] .ld-switch__knob, .ld-switch[data-on="true"] .ld-switch__knob { transform: translateX(20px); }
 .ld-switch:active .ld-switch__knob { scale: 1.18 1; }
 
 /* 5. WALLET -------------------------------------------------------------------

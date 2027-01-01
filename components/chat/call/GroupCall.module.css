@@ -64,6 +64,10 @@
   text-align: center;
 }
 .overVideo .label { position: absolute; left: 8px; right: 8px; bottom: 8px; align-items: flex-start; text-align: left; padding: 6px 10px; border-radius: 10px; background: var(--ld-surface); }
+/* The sign goes with its words, also when they take two lines: it was left alone at the edge of the tile. */
+.label :global(.ld-status) { display: block; font-size: 12.5px; line-height: 17px; }
+.label :global(.ld-status) svg { display: inline; vertical-align: -2px; margin-right: 5px; }
+.overVideo .label :global(.ld-status) { text-align: left; }
 .name { font-size: 13px; line-height: 19px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .speakerLine { text-align: center; margin: 0; }
 .bar { flex: none; display: flex; justify-content: center; gap: 12px; padding: 16px 16px 28px; border-top: 1px solid var(--ld-line); background: var(--ld-surface); }

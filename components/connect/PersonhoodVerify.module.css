@@ -40,7 +40,7 @@
 .error { margin: 0; max-width: 30em; padding: 14px 16px; border-radius: 14px; background: #fdeeec; border: 1px solid #f1c7c3; color: #a82e25; font-size: 14.5px; line-height: 1.5; }
 .privacy { margin-top: 20px; padding-top: 16px; border-top: 1px solid #f2ede4; }
 .privacyTitle { margin: 0 0 8px; font-size: 12.5px; font-weight: 560; letter-spacing: 0.1em; text-transform: uppercase; color: #626554; }
-.privacy ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.5; color: #626554; }
+.privacy ul { margin: 0; padding-left: 18px; list-style: disc; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.5; color: #626554; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 22px max(18px, env(safe-area-inset-bottom)); }
 .footLink { font-size: 14px; color: #626554; text-decoration: none; }
 @keyframes ph-spin { to { transform: rotate(360deg); } }
@@ -61,7 +61,7 @@
 .root[data-embedded='true'] .lead { font-size: 15px; margin: 10px 0 14px; }
 .root[data-embedded='true'] .center { min-height: 240px; }
 
-/* Full-screen code (29 Nov 2026): the page is zoomed to 0.67 and vw/vh do not follow it, so divide by it. */
+/* Full-screen code (29 Nov 2026): the page is zoomed (--hl-zoom) and vw/vh do not follow it, so divide by it. */
 .bigOverlay { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #fff9f2; padding: 16px; }
 .bigQr { width: calc(min(94vw, 84vh) / var(--hl-zoom, 1)); max-width: 100%; aspect-ratio: 1; }
 .bigHint { margin: 0; font-size: 16px; font-weight: 600; color: #141900; text-align: center; }

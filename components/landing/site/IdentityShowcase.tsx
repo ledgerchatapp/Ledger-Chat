@@ -111,6 +111,20 @@ export function IdentityShowcase({ story, ctas }: { story: IdentityStory; ctas: 
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); };
   }, []);
 
+  // How much smaller the card has to be for the whole of it to be seen in the stage.
+  useEffect(() => {
+    const wrap = root.current?.querySelector<HTMLElement>('[data-part="card"]'), card = wrap?.lastElementChild as HTMLElement | null | undefined;
+    if (!wrap || !card || typeof ResizeObserver === 'undefined') return;
+    const fit = () => {
+      const s = getComputedStyle(wrap), high = wrap.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom), wide = wrap.clientWidth - 20;
+      if (high > 0 && wide > 0 && card.offsetHeight > 0) wrap.style.setProperty('--fit', Math.min(1, high / card.offsetHeight, wide / card.offsetWidth).toFixed(3));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(wrap); ro.observe(card);
+    return () => ro.disconnect();
+  }, [live, wide]);
+
   // The four pictures move by the values written above, not by React: the step only changes the words around them. Kept apart,
   // reaching a step no longer draws two hundred elements again in the middle of the scroll.
   const scene = useMemo(() => (

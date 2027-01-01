@@ -438,6 +438,8 @@ html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto { scroll-paddin
 [data-ld-tone="dark"] .lg-ink { color: var(--ld-on-ink); box-shadow: inset 0 1px 0 rgba(255, 249, 242, 0.4); }
 :root[data-theme="dark"] .lg-ink:hover,
 [data-ld-tone="dark"] .lg-ink:hover { background: rgba(255, 249, 242, 0.82); }
+/* A button that is off has a ground of its own (disabled:bg-[#e8e8e6]), which is dark in dark mode: «Send» was ink on ink, 1.4 to 1 (1 Jan 2027). */
+:root[data-theme="dark"] .lg-ink[class*="disabled:bg-"]:disabled { color: var(--ld-text-3); }
 
 /* iOS / iPadOS WebKit: same look, a lower blur radius per layer. */
 @supports (-webkit-touch-callout: none) {
@@ -523,6 +525,8 @@ html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto { scroll-paddin
   -webkit-backdrop-filter: blur(10px) saturate(140%);
   backdrop-filter: blur(10px) saturate(140%);
 }
+/* A card straight on the scrim (components/status/MaintenanceGate.tsx) is solid: the chat behind was read through its words. */
+.ld-scrim > .ld-card { background: var(--ld-surface); }
 /* Material 5, obsidian ink, for the one primary action; the pearl recess for what is off. */
 .ld-btn--primary { background: var(--lg-ink-glass); box-shadow: inset 0 1px 0 rgba(255, 249, 242, 0.22), 0 4px 14px -4px rgba(20, 25, 0, 0.35); }
 .ld-btn--secondary {
@@ -531,7 +535,7 @@ html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto { scroll-paddin
   box-shadow: var(--lg-bevel), 0 0 0 0.5px rgba(20, 25, 0, 0.12), 0 1px 2px rgba(20, 25, 0, 0.05);
 }
 .ld-switch { background: var(--lg-recessed); box-shadow: inset 0 1px 2px rgba(20, 25, 0, 0.10), inset 0 0 0 0.5px rgba(20, 25, 0, 0.08); }
-.ld-switch[aria-checked="true"] { background: var(--lg-ink-glass); box-shadow: inset 0 1px 0 rgba(255, 249, 242, 0.22); }
+.ld-switch[aria-checked="true"], .ld-switch[data-on="true"] { background: var(--lg-ink-glass); box-shadow: inset 0 1px 0 rgba(255, 249, 242, 0.22); }
 .ld-switch__knob { box-shadow: 0 2px 6px rgba(20, 25, 0, 0.22), inset 0 1px 0 #fff9f2; }
 .ld-segmented { background: var(--lg-recessed); box-shadow: inset 0 1px 2px rgba(20, 25, 0, 0.06); }
 .ld-segmented__item[aria-selected="true"] { background: linear-gradient(180deg, #fff9f2, #f9f3ea); box-shadow: var(--lg-bevel), var(--lg-hair), 0 1px 3px rgba(20, 25, 0, 0.08); }

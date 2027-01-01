@@ -126,8 +126,9 @@
   white-space: nowrap;
 }
 
-/* The mark stays, with its name for a screen reader: beside a long «Open app» there is no room for both. */
-@media (max-width: 340px) {
+/* The mark stays, with its name for a screen reader: beside a long «Open app» there is no room for both. A phone of 390 is laid out at 348
+   (app/layout.tsx), and there the search was drawn on the name until 1 Jan 2027. */
+@media (max-width: 400px) {
   .brandName {
     display: none;
   }
@@ -588,7 +589,8 @@
 
 @media (max-width: 560px) {
   /* "documentation" lost its last letter to a line of its own beside the seal (26 Dec 2026). */
-  .title { font-size: clamp(30px, 8.6vw, 38px); }
+  /* 1 Jan 2027: «Documentación» left its last three letters on a line of their own on a phone of 360, laid out at 321. */
+  .title { font-size: clamp(25px, 8.6vw, 38px); }
   .title:lang(de),
   .title:lang(ru) {
     font-size: clamp(23px, 7.6vw, 38px);
@@ -2630,6 +2632,11 @@ ol.list li::marker {
     width: 48px;
     height: 48px;
   }
+  /* The seal goes beside the section, over the title, which has the whole width: beside it a long word broke in two. */
+  .hero:has(.heroSeal) { display: block; }
+  .hero:has(.heroSeal) .heroText { padding-top: 0; }
+  .hero > .heroSeal { position: absolute; top: 14px; right: 16px; width: 40px; height: 40px; margin: 0; }
+  .hero:has(.heroSeal) .title { padding-top: 10px; }
 }
 
 /* The landing's footer under the docs: its own white, edge to edge. */

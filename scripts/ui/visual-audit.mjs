@@ -32,6 +32,8 @@ const TAP = { 'connect-qr': ['/connect', '[data-testid="phone-way"] button'] };
 const ALL = { ...PAGES, ...Object.fromEntries(Object.entries(TAP).map(([k, [url]]) => [k, url])) };
 const LANGS = (process.env.LANGS || 'en').split(',');
 const SIZES = [[390, 844, 'phone'], [1440, 900, 'desk']];
+/** A phone says so, and gets the page of a phone (app/layout.tsx). Until 1 Jan 2027 it did not, and this read the page of a narrow computer. */
+const PHONE = { isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36' };
 
 /** In the page. */
 export const look = () => {
@@ -182,7 +184,7 @@ if (process.argv[1]?.endsWith('visual-audit.mjs')) {
   const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const all = new Map(), checked = new Map(); let screens = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
   for (const lang of LANGS) for (const [w, h, tag] of SIZES) {
-    const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500, reducedMotion: 'reduce', locale: lang });
+    const c = await b.newContext({ viewport: { width: w, height: h }, ...(w < 500 ? PHONE : {}), reducedMotion: 'reduce', locale: lang });
     await c.addCookies([{ name: 'hl_locale', value: lang, url: BASE }]); await signedIn(c, BASE);
     for (const [name, url] of Object.entries(ALL)) {
       if (ONLY && !ONLY.split(',').includes(name)) continue;

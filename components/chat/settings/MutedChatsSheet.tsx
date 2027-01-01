@@ -11,7 +11,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BellOff, X } from 'lucide-react';
+import { Bell, BellOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { DEVICE_SYNC_EVENT, getDeviceStore, getSynced, setSynced } from '@/lib/sync/runtime';
@@ -103,7 +103,8 @@ export function MutedChatsSheet({ account, onClose }: { account: string; onClose
                   <span className="ld-small block">{'params' in label ? tr(label.key, label.params) : tr(label.key)}</span>
                 </span>
                 <button type="button" onClick={() => unmute(r.peer)} className="ld-btn ld-btn--secondary ld-btn--compact" style={{ width: 'auto', minHeight: 44 }} aria-label={tr("Unmute {name}", { name })}>
-                  {tr("Unmute")}
+                  {/* On a phone its bell: with the word, in German or Spanish, the name of the chat had six letters. */}
+                  <Bell size={18} strokeWidth={1.9} aria-hidden="true" className="min-[400px]:hidden" /><span className="max-[399px]:hidden">{tr("Unmute")}</span>
                 </button>
               </li>
             );

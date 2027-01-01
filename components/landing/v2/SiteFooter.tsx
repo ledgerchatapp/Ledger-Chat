@@ -92,16 +92,17 @@ const LEGAL: FooterLink[] = [
 ];
 
 function FooterLinkItem({ link, className }: { link: FooterLink; className?: string }) {
+  const t = useT();
   if (link.external) {
     return (
       <a href={link.href} target="_blank" rel="noopener noreferrer" className={className}>
-        {link.label}
+        {t(link.label)}
       </a>
     );
   }
   return (
     <Link href={link.href} className={className}>
-      {link.label}
+      {t(link.label)}
     </Link>
   );
 }

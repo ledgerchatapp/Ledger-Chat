@@ -71,8 +71,8 @@ export function ReportMessageSheet({ open, preview, onReport, onClose, target = 
         : target === 'community' || target === 'member' || target === 'story'
         ? <PrimaryButton onClick={() => onReport(reason, false, false, sendDetails)} className="w-full">{target === 'community' ? t("Report community") : target === 'member' ? t("Report a member") : t("Report a story")}</PrimaryButton>
         : (
-        <div className="grid grid-cols-[1fr_auto] gap-2">
-          <PrimaryButton onClick={() => onReport(reason, true, target === 'message' && includeText, sendDetails)} className="w-full">{t("Report and block")}</PrimaryButton>
+        <div className="flex flex-wrap gap-2 [&>*]:flex-auto">
+          <PrimaryButton onClick={() => onReport(reason, true, target === 'message' && includeText, sendDetails)}>{t("Report and block")}</PrimaryButton>
           <SecondaryButton onClick={() => onReport(reason, false, target === 'message' && includeText, sendDetails)}>{t("Only report")}</SecondaryButton>
         </div>
       )}

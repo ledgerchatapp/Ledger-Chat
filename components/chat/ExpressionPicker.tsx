@@ -219,9 +219,9 @@ export function ExpressionPicker({
       ref={ref}
       role="dialog"
       aria-label={tr("Emojis, stickers and GIFs")}
-      className="absolute bottom-[68px] left-2 z-50 w-[min(392px,calc(100vw-16px))] h-[min(480px,62vh)] flex flex-col lg-sheet rounded-[28px] border overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-150"
+      className="absolute bottom-[68px] left-2 z-50 w-[min(392px,calc(100vw-16px))] h-[min(480px,62vh)] [@media(max-height:500px)]:h-[calc(100dvh-84px)] flex flex-col lg-sheet rounded-[28px] border overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-150"
     >
-      <div className="px-3.5 pt-3.5 pb-3 shrink-0">
+      <div className="px-3.5 pt-3.5 pb-3 [@media(max-height:500px)]:pt-2 [@media(max-height:500px)]:pb-1.5 shrink-0">
         {/* Segmented tabs: 8 px between tabs, one white indicator that follows the finger. */}
         <div
           ref={tabsRef}
@@ -253,7 +253,7 @@ export function ExpressionPicker({
               aria-controls={`expr-pane-${id}`}
               tabIndex={tab === id ? 0 : -1}
               onClick={() => setTab(id)}
-              className={`icon-btn relative z-[1] w-full min-w-0 h-10 rounded-full text-center text-[14px] font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141900] ${tab === id ? 'text-[#141900]' : 'text-[#4b4f3b] hover:text-[#141900]'}`}
+              className={`icon-btn tap-b relative z-[1] w-full min-w-0 h-10 rounded-full text-center text-[14px] font-medium transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141900] ${tab === id ? 'text-[#141900]' : 'text-[#4b4f3b] hover:text-[#141900]'}`}
             >
               {label}
             </button>
@@ -301,8 +301,9 @@ export function ExpressionPicker({
         </div>
       </div>
       {/* On a phone held sideways, or with large text, these three lines left no room for a single sticker (30 Dec 2026):
-          there the note goes to the end of the list. The one about GIFs says where the search goes, and always stays. */}
-      <p data-testid="expression-note" className={`shrink-0 px-4 pt-2 pb-3 border-t border-[var(--ld-divider)] text-[12.5px] leading-[17px] text-[var(--ld-text-3)] ${tab === 'sticker' ? '[@media(max-height:500px)]:hidden' : ''}`}>
+          there the note of the stickers goes to the end of their list, and the one of the emojis is left out: with it there was no room for one emoji
+          (1 Jan 2027). The one about GIFs says where the search goes, and always stays. */}
+      <p data-testid="expression-note" className={`shrink-0 px-4 pt-2 pb-3 border-t border-[var(--ld-divider)] text-[12.5px] leading-[17px] text-[var(--ld-text-3)] ${tab === 'gif' ? '' : '[@media(max-height:500px)]:hidden'}`}>
         {tr(expressionNote(tab, stickerFx))}
       </p>
     </div>
@@ -323,9 +324,23 @@ function EmojiTab({ onEmoji }: { onEmoji: (e: string) => void }) {
     loadEmojiNames(locale).catch(() => null).then((data) => { if (here) setNames({ data }); });
     return () => { here = false; };
   }, [locale]);
+  // The library draws the names of its nine groups, then the emojis of the first and takes the rest away: what was on the screen moved by a third
+  // (layout shift 0.32). It is shown once the emojis have stood still for three frames, and after a second and a half in any case.
+  const box = useRef<HTMLDivElement>(null);
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    if (!names || still) return;
+    let frame = 0, calm = 0;
+    const look = () => { calm = box.current?.querySelector('.epr-emoji-category button') ? calm + 1 : 0; if (calm > 3) setStill(true); else frame = requestAnimationFrame(look); };
+    frame = requestAnimationFrame(look);
+    const late = setTimeout(() => setStill(true), 1500);
+    return () => { cancelAnimationFrame(frame); clearTimeout(late); };
+  }, [names, still]);
   if (!names) return <Spinner />;
   return (
-    <div className="ledger-emoji flex-1 min-h-0 px-2.5 pb-2.5">
+    <div className="relative flex-1 min-h-0 flex flex-col">
+    {!still && <div className="absolute inset-0 flex"><Spinner /></div>}
+    <div ref={box} className="ledger-emoji flex-1 min-h-0 px-2.5 pb-2.5" style={still ? undefined : { visibility: 'hidden' }}>
       <EmojiPicker
         emojiData={names.data ?? undefined}
         onEmojiClick={(d: EmojiClickData) => onEmoji(d.emoji)}
@@ -365,6 +380,7 @@ function EmojiTab({ onEmoji }: { onEmoji: (e: string) => void }) {
           ['--epr-picker-border-color' as string]: 'transparent',
         } as React.CSSProperties}
       />
+    </div>
     </div>
   );
 }

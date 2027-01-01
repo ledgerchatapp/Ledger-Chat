@@ -12,12 +12,11 @@
  * It keeps itself up to date since 1 Jan 2027: components/operator/live.ts.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { LdNote, LdStatus, LdWarn } from '@/components/ledger-ds';
 import { useT } from '@/lib/i18n/client';
 import { CATEGORY_LABELS, STATUS_LABELS, TICKET_STATUSES, type TicketCategory, type TicketStatus } from '@/lib/support/categories';
 import { RESOLUTION_LABEL as COMMUNITY_RESOLUTION_LABEL } from '@/lib/moderation/community-queue';
-import { Addr, AskSheet, Chips, Frame, ago, cx, when, type Ask } from './kit';
+import { Addr, AskSheet, BackButton, Chips, Frame, ago, cx, when, type Ask } from './kit';
 import { call, useLive, useOperatorLive } from './live';
 
 type Tab = 'reports' | 'communities' | 'suspensions' | 'tickets' | 'log';
@@ -60,7 +59,7 @@ export function OperatorPanel() {
   useEffect(() => { const m = setInterval(() => { if (document.visibilityState === 'visible') setMinute((n) => n + 1); }, 60_000); return () => clearInterval(m); }, []);
 
   const open = (a: Ask) => setAsk({ ...a, run: async (why) => { const r = await a.run(why); if (r.ok) setActed((n) => n + 1); return r; } });
-  const back = <Link href="/chat" className="ld-btn ld-btn--text tap-b min-h-[44px]">{t('Back')}</Link>;
+  const back = <BackButton href="/chat" />;
 
   if (allowed === null) return <Frame title={t('Operator')} back={back}><Loading /></Frame>;
   if (!allowed) {

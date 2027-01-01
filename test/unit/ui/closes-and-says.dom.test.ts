@@ -113,7 +113,7 @@ describe('words', () => {
   });
   it('a name is not cut at the top of its sheet, nor by the buttons beside it', () => {
     expect(read('components/communities/CreateCommunitySheet.tsx')).toMatch(/lg-bar sticky top-0 [^"]*min-h-14/);
-    expect(read('components/communities/CommunityReader.tsx')).toMatch(/basis-full order-last sm:basis-0[^>]*>\s*<h1/);
+    expect(read('components/communities/CommunityReader.tsx')).toMatch(/<MoreButton label=\{tr\("More options"\)\} className="sm:!hidden"/); // on a phone two buttons beside the name, and not five
   });
   it('who may invite, for a member who gets no link', async () => {
     const community = { id: 'c1', name: 'Club', ownerAddress: YOU, members: [{ walletAddress: YOU, role: 'OWNER' }, { walletAddress: ME, role: 'MEMBER' }], channels: [] };

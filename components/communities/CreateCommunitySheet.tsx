@@ -151,14 +151,14 @@ export function CreateCommunitySheet({ getClient, defaultPublic = false, onClose
   };
 
   const field = 'w-full px-4 py-3 rounded-2xl lg-recessed border border-transparent text-[16px] text-[#141900] placeholder:text-[#626554] outline-none focus:bg-white focus:border-[#141900] transition-colors';
-  const primary = 'lg-ink w-full min-h-[52px] rounded-2xl bg-[#141900] text-white text-[16px] font-semibold disabled:opacity-40';
+  const primary = 'lg-ink w-full min-h-[48px] rounded-2xl bg-[#141900] text-white text-[15px] font-semibold disabled:opacity-40';
   const stepNo = createStepNumber(step);
 
   return (
     <BodyPortal>
     <div className="lg-scrim fixed inset-0 z-[260000] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('New community')} onClick={() => step !== 'creating' && onClose()}>
       <div className="w-full sm:max-w-[460px] max-h-[94dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] pb-[max(18px,var(--hl-safe-b))]" onClick={(e) => e.stopPropagation()}>
-        <div className="lg-bar sticky top-0 flex items-center gap-1 px-2 py-1 min-h-14 z-10">
+        <div className="lg-bar sticky top-0 flex items-center gap-1 px-3 py-2 min-h-14 z-10">
           {step === 'channels' ? <button type="button" onClick={() => setStep('basics')} className="lg-orb tap-b w-11 h-11 grid place-items-center rounded-full" aria-label={t('Back')}><ArrowLeft size={20} /></button> : <span className="w-11" />}
           <div className="flex-1 min-w-0 text-center">
             <h2 className="ld-title truncate">{t('New community')}</h2>

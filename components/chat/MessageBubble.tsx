@@ -1158,7 +1158,7 @@ const MessageBubbleBody = React.memo(({
                     {metaInside && (
                       // Floats to the bottom right of the last line; the empty span keeps room for it
                       // so a long last line wraps instead of running under the time.
-                      <span className={`msg-inmeta float-right inline-flex items-center gap-1 ml-3 mt-1.5 -mb-0.5 translate-y-[3px] text-[12px] leading-none tabular-nums select-none opacity-[0.72]`}>
+                      <span className={`msg-inmeta float-right inline-flex items-center gap-1 ml-3 mt-1.5 mb-[3px] translate-y-[3px] text-[12px] leading-none tabular-nums select-none opacity-[0.72]`}>
                         {msg.edited && !isBurned && <span>{tr("edited")}{' · '}</span>}
                         <time dateTime={new Date(sentTime).toISOString()}>{new Date(sentTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
                         {isMe && <MessageTicks status={msg.status} readReceipts={readReceipts} inBubble />}

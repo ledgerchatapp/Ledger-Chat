@@ -16,13 +16,12 @@
  * answer box stays above the keyboard and the gesture bar, targets of 44–48 px.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { LdNote, LdStatus, LdWarn } from '@/components/ledger-ds';
 import { takeForReport } from '@/lib/assistant/report';
 import { useT } from '@/lib/i18n/client';
 import { CATEGORY_LABELS, STATUS_LABELS, TICKET_CATEGORIES, type TicketCategory, type TicketStatus } from '@/lib/support/categories';
-import { Frame, ago, cx, when } from '@/components/operator/kit';
+import { BackButton, Frame, ago, cx, when } from '@/components/operator/kit';
 import { ProblemReportForm, ProblemSent, problemSubject, type ProblemSubmit } from '@/components/support/ProblemReport';
 import { collectDiagnostics, type Diagnostics } from '@/lib/support/diagnostics';
 
@@ -139,8 +138,8 @@ export function SupportCenter() {
 
   const unseen = useMemo(() => (tickets ?? []).filter((x) => x.unseen).length, [tickets]);
   const back = view === 'list'
-    ? <Link href="/chat?settings=1" className="ld-btn ld-btn--text tap-b min-h-[44px]">{t('Back')}</Link>
-    : <button type="button" className="ld-btn ld-btn--text tap-b min-h-[44px]" onClick={() => { setView('list'); setOpen(null); setError(null); setSent(null); }}>{t('Back')}</button>;
+    ? <BackButton href="/chat?settings=1" />
+    : <BackButton onClick={() => { setView('list'); setOpen(null); setError(null); setSent(null); }} />;
   const title = view === 'new' ? t('New ticket') : view === 'problem' || view === 'sent' ? t('Report a problem') : view === 'ticket' && open ? open.ref : t('Support and reports');
 
   return (
