@@ -46,6 +46,8 @@ export interface ChatListRowProps {
   readReceipts: boolean;
   unreadCount: number;
   avatar: React.ReactNode;
+  /** Living chats: how the work asked from this chat goes (components/works/WorkLine.tsx). Without it the row is the same as ever. */
+  work?: React.ReactNode;
   onClick: () => void;
   /** A right click, or the finger held on the row (Safari on the iPhone never fires `contextmenu`). */
   onContextMenu: (e: Pick<React.MouseEvent, 'preventDefault' | 'clientX' | 'clientY'>) => void;
@@ -55,7 +57,7 @@ export interface ChatListRowProps {
 
 export function ChatListRow({
   peerAddress, displayLabel, verified, isMuted, isPinned, isActive, online, timeLabel, preview, isDm, lastMine,
-  readReceipts, unreadCount, avatar, onClick, onContextMenu, selected,
+  readReceipts, unreadCount, avatar, work, onClick, onContextMenu, selected,
 }: ChatListRowProps) {
   const tr = useT();
   const selecting = typeof selected === 'boolean';
@@ -116,6 +118,7 @@ export function ChatListRow({
               ) : null}
             </div>
           ) : null}
+          {work}
         </div>
       </div>
     </button>

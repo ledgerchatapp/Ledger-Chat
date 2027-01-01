@@ -17,6 +17,7 @@
  *   /chat?e2e=chatlist&state=scan      «Scan a code» open over the list (049); with no camera it shows its error state
  *   /chat?e2e=chatlist&state=stories   the stories row above the list (040): yours, unseen, seen
  *   /chat?e2e=chatlist&state=in-common  communities in common with someone who asked to talk to you (196)
+ *   /chat?e2e=chatlist&state=works     Living chats: the works under their chats, and their line above the list (docs/design/LIVING_CHATS.md)
  *   /chat?e2e=chatlist&state=select    two chats selected (056): Stop selecting, how many, the bar
  *   /chat?e2e=chatlist&state=folders  the folder chips and the Folders sheet (052)
  *   /chat?e2e=chatlist&state=folder-edit  editing a folder: its name and its chats (052)
@@ -47,6 +48,10 @@ import SwipeableConversationRow from '@/components/chat/SwipeableConversationRow
 import { canvasStyle, canvasTone, chatThemeStyle } from '@/components/chat/ThemePickerSheet';
 import { DEFAULT_CHAT_THEME_ID, chromeTone, findChatTheme, isChatThemeId } from '@/lib/chat/themes';
 import { ChatListRow, formatRowTime } from '@/components/chat/list/ChatListRow';
+import { WorksRow } from '@/components/works/WorksRow';
+import { WorkLine } from '@/components/works/WorkLine';
+import { boardOf } from '@/lib/works/board';
+import { setWorks } from '@/lib/works/store';
 import { ChatListFilterEmpty, ChatListFilters, ChatListInboxEmpty, ChatListLoading, ChatListSection, type ListFilter } from '@/components/chat/list/ChatListChrome';
 import { ChatFolderEditor, ChatFoldersSheet } from '@/components/chat/list/ChatFolders';
 import { ScanCodeSheet } from '@/components/scan/ScanCodeSheet';
@@ -74,6 +79,8 @@ import type { Status as SamePersonStatus } from '@/lib/same-person/core';
 import { CheckPersonSheet, MyNewDeviceSheet } from '@/components/chat/same-person/SamePersonSheets';
 import { PassportLink } from '@/components/link/PassportLink';
 import { LdSheet } from '@/components/ledger-ds';
+import { Sheet } from '@/components/chat/ui/kit';
+import { AskWork } from '@/components/works/AskWork';
 import { PeerTypingBubble } from '@/components/chat/PresenceLine';
 import { useMoneyInApp } from '@/components/edition/useMoneyInApp';
 import { useT } from '@/lib/i18n/client';
@@ -113,6 +120,27 @@ function passes(c: FixtureChat, f: ListFilter) {
   if (f === 'groups') return c.kind !== 'dm';
   if (f === 'payments') return /payment/i.test(c.preview || '');
   return true;
+}
+
+/** &state=works: one work of each kind, as the agent's messages say them, on the first chats with one person. */
+const HARNESS_WORKS = boardOf('0x' + '99'.repeat(20), ['Work AAAA working 3/5 $0.41\nComparing prices: 8 of 12', 'Work BBBB asks 2/3 $0.12\nWhich day for the visit?\n1) Tuesday   2) Thursday', 'Work CCCC ready 4/4 $0.27\nTwo of the five changes affect you.'].map((text, i) => ({ id: String(i), text: `[Home] ${text}`, mine: false, at: 10 - i })), 20);
+const harnessWork = (c: FixtureChat) => {
+  if (param('state') !== 'works' || c.kind !== 'dm') return undefined;
+  const w = HARNESS_WORKS.works[FIXTURE_CHATS.filter(x => x.kind === 'dm').indexOf(c)];
+  return w ? <WorkLine work={w} /> : undefined;
+};
+function HarnessWorks() {
+  React.useEffect(() => { setWorks({ on: true, agents: [{ address: '0x' + '99'.repeat(20), name: 'Home' }], board: HARNESS_WORKS, chats: {}, seen: '' }); return () => setWorks(null); }, []);
+  return (
+    <>
+      <WorksRow />
+      {param('sheet') === 'ask' && (
+        <Sheet open onClose={() => undefined} title="Ask for a work" subtitle="Marta">
+          <AskWork quote={{ text: 'Could you look at which flat suits us best before Friday?', mine: false, before: [] }} agents={[{ address: '0x' + '99'.repeat(20), name: 'Home' }]} busy={false} onAsk={() => undefined} />
+        </Sheet>
+      )}
+    </>
+  );
 }
 
 /** Design 040: the stories row from fixtures (the app's StoriesRow reads /api/chat/stories). */
@@ -191,6 +219,7 @@ function ChatList({ empty, loading, archived = false, stories = false, select = 
       <div className="flex-1 overflow-y-auto flex flex-col bg-transparent">
         {archived && <ArchivedHeader count={chats.length} onBack={() => undefined} />}
         {stories && filter === 'all' && !query.trim() && <HarnessStories />}
+        {param('state') === 'works' && <HarnessWorks />}
         {param('state') === 'guess' && param('e2e') === 'chatlist' && (
           <div className="pb-1">
             <PrivateNotesRow active={false} onOpen={() => undefined} />
@@ -234,6 +263,7 @@ function ChatList({ empty, loading, archived = false, stories = false, select = 
               readReceipts
               unreadCount={c.unread}
               avatar={<UserAvatar address={c.peerAddress} size={48} />}
+              work={harnessWork(c)}
               selected={selection ? selection.has(c.peerAddress.toLowerCase()) : undefined}
               onContextMenu={(e) => e.preventDefault()}
               onClick={() => (selection ? setSelection(prev => toggleChatSelection(prev, c.peerAddress)) : onOpen(c.peerAddress))}

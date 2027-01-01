@@ -32,6 +32,9 @@ import { isAgreementMessage } from '@/lib/aztec/agreement-message';
 import { parseAgentMessage } from '@/lib/agents/protocol';
 import { activeAgentFor, useLinkedAgents } from '@/lib/agents/linked-agents';
 import { AgentMessageCard } from '@/components/agents/AgentMessageCard';
+import { AskedCard, WorkMessageCard } from '@/components/works/WorkMessages';
+import { livingMode } from '@/lib/works/flag';
+import { parseWorkMessage, readAsked } from '@/lib/works/protocol';
 import { parseMeeting } from '@/lib/chat/meeting';
 import { MeetingCard } from './MeetingCard';
 import { readMessage as readGuess } from '@/lib/guess/game';
@@ -747,7 +750,10 @@ const MessageBubbleBody = React.memo(({
   // A message from one of this account's own linked agents (lib/agents): only in a DM with the
   // agent's address, never from me, never in a group. The text alone proves nothing.
   const agentLink = !isMe && dmPeerAddress ? activeAgentFor(dmPeerAddress, linkedAgents) : null;
-  const agentMessage = agentLink ? parseAgentMessage(content) : null;
+  // Living chats (lib/works): what an agent says of a work, and what I asked it for. With them off, it is a notice like any other.
+  const workMessage = agentLink && livingMode() !== 'off' ? parseWorkMessage(content) : null;
+  const agentMessage = agentLink && !workMessage ? parseAgentMessage(content) : null;
+  const asked = isMe && dmPeerAddress && livingMode() !== 'off' && content.startsWith('/') && activeAgentFor(dmPeerAddress, linkedAgents) ? readAsked(content) : null;
   // Encrypted voice notes, photos, videos and files (lib/chat/remote-attachment.ts).
   // The message carries the decryption key: it is never shown as text.
   const remoteAttachment = isAgreement ? null : parseAttachmentMessage(content);
@@ -949,6 +955,10 @@ const MessageBubbleBody = React.memo(({
               <div className={`${CARD} px-4 py-3 max-w-[320px]`} role="note" data-testid="money-message">
                 <p className="text-[14px] text-[#4b4f3b] leading-snug">{tr("This message cannot be opened in this version of the app.")}</p>
               </div>
+            ) : agentLink && workMessage ? (
+              <WorkMessageCard message={workMessage} linkName={agentLink.name} agent={agentLink.agentAddress} />
+            ) : asked ? (
+              <AskedCard asked={asked} />
             ) : agentLink && agentMessage ? (
               <AgentMessageCard message={agentMessage} linkName={agentLink.name} peerAddress={agentLink.agentAddress} />
             ) : isAgreement ? (
