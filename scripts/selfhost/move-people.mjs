@@ -2,25 +2,22 @@
  * Two people of ledgerchat.org who have the app open while it is moved from one machine to another (test/selfhost/move.sh). They come in, write, send
  * a file and open a community. Then this waits: the machine is lost, and another one is made from the copies. And they go on, with the same browsers.
  *
- *   node scripts/selfhost/move-people.mjs <folder with the open emergency folder> <outDir>
+ *   node scripts/selfhost/move-people.mjs <outDir>
  *
  * It writes outDir/ready when the copies may be made, waits for outDir/copied, writes one more message that no copy has, says it with
  * outDir/after, and waits for outDir/moved. ledgerchat.org has to lead to this machine: it never touches the real one, and stops if it would.
  */
-import { createHmac, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import dns from 'node:dns/promises';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const [open, outDir] = process.argv.slice(2), out = path.resolve(outDir), base = 'https://ledgerchat.org'; fs.mkdirSync(out, { recursive: true });
+const [outDir] = process.argv.slice(2), out = path.resolve(outDir), base = 'https://ledgerchat.org'; fs.mkdirSync(out, { recursive: true });
 const here = Object.values(os.networkInterfaces()).flat().map((i) => i.address);
 for (const h of ['ledgerchat.org', 'relay.ledgerchat.org']) { const { address } = await dns.lookup(h); if (!here.includes(address)) { console.error(`${h} is ${address}, which is not this machine. Nothing is done.`); process.exit(2); } }
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright').then((m) => m.default ?? m);
-const secret = JSON.parse(fs.readFileSync(path.join(open, 'humanity-ledger.json'), 'utf8')).JWT_SECRET;
-const mac = (key, text) => createHmac('sha256', key).update(text), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-/** What the server gives to whoever passes the check of a human presence. */
-const receipt = () => { const b = Buffer.from(JSON.stringify({ id: randomBytes(16).toString('hex'), iat: Date.now(), mode: 'orbit' })).toString('base64url'); return `${b}.${mac(mac(secret, 'hl/g8/humangate/rcpt/v1').digest(), b).digest('base64url')}`; };
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 let failed = 0; const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail === '' ? '' : `  (${detail})`}`); };
 const until = async (name) => { for (let i = 0; i < 7_200 && !fs.existsSync(path.join(out, name)); i++) await wait(1_000); if (!fs.existsSync(path.join(out, name))) throw new Error(`nobody said «${name}»`); };
 const say = (name) => fs.writeFileSync(path.join(out, name), '');
@@ -36,7 +33,6 @@ async function person(name, phone) {
   p.shot = (what) => page.screenshot({ path: path.join(out, `${what}-${name}.png`) }).catch(() => {});
   p.api = (at, init) => page.evaluate(async ([u, i]) => { const r = await fetch(u, { credentials: 'include', ...(i ?? {}) }); return { status: r.status, body: await r.json().catch(() => null) }; }, [at, init]);
   p.enter = async (label) => {
-    await ctx.addCookies([{ name: 'hl_human_gate', value: receipt(), url: base, httpOnly: true, secure: true }]);
     await page.goto(`${base}/connect`, { waitUntil: 'load', timeout: 60_000 }); const b = page.getByRole('button', { name: label, exact: true }).first(); await b.waitFor({ timeout: 60_000 }); await wait(1_500); await b.click();
     await page.waitForURL((u) => u.pathname === '/chat', { timeout: 90_000 }); p.address = await page.evaluate(() => JSON.parse(localStorage.getItem('system_session_v2') ?? '{}').wallet?.toLowerCase());
   };

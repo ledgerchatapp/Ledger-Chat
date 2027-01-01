@@ -43,7 +43,10 @@ const text = async (entry, more = {}) => (await build({ entryPoints: [path.join(
 /** Our own server, whole, with what the stories do to one. */
 const ours = async (at) => {
   const token = 'lab-token-of-the-bench-of-the-group-calls'; const it = await (await import('../../relay/sfu/src/server.mjs')).serve({ token, host: '127.0.0.1', port: 0, mediaIp: at, mediaPort: 40_000, announce: null, workers: Number(process.env.SFU_WORKERS || 1), maxSessions: 4_000, maxTracks: 400 });
-  return { base: `http://127.0.0.1:${it.port}/v1`, token, calls: {}, own: it, forget: (id) => it.sfu.shut(id), fall: () => it.sfu.close(), close: () => void it.close() };
+  return { base: `http://127.0.0.1:${it.port}/v1`, token, calls: {}, own: it, forget: (id) => it.sfu.shut(id),
+    // What it believes of the road of each one that receives, and which size it hands on: null is none.
+    tell: async () => { for (const s of [...it.sfu.sessions.values()].filter((x) => x.lines.length && x.transport)) { const [t] = await s.transport.getStats(); console.log(`     server, to ${s.id.slice(0, 4)}: road ${Math.round((t?.availableOutgoingBitrate ?? 0) / 1000)} kbps, sent ${Math.round((t?.sendBitrate ?? 0) / 1000)}, ${s.transport.iceState} ${s.transport.dtlsState}; ${s.lines.filter((l) => l.kind === 'video' && l.open).map((l) => `wants ${l.consumer.preferredLayers?.spatialLayer} gives ${l.consumer.currentLayers?.spatialLayer ?? null}, comes ${l.src.producer.score.map((x) => `${x.rid ?? ''}${x.score}`).join(' ')}${l.consumer.paused ? ', paused' : ''}${l.consumer.producerPaused ? ', turned off' : ''}`).join(' | ')}`); } },
+    fall: () => it.sfu.close(), close: () => void it.close() };
 };
 /** With CLOUD: the lab, and the app's own side of the server between the pages and it (lib/calls/sfu/server.ts). */
 const cloud = process.env.CLOUD ? await (async () => {
@@ -79,7 +82,7 @@ const viewOf = (p) => p.page.evaluate(() => window.person.view());
 const until = async (test, ms = 20_000) => { const end = Date.now() + ms * (engine === 'chromium' ? 1 : 2.5); while (Date.now() < end) { if (await test()) return true; await wait(150); } return false; };
 const inCall = () => people.filter((p) => p.in);
 const allConnected = async () => { const vs = await Promise.all(inCall().map(viewOf)); return vs.every((v) => v?.peers.length === inCall().length - 1 && v.peers.every((x) => x.link === 'connected')); };
-const cpu = () => Number(execSync("ps -eo cputimes,args | grep -E 'chrom' | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim() || 0);
+const cpu = () => process.platform !== 'linux' ? 0 : Number(execSync("ps -eo cputimes,args | grep -E 'chrom' | grep -v grep | awk '{s+=$1} END {print s}'").toString().trim() || 0);
 
 /** What each person sends and gets in SECONDS. */
 async function measure(name) {

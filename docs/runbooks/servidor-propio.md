@@ -7,7 +7,7 @@ Estado: construido, instalado y probado entero en GitHub, en `amd64` y `arm64`, 
 1. Alquila un servidor Linux con 2 GB de memoria o más. Solo si no hay imágenes ya hechas de tu versión, y hay que compilarlas, hacen falta 8 GB.
 2. Crea un registro DNS de tipo A, por ejemplo `chat.tudominio.org`, con la dirección del servidor.
 3. Abre los puertos TCP 80 y 443, y UDP 443. Para las llamadas, el 3478, TCP y UDP. Ninguno más.
-4. Instala Docker (con Compose 2.24 o posterior), `git` y `gpg`.
+4. Instala Docker (con Compose 2.24 o posterior), `git` y `gpg`. En Ubuntu o Debian lo hace `sudo selfhost/machine.sh`, y además pone memoria para compilar y las actualizaciones de seguridad.
 
 ## 2. Instala
 

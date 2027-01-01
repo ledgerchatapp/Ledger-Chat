@@ -2,11 +2,29 @@
 
 31-12-2026. Con esto, ledgerchat.org funciona **sin Railway y sin Cloudflare**: la app, las cuentas, las comunidades, los mensajes de nuestro motor, los avisos, las llamadas y los archivos, en una máquina que manda el operador.
 
-**Probado** en GitHub con una producción inventada: se pierde con su gente dentro y vuelve en una máquina vacía, con una orden (`test/selfhost/move.sh`, programa «The move»). **Sin probar:** con los datos de verdad, en una máquina de internet y con teléfonos.
+**Se prueba** en GitHub con una producción inventada, y qué ha salido está en `docs/audit/VERIFICATION_2026-12-31_LA_MUDANZA.md`: se pierde con su gente dentro y vuelve en una máquina vacía, con una orden (`test/selfhost/move.sh`, programa «The move»). **Sin probar:** con los datos de verdad, en una máquina de internet y con teléfonos.
 
 ## Qué máquina
 
-Ubuntu 24.04, 4 procesadores, **16 GB de memoria** (compilar la app pide 8), 160 GB de disco, IPv4 pública. Abiertos: 80 y 443 (TCP y UDP) y 3478 (TCP y UDP). Con Docker y `git`. Que acepte UDP: Railway no lo hace.
+Ubuntu 24.04, **procesador Intel o AMD**, 4 núcleos, **8 GB de memoria**, 100 GB de disco e IPv4 pública. Que acepte UDP: Railway no lo hace. Con 16 GB compila más rápido. Los archivos de la gente son lo primero que llena un disco: mientras sigan en R2, 100 GB sobran.
+
+**Recién alquilada, desde tu ordenador** (en Windows, en PowerShell):
+
+```bash
+ssh-keygen -t ed25519                    # si no tienes llave. Ponle contraseña
+ssh-copy-id root@LA-DIRECCIÓN            # en Windows: type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@LA-DIRECCIÓN "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+ssh root@LA-DIRECCIÓN
+```
+
+**Y dentro de ella:**
+
+```bash
+apt-get update && apt-get install -y git
+git clone https://github.com/ledgerchatapp/Ledger-Chat && cd Ledger-Chat
+LEDGERCHAT_LANG=es selfhost/machine.sh
+```
+
+Pone Docker, memoria de intercambio para compilar, las actualizaciones de seguridad y, si hay una llave, cierra la entrada con contraseña. Se puede repetir. Probado con una máquina de juguete, aún no con una alquilada. **Antes de cerrar esa ventana, abre otra y comprueba que entras.** La contraseña que te dé la compañía no se escribe en ningún chat.
 
 ## Un ensayo, la víspera
 

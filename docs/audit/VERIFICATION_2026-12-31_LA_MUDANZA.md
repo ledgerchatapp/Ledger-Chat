@@ -16,7 +16,7 @@
 | La puerta de ledgerchat.org, con Caddy 2.10.2 oficial | `caddy validate` | Vale |
 | La tabla de países con las listas de verdad de los cinco registros | «The move», ejecución 53030167821 en GitHub | 239 países, 152.461 bloques IPv4 y 137.909 IPv6. Once direcciones conocidas, entre ellas una de cada país cerrado: todas en su país |
 | Todo lo que pasa a la app, por el compilador de Next | `npx vitest run test/unit/ops/next-compiles.test.ts` | Bien |
-| ledgerchat.org se pierde con gente dentro y vuelve en una máquina vacía | «The move» en GitHub, con esta rama: `test/selfhost/move.sh` | **Pendiente.** La primera, con el código de antes, se paró al compilar porque a la producción inventada le faltaba un ajuste. Se apunta aquí lo que salga |
+| ledgerchat.org se pierde con gente dentro y vuelve en una máquina vacía | «The move» en GitHub, con esta rama: `test/selfhost/move.sh` | **Pendiente.** La primera se paró al compilar porque a la producción inventada le faltaba un ajuste. La segunda, antes de empezar: la lista de países de África no llegó a tiempo ni de su registro ni de la única copia que se pedía. Ahora se piden a cinco sitios y tres veces. Se apunta aquí lo que salga |
 
 ## Cuánto se pierde si esa máquina se rompe (fila B7-02)
 
