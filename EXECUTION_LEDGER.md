@@ -1795,3 +1795,13 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: a pixel size in a component is 12 % larger on a phone. The 18 to 22 px of Communities were written before that.
 - D11 (the scale of `/connect` on a computer) was open. It is at 80 %, as its row recommended: one line in `app/globals.css` takes it back.
 - Not verified: a phone, Safari, Firefox, the screens with real data.
+
+## 1 Jan 2027 — The wake-ups of the laboratory, attacked again (claude/wakeup-one-speed)
+- `docs/research/WAKEUP_PRIVACY.md` is a second version. The design of 24 December did not hold: 10.5 % of the people in 90 days in its own model, 14.3 % in the corrected one, and a whole battery a day. Report: `docs/audit/VERIFICATION_2027-01-01_DESPERTARES.md`.
+- One speed replaces it: opening the application changes nothing on the network. `lib/blind/wake.ts`, `scripts/blind/presence.c` (the old model is kept inside as `december`), and the hours of `/lab` in five languages.
+- The central idea is Groove's (OSDI 2022). Nobody may write that it is ours.
+- Pitfall: the privacy came from decoy sessions and the battery from a table that did not count them. Cost and protection have to come out of the same run.
+- Pitfall: an attack that looks at minutes does not see the minute when a session starts. A weak attack makes any design look good.
+- `npm run blind:real` (Linux, root): 64 real clients, 4 real servers and their packets. An odd signal is repeated with the rule written before, never explained away.
+- Pitfall: Android gives alarms by how much an application is used, as Apple gives pushes. A timetable needs the exemption from battery saving.
+- Not verified: a phone, a review from outside, `next build`, the tests that need Prisma.

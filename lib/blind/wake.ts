@@ -1,15 +1,16 @@
 /**
  * Wake-ups that say nothing (docs/research/WAKEUP_PRIVACY.md).
  *
- * Hiding which box a phone reads is useless if the moment it reads says who wrote to it. Here the schedule is a function
- * of the clock and nothing else: every device wakes at the same minutes, reads exactly one round, and reads it whether or
- * not anything was sent. A quantity fixed before the traffic exists cannot carry information about it.
+ * Hiding which box a phone reads is useless if the moment it reads says who wrote to it. Here there is one speed: every
+ * device wakes at the same minutes and does the same each time, with the application open or closed, with a message or
+ * without one. What the network sees is fixed by the clock, so it cannot tell a conversation from a silence.
  *
  * Nothing here decides anything about a conversation. That is the point: no input of any function in this file depends
- * on what anybody said, and the laboratory shows the cost of that choice with the same numbers the research used.
+ * on what anybody said, nor on whether anybody is looking at the screen.
  */
 import { KEEP_ROUNDS } from './params';
-import { ANSWER_SIZE, readSize } from './wire';
+import { ANSWER_SIZE, WRITE_SIZE, readSize } from './wire';
+import { WORDS } from './talk';
 
 /** Minutes between wake-ups. Twenty is three an hour, the most Apple's documentation allows; fewer arrive (appleShare). */
 export const WAKE_PERIOD_MIN = 20;
@@ -17,8 +18,7 @@ export const WAKE_PERIODS_MIN = [5, 10, 15, 20, 30, 60] as const;
 
 /**
  * The round and the wake-up are one clock. A round shorter than the period would force a phone to read every round it
- * slept through not to miss a message: at a round of 2 s and a wake-up every 20 minutes that is 600 readings a wake-up,
- * 115 MB a day instead of 197 KB.
+ * slept through not to miss a message: at a round of 2 s and a wake-up every 20 minutes that is 600 rounds a wake-up.
  */
 export const roundMsFor = (periodMin: number) => periodMin * 60_000;
 export const roundsToCatchUp = (periodMin: number, roundMs: number) => Math.max(1, Math.round((periodMin * 60_000) / roundMs));
@@ -32,31 +32,52 @@ export const nextWakeMs = (periodMin: number, epochMs: number) => wakeAt(periodM
 export const wakesPerDay = (periodMin: number) => Math.round(1440 / periodMin);
 
 /**
- * Bytes on the wire for one wake-up, both servers together. Read off the sizes of the protocol, not estimated: a reading
- * is the same length whatever it asks for, so this does not depend on the traffic either.
+ * A wake-up writes, waits for the round to close, and reads. Always the last six rounds, which is all the hall keeps, so a
+ * wake-up that the platform dropped loses nothing and the next one looks like any other.
  */
-export const bytesPerWake = (bits: number) => 2 * (readSize(bits) + ANSWER_SIZE);
+export const ROUNDS_READ = KEEP_ROUNDS;
+/** Seconds between writing and reading. Proposed, never tried on a mobile network. */
+export const GAP_S = 4;
+
+/** Bytes on the wire for one wake-up, both servers together, read off the sizes of the protocol. Bodies only. */
+export const bytesPerWake = (bits: number, rounds = ROUNDS_READ) => WRITE_SIZE + 2 * rounds * (readSize(bits) + ANSWER_SIZE);
 export const kbPerDay = (periodMin: number, bits: number) => (wakesPerDay(periodMin) * bytesPerWake(bits)) / 1024;
 
 /**
  * Battery. MODELLED, never measured: the LTE state machine of Huang et al. (MobiSys 2012) — 0.31 J to promote the radio,
- * a tail of 11.6 s at 1.06 W, 0.0025 J/KB — on a battery of 11.5 Wh. The tail is 99 % of it, so what this really counts
- * is how often the radio is woken, and it is worth exactly what that model is worth on a phone nobody has held.
+ * 1.06 W while it is up, which is until 11.6 s after the last byte, 0.0025 J/KB — on a battery of 11.5 Wh. What this really
+ * counts is how often the radio is woken, and it is worth what that model is worth on a phone nobody has held.
  */
-const J_PROMOTE = 0.31, TAIL_S = 11.6, TAIL_W = 1.06, J_PER_KB = 0.0025, BATTERY_WH = 11.5;
-export const joulesPerWake = (bits: number) => J_PROMOTE + TAIL_S * TAIL_W + (bytesPerWake(bits) / 1024) * J_PER_KB;
+const J_PROMOTE = 0.31, TAIL_S = 11.6, RADIO_W = 1.06, J_PER_KB = 0.0025, BATTERY_WH = 11.5;
+export const joulesPerWake = (bits: number) => J_PROMOTE + (GAP_S + TAIL_S) * RADIO_W + (bytesPerWake(bits) / 1024) * J_PER_KB;
 export const batteryPctDay = (periodMin: number, bits: number) =>
   (100 * wakesPerDay(periodMin) * joulesPerWake(bits)) / (BATTERY_WH * 3600);
+/** The same radio kept up for some hours a day, as a round every two seconds keeps it: what sank the first design. */
+export const fullSpeedPctDay = (hours: number) => (100 * hours * 3600 * RADIO_W) / (BATTERY_WH * 3600);
 
 /**
- * How long a message waits. A message is written at a uniform moment inside a period, so it waits half a period on
- * average for the next wake-up; the platform delivers each wake-up with probability `delivered`, and a dropped one is
- * simply the next. Checked against the simulation of the research (11, 21, 52 and 192 minutes at 100, 67, 33 and 10 %).
+ * How long a message waits, written at any moment. It leaves at the writer's next wake-up and is read at the same one. The
+ * platform delivers each wake-up with probability `delivered`, and a dropped one costs a period on each side: the writer's
+ * and the reader's. In a conversation it is some minutes more, because answers are written just after a wake-up.
  */
 export const waitMeanMin = (periodMin: number, delivered = 1) =>
-  periodMin / 2 + (periodMin * (1 - delivered)) / Math.max(delivered, 1e-9);
-export const waitPct95Min = (periodMin: number, delivered = 1) =>
-  delivered >= 1 ? periodMin : periodMin * Math.ceil(Math.log(0.05) / Math.log(1 - delivered));
+  periodMin / 2 + (2 * periodMin * (1 - delivered)) / Math.max(delivered, 1e-9);
+/** The wait that 95 in 100 messages do not exceed: a uniform part of a period, and the wake-ups dropped on the two sides. */
+export const waitPct95Min = (periodMin: number, delivered = 1) => {
+  let below = 0;
+  for (let dropped = 0; dropped < 100_000; dropped++) {
+    const p = (dropped + 1) * delivered ** 2 * (1 - delivered) ** dropped;
+    if (below + p >= 0.95) return periodMin * (dropped + (0.95 - below) / p);
+    below += p;
+  }
+  return Infinity;
+};
+
+/**
+ * Wake-ups until a text of so many bytes has arrived: a part for each box, and the next part leaves when the other side has
+ * answered for the one before. At a round every two seconds nobody notices. At one every twenty minutes it is hours.
+ */
+export const wakesForText = (bytes: number) => 2 * Math.max(1, Math.ceil(bytes / WORDS)) - 1;
 
 /**
  * Apple delivers one or two background wake-ups an hour across every application, and guarantees none of them: this is the
@@ -66,31 +87,14 @@ export const APPLE_WAKES_PER_HOUR = 2;
 export const appleShare = (periodMin: number) => Math.min(1, (APPLE_WAKES_PER_HOUR * periodMin) / 60);
 
 /**
- * What the attack got, measured: `scripts/blind/presence.c`, 256 people, 20 runs, 14 days, best of ten attacks. `floor`
- * is the same attack against a pairing drawn at random, where there is nothing to find; it is above pure chance (0.39 %)
- * because an attacker that keeps the best of ten tries finds something by luck. Read every number against the floor.
+ * People found, in percent, by the best of 28 attacks: `scripts/blind/presence.c`, 256 people, 20 runs of 14 days and 10 of
+ * 90. `one` is pure chance, one in 255, because every phone leaves the same trace and there is nothing to compare.
  */
-export interface Measured { readonly name: string; readonly day1: number; readonly day14: number }
+export interface Measured { readonly name: 'today' | 'open' | 'decoys' | 'one'; readonly day14: number; readonly day90: number }
 export const MEASURED: readonly Measured[] = [
-  { name: 'today', day1: 30.3, day14: 100.0 },
-  { name: 'schedule', day1: 1.4, day14: 20.8 },
-  { name: 'decoys', day1: 1.1, day14: 1.7 },
-  { name: 'read', day1: 0.9, day14: 1.4 },
-  { name: 'floor', day1: 0.9, day14: 0.8 },
+  { name: 'today', day14: 99.9, day90: 100.0 },
+  { name: 'open', day14: 81.3, day90: 100.0 },
+  { name: 'decoys', day14: 2.5, day90: 14.3 },
+  { name: 'one', day14: 0.4, day90: 0.4 },
 ];
-export const measured = (name: string) => MEASURED.find((m) => m.name === name) ?? MEASURED[MEASURED.length - 1];
-/** The same at each period. It stays between 1.1 and 2.0 % whatever the period; the table above is at 20 minutes. */
-export const ATTACK_BY_PERIOD: Readonly<Record<number, number>> = { 5: 1.8, 10: 1.6, 15: 2.0, 20: 1.4, 30: 1.5, 60: 1.1 };
-
-/**
- * A session with nobody there. The application opening by itself is what stops "she opened it two minutes after he did"
- * from being an answer; the research measured it as the difference between 20.8 % and 1.7 %. The count per day is drawn
- * from the clock and a per-device secret, never from the traffic.
- */
-export const DECOYS_PER_DAY = 25;
-export const decoyMinutes = (dayIndex: number, secret: number, perDay = DECOYS_PER_DAY): number[] => {
-  const out: number[] = [];
-  let x = (Math.imul(dayIndex + 1, 0x9e3779b1) ^ Math.imul(secret | 0, 0x85ebca6b)) >>> 0;
-  for (let i = 0; i < perDay; i++) { x = (Math.imul(x ^ (x >>> 15), 0x2545f491) + 0x6d2b79f5) >>> 0; out.push(x % 1440); }
-  return out.sort((a, b) => a - b);
-};
+export const measured = (name: Measured['name']) => MEASURED.find((m) => m.name === name)!;

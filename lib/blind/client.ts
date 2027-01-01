@@ -4,11 +4,12 @@
  * received. A place with no conversation holds a decoy that does the same work. Sizes, order and number never change.
  */
 import { sha256 } from '@noble/hashes/sha2';
-import { BOX, BOXES_PER_PERSON } from './params';
+import { BOX, BOXES_PER_PERSON, KEEP_ROUNDS } from './params';
 import { makeKeys } from './dpf';
 import { Talk } from './talk';
 
-export interface Door { read(round: number, keys: Uint8Array[]): Promise<{ digest: Uint8Array; answers: Uint8Array[] }> }
+interface Answer { digest: Uint8Array; answers: Uint8Array[] }
+export interface Door { read(round: number, keys: Uint8Array[]): Promise<Answer> }
 export interface LeadDoor extends Door {
   join(wordHash: Uint8Array): Promise<number[]>;
   write(round: number, first: number, word: Uint8Array, envelopes: Uint8Array): Promise<void>;
@@ -57,19 +58,48 @@ export class BlindClient {
   async step(round: number): Promise<void> {
     if (this.stopped) return;
     const from = round - this.behind;
-    const envelopes = new Uint8Array(BOX * BOXES_PER_PERSON);
-    const pairs = this.talks.map((t, i) => {
-      const talk = t?.talk ?? (this.decoys[i] ??= new Talk(random(32), 'a', from));
-      envelopes.set(talk.seal(round), i * BOX);
-      const any = anyBox(this.bits);
-      return makeKeys(this.bits, t?.box ?? any);
-    });
+    const envelopes = this.seal(round);
+    const pairs = this.ask();
     const [one, two] = await Promise.all([
       this.lead.read(from, pairs.map((p) => p[0])).catch(() => null),
       this.second.read(from, pairs.map((p) => p[1])).catch(() => null),
       this.lead.write(round, this.boxes[0], this.word, envelopes).catch(() => undefined),
     ]);
-    if (!one || !two) return;
+    this.take(from, one, two);
+  }
+
+  /**
+   * One wake-up at one speed (docs/research/WAKEUP_PRIVACY.md §3): writes, waits for the round to close, and reads the last
+   * rounds the hall keeps, always as many. Everything is ready before `write` resolves, so that the two moments when the phone
+   * sends are the clock's and not those of its work. `write` and `closed` must depend on the clock and on nothing else.
+   */
+  async wake(round: number, write: () => Promise<unknown>, closed: () => Promise<unknown>, rounds = KEEP_ROUNDS): Promise<void> {
+    if (this.stopped) return;
+    const envelopes = this.seal(round);
+    const asks = Array.from({ length: rounds }, (_, i) => ({ from: round - rounds + 1 + i, pairs: this.ask() }));
+    await write();
+    const written = this.lead.write(round, this.boxes[0], this.word, envelopes).catch(() => undefined);
+    await closed();
+    const got = await Promise.all(asks.map(({ from, pairs }) => Promise.all([
+      this.lead.read(from, pairs.map((p) => p[0])).catch(() => null),
+      this.second.read(from, pairs.map((p) => p[1])).catch(() => null),
+    ])));
+    await written;
+    asks.forEach(({ from }, i) => this.take(from, ...got[i]));
+  }
+
+  /** All the envelopes of a round, the conversations' and the decoys', sealed in the same way. */
+  private seal(round: number): Uint8Array {
+    const envelopes = new Uint8Array(BOX * BOXES_PER_PERSON);
+    this.talks.forEach((t, i) => envelopes.set((t?.talk ?? (this.decoys[i] ??= new Talk(random(32), 'a', round))).seal(round), i * BOX));
+    return envelopes;
+  }
+
+  /** As many questions as boxes, for the box of each conversation or for any. */
+  private ask() { return this.talks.map((t) => { const any = anyBox(this.bits); return makeKeys(this.bits, t?.box ?? any); }); }
+
+  private take(from: number, one: Answer | null, two: Answer | null): void {
+    if (this.stopped || !one || !two) return;
     if (!equal(one.digest, two.digest)) { this.stopped = true; this.tell({ type: 'differs' }); return; }
     this.talks.forEach((t, i) => {
       if (!t) return;
