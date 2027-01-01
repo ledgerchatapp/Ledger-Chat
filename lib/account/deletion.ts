@@ -173,6 +173,7 @@ export const PLAN: readonly Step[] = [
     why: 'What you wrote in a ticket that stays (abuse, a child at risk) stays for that report, without your address.',
     run: async (db, ids) => count(await db.supportMessage.updateMany({ where: { authorWallet: ids.wallet }, data: { authorWallet: DELETED_MARK } })),
   },
+  keep('SupportInbound', 'The ids Resend gave to the emails already read, so that one does not open two tickets. Nothing about a person.'),
   // Alpha and beta
   del('AlphaMember', byWallet('walletAddress'), 'Closed alpha membership.'),
   del('CusdcBetaRequest', byWallet('walletAddress'), 'cUSDC beta request.'),

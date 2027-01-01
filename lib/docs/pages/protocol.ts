@@ -60,7 +60,7 @@ export const architecture: DocPage = {
         ["ZKPassport", OPEN ? "Showing that a verified account belongs to one person" : "Showing that each account belongs to one person", "Its app on your phone reads your document and makes the proof. Our server checks the proof itself; when its own verifier cannot decide, it asks ZKPassport's verifier service, which then receives that proof."],
         ["XMTP", "Delivering direct messages", "Encrypted messages and the time they were sent."],
         ["Reown WalletConnect", "Connecting wallets, for older accounts and public payments", "Your wallet address and connection requests."],
-        ["Resend", "Sending the emails you ask for: the closed beta application, email alerts and the newsletter", "The email address you give and the message."],
+        ["Resend", "Sending the emails you ask for: the closed beta application, email alerts and the newsletter. Receiving what you write to help@ledgerchat.org, and sending our answer", "The email address you give and the message."],
         ["Cloudflare R2", "Storing attachments", "Encrypted files only. The key never reaches it."],
         ["Ledger Relay, Cloudflare STUN and TURN", "Setting up and relaying calls. Signalling runs on our own Ledger Relay and nowhere else", "Connection details and, for relayed calls, encrypted media."],
         ["Public blockchain RPC providers", "Reading balances and sending transactions", "Your address and the transactions you send."],

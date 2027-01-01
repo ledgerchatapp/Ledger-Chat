@@ -39,7 +39,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   const r = await own(req, ctx);
   if ('response' in r) return r.response;
   await markSeen(r.ticket.id, r.caller).catch(() => {});
-  const { wallet: _w, reportKey: _k, ...ticket } = r.ticket;
+  const { wallet: _w, reportKey: _k, email: _e, emailLang: _l, emailLastId: _i, ...ticket } = r.ticket;
   return NextResponse.json({ ticket }, { headers: NO_STORE });
 }
 

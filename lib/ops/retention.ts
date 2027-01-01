@@ -30,6 +30,7 @@ export const RULES: readonly Rule[] = [
   { model: 'PendingChatMessage', column: 'createdAt', after: 7 * DAY, why: 'A message that waits for a device, seven days (app/api/chat/queue)' },
   { model: 'LoginGeoEvent', column: 'createdAt', after: 90 * DAY, why: 'Where an account was opened from, ninety days' },
   { model: 'Notification', column: 'createdAt', after: 90 * DAY, why: 'C-009: ninety days' },
+  { model: 'SupportInbound', column: 'createdAt', after: 30 * DAY, why: 'The id of an email already read: Resend repeats a notice for hours, not for weeks' },
   // C3-006: a row for each change of a setting, which nobody deleted. It grew with every tap; the IP address it had is no longer written.
   { model: 'AuditLog', column: 'timestamp', after: 90 * DAY, why: 'Which settings an account changed and when, ninety days as the other records of use' },
 ];

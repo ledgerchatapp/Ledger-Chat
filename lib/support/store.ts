@@ -3,6 +3,7 @@
  * A person only ever reaches their own tickets: every read and write filters by wallet.
  */
 import { prisma } from '@/lib/prisma';
+import { alertOperator } from './alert';
 import { firstMessages, makeTicketRef, priorityFor, statusAfterReply, type NewTicket, type TicketStatus, type TicketCategory, type TicketPriority } from './policy';
 
 const db = prisma;
@@ -52,7 +53,7 @@ export async function getTicket(id: string, wallet: string | null) {
   if (wallet) where.wallet = wallet.toLowerCase();
   return db.supportTicket.findFirst({
     where,
-    select: { ...LIST_SELECT, wallet: true, reportKey: true, messages: { orderBy: { createdAt: 'asc' }, take: 500, select: { id: true, author: true, body: true, createdAt: true } } },
+    select: { ...LIST_SELECT, wallet: true, reportKey: true, email: true, emailLang: true, emailLastId: true, messages: { orderBy: { createdAt: 'asc' }, take: 500, select: { id: true, author: true, body: true, createdAt: true } } },
   });
 }
 
@@ -91,8 +92,12 @@ export async function listTicketsForOperator(filter: { status?: TicketStatus | '
   return rows.sort((a: any, b: any) => (rank[a.priority] ?? 3) - (rank[b.priority] ?? 3));
 }
 
-/** Tells the person on duty that a ticket needs them: reference, category and priority, never the text. */
-export async function notifyOperator(event: string, t: { ref: string; category: string; priority: string }): Promise<void> {
+/** Tells the person on duty that a ticket needs them, on their phone (alert.ts) and to a webhook if there is one: reference, category and priority, never the text. */
+export async function notifyOperator(event: string, t: { ref: string; category: string; priority: string; byEmail?: boolean }): Promise<void> {
+  await Promise.all([alertOperator(event, t).catch(() => undefined), notifyWebhook(event, t)]);
+}
+
+async function notifyWebhook(event: string, t: { ref: string; category: string; priority: string }): Promise<void> {
   const url = process.env.SUPPORT_WEBHOOK_URL || process.env.MODERATION_WEBHOOK_URL;
   if (!url) return;
   try {
