@@ -51,10 +51,10 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       </main>
       <div className="ld-bar" style={{ paddingBottom: 'max(20px, var(--hl-safe-b))' }}>
         <div className="flex gap-2 max-w-[440px] mx-auto">
-          <Link href="/" className="ld-btn ld-btn--secondary" style={{ flex: 1, height: 48, fontSize: 15 }}>
+          <Link href="/" className="ld-btn ld-btn--secondary" style={{ flex: '1 1 auto', minHeight: 48, fontSize: 15 }}>
             {t('Home')}
           </Link>
-          <button type="button" onClick={reset} className="ld-btn ld-btn--primary" style={{ flex: 1 }}>
+          <button type="button" onClick={reset} className="ld-btn ld-btn--primary" style={{ flex: '1 1 auto', width: 'auto' }}>
             {t('Try again')}
           </button>
         </div>

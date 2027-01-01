@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Every screen on every device (1 January 2027)
+
+- Communities have the letters and the headers of the rest of the app. A channel says where one is in one line, and what can be done with a member or a channel is behind «⋯».
+- In the docs on a phone the search is no longer drawn over the name of the product, and no headline breaks a word in two.
+- The first step after signing up is whole: its title was over the progress bar, and its button under the foot of the screen.
+- Sign in on a computer is drawn at 80 % and not at 67 %: its smallest letters were 7.7 px.
+- Folders, communities in common and a new device open as a card in the middle on a tablet or a computer, and not from one side of the window to the other.
+- On an iPhone held sideways nothing is under the camera, and the emoji panel shows emojis.
+- The notice to install stands over the message field and the tabs, not on them.
+- «How it works» on a phone shows the example card whole, and leaves room to read each step.
+- In dark mode a button that is off can be read. The footer of the public pages is in the reader's language.
+- `scripts/ui/estructura.mjs` measures it on fourteen devices. `docs/audit/VERIFICATION_2027-01-01_PANTALLAS_TODAS.md`. Not seen on real phones yet.
+
 ### The wake-ups of the laboratory, attacked again (1 January 2027)
 
 - The design that `/lab` showed since 24 December does not hold: a better attack finds 14.3 % of the people in 90 days. By its own

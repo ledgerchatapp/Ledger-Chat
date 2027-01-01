@@ -22,7 +22,7 @@ export default function ArticleReader({ article, author, onClose }: { article: A
   }, [onClose]);
   return (
     <BodyPortal>
-      <div className="fixed inset-0 z-[260000] bg-[#141900]/40 backdrop-blur-sm sm:p-6 flex items-stretch sm:items-center justify-center" onClick={onClose}>
+      <div className="fixed inset-0 z-[260000] bg-[#141900]/40 backdrop-blur-sm sm:p-6 sm:pl-[max(24px,env(safe-area-inset-left))] sm:pr-[max(24px,env(safe-area-inset-right))] flex items-stretch sm:items-center justify-center" onClick={onClose}>
         <article
           role="dialog"
           aria-modal="true"

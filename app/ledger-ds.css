@@ -106,7 +106,7 @@
 .ld-label { margin: 0; font-size: 12px; line-height: 16px; font-weight: 560; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ld-text-3); }
 
 /* ── Surfaces ─────────────────────────────────────────────────────────── */
-.ld-header { height: 64px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--ld-surface); border-bottom: 1px solid var(--ld-line); }
+.ld-header { height: 64px; flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 max(8px, var(--hl-safe-r)) 0 max(8px, var(--hl-safe-l)); background: var(--ld-surface); border-bottom: 1px solid var(--ld-line); }
 .ld-icon-btn { width: 44px; height: 44px; flex: none; border: 0; padding: 0; background: transparent; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; color: var(--ld-ink); cursor: pointer; }
 .ld-card { background: var(--ld-surface); border: 1px solid var(--ld-line); border-radius: var(--ld-radius-card); overflow: hidden; }
 .ld-card--pad { padding: 16px; }
@@ -118,20 +118,25 @@
    into a column of two letters (25 Dec 2026). No phone at its usual size is this narrow. */
 @media (max-width: 279px) { .ld-row { flex-wrap: wrap; } .ld-row__text { flex-basis: 110px; } }
 .ld-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--ld-subtle); border-radius: var(--ld-radius-note); font-size: 13px; line-height: 19px; color: var(--ld-text-2); }
+.ld-note > svg, .ld-note > :first-child > svg { flex: none; }
 .ld-warn { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; background: var(--ld-warn-bg); border-bottom: 1px solid var(--ld-warn-line); font-size: 13px; line-height: 19px; color: var(--ld-warn); }
 .ld-bar { flex: none; padding: 12px 16px 20px; background: var(--ld-surface); border-top: 1px solid var(--ld-line); }
-.ld-bar__help { margin: 8px 0 0; font-size: 12.5px; line-height: 17px; color: var(--ld-text-3); text-align: center; }
+/* Its one action is as wide as what is read above it: on a computer it went from one side of the window to the other (1 Jan 2027). */
+.ld-bar > * { max-width: 560px; margin-inline: auto; }
+.ld-bar > .ld-btn { display: flex; }
+.ld-bar > .ld-bar__help { margin: 8px auto 0; font-size: 12.5px; line-height: 17px; color: var(--ld-text-3); text-align: center; }
 
 /* ── Controls ─────────────────────────────────────────────────────────── */
-.ld-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--ld-radius-control); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; transition: transform var(--ld-dur-press) ease-out, background-color var(--ld-dur-fade) ease-out; }
+.ld-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--ld-radius-control); font: inherit; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; cursor: pointer; text-decoration: none; transition: transform var(--ld-dur-press) ease-out, background-color var(--ld-dur-fade) ease-out; }
 .ld-btn:active { transform: scale(0.97); }
 .ld-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 .ld-btn:focus-visible, .ld-icon-btn:focus-visible, .ld-row:focus-visible, .ld-switch:focus-visible { outline: 2px solid var(--ld-ink); outline-offset: 2px; }
-.ld-btn--primary { width: 100%; height: 48px; border: 0; background: var(--ld-ink); color: var(--ld-on-ink); font-size: 15px; }
-.ld-btn--secondary { height: 40px; padding: 0 14px; border: 1px solid var(--ld-control-line); background: var(--ld-surface); color: var(--ld-ink); font-size: 14px; }
-.ld-btn--compact { height: 36px; padding: 0 12px; font-size: 13px; }
+/* The heights are the least: words that need two lines, in German or with large letters, make the button taller instead of leaving it. */
+.ld-btn--primary { width: 100%; min-height: 48px; padding: 8px 16px; border: 0; background: var(--ld-ink); color: var(--ld-on-ink); font-size: 15px; }
+.ld-btn--secondary { min-height: 40px; padding: 6px 14px; border: 1px solid var(--ld-control-line); background: var(--ld-surface); color: var(--ld-ink); font-size: 14px; }
+.ld-btn--compact { min-height: 36px; padding: 4px 12px; font-size: 13px; }
 .ld-btn--danger { color: var(--ld-danger); border-color: var(--ld-danger-line); }
-.ld-btn--text { height: 44px; border: 0; background: transparent; color: var(--ld-text-2); font-size: 14px; font-weight: 500; }
+.ld-btn--text { min-height: 44px; padding: 6px 12px; border: 0; background: transparent; color: var(--ld-text-2); font-size: 14px; font-weight: 500; }
 .ld-status { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; line-height: 19px; font-weight: 500; }
 .ld-status--ok { color: var(--ld-ok); }
 .ld-status--warn { color: var(--ld-warn); }
@@ -142,7 +147,7 @@
    28px and the 44px to touch are around it. The class is written twice to win over that rule. */
 .ld-switch.ld-switch { min-height: 28px; position: relative; }
 .ld-switch::after { content: ""; position: absolute; inset: -8px 0; }
-.ld-switch[aria-checked="true"] { justify-content: flex-end; background: var(--ld-ink); }
+.ld-switch[aria-checked="true"], .ld-switch[data-on="true"] { justify-content: flex-end; background: var(--ld-ink); }
 .ld-switch__knob { width: 22px; height: 22px; border-radius: 11px; background: #fff9f2; box-shadow: var(--ld-shadow-1); }
 .ld-radio { width: 20px; height: 20px; flex: none; border-radius: 10px; box-sizing: border-box; border: 2px solid var(--ld-text-3); }
 .ld-radio[data-checked="true"] { border: 6px solid var(--ld-ink); }
@@ -153,8 +158,16 @@
 /* ── Overlays ─────────────────────────────────────────────────────────── */
 .ld-scrim { position: fixed; inset: 0; border: 0; background: var(--ld-scrim); z-index: 2000; animation: ld-fade var(--ld-dur-fade) ease-out both; }
 .ld-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2001; max-height: 90dvh; overflow-y: auto; background: var(--ld-surface); border-radius: 16px 16px 0 0; padding: 0 16px calc(24px + var(--hl-safe-b)); box-sizing: border-box; animation: ld-sheet var(--ld-dur-sheet) var(--ld-ease) both; }
+/* With room at the sides it is a card in the middle, as every other dialog (components/chat/ui/kit.tsx). «Folders» went from one side of a laptop to
+   the other (1 Jan 2027). With the keyboard open, html.hl-kb-open .ld-sheet lifts its bottom and it stays in the middle of what is left. */
+@media (min-width: 640px) {
+  .ld-sheet { top: 0; width: min(520px, calc(100% - 48px)); height: fit-content; max-height: min(86dvh, 820px); margin: auto; border-radius: 20px; padding-bottom: 24px; animation-name: ld-rise; }
+}
 .ld-sheet__handle { width: 36px; height: 4px; border-radius: 2px; background: var(--ld-control-line); margin: 8px auto 4px; }
+/* With a mouse there is nothing to pull; the room it takes stays. */
+@media (min-width: 640px) and (pointer: fine) { .ld-sheet__handle { visibility: hidden; } }
 .ld-toast { position: fixed; left: 16px; right: 16px; bottom: calc(96px + var(--hl-safe-b)); z-index: 70; min-height: 48px; border-radius: 12px; background: var(--ld-ink); color: var(--ld-on-ink); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 14px; animation: ld-fade var(--ld-dur-fade) ease-out both; }
+@media (min-width: 640px) { .ld-toast { width: fit-content; max-width: 440px; margin-inline: auto; } }
 
 /* ── Motion: in answer to the person only ─────────────────────────────── */
 @keyframes ld-rise { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }

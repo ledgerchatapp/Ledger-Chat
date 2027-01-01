@@ -301,7 +301,7 @@ export function LinkComputerScanner({
   })();
 
   return createPortal(
-    <div data-tone="fixed" className="fixed inset-0 z-[700] flex flex-col bg-[#141900] text-white" role="dialog" aria-modal="true" aria-labelledby="link-scan-title">
+    <div data-tone="fixed" className="hl-safe-x fixed inset-0 z-[700] flex flex-col bg-[#141900] text-white" role="dialog" aria-modal="true" aria-labelledby="link-scan-title">
       <style>{`
         @keyframes hl-scan-sweep { 0% { transform: translateY(0); opacity: 0 } 12% { opacity: 1 } 88% { opacity: 1 } 100% { transform: translateY(calc(var(--vf) - 2px)); opacity: 0 } }
         @keyframes hl-pop { 0% { transform: scale(.6); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }

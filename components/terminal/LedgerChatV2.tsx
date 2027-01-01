@@ -12794,7 +12794,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         ? createPortal(
         // Share (12 Dec 2026): top-aligned and scrollable on phones, centred on wider screens; the
         // choice between the username code and the wallet address is a segmented control at the top.
-        <div role="dialog" aria-modal="true" aria-labelledby="share-title" className="fixed inset-0 z-[200000] lg-canvas overflow-y-auto overscroll-contain animate-in fade-in duration-200">
+        <div role="dialog" aria-modal="true" aria-labelledby="share-title" className="hl-safe-x fixed inset-0 z-[200000] lg-canvas overflow-y-auto overscroll-contain animate-in fade-in duration-200">
            <div className="min-h-full w-full max-w-[360px] mx-auto flex flex-col justify-start sm:justify-center px-5 pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,var(--hl-safe-b))]">
                <div className="flex justify-between items-center h-12 mb-3">
                    <h3 id="share-title" className="text-[20px] font-semibold tracking-[-0.015em] text-[#141900]">{myCodeView === 'username' ? tr("Username") : tr("Share")}</h3>

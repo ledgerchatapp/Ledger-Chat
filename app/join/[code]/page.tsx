@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { Metadata } from 'next';
 import { Clock, Globe, Lock } from 'lucide-react';
 import Link from 'next/link';
+import { LdSiteHeader } from '@/components/ledger-ds/SystemPage';
 import { isOpenCommunity } from '@/lib/communities/open';
 import { getT } from '@/lib/i18n/server';
 import { getSession } from '@/lib/session';
@@ -150,11 +151,7 @@ async function Layout({ children }: { children: React.ReactNode }) {
   const t = await getT();
   return (
     <div className="min-h-screen bg-[var(--ld-canvas)] flex flex-col font-sans">
-      <header className="flex items-center gap-4 px-4 sm:px-8 h-16 border-b border-[var(--ld-line)] bg-[var(--ld-surface)]">
-        <Link href="/" className="ld-title flex-1">Ledger Chat</Link>
-        <Link href="/status" className="ld-meta underline underline-offset-2">{t("Status")}</Link>
-        <Link href="/docs" className="ld-meta underline underline-offset-2">{t("Help")}</Link>
-      </header>
+      <LdSiteHeader help />
       <main id="main-content" className="flex-1 w-full max-w-md mx-auto px-4 py-10 flex flex-col justify-center">
         {children}
       </main>

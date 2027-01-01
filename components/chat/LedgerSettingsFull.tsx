@@ -24,7 +24,7 @@ import { emojiStyleOf } from '@/lib/chat/emoji-style';
 import { AboutPanel } from '@/components/chat/settings/AboutPanel';
 import { HelpArticlesPanel } from '@/components/chat/settings/HelpArticlesPanel';
 import { HumanVerificationCenter } from '@/components/g8/HumanVerificationCenter';
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Ban,
@@ -416,7 +416,8 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
   // a right-hand pane outside the screen, and a tapped section seemed to do nothing (18 November
   // 2026, Safari and Chrome on phones). The width that counts is what is visible.
   const [phone, setPhone] = useState(false);
-  useEffect(() => {
+  // Before the first paint: on a computer it was drawn as on a phone and then moved to its two columns (0.77 of layout shift, 1 Jan 2027).
+  useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el || typeof window === 'undefined') return;
     const coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -434,7 +435,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
     return () => { ro?.disconnect(); window.removeEventListener('orientationchange', update); window.removeEventListener('resize', update); };
   }, []);
   // Wide: start on Profile, as Signal does. Narrow: the list first.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (wide) setActiveTab((t) => (t === 'home' ? 'profile' : t));
   }, [wide]);
   // Opening a section moves focus to its heading; on one screen at a time, Escape goes back to the list.
@@ -959,7 +960,7 @@ export const LedgerSettingsFull: React.FC<LedgerSettingsFullProps> = ({ myAddres
       data-testid="settings-root"
       data-takes-focus=""
       data-layout={phone ? 'phone' : wide ? 'two-panes' : 'one-pane'}
-      className={`${phone ? 'fixed inset-0 z-[1000] w-screen h-[100dvh]' : 'absolute inset-0 z-[200]'} lg-canvas flex flex-col overflow-hidden`}
+      className={`${phone ? 'hl-safe-x fixed inset-0 z-[1000] w-screen h-[100dvh]' : 'absolute inset-0 z-[200]'} lg-canvas flex flex-col overflow-hidden`}
     >
       {/* ── Header (ld-header, design 199): Back as a 44 px icon, the title on the left. On a phone
           inside a section the same header names the section and goes back to the list. ── */}

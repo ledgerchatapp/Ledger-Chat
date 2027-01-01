@@ -17,7 +17,7 @@ describe('requests to join (122)', () => {
     expect(manage).toContain('<RequestFacts address={a} at={r.at} />');
     expect(manage).toContain("{verified ? t('Verified person') : t('Not verified')}");
     expect(manage).toContain("t('asked on {date}', { date: when })");
-    expect(manage).toMatch(/<UserAvatar address=\{a\} size=\{40\} \/>\s*<div className="flex-1 min-w-0">\s*<p className="text-\[18px\] font-semibold flex items-center gap-1\.5 min-w-0"[^>]*><span className="truncate">\{nameOf\(a, r\)\}/);
+    expect(manage).toMatch(/<UserAvatar address=\{a\} size=\{40\} \/>\s*<div className="flex-1 min-w-0">\s*<p className="text-\[15px\] font-semibold flex items-center gap-1\.5 min-w-0"[^>]*><span className="truncate">\{nameOf\(a, r\)\}/);
   });
   it('says what approving does, true for each kind of community', () => {
     expect(manage).toContain("'When you approve someone, they join and get the earlier posts from members’ devices, encrypted for them.'");

@@ -51,9 +51,10 @@ import { CommunityMediaSheet } from '@/components/communities/CommunityMediaShee
 import { MemberSheet, MembersPanel, useCommunityMembers } from '@/components/communities/MemberSheet';
 import { ChannelColumn, StaffColumn } from '@/components/communities/CommunityColumns';
 import { ARCHIVED_REASON, archivedDate, channelsInOrder, isArchived } from '@/lib/communities/archive';
+import { LdIcon } from '@/components/ledger-ds';
 import { PostBody, PollComposer } from '@/components/communities/PostBody';
 import { isControlMessage, type IndexInput } from '@/lib/communities/media-index';
-import { ContextMenu, useContextMenuTrigger, type MenuAt, type MenuItem } from '@/components/chat/ui/ContextMenu';
+import { ContextMenu, MoreButton, useContextMenuTrigger, type MenuAt, type MenuItem } from '@/components/chat/ui/ContextMenu';
 import { tintFor, initials } from '@/components/chat/ui/kit';
 import { addMissingMembers, mlsGroupOf, postToGroup, readGroupPosts, syncAllCommunityChannels, syncGroupMembers, type CommunityLike } from '@/lib/communities/mls';
 import { createCommunityGroup, requestHistory, restoreChannelGroup, sendHistoryCapsule } from '@/lib/communities/mls';
@@ -1712,7 +1713,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
   const arriving = load === 'loading' && posts.length === 0 && !communityLoaded;
   // Design 124: with several channels, the open one is the title and the community the line under it.
   const channelTitle = channels.length > 1 && activeChannel ? `#${activeChannel.name}` : null;
-  const btn = 'min-h-[48px] min-w-[48px] px-4 rounded-2xl text-[18px] font-semibold flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25';
+  const btn = 'min-h-[44px] min-w-[44px] px-4 rounded-full text-[15px] font-semibold flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25';
 
   return (
     <section className="lg-canvas flex-1 flex h-full min-h-0 min-w-0" aria-label={title}>
@@ -1720,35 +1721,36 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
       {channels.length > 1 && <ChannelColumn channels={channels} activeId={activeChannel?.id ?? null} onPick={setActiveChannelId} />}
       <div ref={pane} className={`${room.pane} relative flex-1 flex flex-col h-full min-h-0 min-w-0`} data-arriving={arriving || undefined} data-testid="community-pane">
       {/* In the middle of the pane and not of the list, which gets shorter when the channels come. */}
-      {arriving && <p className="absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 px-4 text-center text-[18px] pointer-events-none" style={{ color: INK_SOFT }} role="status">{tr("Loading the posts…")}</p>}
-      <header className={`${room.head} lg-bar relative z-20 shrink-0 flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 sm:px-5 py-3`}>
-        <button type="button" onClick={onBack} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Back to your communities")}>
-          <span aria-hidden="true" className="text-[22px] leading-none">‹</span>
-          <span className="hidden sm:inline">{tr("Back")}</span>
+      {arriving && <p className="absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 px-4 text-center text-[15px] pointer-events-none" style={{ color: INK_SOFT }} role="status">{tr("Loading the posts…")}</p>}
+      {/* One line, as in a conversation: back, where one is, search, and the rest behind «⋯» on a phone (1 Jan 2027). The name had a line of its own
+          under five buttons, over the channel that says it again. From 640 px there is room for all of them. */}
+      <header className={`${room.head} lg-bar relative z-20 shrink-0 flex items-center gap-1 sm:gap-2 min-h-16 px-3 sm:px-5 py-2`}>
+        <button type="button" onClick={onBack} className="ld-icon-btn" aria-label={tr("Back to your communities")}>
+          <LdIcon name="back" strokeWidth={2} />
         </button>
-        {/* On a phone the name has its own line, under the buttons: beside them there was room for six letters. */}
-        <div className={`${room.name} flex-1 basis-full order-last sm:basis-0 sm:order-none min-w-0`}>
-          <h1 className="text-[21px] sm:text-[22px] font-semibold leading-tight line-clamp-2 sm:line-clamp-1 [overflow-wrap:anywhere]" style={{ color: INK }}>{channelTitle ?? title}</h1>
+        <div className={`${room.name} flex-1 min-w-0`}>
+          <h1 className="ld-title truncate">{channelTitle ?? title}</h1>
           {channelTitle ? (
-            <p className={`${room.people} text-[16px] leading-snug truncate`} style={{ color: INK_SOFT }}>{members !== null ? `${title} · ${members === 1 ? tr("1 member") : tr("{members} members", { members })}` : title}</p>
+            <p className={`${room.people} text-[13px] leading-[18px] truncate`} style={{ color: INK_SOFT }}>{members !== null ? `${title} · ${members === 1 ? tr("1 member") : tr("{members} members", { members })}` : title}</p>
           ) : members !== null && (
-            <p className={`${room.people} text-[16px] leading-snug`} style={{ color: INK_SOFT }}>{members === 1 ? tr("1 member") : tr("{members} members", { members })}</p>
+            <p className={`${room.people} text-[13px] leading-[18px] truncate`} style={{ color: INK_SOFT }}>{members === 1 ? tr("1 member") : tr("{members} members", { members })}</p>
           )}
         </div>
-        <button type="button" onClick={() => { setSearchOpen((o) => !o); setQuery(''); }} className={`${btn} ${room.extra} lg-pill px-3 rounded-full ml-auto sm:ml-0`} style={{ color: INK }} aria-label={tr("Search in this community")} aria-pressed={searchOpen} title={tr("Search in this community")}>
-          <Search size={21} strokeWidth={1.9} aria-hidden="true" />
+        <button type="button" onClick={() => { setSearchOpen((o) => !o); setQuery(''); }} className={`ld-icon-btn ${room.extra}`} aria-label={tr("Search in this community")} aria-pressed={searchOpen} title={tr("Search in this community")}>
+          <Search size={20} strokeWidth={1.9} aria-hidden="true" />
         </button>
-        <button type="button" onClick={() => setPanel('media')} className={`${btn} ${room.extra} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Shared media")} title={tr("Shared media")}>
-          <Images size={21} strokeWidth={1.9} aria-hidden="true" />
+        <button type="button" onClick={() => setPanel('media')} className={`ld-icon-btn max-sm:!hidden ${room.extra}`} aria-label={tr("Shared media")} title={tr("Shared media")}>
+          <Images size={20} strokeWidth={1.9} aria-hidden="true" />
         </button>
-        <button type="button" onClick={() => setPanel('members')} className={`${btn} ${room.extra} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Members")} title={tr("Members")}>
-          <Users size={21} strokeWidth={1.9} aria-hidden="true" />
+        <button type="button" onClick={() => setPanel('members')} className={`ld-icon-btn max-sm:!hidden ${room.extra}`} aria-label={tr("Members")} title={tr("Members")}>
+          <Users size={20} strokeWidth={1.9} aria-hidden="true" />
         </button>
-        {/* On a phone Manage is its icon, so the channel's name fits beside the four buttons (design 124). */}
-        <button type="button" onClick={onManage} className={`${btn} lg-pill px-3 sm:px-4 rounded-full`} style={{ color: INK }} aria-label={tr("Manage")} title={tr("Manage")}>
-          <Settings2 size={21} strokeWidth={1.9} aria-hidden="true" className="sm:hidden" />
-          <span className="hidden sm:inline">{tr("Manage")}</span>
-        </button>
+        <button type="button" onClick={onManage} className={`${btn} lg-pill max-sm:!hidden`} style={{ color: INK }}>{tr("Manage")}</button>
+        <MoreButton label={tr("More options")} className="sm:!hidden" items={[
+          { label: 'Members', icon: <Users size={18} strokeWidth={1.9} />, onSelect: () => setPanel('members') },
+          { label: 'Shared media', icon: <Images size={18} strokeWidth={1.9} />, onSelect: () => setPanel('media') },
+          { label: 'Manage', icon: <Settings2 size={18} strokeWidth={1.9} />, onSelect: onManage },
+        ]} />
       </header>
       {channels.length > 1 && (
         <nav className={`${room.channels} lg-bar relative z-10 shrink-0 min-[1280px]:hidden`} aria-label={tr("Channels")}>
@@ -1762,7 +1764,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                 onClick={() => { if (!on) { setActiveChannelId(ch.id); } }}
                 aria-pressed={on}
                 data-active={on || undefined}
-                className={`shrink-0 min-h-[44px] px-4 rounded-full text-[16px] font-semibold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25 ${on ? 'bg-[#141900] lg-ink text-white' : 'lg-recessed text-[#141900] hover:bg-[#e8e8e6]'}`}
+                className={`shrink-0 min-h-[36px] px-3.5 rounded-full text-[14px] font-semibold whitespace-nowrap tap-b relative transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25 ${on ? 'bg-[#141900] lg-ink text-white' : 'lg-recessed text-[#141900] hover:bg-[#e8e8e6]'}`}
               >
                 #{ch.name}
                 {ch.archivedAt && <span className="font-medium"> · {tr("Archived")}</span>}
@@ -1777,7 +1779,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setSearchOpen(false); setQuery(''); } }}
             placeholder={tr("Search posts, files and people")} aria-label={tr("Search in this community")}
             className="flex-1 min-w-0 h-11 px-4 rounded-full lg-recessed outline-none text-[16px]" style={{ color: INK }} />
-          {query && <span className="text-[14px] tabular-nums shrink-0" style={{ color: INK_SOFT }} role="status">{tr("{count} found", { count: shownPosts.length })}</span>}
+          {query && <span className="text-[13px] tabular-nums shrink-0" style={{ color: INK_SOFT }} role="status">{tr("{count} found", { count: shownPosts.length })}</span>}
         </div>
       )}
       {pinShown && !query.trim() && (
@@ -1792,7 +1794,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           <Pin size={17} strokeWidth={1.9} className="shrink-0" style={{ color: INK }} aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-[13.5px] font-semibold" style={{ color: INK }}>{pins.length > 1 ? tr("Pinned post {n} of {count}", { n: (pinAt % pins.length) + 1, count: pins.length }) : tr("Pinned post")}</span>
-            <span className="block text-[15px] truncate" style={{ color: INK_SOFT }}>{(pinShown.title && !DEFAULT_TITLE.test(pinShown.title.trim()) ? pinShown.title.trim() : '') || plainSnippet(unwrap(postText(pinShown)).body) || pinShown.title || tr("Message")}</span>
+            <span className="block text-[13px] truncate" style={{ color: INK_SOFT }}>{(pinShown.title && !DEFAULT_TITLE.test(pinShown.title.trim()) ? pinShown.title.trim() : '') || plainSnippet(unwrap(postText(pinShown)).body) || pinShown.title || tr("Message")}</span>
           </span>
         </button>
       )}
@@ -1826,7 +1828,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
 
       {/* Empty when there is nothing to say: then it takes no room. */}
       {moderation && <div className="shrink-0 px-4 sm:px-6 pt-3 empty:hidden"><ModerationBanner community={moderation} isAdmin={isAdmin} /></div>}
-      <p id={`who-reads-${communityId}`} data-open={wholeNotice || undefined} className={`${room.whole} shrink-0 px-4 sm:px-6 py-3 text-[18px] leading-snug lg-card`} style={{ color: INK, visibility: arriving ? 'hidden' : undefined }} role="note">
+      <p id={`who-reads-${communityId}`} data-open={wholeNotice || undefined} className={`${room.whole} shrink-0 px-4 sm:px-6 py-3 text-[15px] leading-snug lg-card`} style={{ color: INK, visibility: arriving ? 'hidden' : undefined }} role="note">
         {tr(mlsGroup ? MLS_VISIBILITY_SENTENCE : openOn ? OPEN_VISIBILITY_SENTENCE : readOnly ? LEGACY_VISIBILITY_SENTENCE : VISIBILITY_SENTENCE)}
       </p>
       {/* The keyboard is not closed by reading it: the press does not take the focus from the box. */}
@@ -1839,11 +1841,11 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
       <div className="relative flex-1 min-h-0 flex flex-col" style={{ visibility: arriving ? 'hidden' : undefined }}>
       <div ref={scroller} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-4 sm:px-6 py-4" data-testid="community-posts">
         {load === 'loading' && posts.length === 0 && !arriving && (
-          <p className="text-[18px] py-10 text-center" style={{ color: INK_SOFT }} role="status">{tr("Loading the posts…")}</p>
+          <p className="text-[15px] py-10 text-center" style={{ color: INK_SOFT }} role="status">{tr("Loading the posts…")}</p>
         )}
         {load === 'waiting' && posts.length === 0 && (
           <div className="py-10 text-center" role="status" data-testid="mls-waiting">
-            <p className="text-[18px] leading-snug" style={{ color: INK }}>{tr("You are in. The posts here are end-to-end encrypted: they appear as soon as another of your devices or a member's device adds this one, together with recent posts from before. You can already write below.")}</p>
+            <p className="text-[15px] leading-snug" style={{ color: INK }}>{tr("You are in. The posts here are end-to-end encrypted: they appear as soon as another of your devices or a member's device adds this one, together with recent posts from before. You can already write below.")}</p>
             {communityLoaded && myRank === null && !about.isPrivate && (
               <button type="button" disabled={joining} onClick={() => void joinCommunity()} className={`${btn} mx-auto mt-4 bg-[#141900] lg-ink text-white hover:bg-[#292e17] disabled:opacity-60`}>
                 {joining ? tr("Joining...") : tr("Join community")}
@@ -1853,26 +1855,26 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
               {checking ? tr("Checking…") : tr("Check encrypted access now")}
             </button>
             {!xmtpClient && (
-              <p className="mt-3 text-[16px] leading-snug" style={{ color: INK_SOFT }}>{tr("Encrypted messaging is still starting on this device. Try again in a few seconds.")}</p>
+              <p className="mt-3 text-[14px] leading-snug" style={{ color: INK_SOFT }}>{tr("Encrypted messaging is still starting on this device. Try again in a few seconds.")}</p>
             )}
           </div>
         )}
         {load === 'error' && posts.length === 0 && (
           <div className="py-10 text-center" role="alert">
-            <p className="text-[18px] leading-snug" style={{ color: INK }}>{tr("The posts could not be loaded. Check your connection and try again.")}</p>
+            <p className="text-[15px] leading-snug" style={{ color: INK }}>{tr("The posts could not be loaded. Check your connection and try again.")}</p>
             <button type="button" onClick={() => { setLoad('loading'); fetchingPosts.current = null; if (!communityLoaded) void fetchCommunity(); void fetchPosts(); }} className={`${btn} mx-auto mt-4 bg-[#141900] lg-ink text-white hover:bg-[#292e17]`}>{tr("Try again")}</button>
           </div>
         )}
         {load === 'ready' && posts.length === 0 && historyPendingUntil === 0 && (
           <div className="py-10 text-center">
-            <p className="text-[18px] leading-snug" style={{ color: INK }}>{readOnly ? tr("There are no old posts in this community.") : tr("No posts yet. Write the first one below.")}</p>
+            <p className="text-[15px] leading-snug" style={{ color: INK }}>{readOnly ? tr("There are no old posts in this community.") : tr("No posts yet. Write the first one below.")}</p>
           </div>
         )}
         {historyPendingUntil > 0 && load === 'ready' && (
-          <p className="max-w-[720px] mx-auto mb-3 text-[15px] leading-snug text-center" style={{ color: INK_SOFT }} role="status" data-testid="mls-history-pending">{tr("Earlier posts are on their way from members' devices.")}</p>
+          <p className="max-w-[720px] mx-auto mb-3 text-[13px] leading-snug text-center" style={{ color: INK_SOFT }} role="status" data-testid="mls-history-pending">{tr("Earlier posts are on their way from members' devices.")}</p>
         )}
         {spam.size > 0 && (
-          <p className="max-w-[720px] mx-auto mb-3 text-[15px] leading-snug text-center" style={{ color: INK_SOFT }} role="note">{tr("The spam filter hid {count} posts in this community.", { count: spam.size })}</p>
+          <p className="max-w-[720px] mx-auto mb-3 text-[13px] leading-snug text-center" style={{ color: INK_SOFT }} role="note">{tr("The spam filter hid {count} posts in this community.", { count: spam.size })}</p>
         )}
         {openOn && earlier.more && !query.trim() && posts.length > 0 && (
           <button type="button" onClick={() => void loadEarlier()} disabled={earlier.busy} aria-busy={earlier.busy} className={`${btn} mx-auto mb-4 lg-pill rounded-full disabled:opacity-60`} style={{ color: INK }}>
@@ -1887,7 +1889,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
             const divider = !query.trim() && p.id === firstUnread ? (
               <li key={`unread-${p.id}`} id={`unread-${chanKey}`} className="flex items-center gap-3 py-1" aria-label={tr("New posts")}>
                 <span className="h-px flex-1 bg-[#d3d4ce]" aria-hidden="true" />
-                <span className="text-[15px] font-semibold" style={{ color: INK }}>{tr("New posts")}</span>
+                <span className="text-[13px] font-semibold" style={{ color: INK }}>{tr("New posts")}</span>
                 <span className="h-px flex-1 bg-[#d3d4ce]" aria-hidden="true" />
               </li>
             ) : null;
@@ -1912,24 +1914,24 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                     </button>
                   ) : (
                   <span
-                    className="w-9 h-9 flex items-center justify-center text-[14px] font-semibold shrink-0 select-none"
+                    className="w-9 h-9 flex items-center justify-center text-[13px] font-semibold shrink-0 select-none"
                     style={{ borderRadius: AVATAR_RADIUS, ...tintFor(p.authorAddress) }}
                     aria-hidden="true"
                   >
                     {initials(author.mine ? '' : author.name, p.authorAddress)}
                   </span>
                   )}
-                  <p className="min-w-0 flex-1 text-[16px] leading-tight">
+                  <p className="min-w-0 flex-1 text-[14px] leading-tight">
                     {isWalletAddress(p.authorAddress)
-                      ? <button type="button" onClick={() => setOpenMember(p.authorAddress!.toLowerCase())} className="font-semibold hover:underline underline-offset-2 text-left" style={{ color: INK }}>{author.name}</button>
+                      ? <button type="button" onClick={() => setOpenMember(p.authorAddress!.toLowerCase())} className="in-line font-semibold hover:underline underline-offset-2 text-left" style={{ color: INK }}>{author.name}</button>
                       : <span className="font-semibold" style={{ color: INK }}>{author.name}</span>}
                     {isWalletAddress(p.authorAddress) ? <GoldTickFor address={p.authorAddress} size={15} className="ml-1" /> : null}
                     {author.wallet ? <span className="ml-1.5 tabular-nums" style={{ color: INK_SOFT }}>{author.wallet}</span> : null}
-                    {when ? <span className="block text-[15px] mt-0.5" style={{ color: INK_SOFT }}>{when}</span> : null}
+                    {when ? <span className="block text-[13px] mt-0.5" style={{ color: INK_SOFT }}>{when}</span> : null}
                     {p.relayed ? <span className="block text-[12.5px] mt-0.5" style={{ color: INK_SOFT }} title={tr("Sent before you joined. Shared with you, encrypted, by a member's device.")}>{tr("Restored history")}</span> : null}
                   </p>
                 </div>
-                {heading && <p className="text-[19px] font-semibold mt-2" style={{ color: INK }}>{heading}</p>}
+                {heading && <p className="text-[16px] font-semibold mt-2" style={{ color: INK }}>{heading}</p>}
                 {(() => {
                   const u = unwrap(text);
                   const r = reactions.get(p.id);
@@ -1938,7 +1940,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                       {u.forwardedFrom && <p className="mt-2 text-[13.5px] italic" style={{ color: INK_SOFT }}>{tr("Forwarded from {from}", { from: u.forwardedFrom })}</p>}
                       {u.reply && (
                         <button type="button" onClick={() => jumpTo(u.reply!.id)}
-                          className="mt-2 w-full text-left border-l-[3px] border-[#141900] lg-recessed rounded-r-xl px-3 py-1.5 text-[14.5px] truncate" style={{ color: INK_SOFT }}>
+                          className="mt-2 w-full text-left border-l-[3px] border-[#141900] lg-recessed rounded-r-xl px-3 py-1.5 text-[13.5px] truncate" style={{ color: INK_SOFT }}>
                           {u.reply.snippet || tr("Message")}
                         </button>
                       )}
@@ -1947,14 +1949,14 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                         <div className="flex flex-wrap items-center gap-1.5 mt-2">
                           {r && [...r.counts].map(([emoji, n]) => (
                             <button key={emoji} type="button" disabled={!live || readOnly || archived} onClick={() => { chatSound('reaction'); void sendControl(r.mine === emoji ? encodeUnreact(p.id) : encodeReaction(p.id, emoji)); }}
-                              className={`icon-btn lg-pill h-8 px-2.5 rounded-full text-[14px] inline-flex items-center gap-1 ${r.mine === emoji ? 'ring-1 ring-[#141900]' : ''}`} aria-pressed={r.mine === emoji}>
+                              className={`icon-btn lg-pill h-8 px-2.5 rounded-full text-[13px] inline-flex items-center gap-1 ${r.mine === emoji ? 'ring-1 ring-[#141900]' : ''}`} aria-pressed={r.mine === emoji}>
                               <span>{emoji}</span><span className="tabular-nums text-[13px]" style={{ color: INK }}>{n}</span>
                             </button>
                           ))}
                           {reactFor === p.id && (
                             <span className="icon-btn inline-flex items-center gap-0.5 h-9 px-1.5 rounded-full lg-sheet" role="group" aria-label={tr("React")}>
                               {QUICK_REACTIONS.map((e) => (
-                                <button key={e} type="button" onClick={() => { setReactFor(null); chatSound('reaction'); void sendControl(r?.mine === e ? encodeUnreact(p.id) : encodeReaction(p.id, e)); }} className="icon-btn w-8 h-8 grid place-items-center rounded-full text-[18px] hover:bg-black/[0.05]" aria-label={e}>{e}</button>
+                                <button key={e} type="button" onClick={() => { setReactFor(null); chatSound('reaction'); void sendControl(r?.mine === e ? encodeUnreact(p.id) : encodeReaction(p.id, e)); }} className="icon-btn w-8 h-8 grid place-items-center rounded-full text-[15px] hover:bg-black/[0.05]" aria-label={e}>{e}</button>
                               ))}
                               <button type="button" onClick={() => setReactFor(null)} className="icon-btn w-8 h-8 grid place-items-center rounded-full hover:bg-black/[0.05]" aria-label={tr("Close")}><X size={15} /></button>
                             </span>
@@ -1965,13 +1967,13 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                   );
                 })()}
                 {query.trim() && !p.state && (
-                  <button type="button" onClick={() => jumpTo(p.id)} className="mt-2 text-[15px] font-semibold underline underline-offset-2" style={{ color: INK }}>{tr("Show in the conversation")}</button>
+                  <button type="button" onClick={() => jumpTo(p.id)} className="mt-2 text-[13px] font-semibold underline underline-offset-2" style={{ color: INK }}>{tr("Show in the conversation")}</button>
                 )}
-                {p.state === 'sending' && <p className="text-[16px] mt-2" style={{ color: INK_SOFT }} role="status">{tr("Sending…")}</p>}
-                {p.state === 'queued' && <p className="text-[16px] mt-2" style={{ color: INK_SOFT }} role="status" data-testid="queued-status">{openOn ? tr("Waiting for a connection. It is sent when you are back online.") : tr(access.queued)} {!openOn && access.phase === 'writing' ? null : typeof indexedDB === 'undefined' ? tr("Keep this tab open until it is sent.") : tr("It is kept on this device until then.")}</p>}
+                {p.state === 'sending' && <p className="text-[14px] mt-2" style={{ color: INK_SOFT }} role="status">{tr("Sending…")}</p>}
+                {p.state === 'queued' && <p className="text-[14px] mt-2" style={{ color: INK_SOFT }} role="status" data-testid="queued-status">{openOn ? tr("Waiting for a connection. It is sent when you are back online.") : tr(access.queued)} {!openOn && access.phase === 'writing' ? null : typeof indexedDB === 'undefined' ? tr("Keep this tab open until it is sent.") : tr("It is kept on this device until then.")}</p>}
                 {p.state === 'failed' && (
                   <div className="mt-2" role="alert">
-                    <p className="text-[17px] font-semibold leading-snug" style={{ color: DANGER }}>{p.error ? tr(p.error) : null}</p>
+                    <p className="text-[15px] font-semibold leading-snug" style={{ color: DANGER }}>{p.error ? tr(p.error) : null}</p>
                     <div className="flex flex-wrap gap-2 mt-2">
                       <button type="button" onClick={() => submit(text, p.id)} className={`${btn} bg-[#141900] lg-ink text-white hover:bg-[#292e17]`}>{tr("Try again")}</button>
                       <button type="button" onClick={() => dismiss(p.id)} className={`${btn} lg-pill rounded-full`} style={{ color: INK }}>{tr("Remove")}</button>
@@ -2003,7 +2005,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           className={`absolute right-4 sm:right-6 ${!atBottom && posts.length > 0 ? 'bottom-[76px]' : 'bottom-4'} z-10 min-w-[48px] h-12 px-3 rounded-full lg-pill flex items-center justify-center gap-1.5 shadow-[0_6px_20px_rgba(20,25,0,0.16)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25`}
           style={{ color: INK }}
           aria-label={tr("{count} mentions of you. Go to the next one", { count: unreadMentions.length })}>
-          <span className="min-w-[24px] h-6 px-1.5 rounded-full bg-[#c8fa00] text-[#141900] text-[14px] font-semibold tabular-nums flex items-center justify-center">{unreadMentions.length > 99 ? '99+' : unreadMentions.length}</span>
+          <span className="min-w-[24px] h-6 px-1.5 rounded-full bg-[#c8fa00] text-[#141900] text-[13px] font-semibold tabular-nums flex items-center justify-center">{unreadMentions.length > 99 ? '99+' : unreadMentions.length}</span>
           <AtSign size={21} strokeWidth={2} aria-hidden="true" />
         </button>
       )}
@@ -2017,7 +2019,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           style={{ color: INK }}
           aria-label={newBelow > 0 ? tr("{count} new posts. Go to the latest post", { count: newBelow }) : tr("Go to the latest post")}
         >
-          {newBelow > 0 && <span className="lg-ink min-w-[24px] h-6 px-1.5 rounded-full bg-[#141900] text-white text-[14px] font-semibold tabular-nums flex items-center justify-center">{newBelow > 99 ? '99+' : newBelow}</span>}
+          {newBelow > 0 && <span className="lg-ink min-w-[24px] h-6 px-1.5 rounded-full bg-[#141900] text-white text-[13px] font-semibold tabular-nums flex items-center justify-center">{newBelow > 99 ? '99+' : newBelow}</span>}
           <ArrowDown size={22} strokeWidth={2} aria-hidden="true" />
         </button>
       )}
@@ -2037,15 +2039,15 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
               (re-creating adds nobody: each member chooses to join). */}
           <div className="max-w-[720px] mx-auto">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <h2 className="text-[19px] font-semibold leading-snug" style={{ color: INK }}>{tr(READ_ONLY_TITLE)}</h2>
+              <h2 className="text-[16px] font-semibold leading-snug" style={{ color: INK }}>{tr(READ_ONLY_TITLE)}</h2>
               <span className="ld-status ld-status--muted" data-testid="legacy-read-only-status">
                 <Lock size={16} aria-hidden="true" />{tr("Read-only")}
               </span>
             </div>
-            <p className="text-[18px] leading-snug mt-1" style={{ color: INK }}>{tr(READ_ONLY_SENTENCE)}</p>
+            <p className="text-[15px] leading-snug mt-1" style={{ color: INK }}>{tr(READ_ONLY_SENTENCE)}</p>
             {successorId ? (
               <>
-                <p className="text-[18px] leading-snug mt-3" style={{ color: INK }}>{tr("It continues as a new community where posts are end-to-end encrypted and our server does not store them. Joining is your choice.")}</p>
+                <p className="text-[15px] leading-snug mt-3" style={{ color: INK }}>{tr("It continues as a new community where posts are end-to-end encrypted and our server does not store them. Joining is your choice.")}</p>
                 <button type="button" onClick={follow} disabled={moving === 'working'} className="ld-btn ld-btn--primary mt-3">
                   {moving === 'working' ? tr("Joining…") : tr("Join the encrypted community")}
                 </button>
@@ -2057,7 +2059,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                 </button>
               ) : (
                 <div className="mt-3" data-testid="legacy-recreate-confirm">
-                  <p className="text-[18px] leading-snug" style={{ color: INK }}>{tr("A new community starts with the same name, and its posts are end-to-end encrypted. Members are not added for them: each one sees a button here to join. Old posts are not copied.")}</p>
+                  <p className="text-[15px] leading-snug" style={{ color: INK }}>{tr("A new community starts with the same name, and its posts are end-to-end encrypted. Members are not added for them: each one sees a button here to join. Old posts are not copied.")}</p>
                   <div className="flex flex-wrap gap-2 mt-3">
                     <button type="button" onClick={recreate} disabled={moving === 'working'} className="ld-btn ld-btn--primary">
                       {moving === 'working' ? tr("Creating…") : tr("Create the encrypted community")}
@@ -2067,9 +2069,9 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                 </div>
               )
             ) : (
-              <p className="text-[18px] leading-snug mt-3" style={{ color: INK_SOFT }}>{tr("An owner or admin can re-create it end-to-end encrypted. You will then see a button here to join.")}</p>
+              <p className="text-[15px] leading-snug mt-3" style={{ color: INK_SOFT }}>{tr("An owner or admin can re-create it end-to-end encrypted. You will then see a button here to join.")}</p>
             )}
-            {moveError && <p className="text-[17px] font-semibold leading-snug mt-2" style={{ color: DANGER }} role="alert">{moveError}</p>}
+            {moveError && <p className="text-[15px] font-semibold leading-snug mt-2" style={{ color: DANGER }} role="alert">{moveError}</p>}
           </div>
         </div>
       ) : archived ? (
@@ -2092,7 +2094,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
           {awaitingAccess && (
             <div className="lg-card mb-2 rounded-2xl px-3.5 py-3" role="status" aria-live="polite" data-testid="mls-access-card">
               <div className="flex items-start gap-3">
-                <p className="flex-1 min-w-0 text-[14.5px] leading-snug" style={{ color: INK }} data-testid="mls-access-text" data-phase={access.phase}>
+                <p className="flex-1 min-w-0 text-[13.5px] leading-snug" style={{ color: INK }} data-testid="mls-access-text" data-phase={access.phase}>
                   {tr(access.text, { seconds: access.waitedS })}
                 </p>
                 <button type="button" onClick={() => { void checkAccess(); }} disabled={checking || !online} aria-busy={checking}
@@ -2122,7 +2124,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                     {tr("You can recreate this channel: every member is added to a new encrypted channel at once. Posts of the old one stay on the devices that still have it.")}
                   </p>
                   <button type="button" onClick={() => { void recreateChannel(); }} disabled={restoring || !online} aria-busy={restoring}
-                    className="mt-2 w-full min-h-[44px] rounded-full text-[14.5px] font-semibold text-white disabled:opacity-60" style={{ background: ground('#141900') }} data-testid="mls-recreate-button">
+                    className="mt-2 w-full min-h-[44px] rounded-full text-[15px] font-semibold text-white disabled:opacity-60" style={{ background: ground('#141900') }} data-testid="mls-recreate-button">
                     {restoring ? tr("Recreating…") : tr("Recreate the encrypted channel")}
                   </button>
                   {recreateError && <p className="mt-1.5 text-[13.5px]" style={{ color: words('#c0362c') }} role="alert">{tr(recreateError)}</p>}
@@ -2130,12 +2132,12 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
               )}
             </div>
           )}
-          <label htmlFor={`community-write-${communityId}`} className={`${room.label} block text-[15px] font-semibold mb-1.5 px-1`} style={{ color: INK_SOFT }}>
+          <label htmlFor={`community-write-${communityId}`} className={`${room.label} block text-[13px] font-semibold mb-1.5 px-1`} style={{ color: INK_SOFT }}>
             {tr("Write a post")}
           </label>
           {replyTo && (
             <div className="lg-card flex items-center gap-2 mb-2 border-l-[3px] border-[#141900] rounded-2xl pl-3 pr-1 py-1.5">
-              <span className="flex-1 min-w-0 text-[14.5px] truncate" style={{ color: INK_SOFT }}>{tr("Replying to: {text}", { text: replyTo.snippet || tr("Message") })}</span>
+              <span className="flex-1 min-w-0 text-[13.5px] truncate" style={{ color: INK_SOFT }}>{tr("Replying to: {text}", { text: replyTo.snippet || tr("Message") })}</span>
               <button type="button" onClick={() => setReplyTo(null)} className="icon-btn w-9 h-9 grid place-items-center rounded-full hover:bg-black/[0.05]" aria-label={tr("Cancel reply")}><X size={16} /></button>
             </div>
           )}
@@ -2143,16 +2145,16 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
             <button type="button" disabled={joining} onClick={() => void joinCommunity()} className="mb-2 w-full min-h-[44px] rounded-2xl bg-[#141900] lg-ink text-white text-[15px] font-semibold disabled:opacity-50">{joining ? tr("Joining...") : tr("Join community")}</button>
           )}
           {!mayWrite && communityLoaded && myRank === null && about.isPrivate && (
-            <p className="mb-2 text-[16px] leading-snug" style={{ color: INK_SOFT }} role="note">{tr("Only members can post here.")}</p>
+            <p className="mb-2 text-[14px] leading-snug" style={{ color: INK_SOFT }} role="note">{tr("Only members can post here.")}</p>
           )}
           {!mayWrite && (!communityLoaded || myRank !== null) && (
-            <p className="mb-2 text-[16px] leading-snug" style={{ color: INK_SOFT }} role="note">{tr("Only the owner, admins and moderators can post in this community.")}</p>
+            <p className="mb-2 text-[14px] leading-snug" style={{ color: INK_SOFT }} role="note">{tr("Only the owner, admins and moderators can post in this community.")}</p>
           )}
           {live && rules.slowModeSeconds > 0 && !isPrivileged(myRank) && (
             slowLeft > 0 ? (
-              <p className="mb-2 text-[15px] leading-snug text-center tabular-nums" style={{ color: INK_SOFT }} role="status" data-testid="slow-mode-wait">{tr("Slow mode: you can post again in {time}", { time: formatWait(slowLeft) })}</p>
+              <p className="mb-2 text-[13px] leading-snug text-center tabular-nums" style={{ color: INK_SOFT }} role="status" data-testid="slow-mode-wait">{tr("Slow mode: you can post again in {time}", { time: formatWait(slowLeft) })}</p>
             ) :
-            <p className="mb-2 text-[15px] leading-snug" style={{ color: INK_SOFT }}>{tr("Slow mode: one post every {time}.", { time: rules.slowModeSeconds >= 3600 ? tr('1 hour') : rules.slowModeSeconds >= 60 ? tr('{n} min', { n: rules.slowModeSeconds / 60 }) : tr('{n} s', { n: rules.slowModeSeconds }) })}</p>
+            <p className="mb-2 text-[13px] leading-snug" style={{ color: INK_SOFT }}>{tr("Slow mode: one post every {time}.", { time: rules.slowModeSeconds >= 3600 ? tr('1 hour') : rules.slowModeSeconds >= 60 ? tr('{n} min', { n: rules.slowModeSeconds / 60 }) : tr('{n} s', { n: rules.slowModeSeconds }) })}</p>
           )}
           <div className={`${room.field} relative`}>
           {mention && mentionList.length > 0 && (
@@ -2164,7 +2166,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                     className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left ${i === mentionRow ? 'bg-black/[0.06]' : ''}`}>
                     <UserAvatar address={c.address} size={32} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1 text-[16px] font-semibold min-w-0" style={{ color: INK }}><span className="truncate">{c.name}</span><GoldTickFor address={c.address} size={14} /></span>
+                      <span className="flex items-center gap-1 text-[14px] font-semibold min-w-0" style={{ color: INK }}><span className="truncate">{c.name}</span><GoldTickFor address={c.address} size={14} /></span>
                       <span className="block text-[13px] font-mono" style={{ color: INK_SOFT }}>{shortWallet(c.address)}</span>
                     </span>
                   </button>
@@ -2189,7 +2191,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
             aria-autocomplete="list"
             aria-activedescendant={mention && mentionList.length ? `mention-${communityId}-${mentionRow}` : undefined}
             placeholder={slowLeft > 0 ? tr("Wait {time}", { time: formatWait(slowLeft) }) : channelTitle ? tr("Message in {channel}", { channel: channelTitle }) : tr("Write your message here")}
-            className={`${room.box} lg-composer w-full rounded-[24px] outline-none px-5 py-3 text-[18px] leading-relaxed resize-none placeholder:text-[#626554]`}
+            className={`${room.box} lg-composer w-full rounded-[24px] outline-none px-5 py-3 text-[16px] leading-relaxed resize-none placeholder:text-[#626554]`}
             style={{ color: INK }}
           />
           </div>
@@ -2206,7 +2208,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                   className={`${btn} icon-btn px-3 rounded-full ${rec ? 'bg-[#fdeeec] text-[#c0362c]' : 'lg-orb'} disabled:opacity-50`} style={rec ? undefined : { color: INK }}
                   aria-label={rec ? tr("Stop and send voice message") : tr("Record a voice message")} title={rec ? tr("Stop and send voice message") : tr("Record a voice message")} aria-pressed={!!rec}>
                   {rec ? <Square size={18} strokeWidth={2.2} aria-hidden="true" /> : <Mic size={21} strokeWidth={1.9} aria-hidden="true" />}
-                  {rec && <span className="tabular-nums text-[15px]">{Math.floor(recSecs / 60)}:{String(recSecs % 60).padStart(2, '0')}</span>}
+                  {rec && <span className="tabular-nums text-[13px]">{Math.floor(recSecs / 60)}:{String(recSecs % 60).padStart(2, '0')}</span>}
                 </button>
                 <button type="button" onClick={() => { if (allowed('poll')) setPollOpen(true); }} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Create a poll")} title={tr("Create a poll")}>
                   <BarChart3 size={21} strokeWidth={1.9} aria-hidden="true" />
@@ -2214,7 +2216,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                 <button type="button" onClick={() => setArticleOpen(true)} className={`${btn} lg-pill px-3 rounded-full`} style={{ color: INK }} aria-label={tr("Write an article")} title={tr("Write an article")}>
                   <BookOpen size={21} strokeWidth={1.9} aria-hidden="true" />
                 </button>
-                {attaching && <span className="text-[14px] truncate" style={{ color: INK_SOFT }} role="status">{attaching}</span>}
+                {attaching && <span className="text-[13px] truncate" style={{ color: INK_SOFT }} role="status">{attaching}</span>}
               </>
             )}
             <button type="submit" disabled={!draft.trim()} className={`${btn} ml-auto px-6 rounded-full bg-[#141900] lg-ink text-white hover:bg-[#292e17] disabled:bg-[#e8e8e6] disabled:text-[#4b4f3b]`}>

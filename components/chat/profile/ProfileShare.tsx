@@ -172,7 +172,7 @@ export function ProfilePanel({ address, name, photo, onEditName, onEditUsername,
           </Row>
         ) : u.error && !u.username ? (
           <Row icon={<AtSign size={18} strokeWidth={1.8} style={{ color: INK }} />} trailing={<RetryButton onRetry={u.reload} />}>
-            <span className="text-[14px] leading-snug" style={{ color: words('#c0362c') }} role="alert">{u.error}</span>
+            <span className="text-[14px] leading-snug" style={{ color: words('#c0362c') }} role="alert">{tr(u.error)}</span>
           </Row>
         ) : u.username ? (
           <div className="relative" ref={menuRef}>
@@ -575,7 +575,7 @@ export function ProfileSharePanel({ address, onEditUsername }: { address: string
         <p className="flex justify-center">
           <span className="ld-status ld-status--danger"><AlertCircle size={16} aria-hidden="true" />{tr("Your QR code could not load")}</span>
         </p>
-        <p className="ld-meta !mt-2">{u.error}</p>
+        <p className="ld-meta !mt-2">{tr(u.error)}</p>
         <div className="mt-4 flex justify-center">
           <RetryButton onRetry={u.reload} />
         </div>

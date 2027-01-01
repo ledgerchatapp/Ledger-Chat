@@ -36,11 +36,15 @@ Titulares en Martel 400: `ld-display` 28/30, espaciado -4,5 %. Todo lo demás en
 
 ## 4. Componentes (`components/ledger-ds`)
 
-`LdHeader` (64, Volver de 44, un `h1`), `LdCard`, `LdSection`, `LdRow` (56 de alto mínimo), `LdNote`, `LdWarn`, `LdStatus` (icono y palabra), `LdButton` (`primary` 48, `secondary` 40, `compact` 36, `danger` nunca principal, `text`), `LdBar` (una acción principal y una línea de ayuda), `LdSwitch`, `LdToggleRow`, `LdRadioGroup`, `LdSegmented`, `LdSheet` (Escape y el fondo la cierran), `LdToast` (4 s, nunca para errores que exigen actuar).
+`LdHeader` (64, Volver de 44, un `h1`; **toda cabecera de la app es así**, sin flechas escritas como «‹» ni la palabra «Atrás» en su lugar), `LdSiteHeader` (la de una página suelta: 404, invitación, perfil compartido, agente), `LdCard`, `LdSection`, `LdRow` (56 de alto mínimo), `LdNote`, `LdWarn`, `LdStatus` (icono y palabra), `LdButton` (`primary` 48, `secondary` 40, `compact` 36, `danger` nunca principal, `text`), `LdBar` (una acción principal y una línea de ayuda), `LdSwitch`, `LdToggleRow`, `LdRadioGroup`, `LdSegmented`, `LdSheet` (Escape y el fondo la cierran; hoja abajo en un teléfono, tarjeta en el centro desde 640 px), `LdToast` (4 s, nunca para errores que exigen actuar).
+
+**Lo que se puede hacer con una fila** (un miembro, un canal) va en un solo botón, «⋯» (`MoreButton`, `components/chat/ui/ContextMenu.tsx`), no en tres seguidos. **Un botón solo** nunca pasa de 560 px de ancho. **Lo que cubre la pantalla entera** lleva la clase `hl-safe-x`, que en un iPhone tumbado lo aparta de la cámara.
 
 ## 5. Estados que resuelve cada pantalla
 
 Por defecto, cargando (esqueleto sin brillo animado), vacío, error (qué pasó y si se envió algo), sin conexión, sin permiso, texto largo y en alemán, texto al 200 % y modo oscuro (`docs/design/DARK_MODE.md`; se mide con `scripts/ui/dark-audit.mjs`).
+
+Cada pantalla se mide en catorce dispositivos que existen, con el alto que deja su navegador: `scripts/ui/estructura.mjs` (palabra partida, icono sobre un texto, texto que sale de su botón, botón de lado a lado, mando bajo la cámara, letra de menos de 10,5 puntos).
 
 ## 6. Texto
 

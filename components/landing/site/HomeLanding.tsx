@@ -71,7 +71,7 @@ export async function HomeLanding() {
           {/* Hero */}
           <section className={h.hero} aria-labelledby="hero-title">
             <div className={`${s.wrap} ${h.heroGrid}`}>
-              <div>
+              <div data-hero-words="">
                 <h1 className={s.h1} id="hero-title">{H.HOME_HERO.title}</h1>
                 <p className={s.lede}>{H.HOME_HERO.line}</p>
                 <div className={s.actions}>
@@ -155,7 +155,7 @@ export async function HomeLanding() {
           ))}
 
           {/* The one switch of the page. It stays at the foot of the screen for as long as there are screens to turn. */}
-          <fieldset className={h.switch}>
+          <fieldset className={h.switch} data-switch="">
             <legend className={s.srOnly}>{TWO_SIDES.legend}</legend>
             <label><input type="radio" name="side" value="inside" defaultChecked autoComplete="off" /><span>{TWO_SIDES.inside}</span></label>
             <label><input type="radio" name="side" value="outside" autoComplete="off" /><span>{TWO_SIDES.outside}</span></label>

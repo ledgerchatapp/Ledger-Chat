@@ -18,12 +18,21 @@ export function ScrollMotion() {
     // decoration, so it happens with reduced motion too, without the transition (phones.module.css).
     const talk = site.querySelector<HTMLElement>('[data-talk]');
     const steps = talk ? Array.from(talk.querySelectorAll<HTMLElement>('[data-step]')) : [];
+    // The switch at the foot never covers the first words nor their buttons (home.module.css).
+    const sw = site.querySelector<HTMLElement>('[data-switch]'), words = Array.from(site.querySelectorAll<HTMLElement>('[data-hero-words] > *'));
+    const clear = () => {
+      if (!sw) return;
+      const b = sw.getBoundingClientRect();
+      const on = words.some((w) => { const r = w.getBoundingClientRect(); return r.bottom > b.top - 8 && r.top < b.bottom && r.right > b.left && r.left < b.right; });
+      if (on === sw.hasAttribute('data-clear')) sw.toggleAttribute('data-clear', !on);
+    };
     const turn = () => {
       // Beside the phone on a wide screen, over it on a narrow one (home.module.css).
       const line = window.innerHeight * (window.innerWidth >= 900 ? 0.5 : 0.7);
       let at = 0;
       steps.forEach((el, i) => { if (el.getBoundingClientRect().top < line) at = i; });
       if (talk && talk.dataset.at !== String(at)) talk.dataset.at = String(at);
+      clear();
     };
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       turn();

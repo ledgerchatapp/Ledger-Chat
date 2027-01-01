@@ -23,7 +23,8 @@ export function ChatSelectionHeader({ count, onClose }: { count: number; onClose
   );
 }
 
-const ACT = 'flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[64px] flex-1 rounded-xl border-0 bg-transparent text-[12.5px] font-medium disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141900]';
+// Each as wide as its word and a share of what is left: four equal parts put «Archivieren» against «Stummschalten».
+const ACT = 'flex flex-col items-center justify-center gap-1 min-h-[52px] min-w-[64px] flex-auto px-0.5 rounded-xl border-0 bg-transparent text-[12px] font-medium whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141900]';
 
 export function ChatSelectionActions({ plan, onArchive, onMute, onRead, onDelete }: {
   plan: SelectionPlan;

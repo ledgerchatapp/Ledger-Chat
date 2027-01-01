@@ -214,7 +214,7 @@ describe('144: the screens', () => {
     expect(src).toMatch(/<ConfirmDialog\s+open=\{!!archiving\}/);
     expect(src).toContain("t('Nobody will be able to write in #{name}. What was posted stays and can be read. You can unarchive it whenever you want.'");
     expect(src).toContain('(mls ? \' \' + t(ARCHIVED_ENFORCEMENT_MLS) : \'\')');
-    expect(src).toMatch(/\{i > 0 && \(\s*isArchived\(c\)/);
+    expect(src).toMatch(/\{i > 0 && confirm !== c\.id && \(\s*<MoreButton[^\n]*items=\{\[\s*isArchived\(c\)/); // in the «⋯» of its row since 1 Jan 2027
     expect(src).not.toMatch(/onMouseEnter|group-hover:/);
     expect(ARCHIVED_ENFORCEMENT_MLS).toContain('A modified or older app could still post.');
   });

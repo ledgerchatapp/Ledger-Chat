@@ -621,7 +621,7 @@
 
 .qrBox {
   /* Large enough for a phone camera at arm's length, like WhatsApp Web's code. */
-  /* /connect renders at zoom 0.67 from 640 px (globals.css hl-zoom-67-target): 380 px is ~255 px on screen. */
+  /* On a computer /connect is drawn at 80 % (globals.css, hl-zoom-67-target): 380 px is ~305 px on the screen. */
   width: min(380px, 80vw);
   height: min(380px, 80vw);
   /* The branded code carries its own three-module quiet zone (components/chat/profile/BrandedQr). */
@@ -1042,11 +1042,11 @@
 .zkPrimary:focus-visible, .zkSecondary:focus-visible { outline: 2px solid #141900; outline-offset: 3px; }
 .zkHint { margin: 2px 2px 0; font-size: 13px; line-height: 1.45; color: #626554; }
 
-/* The ZKPassport code is dense: give it room. /connect is zoomed to 0.67 from 640 px, so 620 px here is
-   about 415 px on screen and the code itself about 375 px (29 Nov 2026: scanners needed 200 % zoom). */
+/* The ZKPassport code is dense: give it room. /connect is drawn at 80 % on a computer, so 620 px here is
+   about 495 px on screen (29 Nov 2026: scanners needed 200 % zoom). */
 .form:has([data-zk-qr]) { max-width: 880px; }
 /* Second pass, same day: at 100 % it still needed 175 %. While the code is on screen the sign-in card
-   takes the whole window (the about card steps aside) and the code is about 800 px here, ~535 px on screen. */
+   takes the whole window (the about card steps aside) and the code is about 800 px here, ~640 px on screen. */
 @media (min-width: 1024px) {
   .root:has([data-zk-qr]) { grid-template-columns: minmax(0, 1fr); }
   .root:has([data-zk-qr]) .about { display: none; }
@@ -1096,6 +1096,21 @@
 .title {
   font-size: clamp(38px, 4vw, 50px);
   line-height: 0.98;
+}
+
+/* On a computer the card stays whole in the window while the other side scrolls: it took the height of what is beside it, and on a laptop its phone
+   was cut by the foot (1 Jan 2027). --hl-zoom because vh does not follow the zoom of the page. */
+@media (min-width: 1024px) {
+  .root .about,
+  .root:not([data-stage="choose"]) .about {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+    height: calc(100vh / var(--hl-zoom, 1) - 24px);
+    min-height: max-content;
+  }
+  .root .showcase { flex: 1 0 auto; min-height: 300px; }
+  .root .visual { min-height: 300px; }
 }
 
 /* ZKPassport is the way in: the identity card's gold, quietly. */

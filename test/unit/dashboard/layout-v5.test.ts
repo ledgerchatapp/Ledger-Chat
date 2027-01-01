@@ -35,9 +35,9 @@ describe('dashboard layout v5', () => {
     expect(status).toMatch(/<span className=\{s\.sign\} aria-hidden="true" \/>\s*\{say\(x\.state\)\}/);
     for (const tone of ['wait', 'off', 'id', 'bad']) expect(css).toContain(`.tile[data-tone='${tone}'] .sign`);
     // Down or failed reads without colour: the word turns to ink ground.
-    expect(css).toMatch(/\.tile\[data-tone='bad'\] \.tileState \{[^}]*background: var\(--ink\)/);
+    expect(css).toMatch(/\.tile\[data-tone='bad'\] \{[^}]*background: var\(--ink\)/);
     // Lime is the one lit thing: the live chip, with ink on it.
-    expect(css).toMatch(/\.liveChip \{[^}]*background: var\(--lit\); color: var\(--ink\)/);
+    expect(css).toMatch(/\.liveChip \{[^}]*background: var\(--lit\); color: var\(--ld-on-lit\)/);
     expect((css.match(/var\(--lit\)/g) ?? []).length).toBe(1);
   });
 

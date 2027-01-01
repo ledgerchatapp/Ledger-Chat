@@ -22,7 +22,7 @@ describe('Contact info on phones', () => {
   it('the panel covers the whole screen on phones; the 400 px drawer is only for wide screens', () => {
     const src = read('components/chat/ContactInfoPanel.tsx');
     expect(src).not.toContain('w-full sm:w-[400px]');
-    expect(src).toContain("'lg-canvas fixed inset-0 z-[250001] w-full max-w-none flex flex-col'");
+    expect(src).toContain("'hl-safe-x lg-canvas fixed inset-0 z-[250001] w-full max-w-none flex flex-col'");
     expect(src).toContain('const compact = useCompactLayout();');
     expect(src).toContain('pt-[max(8px,env(safe-area-inset-top))]');
     expect(src).toContain('pb-[max(28px,var(--hl-safe-b))]');

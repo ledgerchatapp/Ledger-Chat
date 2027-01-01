@@ -45,7 +45,7 @@ describe('minimised call (168)', () => {
   it('the expanded island returns to the full call with an icon and the word «Back»', () => {
     const h = html(present(call('active'), ctx).expanded);
     expect(h).toContain('data-testid="island-call-back"');
-    expect(h).toMatch(/data-testid="island-call-back"[^>]*>[\s\S]*?<svg[\s\S]*?<\/svg>\s*Back to the call<\/button>/);
+    expect(h).toMatch(/data-testid="island-call-back"[^>]*>[\s\S]*?<svg[\s\S]*?<\/svg>\s*<span[^>]*>Back to the call<\/span><\/button>/);
     // The visible word is the button's name: no aria-label that would replace it.
     expect(h).not.toMatch(/aria-label="Open the full call"/);
     // The other keys are unchanged: mute, floating window, end.

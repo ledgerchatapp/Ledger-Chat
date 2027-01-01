@@ -186,11 +186,11 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-[999999] lg-canvas text-[#141900] overflow-y-auto font-sans flex flex-col selection:bg-[#f2ede4]">
-      <div className="flex-1 w-full max-w-2xl mx-auto flex flex-col relative px-6 py-12 md:px-12 md:py-20 justify-center">
+    <div className="hl-safe-x fixed inset-0 z-[999999] lg-canvas text-[#141900] overflow-y-auto font-sans flex flex-col selection:bg-[#f2ede4]">
+      <div className="flex-1 w-full max-w-2xl mx-auto flex flex-col relative px-6 pt-[max(24px,env(safe-area-inset-top))] pb-[max(24px,var(--hl-safe-b))] md:px-12 md:py-10">
         
         {/* Progress (design 001): the product, "Step n of N" in words, and one ink bar per step. */}
-        <div className="absolute top-6 left-6 right-6 md:left-12 md:right-12 flex flex-col gap-2" data-testid="onboarding-progress">
+        <div className="shrink-0 flex flex-col gap-2" data-testid="onboarding-progress">
           <div className="flex items-center justify-between gap-3">
             <span className="ld-meta" style={{ color: 'var(--ld-ink)', fontWeight: 600 }}>Ledger Chat</span>
             <span className="ld-meta" data-testid="onboarding-step">{t("Step {n} of {total}", { n: shownStep, total: totalSteps })}</span>
@@ -210,7 +210,7 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
           </div>
         </div>
 
-        <div className="relative w-full h-full flex items-center justify-center min-h-[500px]">
+        <div className="relative w-full flex-1 flex items-center justify-center py-5 md:py-7">
           <AnimatePresence mode="wait">
             
             {/* STEP 1 — Welcome (design 001): three things worth knowing, the language (022), one action. */}
@@ -221,7 +221,7 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                className="w-full max-w-md mx-auto flex flex-col gap-6 text-left"
+                className="w-full max-w-md mx-auto flex flex-col gap-4 md:gap-6 text-left"
                 data-testid="onboarding-welcome"
               >
                 <div>
@@ -256,14 +256,13 @@ export function LedgerChatOnboarding({ address, onComplete }: OnboardingProps) {
 
                 <LanguagePicker variant="start" account={address} />
 
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="ld-btn ld-btn--primary"
-                >
-                  {t("Begin Setup")}
-                  <ChevronRight size={20} aria-hidden="true" />
-                </button>
+                {/* At hand without going down: on a phone of 360 it was 200 px under the foot of the screen. */}
+                <div className="sticky bottom-0 z-10 -mx-6 px-6 pt-5 pb-[max(12px,var(--hl-safe-b))] bg-gradient-to-t from-[#fff9f2] from-70% to-transparent md:static md:mx-0 md:p-0 md:bg-none">
+                  <button type="button" onClick={handleNext} className="ld-btn ld-btn--primary">
+                    {t("Begin Setup")}
+                    <ChevronRight size={20} aria-hidden="true" />
+                  </button>
+                </div>
               </motion.div>
             )}
 

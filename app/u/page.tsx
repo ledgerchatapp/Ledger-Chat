@@ -11,7 +11,7 @@
  * never asks the server who the link belongs to; the chat does that after sign-in.
  */
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { LdSiteHeader } from '@/components/ledger-ds/SystemPage';
 import { useRouter } from 'next/navigation';
 import { useT } from '@/lib/i18n/client';
 
@@ -26,10 +26,7 @@ export default function ProfileLinkPage() {
   }, [router]);
   return (
     <main id="main-content" className="min-h-[100dvh] flex flex-col" style={{ background: 'var(--ld-canvas)' }} data-testid="profile-link-page">
-      <header className="flex items-center justify-between px-4 sm:px-8 h-16">
-        <p className="ld-title">Ledger Chat</p>
-        <Link href="/status" className="ld-btn ld-btn--text ld-btn--compact" style={{ width: 'auto' }}>{t("Status")}</Link>
-      </header>
+      <LdSiteHeader />
       <div className="flex-1 flex items-center justify-center px-4 pb-16">
         <div className="w-full max-w-sm flex flex-col gap-3">
           <div className="ld-card ld-card--pad text-center" role={bad ? 'alert' : 'status'}>

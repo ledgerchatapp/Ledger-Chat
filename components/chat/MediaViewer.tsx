@@ -46,7 +46,7 @@ export function MediaViewer({ url, title, meta, onClose, onReply }: MediaViewerP
       aria-labelledby={titleId}
       data-media-viewer=""
       data-tone="fixed"
-      className="ld-m-fade fixed inset-0 z-[99999] flex flex-col bg-[#141900]"
+      className="hl-safe-x ld-m-fade fixed inset-0 z-[99999] flex flex-col bg-[#141900]"
       onClick={onClose}
     >
       <header

@@ -6,6 +6,8 @@
  * than the screen, the sheet fits 100dvh with safe areas, targets are 40–44 px.
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
+import { LdIcon } from '@/components/ledger-ds';
 import { useT } from '@/lib/i18n/client';
 import { ScrollRow } from '@/components/shared/ScrollRow';
 
@@ -146,6 +148,12 @@ export function AskSheet({ ask, onClose }: { ask: Ask | null; onClose: () => voi
 }
 
 /** The page frame: one column, safe areas, a sticky top bar with Back and the title. */
+/** The way back of `Frame`: the circle of 44 of every header (docs/design/NORMA.md §4). `tap` is a step back inside the page, `href` another page. */
+export function BackButton({ href, onClick }: { href?: string; onClick?: () => void }) {
+  const t = useT(), arrow = <LdIcon name="back" strokeWidth={2} />;
+  return href ? <Link href={href} className="ld-icon-btn lg-orb" aria-label={t('Back')}>{arrow}</Link> : <button type="button" className="ld-icon-btn" aria-label={t('Back')} onClick={onClick}>{arrow}</button>;
+}
+
 export function Frame({ title, back, children, wide = false, right }: { title: string; back: React.ReactNode; children: React.ReactNode; wide?: boolean; right?: React.ReactNode }) {
   return (
     <main id="main-content"
@@ -153,9 +161,9 @@ export function Frame({ title, back, children, wide = false, right }: { title: s
       style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom))', paddingLeft: 'max(16px, env(safe-area-inset-left))', paddingRight: 'max(16px, env(safe-area-inset-right))' }}
     >
       <div className={cx('mx-auto flex w-full min-w-0 flex-col gap-3', wide ? 'max-w-[880px]' : 'max-w-[640px]')}>
-        <header className="sticky top-0 z-10 -mx-4 flex min-h-[56px] items-center gap-2 bg-[#f9f3ea]/95 px-4 backdrop-blur" style={{ paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
+        <header className="sticky top-0 z-10 -mx-4 flex min-h-16 items-center gap-2 bg-[#f9f3ea]/95 px-3 pb-2 backdrop-blur" style={{ paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
           {back}
-          <h1 className="min-w-0 flex-1 truncate text-[20px] font-semibold tracking-[-0.01em]">{title}</h1>
+          <h1 className="ld-title min-w-0 flex-1 truncate">{title}</h1>
           {right}
         </header>
         {children}

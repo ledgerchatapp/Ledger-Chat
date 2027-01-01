@@ -255,7 +255,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     : isChat
       ? 'fixed inset-0 w-full h-full overflow-hidden flex flex-col bg-transparent z-0'
       : isBounded
-        ? 'fixed inset-0 w-full overflow-hidden flex flex-col bg-transparent z-0'
+        ? 'hl-fixed-page fixed inset-0 w-full overflow-hidden flex flex-col bg-transparent z-0'
         : 'w-full min-h-[100vh] relative z-0 flex flex-col bg-transparent';
 
   // Inner wrapper (below header)

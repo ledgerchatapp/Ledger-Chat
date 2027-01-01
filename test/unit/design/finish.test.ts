@@ -52,7 +52,7 @@ describe('screens that look finished', () => {
 
   it('on a phone held sideways the note of the stickers leaves them their place, and the one of the GIFs stays', () => {
     const tray = read('components/chat/ExpressionPicker.tsx');
-    expect(tray).toMatch(/data-testid="expression-note" className=\{`[^`]*\$\{tab === 'sticker' \? '\[@media\(max-height:500px\)\]:hidden' : ''\}/);
+    expect(tray).toMatch(/data-testid="expression-note" className=\{`[^`]*\$\{tab === 'gif' \? '' : '\[@media\(max-height:500px\)\]:hidden'\}/);
     expect(tray).toMatch(/hidden \[@media\(max-height:500px\)\]:block[^>]*>\{note\}/);
   });
 

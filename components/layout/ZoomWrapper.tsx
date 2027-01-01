@@ -12,7 +12,7 @@ export function ZoomWrapper({ children }: { children: React.ReactNode }) {
         // which blocks pinch zoom (WCAG 1.4.4) on every page.
 
         // The landing ("/") is laid out at 100% in small-viewport units; zoom would shrink every
-        // pinned scene and skew its scroll measurements. /connect keeps the 67% layout.
+        // pinned scene and skew its scroll measurements. /connect is drawn at 80 % (app/globals.css).
         const isZoomTarget = pathname === '/connect' || pathname?.startsWith('/connect');
 
         const updateZoom = () => {

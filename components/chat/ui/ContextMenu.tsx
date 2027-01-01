@@ -13,6 +13,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { MoreHorizontal } from 'lucide-react';
 import { useT } from '@/lib/i18n/client';
 
 export interface MenuItem {
@@ -109,6 +110,24 @@ export function ContextMenu({ at, items, label, onClose }: { at: MenuAt; items: 
       </div>
     </div>,
     document.body,
+  );
+}
+
+/**
+ * «⋯»: what can be done with a row or a screen, in one button of 44 and the menu above (1 Jan 2027). Three or four buttons side by side
+ * took two lines of a phone in each member and each channel. Nothing to do, no button.
+ */
+export function MoreButton({ items, label, className = '', disabled }: { items: MenuItem[]; label: string; className?: string; disabled?: boolean }) {
+  const [at, setAt] = useState<MenuAt | null>(null);
+  if (!items.length) return null;
+  return (
+    <>
+      <button type="button" className={`ld-icon-btn ${className}`} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={!!at} disabled={disabled}
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt({ x: r.right, y: r.bottom + 4 }); }}>
+        <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+      </button>
+      {at && <ContextMenu at={at} items={items} label={label} onClose={() => setAt(null)} />}
+    </>
   );
 }
 

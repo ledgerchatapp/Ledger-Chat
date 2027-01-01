@@ -42,7 +42,8 @@
 .mark[data-is='yes'] { background: var(--green); border-color: var(--green); }
 .mark[data-is='partly'] { background: linear-gradient(90deg, var(--green) 50%, transparent 50%); border-color: var(--green); }
 .key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; font-size: 14px; color: var(--ink-3); }
-.src { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--ink-3); text-decoration: underline !important; text-decoration-color: #c9c9c2 !important; text-underline-offset: 3px; }
+/* As tall as a finger on a touch screen, and no taller than its words for the line it is in. */
+.src { display: inline-flex; align-items: center; margin: -10px 0; font-size: 13px; color: var(--ink-3); text-decoration: underline !important; text-decoration-color: #c9c9c2 !important; text-underline-offset: 3px; }
 .src:hover { color: var(--ink); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (max-width: 860px) {

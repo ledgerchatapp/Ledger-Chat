@@ -53,18 +53,29 @@ export function LdSystemCard({ icon, tone = 'ink', title, text, action, secondar
   );
 }
 
+/** The top of every page that stands alone (404, an invitation, a shared profile, the agent): the mark, and at most two links. One place since 1 Jan 2027: each had its own. */
+export function LdSiteHeader({ help = false }: { help?: boolean }) {
+  const t = useT(), link = 'ld-meta underline underline-offset-2 inline-flex items-center min-h-[44px]';
+  return (
+    <header className="ld-header sticky top-0 z-10 justify-between md:h-[72px] pl-[max(16px,var(--hl-safe-l))] pr-[max(16px,var(--hl-safe-r))] md:pl-[max(32px,var(--hl-safe-l))] md:pr-[max(32px,var(--hl-safe-r))]">
+      <Link href="/" className="flex items-center gap-2.5 min-h-[44px] rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={t('Ledger Chat')}>
+        <HLLogo variant="mark" size={32} brand="ledger-chat" label="Ledger Chat" />
+        <span className="ld-body" style={{ fontWeight: 600 }}>Ledger Chat</span>
+      </Link>
+      <span className="flex items-center gap-4">
+        <Link href="/status" className={link} style={{ color: 'var(--ld-ink)' }}>{help ? t('Status') : t('Service status')}</Link>
+        {help && <Link href="/docs" className={link} style={{ color: 'var(--ld-ink)' }}>{t('Help')}</Link>}
+      </span>
+    </header>
+  );
+}
+
 /** The whole page: frost header with the mark and the status link, the card centred on the canvas. */
 export function LdSystemPage({ testId, inChat, ...card }: React.ComponentProps<typeof LdSystemCard> & { testId?: string; /** In the place of the chat, whose shell is the <main> already. */ inChat?: boolean }) {
-  const t = useT(), Main = inChat ? 'div' : 'main';
+  const Main = inChat ? 'div' : 'main';
   return (
     <div className="ld-page min-h-[100dvh] flex flex-col" data-testid={testId}>
-      <header className="ld-header sticky top-0 z-10 justify-between md:h-[72px] px-4 md:px-8">
-        <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={t('Ledger Chat')}>
-          <HLLogo variant="mark" size={32} brand="ledger-chat" label="Ledger Chat" />
-          <span className="ld-body" style={{ fontWeight: 600 }}>Ledger Chat</span>
-        </Link>
-        <Link href="/status" className="ld-meta underline underline-offset-2 inline-flex items-center min-h-[44px]" style={{ color: 'var(--ld-ink)' }}>{t('Service status')}</Link>
-      </header>
+      <LdSiteHeader />
       <Main id={inChat ? undefined : 'main-content'} className="flex-1 flex items-center justify-center p-4">
         <LdSystemCard {...card} />
       </Main>

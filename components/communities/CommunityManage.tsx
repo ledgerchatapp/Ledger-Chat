@@ -53,6 +53,7 @@ import { GoldTickFor } from '@/components/personhood/GoldTick';
 import { useVerifiedName } from '@/lib/personhood/verified-names';
 import { UserAvatar } from '@/components/chat/UserAvatar';
 import { ConfirmDialog } from '@/components/chat/ui/ConfirmDialog';
+import { MoreButton, type MenuItem } from '@/components/chat/ui/ContextMenu';
 import { LdIcon, LdNote, LdSection, LdSegmented } from '@/components/ledger-ds';
 import { ModerationBanner } from './ModerationBanner';
 import { CommunityRulesView } from './CommunityRules';
@@ -195,12 +196,12 @@ export function isWideView(view: ManageView): boolean {
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
 
-const btn = 'min-h-[48px] min-w-[48px] px-4 rounded-2xl text-[18px] font-semibold flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25';
-const primary = `${btn} px-5 rounded-full bg-[#141900] lg-ink text-white hover:bg-[#292e17] disabled:bg-[#e8e8e6] disabled:text-[#4b4f3b]`;
-const secondary = `${btn} lg-pill rounded-full`;
-const dangerBtn = `${btn} px-5 rounded-full bg-[#a82e25] text-white hover:bg-[#a82e25] disabled:bg-[#e8e8e6] disabled:text-[#4b4f3b]`;
+const btn = 'min-h-[44px] min-w-[44px] px-4 rounded-full text-[15px] font-semibold flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#141900]/25';
+const primary = `${btn} px-5 bg-[#141900] lg-ink text-white hover:bg-[#292e17] disabled:bg-[#e8e8e6] disabled:text-[#4b4f3b]`;
+const secondary = `${btn} lg-pill`;
+const dangerBtn = `${btn} px-5 bg-[#a82e25] text-white hover:bg-[#a82e25] disabled:bg-[#e8e8e6] disabled:text-[#4b4f3b]`;
 const card = 'rounded-2xl lg-card';
-const input = 'w-full min-h-[52px] rounded-2xl lg-recessed border-2 border-transparent focus:border-[#141900] outline-none px-4 py-3 text-[18px] placeholder:text-[#4b4f3b]';
+const input = 'w-full min-h-[48px] rounded-2xl lg-recessed border-2 border-transparent focus:border-[#141900] outline-none px-4 py-3 text-[16px] placeholder:text-[#4b4f3b]';
 const short = (a: string) => (a && a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
 
 export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGone, fetchImpl, xmtpClient, initialView, onOpenChannel }: CommunityManageProps) {
@@ -299,11 +300,11 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
 
   const title = t(view === 'rows' ? 'Manage' : visibleRows.find((r) => r.view === view)?.label ?? 'Manage');
   const wide = !!community && view === 'analytics' && isAdmin;
-  const loadingWide = <p className="text-[18px] py-10 text-center" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>;
+  const loadingWide = <p className="text-[15px] py-10 text-center" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>;
   const noteBox = note && (
     <p
       role={note.kind === 'error' ? 'alert' : 'status'}
-      className={`rounded-2xl border px-4 py-3 text-[18px] leading-snug ${note.kind === 'error' ? 'border-[#a82e25] bg-[#fdeeec]' : 'border-transparent lg-card'}`}
+      className={`rounded-2xl border px-4 py-3 text-[15px] leading-snug ${note.kind === 'error' ? 'border-[#a82e25] bg-[#fdeeec]' : 'border-transparent lg-card'}`}
       style={{ color: note.kind === 'error' ? DANGER : INK }}
     >
       {note.text}
@@ -312,20 +313,19 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
 
   return (
     <section className="lg-canvas flex-1 flex flex-col w-full h-full min-w-0 min-h-0" aria-label={t("Manage {name}", { name })}>
-      <header className="lg-bar relative z-20 shrink-0 flex items-center gap-2 px-3 sm:px-5 py-3">
+      {/* The header of every screen of the app (docs/design/NORMA.md §4): 64 high, the way back in a circle of 44, a title of 17 and a line of 13. */}
+      <header className="lg-bar relative z-20 shrink-0 flex items-center gap-2 min-h-16 px-3 sm:px-5 py-2">
         <button
           type="button"
           onClick={() => (view === 'rows' ? onBack() : setView('rows'))}
-          className={`${btn} lg-pill px-3 rounded-full`}
-          style={{ color: INK }}
+          className="ld-icon-btn"
           aria-label={view === 'rows' ? t("Back to {name}", { name }) : t("Back to Manage")}
         >
-          <span aria-hidden="true" className="text-[22px] leading-none">‹</span>
-          <span className="hidden sm:inline">{t("Back")}</span>
+          <LdIcon name="back" strokeWidth={2} />
         </button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-[21px] sm:text-[22px] font-semibold leading-tight truncate" style={{ color: INK }}>{title}</h1>
-          <p className="text-[16px] leading-snug truncate" style={{ color: INK_SOFT }} data-testid="manage-subtitle">{view === 'rows' && rank ? `${name} · ${t('Your role: {role}', { role: t(ROLE_LABEL[rank]) })}` : name}</p>
+          <h1 className="ld-title truncate">{title}</h1>
+          <p className="text-[13px] leading-[18px] truncate" style={{ color: INK_SOFT }} data-testid="manage-subtitle">{view === 'rows' && rank ? `${name} · ${t('Your role: {role}', { role: t(ROLE_LABEL[rank]) })}` : name}</p>
         </div>
       </header>
 
@@ -350,10 +350,10 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
         <div className="w-full max-w-[720px] mx-auto flex flex-col gap-4 min-w-0">
           {noteBox}
 
-          {load === 'loading' && !community && <p className="text-[18px] py-10 text-center" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>}
+          {load === 'loading' && !community && <p className="text-[15px] py-10 text-center" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>}
           {load === 'error' && !community && (
             <div className="py-10 text-center" role={note ? undefined : 'alert'}>
-              {!note && <p className="text-[18px] leading-snug" style={{ color: INK }}>{t("This community could not be loaded. Check your connection and try again.")}</p>}
+              {!note && <p className="text-[15px] leading-snug" style={{ color: INK }}>{t("This community could not be loaded. Check your connection and try again.")}</p>}
               <button type="button" onClick={() => { setNote(null); setLoad('loading'); fetchCommunity(); }} className={`${primary} mx-auto mt-4`}>{t("Try again")}</button>
             </div>
           )}
@@ -376,15 +376,15 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
                           <button
                             type="button"
                             onClick={() => setView(r.view)}
-                            className="w-full min-h-[56px] px-4 py-3 flex items-center gap-3 text-left text-[18px] font-semibold hover:bg-black/[0.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#141900]/25"
+                            className="w-full min-h-[56px] px-4 py-3 flex items-center gap-3 text-left text-[15px] font-semibold hover:bg-black/[0.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#141900]/25"
                             style={{ color: r.danger ? DANGER : INK }}
                           >
                             <span className="flex-1 min-w-0">
                               <span className="block">{t(r.label)}</span>
-                              {help && <span className={`block text-[15px] leading-snug mt-0.5 ${waiting ? 'font-semibold' : 'font-normal'}`} style={{ color: r.danger ? DANGER : waiting ? INK : INK_SOFT }} data-testid={waiting ? 'manage-requests-waiting' : undefined}>{help}</span>}
+                              {help && <span className={`block text-[13px] leading-snug mt-0.5 ${waiting ? 'font-semibold' : 'font-normal'}`} style={{ color: r.danger ? DANGER : waiting ? INK : INK_SOFT }} data-testid={waiting ? 'manage-requests-waiting' : undefined}>{help}</span>}
                             </span>
                             <RowValue view={r.view} community={community} />
-                            <span aria-hidden="true" className="text-[22px] leading-none" style={{ color: INK_SOFT }}>›</span>
+                            <LdIcon name="chevron" size={18} strokeWidth={2} color={INK_SOFT} />
                           </button>
                         </li>
                       );
@@ -392,7 +392,7 @@ export function CommunityManage({ communityId, myAddress, nameFor, onBack, onGon
                   </ul>
                 </div>
               ))}
-              <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t(mls ? MLS_VISIBILITY_SENTENCE : isOpenCommunity(community) ? OPEN_VISIBILITY_SENTENCE : VISIBILITY_SENTENCE)}</p>
+              <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t(mls ? MLS_VISIBILITY_SENTENCE : isOpenCommunity(community) ? OPEN_VISIBILITY_SENTENCE : VISIBILITY_SENTENCE)}</p>
             </>
           )}
 
@@ -609,7 +609,9 @@ function RowValue({ view, community }: { view: ManageView; community: any }) {
   if (view === 'members' && typeof community?.membersCount === 'number') {
     // Design 120: the count, and how many of them hold a role (owner, admins, moderators).
     const staff = Array.isArray(community?.members) && community.members.length > 0 ? staffCount(community) : 0;
-    v = staff > 0 ? t('{members} · {staff} with a role', { members: community.membersCount, staff }) : String(community.membersCount);
+    // On a phone the count alone: the rest took the room of the row's own words.
+    if (staff > 0) return <span className="text-[13px] leading-[18px] font-normal shrink-0 max-w-[40%] text-right" style={{ color: INK_SOFT }}><span className="sm:hidden" aria-hidden="true">{community.membersCount}</span><span className="max-sm:sr-only">{t('{members} · {staff} with a role', { members: community.membersCount, staff })}</span></span>;
+    v = String(community.membersCount);
   }
   if (view === 'privacy') v = community?.isPrivate ? t('Private') : t('Public');
   if (view === 'channels' && Array.isArray(community?.channels)) v = String(community.channels.length);
@@ -620,7 +622,7 @@ function RowValue({ view, community }: { view: ManageView; community: any }) {
     if (s > 0 && o) v = t(o[1]);
   }
   if (!v) return null;
-  return <span className="text-[16px] font-normal shrink-0 max-w-[45%] text-right" style={{ color: INK_SOFT }}>{v}</span>;
+  return <span className="text-[13px] leading-[18px] font-normal shrink-0 max-w-[40%] text-right" style={{ color: INK_SOFT }}>{v}</span>;
 }
 
 // ─── Pinned posts ────────────────────────────────────────────────────────────
@@ -680,12 +682,12 @@ function PinnedPosts({ communityId, base, f, headers, me, nameFor, allowed }: {
 
   return (
     <>
-      {error && <p role="alert" className="rounded-2xl border border-[#a82e25] bg-[#fdeeec] px-4 py-3 text-[18px]" style={{ color: DANGER }}>{error}</p>}
-      <h2 className="text-[19px] font-semibold" style={{ color: INK }}>{t("Pinned")}</h2>
+      {error && <p role="alert" className="rounded-2xl border border-[#a82e25] bg-[#fdeeec] px-4 py-3 text-[15px]" style={{ color: DANGER }}>{error}</p>}
+      <h2 className="text-[16px] font-semibold" style={{ color: INK }}>{t("Pinned")}</h2>
       {pinned === null ? (
-        <p className="text-[18px]" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>
+        <p className="text-[15px]" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>
       ) : pinned.length === 0 ? (
-        <p className={`${card} px-4 py-3 text-[18px]`} style={{ color: INK }} data-testid="pinned-empty">{t("No pinned posts.")}</p>
+        <p className={`${card} px-4 py-3 text-[15px]`} style={{ color: INK }} data-testid="pinned-empty">{t("No pinned posts.")}</p>
       ) : (
         <ol className="flex flex-col gap-3" data-testid="pinned-list">
           {pinned.map((p) => (
@@ -702,9 +704,9 @@ function PinnedPosts({ communityId, base, f, headers, me, nameFor, allowed }: {
 
       {allowed ? (
         <>
-          <h2 className="text-[19px] font-semibold mt-2" style={{ color: INK }}>{t("Choose a post to pin")}</h2>
+          <h2 className="text-[16px] font-semibold mt-2" style={{ color: INK }}>{t("Choose a post to pin")}</h2>
           {recent === null ? null : recent.length === 0 ? (
-            <p className="text-[18px]" style={{ color: INK_SOFT }}>{t("There are no other posts to pin.")}</p>
+            <p className="text-[15px]" style={{ color: INK_SOFT }}>{t("There are no other posts to pin.")}</p>
           ) : (
             <ol className="flex flex-col gap-3" data-testid="pin-candidates">
               {recent.map((p) => (
@@ -718,7 +720,7 @@ function PinnedPosts({ communityId, base, f, headers, me, nameFor, allowed }: {
           )}
         </>
       ) : (
-        <p className="text-[18px] leading-snug" style={{ color: INK_SOFT }}>{t("Admins choose which posts are pinned.")}</p>
+        <p className="text-[15px] leading-snug" style={{ color: INK_SOFT }}>{t("Admins choose which posts are pinned.")}</p>
       )}
     </>
   );
@@ -768,12 +770,12 @@ function MlsPinnedPosts({ community, xmtpClient, me, nameFor, allowed }: {
   const who = (p: ReaderPost) => { const l = authorLabel(p, me, nameFor); const n = l.mine ? t('You') : l.name; return l.wallet ? `${n} · ${l.wallet}` : n; };
   return (
     <>
-      {error && <p role="alert" className="rounded-2xl border border-[#a82e25] bg-[#fdeeec] px-4 py-3 text-[18px]" style={{ color: DANGER }}>{error}</p>}
-      <h2 className="text-[19px] font-semibold" style={{ color: INK }}>{t("Pinned")}</h2>
+      {error && <p role="alert" className="rounded-2xl border border-[#a82e25] bg-[#fdeeec] px-4 py-3 text-[15px]" style={{ color: DANGER }}>{error}</p>}
+      <h2 className="text-[16px] font-semibold" style={{ color: INK }}>{t("Pinned")}</h2>
       {list === null && !error ? (
-        <p className="text-[18px]" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>
+        <p className="text-[15px]" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>
       ) : list && list.length === 0 ? (
-        <p className={`${card} px-4 py-3 text-[18px]`} style={{ color: INK }}>{t("No pinned posts.")}</p>
+        <p className={`${card} px-4 py-3 text-[15px]`} style={{ color: INK }}>{t("No pinned posts.")}</p>
       ) : list ? (
         <ol className="flex flex-col gap-3">
           {list.map((p) => (
@@ -783,7 +785,7 @@ function MlsPinnedPosts({ community, xmtpClient, me, nameFor, allowed }: {
           ))}
         </ol>
       ) : null}
-      <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
+      <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>
         {t(allowed ? 'To pin a post, open its menu in the community and choose Pin. Pins are encrypted group messages: our server does not know which posts are pinned.' : 'The owner, admins and moderators choose which posts are pinned.')}
       </p>
     </>
@@ -795,8 +797,8 @@ function PostCard({ p, who, children }: { p: ReaderPost; who: string; children?:
   return (
     <li className={`${card} px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3`}>
       <div className="flex-1 min-w-0">
-        <p className="text-[16px] font-semibold flex items-center gap-1.5 min-w-0" style={{ color: INK_SOFT }}><span className="truncate">{who}</span><GoldTickFor address={p.authorAddress} size={15} /></p>
-        <p className="text-[18px] leading-relaxed mt-1 whitespace-pre-wrap break-words" style={{ color: INK }}>{t(postText(p))}</p>
+        <p className="text-[14px] font-semibold flex items-center gap-1.5 min-w-0" style={{ color: INK_SOFT }}><span className="truncate">{who}</span><GoldTickFor address={p.authorAddress} size={15} /></p>
+        <p className="text-[15px] leading-relaxed mt-1 whitespace-pre-wrap break-words" style={{ color: INK }}>{t(postText(p))}</p>
       </div>
       {children ? <div className="shrink-0 flex gap-2">{children}</div> : null}
     </li>
@@ -888,15 +890,15 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
           if (r) call('DELETE', { walletAddress: r.address }, r.address, 'The member was not removed. Try again.', mls ? 'Removed. They can no longer read new posts once the encrypted channel is updated.' : 'Removed.');
         }}
       />
-      {error && <p role="alert" className="rounded-2xl border border-[#a82e25] bg-[#fdeeec] px-4 py-3 text-[18px]" style={{ color: DANGER }}>{error}</p>}
-      {ok && <p role="status" className="rounded-2xl lg-card px-4 py-3 text-[18px]" style={{ color: INK }}>{ok}</p>}
+      {error && <p role="alert" className="rounded-2xl border border-[#a82e25] bg-[#fdeeec] px-4 py-3 text-[15px]" style={{ color: DANGER }}>{error}</p>}
+      {ok && <p role="status" className="rounded-2xl lg-card px-4 py-3 text-[15px]" style={{ color: INK }}>{ok}</p>}
 
       {isAdmin && requests.length > 0 && (
         <section className={`${card} px-4 py-4 flex flex-col gap-3`} aria-label={t('Requests to join')}>
-          <h2 className="text-[19px] font-semibold" style={{ color: INK }}>{t('Requests to join')} · {requests.length}</h2>
-          <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t('These people opened your invite link. They see nothing until you approve them.')}</p>
+          <h2 className="text-[16px] font-semibold" style={{ color: INK }}>{t('Requests to join')} · {requests.length}</h2>
+          <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t('These people opened your invite link. They see nothing until you approve them.')}</p>
           {/* Design 122's closing line, corrected to what each kind of community does on approval. */}
-          <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t(mls
+          <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t(mls
             ? 'When you approve someone, they join and get the earlier posts from members’ devices, encrypted for them.'
             : 'When you approve someone, they join and can read the earlier posts.')}</p>
           <ul className="divide-y divide-black/[0.06]">
@@ -907,7 +909,7 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <UserAvatar address={a} size={40} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[18px] font-semibold flex items-center gap-1.5 min-w-0" style={{ color: INK }}><span className="truncate">{nameOf(a, r)}</span><GoldTickFor address={a} size={17} /></p>
+                      <p className="text-[15px] font-semibold flex items-center gap-1.5 min-w-0" style={{ color: INK }}><span className="truncate">{nameOf(a, r)}</span><GoldTickFor address={a} size={17} /></p>
                       <RequestFacts address={a} at={r.at} />
                     </div>
                   </div>
@@ -922,16 +924,16 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
         </section>
       )}
 
-      {members === null && !error && <p className="text-[18px]" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>}
+      {members === null && !error && <p className="text-[15px]" style={{ color: INK_SOFT }} role="status">{t("Loading…")}</p>}
       {members && members.length > 0 && (
         <label className="flex items-center gap-2 min-h-[52px] px-4 rounded-2xl lg-recessed" style={{ color: INK_SOFT }}>
           <span className="sr-only">{t('Search members')}</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search members')} data-testid="manage-member-search"
-            className="flex-1 min-w-0 bg-transparent outline-none text-[18px] placeholder:text-[#4b4f3b]" style={{ color: INK }} autoComplete="off" spellCheck={false} />
+            className="flex-1 min-w-0 bg-transparent outline-none text-[16px] placeholder:text-[#4b4f3b]" style={{ color: INK }} autoComplete="off" spellCheck={false} />
         </label>
       )}
       {sections && sections.staff.length + sections.rest.length === 0 && q.trim() && (
-        <p className="text-[18px] py-4 text-center" style={{ color: INK_SOFT }} role="status">{t('No members match.')}</p>
+        <p className="text-[15px] py-4 text-center" style={{ color: INK_SOFT }} role="status">{t('No members match.')}</p>
       )}
       {sections && ([['staff', 'Administration', sections.staff], ['rest', 'Members', sections.rest]] as const).map(([key, label, list]) => list.length > 0 && (
         <div key={key} className="flex flex-col gap-2 min-w-0" data-testid={`member-section-${key}`}>
@@ -947,33 +949,23 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
             const canRemove = !isMe && !!rank && isPrivileged(rank) && RANKS[r] < RANKS[rank];
             const roleChoices = !isMe && rank && RANKS[r] < RANKS[rank] ? givable.filter((x) => x !== r) : [];
             return (
-              <li key={a} className="px-4 py-3 flex flex-col gap-2">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[18px] font-semibold truncate flex items-center gap-2" style={{ color: INK }}>
-                      <span className="truncate">{label}</span>
-                      {/* 29 Nov 2026: the gold tick (ZKPassport) replaces the older green "ZK verified" badge. */}
-                      <GoldTickFor address={a} size={17} />
-                    </p>
-                    <p className="text-[16px]" style={{ color: INK_SOFT }}>{roleText}{label !== short(a) ? <span className="tabular-nums"> · {short(a)}</span> : null}</p>
-                  </div>
-                  {(roleChoices.length > 0 || canRemove) && (
-                    <div className="flex flex-wrap gap-2">
-                      {roleChoices.map((x) => (
-                        <button key={x} type="button" disabled={busy === a} className={secondary} style={{ color: INK }}
-                          onClick={() => call('PATCH', { walletAddress: a, role: x }, a, 'The role was not changed. Try again.', 'Role changed.')}>
-                          {t(x === 'ADMIN' ? 'Make admin' : x === 'MODERATOR' ? 'Make moderator' : 'Make member')}
-                        </button>
-                      ))}
-                      {canRemove && (
-                        <button type="button" disabled={busy === a} className={secondary} style={{ color: DANGER, borderColor: DANGER }}
-                          onClick={() => setRemoving({ address: a, name: nameFor?.(a) || short(a) })}>
-                          {t("Remove")}
-                        </button>
-                      )}
-                    </div>
-                  )}
+              <li key={a} className="pl-4 pr-2 py-2.5 min-h-[60px] flex items-center gap-3">
+                <UserAvatar address={a} size={40} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[15px] font-semibold flex items-center gap-1.5 min-w-0" style={{ color: INK }}>
+                    <span className="truncate">{label}</span>
+                    {/* 29 Nov 2026: the gold tick (ZKPassport) replaces the older green "ZK verified" badge. */}
+                    <GoldTickFor address={a} size={17} />
+                  </p>
+                  <p className="text-[13px] leading-[18px] truncate" style={{ color: INK_SOFT }}>{roleText}{label !== short(a) ? <span className="tabular-nums"> · {short(a)}</span> : null}</p>
                 </div>
+                <MoreButton label={t('Actions for {name}', { name: label })} disabled={busy === a} items={[
+                  ...roleChoices.map((x): MenuItem => ({
+                    label: x === 'ADMIN' ? 'Make admin' : x === 'MODERATOR' ? 'Make moderator' : 'Make member',
+                    onSelect: () => void call('PATCH', { walletAddress: a, role: x }, a, 'The role was not changed. Try again.', 'Role changed.'),
+                  })),
+                  ...(canRemove ? [{ label: 'Remove', danger: true, onSelect: () => setRemoving({ address: a, name: nameFor?.(a) || short(a) }) }] : []),
+                ]} />
               </li>
             );
           })}
@@ -986,24 +978,24 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
       {/* Design 143: what each role can do. Roles are fixed, so this reads; it has nothing to save. Under the list, once there is one:
           drawn before, the list pushed it off the screen when it came. */}
       <section className={`${card} px-4 py-4 flex flex-col gap-3`} style={members === null && !error ? { visibility: 'hidden' } : undefined} aria-labelledby="role-abilities-title" data-testid="role-abilities">
-        <h2 id="role-abilities-title" className="text-[19px] font-semibold" style={{ color: INK }}>{t('What each role can do')}</h2>
+        <h2 id="role-abilities-title" className="text-[16px] font-semibold" style={{ color: INK }}>{t('What each role can do')}</h2>
         <LdSegmented<CommunityRole>
           label={t('What each role can do')}
           options={ROLES_TO_READ.map((r) => ({ value: r, label: t(ROLE_LABEL[r]) }))}
           value={roleView}
           onChange={setRoleView}
         />
-        <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t(ROLE_HELP[roleView])}</p>
+        <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t(ROLE_HELP[roleView])}</p>
         <ul className="divide-y divide-black/[0.06]">
           {ROLE_ABILITIES.map((ab) => {
             const yes = roleMay(ab, roleView, perms);
             return (
               <li key={ab.key} className="py-3 min-h-[48px] flex items-center gap-3" data-ability={ab.key} data-allowed={yes ? 'yes' : 'no'}>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[17px] leading-snug" style={{ color: INK }}>{t(ab.label)}</span>
-                  {roleView === 'MEMBER' && ab.memberSetting && <span className="block text-[15px] leading-snug" style={{ color: INK_SOFT }}>{t('Set in Permissions')}</span>}
+                  <span className="block text-[15px] leading-snug" style={{ color: INK }}>{t(ab.label)}</span>
+                  {roleView === 'MEMBER' && ab.memberSetting && <span className="block text-[13px] leading-snug" style={{ color: INK_SOFT }}>{t('Set in Permissions')}</span>}
                 </span>
-                <span className="shrink-0 inline-flex items-center gap-1.5 text-[16px] font-semibold" style={{ color: yes ? INK : INK_SOFT }}>
+                <span className="shrink-0 inline-flex items-center gap-1.5 text-[14px] font-semibold" style={{ color: yes ? INK : INK_SOFT }}>
                   <LdIcon name={yes ? 'check' : 'x'} size={18} strokeWidth={2.2} />{yes ? t('Yes') : t('No')}
                 </span>
               </li>
@@ -1011,12 +1003,12 @@ function Members({ base, f, headers, me, nameFor, rank, owner, mls, perms, onCha
           })}
         </ul>
         <LdNote>{t('The owner can always do everything, including deleting the community. There is one owner.')}</LdNote>
-        <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t('Roles are fixed: what each one can do cannot be changed.')}</p>
+        <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t('Roles are fixed: what each one can do cannot be changed.')}</p>
       </section>
       {isAdmin && (
         <form className={`${card} px-4 py-4 flex flex-col gap-3`} style={members === null && !error ? { visibility: 'hidden' } : undefined} onSubmit={(e) => { e.preventDefault(); if (validAdd) call('POST', { walletAddress: add.trim() }, 'add', 'The member was not added. Try again.', 'Added.').then(() => setAdd('')); }}>
-          <label htmlFor="manage-add-member" className="text-[18px] font-semibold" style={{ color: INK }}>{t("Add a member by wallet address")}</label>
-          <p className="text-[16px] leading-snug -mt-1" style={{ color: INK_SOFT }}>{t(mls ? 'They join as a member and can read new posts as soon as the encrypted channel adds them (your app does it now).' : 'They join as a member.')}</p>
+          <label htmlFor="manage-add-member" className="text-[15px] font-semibold" style={{ color: INK }}>{t("Add a member by wallet address")}</label>
+          <p className="text-[14px] leading-snug -mt-1" style={{ color: INK_SOFT }}>{t(mls ? 'They join as a member and can read new posts as soon as the encrypted channel adds them (your app does it now).' : 'They join as a member.')}</p>
           <input id="manage-add-member" value={add} onChange={(e) => setAdd(e.target.value)} placeholder="0x…" className={input} style={{ color: INK }} autoComplete="off" spellCheck={false} />
           <div className="flex justify-end">
             <button type="submit" disabled={!validAdd || busy === 'add'} className={primary}>{t("Add")}</button>
@@ -1034,7 +1026,7 @@ function RequestFacts({ address, at }: { address: string; at?: string | number }
   const d = at ? new Date(at) : null;
   const when = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
   return (
-    <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
+    <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>
       {verified ? t('Verified person') : t('Not verified')}
       {when ? ` · ${t('asked on {date}', { date: when })}` : ''}
       <span className="tabular-nums"> · {short(address)}</span>
@@ -1125,7 +1117,7 @@ function Invite({ joinCode, communityName, base, f, headers, isAdmin, requireApp
     return () => { live = false; };
   }, [isAdmin, requireApproval, base, f, headers]);
 
-  if (!link) return <p className={`${card} px-4 py-3 text-[18px]`} style={{ color: INK }}>{isAdmin ? t("This community has no invite link yet.") : t("In this community only the owner, the admins and the moderators can invite. Ask one of them for the link.")}</p>;
+  if (!link) return <p className={`${card} px-4 py-3 text-[15px]`} style={{ color: INK }}>{isAdmin ? t("This community has no invite link yet.") : t("In this community only the owner, the admins and the moderators can invite. Ask one of them for the link.")}</p>;
   const code = String(joinCode || '');
   const share = async () => {
     const r = await shareLink(link, communityName, t('Join {name} on Ledger Chat', { name: communityName }));
@@ -1142,12 +1134,12 @@ function Invite({ joinCode, communityName, base, f, headers, isAdmin, requireApp
   return (
     <div className="flex flex-col gap-4">
       <div className={`${card} px-4 py-5 flex flex-col gap-4`}>
-        <h2 className="text-[22px] font-display font-normal leading-[1.06] tracking-[-0.045em]" style={{ color: INK }}>{t('Invite people to {name}', { name: communityName })}</h2>
+        <h2 className="text-[24px] font-display font-normal leading-[1.06] tracking-[-0.045em]" style={{ color: INK }}>{t('Invite people to {name}', { name: communityName })}</h2>
         <QrFrame value={link} title={t("Invite QR code")} />
         <div className="flex flex-col gap-1.5">
-          <span className="text-[14px]" style={{ color: INK_SOFT }}>{t('Invite link')}</span>
+          <span className="text-[13px]" style={{ color: INK_SOFT }}>{t('Invite link')}</span>
           <p
-            className="rounded-2xl lg-recessed px-4 py-3 font-mono text-[16px] break-all select-all cursor-text"
+            className="rounded-2xl lg-recessed px-4 py-3 font-mono text-[14px] break-all select-all cursor-text"
             style={{ color: INK }}
             data-testid="invite-link"
             onClick={(e) => { const r = document.createRange(); r.selectNodeContents(e.currentTarget); const s = window.getSelection(); s?.removeAllRanges(); s?.addRange(r); }}
@@ -1166,27 +1158,27 @@ function Invite({ joinCode, communityName, base, f, headers, isAdmin, requireApp
             <Download size={18} aria-hidden="true" />{saving ? t('Preparing…') : t('Download QR')}
           </button>
         </div>
-        {copied === 'yes' && <span role="status" className="text-[18px]" style={{ color: INK }}>{t("Copied.")}</span>}
-        {copied === 'code' && <span role="status" className="text-[18px]" style={{ color: INK }}>{t("Code copied.")}</span>}
-        {copied === 'no' && <span role="alert" className="text-[18px]" style={{ color: DANGER }}>{t("Not copied. Select the link and copy it.")}</span>}
+        {copied === 'yes' && <span role="status" className="text-[15px]" style={{ color: INK }}>{t("Copied.")}</span>}
+        {copied === 'code' && <span role="status" className="text-[15px]" style={{ color: INK }}>{t("Code copied.")}</span>}
+        {copied === 'no' && <span role="alert" className="text-[15px]" style={{ color: DANGER }}>{t("Not copied. Select the link and copy it.")}</span>}
         {code && code.length <= 24 && (
           <div className="flex flex-wrap items-center gap-3 border-t border-black/[0.06] pt-3">
             <div className="flex-1 min-w-0">
-              <p className="text-[14px]" style={{ color: INK_SOFT }}>{t('Invite code')}</p>
-              <p className="font-mono text-[20px] font-semibold tracking-[0.06em] tabular-nums break-all" style={{ color: INK }}>{code}</p>
+              <p className="text-[13px]" style={{ color: INK_SOFT }}>{t('Invite code')}</p>
+              <p className="font-mono text-[22px] font-semibold tracking-[0.06em] tabular-nums break-all" style={{ color: INK }}>{code}</p>
             </div>
             <button type="button" className={secondary} style={{ color: INK }} onClick={() => navigator.clipboard?.writeText(code).then(() => setCopied('code'), () => setCopied('no'))}>
               {t('Copy code')}
             </button>
           </div>
         )}
-        <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
+        <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>
           {requireApproval
             ? t('People who open this link ask to join. An admin approves them in Members before they see anything.')
             : t('People who open this link join right away.')}
         </p>
         {isAdmin && requireApproval && pending > 0 && (
-          <button type="button" onClick={onReviewRequests} className="self-start rounded-full lg-pill px-4 min-h-[48px] text-[17px] font-semibold" style={{ color: INK }}>
+          <button type="button" onClick={onReviewRequests} className="self-start rounded-full lg-pill px-4 min-h-[48px] text-[15px] font-semibold" style={{ color: INK }}>
             {pending === 1 ? t('1 request to join · Review in Members') : t('{count} requests to join · Review in Members', { count: pending })}
           </button>
         )}
@@ -1198,7 +1190,7 @@ function Invite({ joinCode, communityName, base, f, headers, isAdmin, requireApp
               </button>
             ) : (
               <>
-                <p className="text-[16px] leading-snug" style={{ color: INK }}>{t("Anyone with the old link will not be able to join with it. People already in stay.")}</p>
+                <p className="text-[14px] leading-snug" style={{ color: INK }}>{t("Anyone with the old link will not be able to join with it. People already in stay.")}</p>
                 <div className="flex flex-wrap gap-3">
                   <button type="button" disabled={busy} className={primary} onClick={async () => { setBusy(true); try { await onReset(); } finally { setBusy(false); setConfirmReset(false); } }}>
                     {busy ? t("Resetting…") : t("Reset now")}
@@ -1237,40 +1229,40 @@ function PersonalInvite({ base, f, headers, communityName }: { base: string; f: 
       setBusy(false);
     }
   };
-  const pill = (on: boolean) => `min-h-[44px] px-4 rounded-full text-[16px] font-semibold ${on ? 'bg-[#141900] lg-ink text-white' : 'lg-pill text-[#141900]'}`;
+  const pill = (on: boolean) => `min-h-[44px] px-4 rounded-full text-[14px] font-semibold ${on ? 'bg-[#141900] lg-ink text-white' : 'lg-pill text-[#141900]'}`;
   return (
     <details className={`${card} px-4 py-4`}>
-      <summary className="cursor-pointer min-h-[44px] flex items-center text-[18px] font-semibold" style={{ color: INK }}>{t('Personal invite')}</summary>
+      <summary className="cursor-pointer min-h-[44px] flex items-center text-[15px] font-semibold" style={{ color: INK }}>{t('Personal invite')}</summary>
       <div className="mt-3 flex flex-col gap-4">
-        <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
+        <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>
           {t('A signed link for one person, with a role and an expiry. It lets them in directly, without waiting for approval.')}
         </p>
         <div className="flex flex-col gap-2">
-          <span className="text-[15px] font-semibold" style={{ color: INK }}>{t('Role')}</span>
+          <span className="text-[13px] font-semibold" style={{ color: INK }}>{t('Role')}</span>
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-pressed={role === 'MEMBER'} className={pill(role === 'MEMBER')} onClick={() => setRole('MEMBER')}>{t('Member')}</button>
             <button type="button" aria-pressed={role === 'MODERATOR'} className={pill(role === 'MODERATOR')} onClick={() => setRole('MODERATOR')}>{t('Moderator')}</button>
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <span className="text-[15px] font-semibold" style={{ color: INK }}>{t('Valid for')}</span>
+          <span className="text-[13px] font-semibold" style={{ color: INK }}>{t('Valid for')}</span>
           <div className="flex flex-wrap gap-2">
             {[[24, '24 hours'], [168, '7 days'], [720, '30 days']].map(([h, l]) => (
               <button key={h} type="button" aria-pressed={hours === h} className={pill(hours === h)} onClick={() => setHours(h as number)}>{t(l as string)}</button>
             ))}
           </div>
         </div>
-        <label className="flex items-center gap-3 min-h-[44px] text-[17px]" style={{ color: INK }}>
+        <label className="flex items-center gap-3 min-h-[44px] text-[15px]" style={{ color: INK }}>
           <input type="checkbox" checked={singleUse} onChange={(e) => setSingleUse(e.target.checked)} className="w-5 h-5 accent-[#141900]" />
           {t('Single use')}
         </label>
-        {error && <p role="alert" className="text-[16px]" style={{ color: DANGER }}>{error}</p>}
+        {error && <p role="alert" className="text-[14px]" style={{ color: DANGER }}>{error}</p>}
         <button type="button" className={`${primary} self-start`} disabled={busy} onClick={make}>{busy ? t('Creating…') : t('Create personal invite')}</button>
         {made && (
           <div className="flex flex-col gap-3 border-t border-black/[0.06] pt-4">
             <QrFrame value={made.url} title={t("Invite QR code")} />
-            <p className="rounded-2xl lg-recessed px-4 py-3 font-mono text-[15px] break-all select-all" style={{ color: INK }}>{made.url}</p>
-            <p className="text-[15px]" style={{ color: INK_SOFT }}>
+            <p className="rounded-2xl lg-recessed px-4 py-3 font-mono text-[13px] break-all select-all" style={{ color: INK }}>{made.url}</p>
+            <p className="text-[13px]" style={{ color: INK_SOFT }}>
               {t(made.role === 'MODERATOR' ? 'Moderator' : 'Member')}
               {made.singleUse ? ` · ${t('Single use')}` : ''}
               {made.expiresAt ? ` · ${t('Valid until {date}', { date: new Date(made.expiresAt).toLocaleString() })}` : ''}
@@ -1297,9 +1289,9 @@ function Profile({ community, onSave }: { community: any; onSave: (name: string,
   const [busy, setBusy] = useState(false);
   return (
     <form className={`${card} px-4 py-4 flex flex-col gap-3`} onSubmit={async (e) => { e.preventDefault(); if (!n.trim()) return; setBusy(true); await onSave(n.trim(), d.trim()); setBusy(false); }}>
-      <label htmlFor="manage-name" className="text-[18px] font-semibold" style={{ color: INK }}>{t("Name")}</label>
+      <label htmlFor="manage-name" className="text-[15px] font-semibold" style={{ color: INK }}>{t("Name")}</label>
       <input id="manage-name" value={n} onChange={(e) => setN(e.target.value)} maxLength={60} className={input} style={{ color: INK }} />
-      <label htmlFor="manage-description" className="text-[18px] font-semibold" style={{ color: INK }}>{t("Description")}</label>
+      <label htmlFor="manage-description" className="text-[15px] font-semibold" style={{ color: INK }}>{t("Description")}</label>
       <textarea id="manage-description" value={d} onChange={(e) => setD(e.target.value)} maxLength={280} rows={3} className={`${input} resize-none`} style={{ color: INK }} />
       <div className="flex justify-end">
         <button type="submit" disabled={!n.trim() || busy} className={primary}>{t("Save")}</button>
@@ -1379,18 +1371,18 @@ function ChannelSync({ groupId, community, xmtpClient, me, onReplaced }: { group
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[15px] tabular-nums" style={{ color: INK_SOFT }} role="status">
+      <span className="text-[13px] tabular-nums" style={{ color: INK_SOFT }} role="status">
         {inGroup === null ? t('Checking the encrypted group…') : t('{inGroup} / {expected} members in the encrypted group', { inGroup, expected })}
       </span>
       {inGroup !== null && (
-        <button type="button" disabled={busy} data-testid="restore-channel" className={`${btn} lg-pill min-h-[44px] text-[16px]`} style={{ color: INK }} onClick={sync}>
+        <button type="button" disabled={busy} data-testid="restore-channel" className={`${btn} lg-pill min-h-[44px] text-[14px]`} style={{ color: INK }} onClick={sync}>
           {busy ? t('Restoring…') : inGroup < expected ? t('Sync members') : t('Restore channel')}
         </button>
       )}
       {apart && isAdmin && (
         <div className="basis-full" data-testid="channel-apart">
-          <p className="text-[15px] leading-snug" style={{ color: INK_SOFT }}>{t('You can recreate this channel: every member is added to a new encrypted channel at once. Posts of the old one stay on the devices that still have it.')}</p>
-          <button type="button" disabled={busy} className={`${btn} lg-pill mt-2 min-h-[44px] text-[16px]`} style={{ color: INK }} onClick={() => { void replace(); }}>
+          <p className="text-[13px] leading-snug" style={{ color: INK_SOFT }}>{t('You can recreate this channel: every member is added to a new encrypted channel at once. Posts of the old one stay on the devices that still have it.')}</p>
+          <button type="button" disabled={busy} className={`${btn} lg-pill mt-2 min-h-[44px] text-[14px]`} style={{ color: INK }} onClick={() => { void replace(); }}>
             {busy ? t('Recreating…') : t('Recreate the encrypted channel')}
           </button>
         </div>
@@ -1424,7 +1416,7 @@ function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onD
     : step === 2 ? t(mls ? '2/2 Saving the channel…' : 'Saving the channel…') : '';
   return (
     <>
-      <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
+      <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>
         {t(mls ? 'Each channel is its own end-to-end encrypted group with every member. The first channel carries the community’s main posts and cannot be deleted.' : 'The first channel carries the community’s main posts and cannot be deleted.')}
       </p>
       {/* Design 144: archiving stops everyone writing there; it is undone with Unarchive. */}
@@ -1440,30 +1432,30 @@ function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onD
       <ul className={`${card} divide-y divide-black/[0.06]`}>
         {channels.map((c, i) => (
           <li key={c.id} className="px-4 py-3 flex flex-col gap-2 min-h-[56px]">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="flex-1 min-w-0 flex items-center gap-2 text-[18px] font-semibold" style={{ color: INK }}>
+            <div className="flex items-center gap-2">
+              <span className="flex-1 min-w-0 flex items-center gap-2 text-[15px] font-semibold" style={{ color: INK }}>
                 {c.xmtpGroupId && <Lock size={17} strokeWidth={2} aria-label={t('End-to-end encrypted')} />}
                 <span className="truncate">#{c.name}</span>
-                {i === 0 && <span className="shrink-0 rounded-full lg-recessed px-2.5 py-0.5 text-[14px] font-medium" style={{ color: INK_SOFT }}>{t('Main')}</span>}
+                {i === 0 && <span className="shrink-0 rounded-full lg-recessed px-2.5 py-0.5 text-[13px] font-medium" style={{ color: INK_SOFT }}>{t('Main')}</span>}
                 {isArchived(c) && <span className="ld-status ld-status--muted shrink-0"><Archive size={16} aria-hidden="true" />{t('Archived')}</span>}
-                {typeof c.memberCount === 'number' && <span className="shrink-0 text-[15px] font-normal tabular-nums" style={{ color: INK_SOFT }}>{c.memberCount}</span>}
+                {typeof c.memberCount === 'number' && <span className="shrink-0 text-[13px] font-normal tabular-nums" style={{ color: INK_SOFT }}>{c.memberCount}</span>}
               </span>
               {onOpen && (!mls || c.xmtpGroupId) && (
                 <button type="button" className={secondary} style={{ color: INK }} onClick={() => onOpen(c.id)}>{t('Open')}</button>
               )}
-              {i > 0 && (
-                isArchived(c)
-                  ? <button type="button" disabled={busy} className={secondary} style={{ color: INK }} onClick={async () => { setBusy(true); await onArchive(c.id, c.name, false); setBusy(false); }}>{t('Unarchive')}</button>
-                  : <button type="button" disabled={busy} className={secondary} style={{ color: INK }} onClick={() => setArchiving({ id: c.id, name: c.name })}>{t('Archive')}</button>
-              )}
               {i > 0 && confirm !== c.id && (
-                <button type="button" className={secondary} style={{ color: DANGER, borderColor: DANGER }} onClick={() => setConfirm(c.id)}>{t("Delete")}</button>
+                <MoreButton label={t('Actions for {name}', { name: `#${c.name}` })} disabled={busy} className="-mr-2" items={[
+                  isArchived(c)
+                    ? { label: 'Unarchive', onSelect: async () => { setBusy(true); await onArchive(c.id, c.name, false); setBusy(false); } }
+                    : { label: 'Archive', onSelect: () => setArchiving({ id: c.id, name: c.name }) },
+                  { label: 'Delete', danger: true, onSelect: () => setConfirm(c.id) },
+                ]} />
               )}
             </div>
             {mls && xmtpClient && c.xmtpGroupId && <ChannelSync groupId={c.xmtpGroupId} community={community} xmtpClient={xmtpClient} me={me} onReplaced={onReplaced} />}
             {confirm === c.id && (
               <div className="flex flex-col gap-2">
-                <p className="text-[16px] leading-snug" style={{ color: INK }}>{t(mls ? 'Delete {name}? It disappears from the community for everyone. Posts already sent stay on the devices that received them.' : 'Delete {name}? Its posts are deleted for everyone.', { name: c.name })}</p>
+                <p className="text-[14px] leading-snug" style={{ color: INK }}>{t(mls ? 'Delete {name}? It disappears from the community for everyone. Posts already sent stay on the devices that received them.' : 'Delete {name}? Its posts are deleted for everyone.', { name: c.name })}</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={busy} className={dangerBtn} onClick={async () => { setBusy(true); await onDelete(c.id, c.name); setBusy(false); setConfirm(null); }}>{t('Delete for everyone')}</button>
                   <button type="button" className={secondary} style={{ color: INK }} onClick={() => setConfirm(null)}>{t('Cancel')}</button>
@@ -1503,7 +1495,7 @@ function Channels({ channels, mls, community, xmtpClient, me, onOpen, onAdd, onD
           className={input}
           style={{ color: INK }}
         />
-        <p id="manage-channel-help" className="text-[16px] leading-snug" style={{ color: problem ? DANGER : INK_SOFT }} role={problem ? 'alert' : undefined}>
+        <p id="manage-channel-help" className="text-[14px] leading-snug" style={{ color: problem ? DANGER : INK_SOFT }} role={problem ? 'alert' : undefined}>
           {problem ? t(problem) : slug ? t('Will appear as #{slug}', { slug }) : t('2 to 32 lowercase letters, digits or hyphens.')}
         </p>
         {busy && stepText && (
@@ -1540,14 +1532,14 @@ function Switches({ items, values, slow, mls, onChange }: {
                 aria-describedby={`help-${key}`}
                 disabled={busy === key}
                 onClick={() => run(key, { [key]: !on })}
-                className="w-full min-h-[56px] px-4 py-3 flex items-center gap-3 text-left text-[18px] hover:bg-black/[0.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#141900]/25"
+                className="w-full min-h-[56px] px-4 py-3 flex items-center gap-3 text-left text-[15px] hover:bg-black/[0.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#141900]/25"
                 style={{ color: INK }}
               >
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold">{t(label)}</span>
-                  <span id={`help-${key}`} className="block text-[15px] leading-snug mt-0.5" style={{ color: INK_SOFT }}>{t(help)}</span>
+                  <span id={`help-${key}`} className="block text-[13px] leading-snug mt-0.5" style={{ color: INK_SOFT }}>{t(help)}</span>
                 </span>
-                <span className={`min-w-[64px] text-center rounded-full px-3 py-1 text-[16px] font-semibold shrink-0 ${on ? 'bg-[#141900] lg-ink text-white' : 'lg-recessed text-[#141900]'}`}>{busy === key ? '…' : on ? t("On") : t("Off")}</span>
+                <span className="ld-switch" data-on={on} aria-hidden="true" style={busy === key ? { opacity: 0.5 } : undefined}><span className="ld-switch__knob" /></span>
               </button>
             </li>
           );
@@ -1555,8 +1547,8 @@ function Switches({ items, values, slow, mls, onChange }: {
       </ul>
       {slow && (
         <fieldset className={`${card} px-4 py-4`}>
-          <legend className="px-1 text-[18px] font-semibold" style={{ color: INK }}>{t("Slow mode")}</legend>
-          <p className="text-[16px] mb-3" style={{ color: INK_SOFT }}>{t(SLOW_MODE_HELP)}</p>
+          <legend className="px-1 text-[15px] font-semibold" style={{ color: INK }}>{t("Slow mode")}</legend>
+          <p className="text-[14px] mb-3" style={{ color: INK_SOFT }}>{t(SLOW_MODE_HELP)}</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="radiogroup" aria-label={t("Slow mode")}>
             {SLOW_MODE_OPTIONS.map(([v, l]) => {
               const on = (values.slowModeSeconds ?? 0) === v;
@@ -1570,7 +1562,7 @@ function Switches({ items, values, slow, mls, onChange }: {
           </div>
         </fieldset>
       )}
-      <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
+      <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>
         {t(mls ? ENFORCEMENT_NOTE_MLS : 'These rules apply to new posts in this community.')}
       </p>
     </>
@@ -1585,9 +1577,9 @@ function Privacy({ isPrivate, mls, open, onChange }: { isPrivate: boolean; mls: 
   // An open community stays public: its posts could already be read (lib/communities/open.ts).
   if (open) return (
     <div className={`${card} px-4 py-4 flex flex-col gap-2`} data-testid="manage-privacy-open">
-      <p className="text-[18px] font-semibold" style={{ color: INK }}>{t('Public')}</p>
-      <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t(OPEN_VISIBILITY_SENTENCE)}</p>
-      <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t(OPEN_STAYS_OPEN)}</p>
+      <p className="text-[15px] font-semibold" style={{ color: INK }}>{t('Public')}</p>
+      <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t(OPEN_VISIBILITY_SENTENCE)}</p>
+      <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t(OPEN_STAYS_OPEN)}</p>
     </div>
   );
   return (
@@ -1601,18 +1593,18 @@ function Privacy({ isPrivate, mls, open, onChange }: { isPrivate: boolean; mls: 
           onClick={async () => { if (isPrivate === priv) return; setBusy(true); await onChange(priv); setBusy(false); }}
           className={`${card} min-h-[56px] px-4 py-3 flex items-center gap-3 text-left ${isPrivate === priv ? 'ring-2 ring-[#141900]' : 'hover:bg-black/[0.03]'}`}>
           <span className="flex-1 min-w-0">
-            <span className="block text-[18px] font-semibold" style={{ color: INK }}>{t(label)}</span>
-            <span className="block text-[16px]" style={{ color: INK_SOFT }}>{t(text)}</span>
+            <span className="block text-[15px] font-semibold" style={{ color: INK }}>{t(label)}</span>
+            <span className="block text-[14px]" style={{ color: INK_SOFT }}>{t(text)}</span>
           </span>
-          <span className="text-[16px] font-semibold shrink-0" style={{ color: INK }}>{isPrivate === priv ? t("Selected") : t("Choose")}</span>
+          <span className="text-[14px] font-semibold shrink-0" style={{ color: INK }}>{isPrivate === priv ? t("Selected") : t("Choose")}</span>
         </button>
       ))}
-      <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>
+      <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>
         {t(mls
           ? 'Either way, posts are end-to-end encrypted: only members can read them and our server never stores them. Our server knows the name, the description and who is a member.'
           : 'Either way, posts are stored on our server and people in the community can read them.')}
       </p>
-      <p className="text-[16px] leading-snug" style={{ color: INK_SOFT }}>{t('To control who gets in one by one, turn on “Approve new members before they join” in Moderation.')}</p>
+      <p className="text-[14px] leading-snug" style={{ color: INK_SOFT }}>{t('To control who gets in one by one, turn on “Approve new members before they join” in Moderation.')}</p>
     </fieldset>
   );
 }
@@ -1628,10 +1620,10 @@ function Confirm({ text, action, typeToConfirm, onConfirm, onCancel }: {
   const ready = !typeToConfirm || typed.trim() === typeToConfirm.trim();
   return (
     <div className={`${card} px-4 py-4 flex flex-col gap-3`}>
-      <p className="text-[18px] leading-snug" style={{ color: INK }}>{text}</p>
+      <p className="text-[15px] leading-snug" style={{ color: INK }}>{text}</p>
       {typeToConfirm && (
         <>
-          <label htmlFor="manage-confirm" className="text-[18px] font-semibold" style={{ color: INK }}>{t("Type the name to confirm: {typeToConfirm}", { typeToConfirm })}</label>
+          <label htmlFor="manage-confirm" className="text-[15px] font-semibold" style={{ color: INK }}>{t("Type the name to confirm: {typeToConfirm}", { typeToConfirm })}</label>
           <input id="manage-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} className={input} style={{ color: INK }} autoComplete="off" />
         </>
       )}

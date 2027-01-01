@@ -479,6 +479,8 @@
   margin-top: 14px;
 }
 .actionsSpread { justify-content: space-between; }
+/* On a phone «Back to the call» keeps its icon and its name for a screen reader: with its words, the key that hangs up fell alone to a second line. */
+@media (max-width: 400px) { .btnWords { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .btn {
   composes: kit-ink from global;
   /* Keys keep their size and wrap to a second row on a narrow phone or a long language, instead of

@@ -38,7 +38,7 @@ function RichText({ text, me, nameFor, onMember }: { text: string; me: string; n
   };
   const who = (a: string) => (onMember ? onMember(a) : copy(a));
   return (
-    <p className="text-[18px] leading-relaxed mt-2 whitespace-pre-wrap break-words" style={{ color: INK }}>
+    <p className="text-[15px] leading-relaxed mt-2 whitespace-pre-wrap break-words" style={{ color: INK }}>
       {segs.map((s, i) => {
         if (s.t === 'text') return <React.Fragment key={i}>{s.v}</React.Fragment>;
         if (s.t === 'link') return <a key={i} href={s.v} target="_blank" rel="noopener noreferrer nofollow" className="text-[#141900] underline underline-offset-2 break-all">{s.v}</a>;
@@ -46,7 +46,7 @@ function RichText({ text, me, nameFor, onMember }: { text: string; me: string; n
           const mine = s.a === me.toLowerCase();
           return (
             <button key={i} type="button" onClick={() => who(s.a)} title={s.a} data-mention={s.a}
-              className={`inline rounded-md px-1 font-semibold ${mine ? 'bg-[#ecffa8] text-[#141900]' : 'text-[#141900] hover:underline underline-offset-2'}`}>
+              className={`in-line inline rounded-md px-1 font-semibold ${mine ? 'bg-[#ecffa8] text-[#141900]' : 'text-[#141900] hover:underline underline-offset-2'}`}>
               @{nameFor?.(s.a)?.trim() || shortHex(s.a)}
             </button>
           );
@@ -63,8 +63,8 @@ function RichText({ text, me, nameFor, onMember }: { text: string; me: string; n
         return (
           <span key={i} className="inline-flex flex-wrap items-baseline gap-x-1.5">
             <button type="button" onClick={() => copy(s.h)} title={s.h} aria-label={t('Copy {value}', { value: s.h })} className="lg-recessed font-mono text-[0.88em] rounded-md px-1 bg-[#f2ede4] hover:bg-[#e8e8e6]">{shortHex(s.h)}</button>
-            <a href={ETHERSCAN_TX(s.h)} target="_blank" rel="noopener noreferrer nofollow" className="text-[14px] text-[#141900] underline underline-offset-2">Etherscan</a>
-            <a href={AZTECSCAN_TX(s.h)} target="_blank" rel="noopener noreferrer nofollow" className="text-[14px] text-[#141900] underline underline-offset-2">Aztecscan</a>
+            <a href={ETHERSCAN_TX(s.h)} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] text-[#141900] underline underline-offset-2">Etherscan</a>
+            <a href={AZTECSCAN_TX(s.h)} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] text-[#141900] underline underline-offset-2">Aztecscan</a>
           </span>
         );
       })}
@@ -106,7 +106,7 @@ export function PollCard({ pollId, question, options, hideResults, author, messa
   return (
     <div className="mt-2 rounded-2xl p-3.5 lg-card">
       <p className="text-[12.5px] font-semibold uppercase tracking-wide text-[#626554]">{t('Poll')}</p>
-      <p className="text-[17px] font-semibold mt-0.5 mb-2.5" style={{ color: INK }}>{question}</p>
+      <p className="text-[15px] font-semibold mt-0.5 mb-2.5" style={{ color: INK }}>{question}</p>
       <div role="radiogroup" aria-label={question}>
         {options.map((o, k) => {
           const c = counts[k] + (pending === k && mine !== k ? 1 : 0) - (pending !== null && mine === k && pending !== k ? 1 : 0);
@@ -119,7 +119,7 @@ export function PollCard({ pollId, question, options, hideResults, author, messa
               <span className="relative flex items-center gap-2 px-3 py-2 text-[15.5px]" style={{ color: INK }}>
                 {chosen && <Check size={16} strokeWidth={2.6} aria-hidden="true" />}
                 <span className="flex-1 min-w-0 break-words">{o}</span>
-                {(shown !== undefined || closed) && !hidden && <span className="tabular-nums font-semibold text-[14px]">{pct}%</span>}
+                {(shown !== undefined || closed) && !hidden && <span className="tabular-nums font-semibold text-[13px]">{pct}%</span>}
               </span>
             </button>
           );
@@ -157,7 +157,7 @@ function PostBodyContent({ content, author, messages, me, onVote, nameFor, onMem
   }
   const large = parseLargeFileMessage(c);
   if (large) return <div className="mt-2 max-w-[340px]"><LargeFileBubble file={large} isMe={false} /></div>;
-  if (isAttachmentMessage(c)) return <p className="mt-2 text-[14px] text-[#4b4f3b]">{t('This message cannot be opened in this version of the app.')}</p>;
+  if (isAttachmentMessage(c)) return <p className="mt-2 text-[13px] text-[#4b4f3b]">{t('This message cannot be opened in this version of the app.')}</p>;
   const gif = gifUrl(c);
   if (gif) {
     return <img decoding="async" src={gif} alt="GIF" loading="lazy" referrerPolicy="no-referrer" className="mt-2 rounded-2xl max-w-[280px] w-full" />;
@@ -186,7 +186,7 @@ export function PollComposer({ onSend, onClose }: { onSend: (encoded: string) =>
     <div className="lg-scrim fixed inset-0 z-[2500] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Create a poll')} onClick={onClose}>
       <div className="w-full sm:max-w-[440px] max-h-[92dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(18px,var(--hl-safe-b))]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[20px] font-semibold text-[#141900]">{t('Create a poll')}</h2>
+          <h2 className="text-[17px] font-semibold text-[#141900]">{t('Create a poll')}</h2>
           <button type="button" onClick={onClose} className="lg-orb tap-b w-11 h-11 grid place-items-center rounded-full" aria-label={t('Close')}><X size={20} /></button>
         </div>
         <input autoFocus value={q} maxLength={300} onChange={(e) => setQ(e.target.value)} placeholder={t('Ask a question')} className={field} />
@@ -197,13 +197,13 @@ export function PollComposer({ onSend, onClose }: { onSend: (encoded: string) =>
             {opts.length > 2 && <button type="button" onClick={() => setOpts(opts.filter((_, k) => k !== i))} className="w-12 shrink-0 grid place-items-center rounded-2xl hover:bg-[#f2ede4] text-[#626554]" aria-label={t('Remove option')}><Trash2 size={18} /></button>}
           </div>
         ))}
-        {opts.length < 10 && <button type="button" onClick={() => setOpts([...opts, ''])} className="min-h-[44px] px-3 rounded-xl text-[14.5px] font-semibold text-[#141900] hover:bg-[#f2ede4] inline-flex items-center gap-1.5"><Plus size={17} />{t('Add an option')}</button>}
+        {opts.length < 10 && <button type="button" onClick={() => setOpts([...opts, ''])} className="min-h-[44px] px-3 rounded-xl text-[13.5px] font-semibold text-[#141900] hover:bg-[#f2ede4] inline-flex items-center gap-1.5"><Plus size={17} />{t('Add an option')}</button>}
         <label className="mt-3 flex items-start gap-3 cursor-pointer select-none">
           <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} className="mt-1 w-5 h-5 accent-[#141900]" />
-          <span><span className="block text-[14.5px] font-medium text-[#141900]">{t('Hide results until I close the poll')}</span><span className="block text-[12.5px] text-[#626554]">{t('Members still see each other’s votes in the group; this only hides the totals on screen.')}</span></span>
+          <span><span className="block text-[13.5px] font-medium text-[#141900]">{t('Hide results until I close the poll')}</span><span className="block text-[12.5px] text-[#626554]">{t('Members still see each other’s votes in the group; this only hides the totals on screen.')}</span></span>
         </label>
         <p className="text-[12.5px] text-[#626554] mt-2">{t('Members see who voted for what: votes are posts in this encrypted community.')}</p>
-        <button type="button" disabled={!valid} onClick={() => onSend(encodePoll(q, opts.filter((o) => o.trim()), undefined, { hideResults: hide }))} className="mt-4 w-full min-h-[52px] rounded-2xl bg-[#141900] lg-ink text-white text-[16px] font-semibold disabled:opacity-40">{t('Send poll')}</button>
+        <button type="button" disabled={!valid} onClick={() => onSend(encodePoll(q, opts.filter((o) => o.trim()), undefined, { hideResults: hide }))} className="mt-4 w-full min-h-[52px] rounded-2xl bg-[#141900] lg-ink text-white text-[15px] font-semibold disabled:opacity-40">{t('Send poll')}</button>
       </div>
     </div>
     </OnPage>

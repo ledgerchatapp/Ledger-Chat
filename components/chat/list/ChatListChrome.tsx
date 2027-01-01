@@ -98,7 +98,7 @@ export function ChatListLoading() {
       <div className="ld-card" aria-hidden="true">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className={`flex items-center gap-3 px-4 h-[72px] ${i ? 'border-t border-[#e8e8e6]' : ''}`}>
-            <span className="w-12 h-12 rounded-full bg-[#e8e8e6] shrink-0" />
+            <span className="w-12 h-12 rounded-[29.17%] bg-[#e8e8e6] shrink-0" />
             <span className="flex-1 min-w-0 flex flex-col gap-2">
               <span className="h-3 w-2/5 rounded-full bg-[#e8e8e6]" />
               <span className="lg-recessed h-3 w-3/5 rounded-full bg-[#f2ede4]" />
