@@ -71,6 +71,7 @@ const look = ({ touch, finger }) => {
     for (const [side, dx, dy, size] of [['left', -finger, 0, r.width], ['right', finger, 0, r.width], ['above', 0, -finger, r.height], ['below', 0, finger, r.height]]) {
       if (size >= 2 * finger) continue;
       const px = x + dx, py = y + dy; if (px < 1 || py < 1 || px > W - 1 || py > H - 1) continue;
+      if (b && (py < b.top || py > b.bottom || px < b.left || px > b.right)) continue; // that side is cut by the list it scrolls in, as its middle above: one moves the list
       if (!mine(e, document.elementFromPoint(px, py))) { out.push(['finger', `${name(e)}, ${Math.round(r.width)} × ${Math.round(r.height)}, ${side}`]); break; }
     }
   }

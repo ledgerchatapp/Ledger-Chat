@@ -81,7 +81,7 @@ describe('one structure for all', () => {
   });
   it('a name or a mention among words is a word of the line, not a button as tall as one alone', () => {
     expect(site).toMatch(/button\.in-line \{ min-height: 0;/);
-    expect(read('components/communities/CommunityReader.tsx')).toMatch(/className="in-line [^"]*"[^>]*>\{author\.name\}/);
+    expect(read('components/communities/CommunityReader.tsx')).toMatch(/className="in-line tap [^"]*"[^>]*>\{author\.name\}/);
     expect(read('components/communities/PostBody.tsx')).toMatch(/`in-line inline /);
   });
   it('the sign-up told by scrolling leaves room for its words on a phone, and shows the card whole', () => {
