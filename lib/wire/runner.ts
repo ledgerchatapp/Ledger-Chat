@@ -25,6 +25,8 @@ export interface RunnerOptions {
   /** The person signs a text with their wallet, or refuses. */
   sign: (text: string) => Promise<string>;
   report?: (code: string, error?: unknown) => void;
+  /** The key of the log of accounts (lib/wire/config.ts). Nothing is said to the server before the engine has it. */
+  log?: string | null;
 }
 
 const FIRST_WAIT_MS = 500;
@@ -43,7 +45,13 @@ export class Runner implements WireLink {
   private stopped = false;
   private signing = false;
 
-  constructor(private readonly o: RunnerOptions) {}
+  /** The first thing that the engine is told. If it does not take it there is no connection and no answer: never a chat without it. */
+  private readonly ready: Promise<unknown>;
+
+  constructor(private readonly o: RunnerOptions) {
+    this.ready = o.log ? this.alone(async () => { await o.core.call('trustLog', { key: o.log! }); }) : this.turn;
+    this.ready.catch(() => {}); // whoever asks is told
+  }
 
   /** One thing at a time with the engine: a program answers later than WebAssembly does. */
   private alone<T>(f: () => Promise<T>): Promise<T> {
@@ -68,6 +76,7 @@ export class Runner implements WireLink {
     if (this.stopped || this.socket) return;
     let socket: Socket | null = null;
     try {
+      await this.ready;
       const token = await this.o.token();
       if (this.stopped || this.socket) return;
       socket = this.o.connect();
@@ -155,6 +164,7 @@ export class Runner implements WireLink {
   call<N extends WireCallName>(name: N, args: WireCalls[N][0]): Promise<WireCalls[N][1]> {
     if (this.stopped) return Promise.reject(new Error('closed'));
     return this.alone(async () => {
+      await this.ready;
       const said = await this.o.core.call(name, args);
       await this.flush();
       return said;

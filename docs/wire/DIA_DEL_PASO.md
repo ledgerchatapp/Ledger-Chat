@@ -6,7 +6,8 @@ XMTP cierra su red el **1 de febrero de 2027**. El servidor de XMTP en fly.io se
 
 ## Antes, en este orden
 
-1. **Desplegar el servidor.** En la carpeta del repositorio: `node scripts/wire/deploy.mjs`. Dice qué va a crear y cuánto cuesta, y no hace nada hasta que escribes SI. Unos 13 $ al mes para probar. Antes del paso 5 hay que subir la base de datos al plan Basic, y serán unos 50 $. **Hecho el 28 de diciembre de 2026.** La misma orden pone cada versión nueva.
+1. **El servidor, en Railway.** Decidido por el operador el 1 de enero de 2027. Los pasos están en [`infra/wire/README.md`](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/infra/wire/README.md) de Ledger-Chat-Wire, «On Railway»: su base de datos, su nombre (`wire.ledgerchat.org`) y la llave del registro de cuentas. Cabe en lo que incluye el plan. Cuando esté, `node wire/scripts/wire/look.mjs wss://wire.ledgerchat.org` tiene que decir «good» en todo. **Sin hacer.**
+   En fly.io hay otro desde el 28 de diciembre, que se apaga cuando la copia de prueba lleve una semana bien en Railway. Lo que sigue es de ese: `node scripts/wire/deploy.mjs`. Dice qué va a crear y cuánto cuesta, y no hace nada hasta que escribes SI. Unos 13 $ al mes para probar. Antes del paso 5 hay que subir la base de datos al plan Basic, y serán unos 50 $. **Hecho el 28 de diciembre de 2026.** La misma orden pone cada versión nueva.
 2. **La llave en Railway.** `WIRE_JWT_PRIVATE_JWK`, con el contenido de `private.jwk.json`. Después borra ese fichero. Con esto solo, la app sigue en XMTP. **Hecho el 28 de diciembre de 2026.**
 3. **Una copia de prueba.** Otra app con el interruptor encendido, conectada a nuestro servidor: `docs/wire/COPIA_DE_PRUEBA.md`.
 4. **Probarlo con móviles de verdad**, un iPhone y un Android, con una cuenta que tenga historial: entrar, ver los mensajes de antes, escribir a otra persona, cerrar la app a la fuerza y volver.
@@ -18,7 +19,7 @@ XMTP cierra su red el **1 de febrero de 2027**. El servidor de XMTP en fly.io se
 | ¿«Message engine» está en verde en `main`? | Sí, en los tres navegadores |
 | ¿El entorno de prueba lleva una semana sin perder un mensaje? | Sí |
 | ¿El historial llegó entero en el iPhone y en el Android? | Sí |
-| ¿Está la base de datos en el plan Basic, con copias de diez días? | Sí |
+| ¿Tiene la base de datos del motor recuperación a un instante en Railway? | Sí |
 | ¿Se ha restaurado una copia de la base de datos de verdad? | Sí, con `infra/wire/restore-drill.sh` de Ledger-Chat-Wire |
 | ¿Cuántas cuentas entran con una cartera que es un contrato? | Contadas, y avisadas. Hoy no pueden entrar |
 | ¿Se han intentado los 22 ataques de `ATAQUES.md`, sin ninguno crítico ni alto abierto? | Sí. Es la puerta de la Parte 10 del plan. Al 31 de diciembre están los 22 intentados y dos a medias en el motor (W7 y W19), y el W3 hecho y sin encender en la app: el operador decide por escrito si basta |
@@ -30,7 +31,7 @@ Con un «no», el chat se queda en XMTP y se prepara el plan B: el servidor de X
 
 ## El paso
 
-5. En Railway, `NEXT_PUBLIC_WIRE=on` y `NEXT_PUBLIC_WIRE_URL=wss://…`, y desplegar. Cambia para todos a la vez: las dos redes no se hablan entre sí.
+5. En Railway, `NEXT_PUBLIC_WIRE=on`, `NEXT_PUBLIC_WIRE_URL=wss://wire.ledgerchat.org/` y `NEXT_PUBLIC_WIRE_LOG_KEY` con el contenido de `log.public.hex`, y desplegar. Sin la tercera la app no se construye, y sigue la versión de antes. Cambia para todos a la vez: las dos redes no se hablan entre sí.
 6. Cada persona, al abrir, firma una vez y sus mensajes de antes van llegando. Quien no abra la app sigue en la red antigua y no recibe lo nuevo. **Avísalo días antes.**
    **Hueco sin cerrar:** con el motor nuevo no arranca nada de XMTP, y el lector del historial solo lee lo que ya está en el navegador. Lo que alguien haya recibido en la red antigua sin abrir la app antes del paso no llega nunca. Entre el paso y el 1 de febrero todavía se podría ir a buscar una última vez; hoy nadie lo hace.
 7. Los agentes del ordenador cambian solos en quince minutos, si tienen la versión 3.4.0 o posterior.
@@ -39,4 +40,4 @@ Mira durante la primera hora `wire_connected_devices`, `wire_refused_total` y `w
 
 ## Volver atrás
 
-Quitar las dos variables y desplegar. Los mensajes de antes siguen en cada navegador, salvo en el de quien haya borrado la copia antigua en Ajustes. Lo escrito en nuestra red **no** pasa a la otra. Desde el 1 de febrero ya no se puede volver.
+Quitar las tres variables y desplegar. Los mensajes de antes siguen en cada navegador, salvo en el de quien haya borrado la copia antigua en Ajustes. Lo escrito en nuestra red **no** pasa a la otra. Desde el 1 de febrero ya no se puede volver.

@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const issued = key && (await issueWireToken(agent.agentAddress, key));
     // The chat is on our network and there is no key for it: a mistake in the configuration, and not a reason to go back.
     if (!issued) return NextResponse.json({ error: 'NOT_CONFIGURED' }, { status: 503, headers: NO_STORE });
-    return NextResponse.json({ ...issued, url: chat.url }, { headers: NO_STORE });
+    return NextResponse.json({ ...issued, url: chat.url, log: chat.log }, { headers: NO_STORE });
   } catch (e) {
     return agentErrorResponse(e);
   }

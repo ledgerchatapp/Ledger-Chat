@@ -18,7 +18,10 @@ export class WireTokenSource extends AgentCredentialSource {
     super({ ...o, path: WIRE_TOKEN_PATH, read: (body) => {
       const url = serverUrl(body?.url), exp = Number.isInteger(body?.expiresAt) ? body.expiresAt : NaN;
       if (!url || !Number.isFinite(exp) || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(String(body?.token))) throw new CredentialUnavailableError(200, 'MALFORMED');
-      return { token: body.token, url, expiresAtSeconds: BigInt(exp) };
+      // The key of the log of accounts: it comes from the web app, and never from the message server, which is the one that it watches.
+      const log = body.log ?? null;
+      if (log !== null && !/^[0-9a-f]{64}$/i.test(String(log))) throw new CredentialUnavailableError(200, 'MALFORMED');
+      return { token: body.token, url, log, expiresAtSeconds: BigInt(exp) };
     } });
   }
 }

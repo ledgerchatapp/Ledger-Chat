@@ -212,6 +212,7 @@ ARG NEXT_PUBLIC_XMTP_NATIVE_HISTORY_SYNC
 # Our own message engine instead of XMTP (lib/wire/config.ts): off unless "on" and with its server.
 ARG NEXT_PUBLIC_WIRE
 ARG NEXT_PUBLIC_WIRE_URL
+ARG NEXT_PUBLIC_WIRE_LOG_KEY
 # The address of a test copy of the app (lib/site/test-copy.ts). Never on ledgerchat.org
 ARG LEDGER_TEST_COPY
 # The address of a server that is not ledgerchat.org (lib/site/self-host.ts, selfhost/README.md). Never on ledgerchat.org

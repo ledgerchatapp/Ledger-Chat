@@ -75,6 +75,7 @@ const PURPOSE = {
   SELF_HOST_CONTACT: 'Server only, with LEDGER_SELF_HOST. How to reach whoever runs it, shown on /server: an email address or a text.',
   NEXT_PUBLIC_WIRE: 'The network of the messages in this build: "on" uses our own engine and server (docs/protocol/WIRE_SPEC.md) and nothing of XMTP starts. Anything else: XMTP. For everybody at once, at build time: the two networks do not talk to each other.',
   NEXT_PUBLIC_WIRE_URL: 'Address of our own message server (wss). Read only with NEXT_PUBLIC_WIRE=on. Without it the switch stays off.',
+  NEXT_PUBLIC_WIRE_LOG_KEY: 'Public half of WIRE_LOG_KEY of our message server, 64 hexadecimal digits, part of the app. With it nobody comes into a chat until the server has proven which devices they have: set it only after the server has its half. With NEXT_PUBLIC_WIRE=on a build for ledgerchat.org stops without it (scripts/wire-log-key.js).',
   WIRE_JWT_PRIVATE_JWK: 'Secret. ES256 private JWK with a kid, made only for this (scripts/wire/new-key.mjs). Signs the ten minutes of permission to reach our own message server (lib/wire/token.ts). Empty: /api/wire/token answers 503.',
   XMTP_BACKEND_JWT_PRIVATE_JWK: 'Secret. ES256 private JWK with a kid, signing 10-minute credentials for our XMTP backend (lib/xmtp/backend-token.ts). Empty: /api/xmtp/token answers 503.',
   NAMES_LOG_KEY: 'Secret, 32 bytes in hex (scripts/transparency/new-key.mjs). Signs the log of names (docs/security/NAME_TRANSPARENCY.md). Empty: names are answered without a proof, as before.',

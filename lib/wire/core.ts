@@ -29,6 +29,8 @@ export type WireNote =
   | { kind: 'idle' }
   /** The server did not accept the token or the device. */
   | { kind: 'refused' }
+  /** Something about the log of accounts is not as it should be. `troubles` and `log` say what (lib/wire/log.ts). */
+  | { kind: 'log' }
   /** Said by lib/wire itself: how the history of the old network is coming (lib/wire/import). */
   | { kind: 'old'; state: 'coming' | 'here' | 'later'; messages: number }
   /** Said by lib/wire itself: the person did not sign. */
@@ -77,6 +79,8 @@ export interface WireMessage {
 export interface WireMember { account: string; address: string | null; devices: string[]; role: 'owner' | 'admin' | 'member' }
 export interface WirePerson { account: string; address: string | null; devices: WireDevice[] }
 export interface WireTrouble { group: string; seq: number; what: string }
+/** A state of the log of accounts, signed by the message server. */
+export interface WireHead { era: number; size: number; root: string; at: number; signature: string }
 
 /** The questions and orders, with what each one takes and gives (engine/crates/wire-app/src/ask.rs). */
 export interface WireCalls {
@@ -112,6 +116,10 @@ export interface WireCalls {
   keepOld: [{ mark: string; people?: OldPerson[]; chats?: OldChat[]; messages?: OldMessage[] }, { leftOut: number; messages: number }];
   oldMark: [Record<string, never>, { mark: string; messages: number }];
   troubles: [Record<string, never>, WireTrouble[]];
+  /** From here on nothing that the server says of anybody's devices is believed without its proof. Each time that the engine opens. */
+  trustLog: [{ key: string }, null];
+  /** How far this device has seen the log, and two states of it that cannot both be true, if it has found them. */
+  log: [Record<string, never>, { seen: WireHead | null; two: [WireHead, WireHead] | null }];
 }
 export type WireCallName = keyof WireCalls;
 
