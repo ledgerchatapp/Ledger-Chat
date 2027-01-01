@@ -2,6 +2,8 @@
 
 Desde el 1 de enero de 2027. Decisión del operador: `docs/plan/DECISIONES_2027-01-01.md`, D-2.
 
+![La misma app en claro y en oscuro: la portada, la lista, una conversación y los ajustes](dark-mode.webp)
+
 ## Qué ve la persona
 
 - **Claro es lo de siempre y es lo que hay por defecto.** Nadie ve oscuro sin haberlo elegido. No se mira lo que prefiere el dispositivo.
