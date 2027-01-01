@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The logo, in glass (1 January 2027)
+
+- The two bubbles and their gold are drawn in smoked glass. The outline is the same, point for point. It is on the tab, on the home screen, while the app
+  opens, inside the app, in the emails, in the code to sign in, on the card for social networks and in the installer of the agent.
+- The codes read as before: 36 of 36 with the old logo and with the new one, at three sizes.
+- Android: 1.2.1 (7), with the new icon. It is not on Google Play until the operator signs it.
+- `docs/audit/VERIFICATION_2027-01-01_LOGO_DE_VIDRIO.md`. Not seen on real phones yet.
+
 ### The operator's panel keeps itself up to date (1 January 2027)
 
 - A new ticket, a reply, a report or a community to review appears in the panel by itself, and the tab of the browser says how many wait. What the operator

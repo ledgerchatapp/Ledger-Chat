@@ -8,6 +8,7 @@ import { Check, CircleHelp, Clock, Lock, Mail, X } from 'lucide-react';
 import { pinLockEnabled } from '@/lib/auth/pin-lock';
 import { clearLocalSessionMarkers, hasLocalSessionHint } from '@/lib/auth/session-check';
 import { useT } from '@/lib/i18n/client';
+import { LedgerChatLogo } from '@/components/shared/LedgerChatLogo';
 
 // ─── Session clearance ────────────────────────────────────────────────────────
 // DUAL STORAGE: sessionStorage (primary) + localStorage (fallback)
@@ -982,13 +983,13 @@ export function TuringShieldGate({
 
           {/* ── Header ── */}
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white border border-black/[0.06] shadow-[0_4px_20px_rgba(20,25,0,0.07)] mb-5 p-2.5">
-              {locked ? (
+            {locked ? (
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white border border-black/[0.06] shadow-[0_4px_20px_rgba(20,25,0,0.07)] mb-5 p-2.5">
                 <Lock size={26} strokeWidth={1.8} className="text-[#c0362c]" aria-hidden="true" />
-              ) : (
-                <img src="/brand/ledger-chat/logo/ledger-chat-icon.svg" alt={tr("Ledger Chat")} className="w-full h-full object-contain" />
-              )}
-            </div>
+              </div>
+            ) : (
+              <LedgerChatLogo variant="mark" size={64} label={tr("Ledger Chat")} className="mb-5" />
+            )}
             <h1 className="text-[26px] text-[#141900] font-display font-normal leading-[1.06] tracking-[-0.045em]">
               {locked ? tr("Too many attempts") : tr("Ledger Chat")}
             </h1>

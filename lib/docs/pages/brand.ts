@@ -7,7 +7,7 @@ export const brand: DocPage = {
   title: "Brand & Design System",
   summary: "How Ledger Chat looks and why: paper, ink and one lime, two typefaces, and the logo of Ledger Chat.",
   keywords: ["brand", "typography", "design system", "colors", "logo", "ledger chat logo", "app icon", "dialogue", "favicon", "identity", "screenshots", "press kit", "aztec logo", "live activities", "dynamic island", "ui guidelines"],
-  updated: "2026-12-23",
+  updated: "2027-01-01",
   blocks: [
     {
       t: "p",
@@ -71,7 +71,7 @@ export const brand: DocPage = {
     { t: "h2", text: "Ledger Chat logo", id: "logo" },
     {
       t: "p",
-      text: "The official logo of Ledger Chat, since 3 December 2026, is **Dialogue**: two speech bubbles, yours in ink and the other person's in outline. Where they overlap, gold: what the two of you share, private and between verified people. It is the app icon on phones and computers, the icon of the browser tab, the mark in the app, at sign in, on the loading screen and in this documentation, and the logo ZKPassport shows when Ledger Chat asks for a verification.",
+      text: "The official logo of Ledger Chat, since 3 December 2026, is **Dialogue**: two speech bubbles, yours in ink and the other person's in outline. Where they overlap, gold: what the two of you share, private and between verified people. Since 1 January 2027 it is drawn in glass: the outline is the same, point for point, and what changed is the material. It is the app icon on phones and computers, the icon of the browser tab, the mark in the app, at sign in, on the loading screen and in this documentation, and the logo ZKPassport shows when Ledger Chat asks for a verification.",
     },
     {
       t: "gallery",
@@ -119,10 +119,10 @@ export const brand: DocPage = {
       t: "defs",
       items: [
         { term: "Construction", text: "A grid of 100 by 100. Two bubbles of 48 by 38 with a corner radius of 12, offset by 22 on the diagonal; each bubble is one continuous outline whose tail grows from the straight bottom edge. Outline 4.6. The mark is centred optically inside the safe zone." },
-        { term: "Colours", text: "Ink `#15171C`. Gold, a gradient from `#F5D57F` through `#DDAB3D` to `#B27E1B`, used only where the two bubbles overlap. Background white to `#F2F3F5`." },
-        { term: "Small sizes", text: "At 32 pixels and below, the outline becomes 6.6 and the gold flat (`#DDAB3D`), so the mark still reads in a browser tab. The favicons already use this drawing." },
+        { term: "Colours", text: "Ink in smoked glass, from `#1D2028` to `#3B3E48`. Gold, a gradient from `#F5D57F` through `#DDAB3D` to `#B27E1B`, used only where the two bubbles overlap. Background white to `#ECEEF2`." },
+        { term: "Small sizes", text: "At 32 pixels and below, the outline becomes 6.6, the gold flat (`#E6B243`) and the light of the glass goes, so the mark still reads in a browser tab. The favicons already use this drawing." },
         { term: "Clear space and minimum size", text: "Leave at least a quarter of the icon's width clear on every side. The smallest size is 16 pixels on screen and 6 mm in print." },
-        { term: "Do not", text: "Rotate, stretch or recolour the logo, swap the order of the bubbles, put gold anywhere but the overlap, add outlines or effects, or place it on a busy photograph." },
+        { term: "Do not", text: "Rotate, stretch or recolour the logo, swap the order of the bubbles, put gold anywhere but the overlap, add outlines or effects of your own, or place it on a busy photograph." },
       ],
     },
     {
