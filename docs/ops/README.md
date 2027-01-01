@@ -9,6 +9,7 @@
 | Hay que recuperar datos | [`runbooks/backup.md`](../runbooks/backup.md) |
 | Un secreto se ha filtrado o hay que cambiarlo | [`runbooks/secrets.md`](../runbooks/secrets.md) |
 | Una migración a medias | [`runbooks/MIGRATIONS.md`](../runbooks/MIGRATIONS.md) |
+| Un ticket no avisa al móvil, o un correo a help@ no se contesta | [`support.md`](support.md) |
 | Los mensajes no llegan | [`runbooks/xmtp.md`](../runbooks/xmtp.md) |
 | Las llamadas fallan | [`runbooks/llamadas.md`](../runbooks/llamadas.md) |
 | La base de datos se llena | [`runbooks/db-size-alert.md`](../runbooks/db-size-alert.md) |

@@ -69,6 +69,8 @@
  "POST /api/wallets/sync: sin límite propio",
  "POST /api/webhooks/ledger-transfers: sin límite propio",
  "POST /api/webhooks/moonpay: sin límite propio",
+ "POST /api/webhooks/resend: escritura sin extractor de identidad",
+ "POST /api/webhooks/resend: sin límite propio",
  "POST /api/webhooks/stripe: devuelve el texto del error",
  "POST /api/webhooks/stripe: sin límite propio",
  "POST /api/webhooks/sumsub: sin límite propio",

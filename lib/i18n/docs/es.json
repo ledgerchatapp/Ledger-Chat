@@ -1405,7 +1405,7 @@
  "Sender acknowledges: internal review only,": "El remitente acepta: solo revisión interna,",
  "Sending a file": "Enviar un archivo",
  "Sending a payment": "Enviar un pago",
- "Sending the emails you ask for: the closed beta application, email alerts and the newsletter": "Enviar los correos electrónicos que solicitas: la solicitud de la beta cerrada, las alertas por correo electrónico y el boletín",
+ "Sending the emails you ask for: the closed beta application, email alerts and the newsletter. Receiving what you write to help@ledgerchat.org, and sending our answer": "Enviar los correos electrónicos que solicitas: la solicitud de la beta cerrada, las alertas por correo electrónico y el boletín. Recibir lo que escribes a help@ledgerchat.org y enviar nuestra respuesta",
  "Sends the chat, its files and settings. The history lives on your device only.": "Envía el chat, sus archivos y sus ajustes. El historial solo reside en tu dispositivo.",
  "Sends the text as written": "Envía el texto tal como se escribió",
  "Sends, encrypted to the computer's key, a claim code and a fresh 256-bit channel key.": "Envía, cifrados para la clave del ordenador, un código de reclamación y una clave de canal nueva de 256 bits.",

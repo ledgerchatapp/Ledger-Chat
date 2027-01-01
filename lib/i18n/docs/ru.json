@@ -1405,7 +1405,7 @@
  "Sender acknowledges: internal review only,": "Отправитель подтверждает: только внутренняя проверка,",
  "Sending a file": "Отправка файла",
  "Sending a payment": "Отправка платежа",
- "Sending the emails you ask for: the closed beta application, email alerts and the newsletter": "Отправка запрошенных вами писем: заявка на закрытую бета-версию, оповещения по электронной почте и рассылка",
+ "Sending the emails you ask for: the closed beta application, email alerts and the newsletter. Receiving what you write to help@ledgerchat.org, and sending our answer": "Отправка запрошенных вами писем: заявка на закрытую бета-версию, оповещения по электронной почте и рассылка. Получение того, что вы пишете на help@ledgerchat.org, и отправка нашего ответа",
  "Sends the chat, its files and settings. The history lives on your device only.": "Отправляет чат, его файлы и настройки. История хранится только на вашем устройстве.",
  "Sends the text as written": "Отправляет текст как есть",
  "Sends, encrypted to the computer's key, a claim code and a fresh 256-bit channel key.": "Отправляет, зашифровав для ключа компьютера, код получения и новый 256-битный ключ канала.",

@@ -1731,3 +1731,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Verified: `npx vitest run test/wire` with the programs of that version, 71; `npx vitest run test/unit/wire test/unit/security/crypto-formats.test.ts`; the whole suite gives the same as main.
 - Pitfall: `git -C folder rev-parse HEAD` in a folder without its own git answers with the repository around it. Say `--git-dir`.
 - Not verified: the deployment from Windows, and that Railway reaches github.com while it builds the test copy.
+
+## 1 Jan 2027 — An email to help@ is a ticket, and a ticket reaches the phone (support-by-email)
+- Asked for by the operator. Report: `docs/audit/VERIFICATION_2027-01-01_SOPORTE_POR_CORREO.md`; how to turn it on: `docs/ops/support.md`.
+- `lib/support/inbound.ts` decides who is a person, `by-email.ts` writes, `alert.ts` tells the operator, `mail.ts` sends. The letter is the one of every email, `lib/email-letter.ts`, with a logo and a ticket.
+- Pitfall: `\b` after «ó» never matches. Pitfall: in Romania an SMS has to come from a name and not from a foreign number, and one with a link may be dropped.
+- Pitfall: the webhook of Resend brings no text, and a key that only sends cannot ask for it.
+- Not verified: a real email, a real SMS, the letter in real mail programs, native readers of the German, Russian and Chinese texts.

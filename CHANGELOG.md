@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### An email to help@ledgerchat.org is a ticket, and a ticket reaches the operator's phone (1 January 2027)
+
+- Whoever writes to help@ledgerchat.org gets an answer at once, in their language and with the number of their ticket. A reply to it joins the same
+  ticket, and what the operator answers in the panel reaches their email.
+- The operator gets a notification and an SMS for each ticket, from an email or from the app, with its reference and never its words.
+- What a machine sends gets no answer, and neither does an address that cannot be proved. A recovery phrase or a private key is not kept.
+- It is off until the operator sets it up: `docs/ops/support.md`. Not tried yet with a real email or a real SMS.
+
 ### Our own message engine has one home (1 January 2027)
 
 - The engine and its server are in [Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire), and no longer here as well. `scripts/wire/source.txt`

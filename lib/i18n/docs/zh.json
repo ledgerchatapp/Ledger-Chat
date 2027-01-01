@@ -1405,7 +1405,7 @@
  "Sender acknowledges: internal review only,": "发送方确认：仅经过内部审查，",
  "Sending a file": "发送文件",
  "Sending a payment": "发送付款",
- "Sending the emails you ask for: the closed beta application, email alerts and the newsletter": "发送你请求的电子邮件：封闭测试申请、电子邮件提醒和新闻通讯",
+ "Sending the emails you ask for: the closed beta application, email alerts and the newsletter. Receiving what you write to help@ledgerchat.org, and sending our answer": "发送你请求的电子邮件：封闭测试申请、电子邮件提醒和新闻通讯。接收你发往 help@ledgerchat.org 的邮件，并发送我们的回复",
  "Sends the chat, its files and settings. The history lives on your device only.": "发送聊天内容、其文件和设置。历史记录只保存在你的设备上。",
  "Sends the text as written": "按原文发送文本",
  "Sends, encrypted to the computer's key, a claim code and a fresh 256-bit channel key.": "发送以电脑的密钥加密的领取码和全新的 256 位通道密钥。",

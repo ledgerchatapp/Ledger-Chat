@@ -44,6 +44,8 @@ export function OperatorPanel() {
   const t = useT();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [tab, setTab] = useState<Tab>('reports');
+  // The notice of a ticket opens the tickets (lib/support/alert.ts).
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'tickets') setTab('tickets'); }, []);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [counts, setCounts] = useState<{ reports?: number; review?: number; tickets?: number }>({});
   const [refresh, setRefresh] = useState(0);
@@ -403,7 +405,7 @@ function Tickets() {
             <span className="ld-meta">{t(CATEGORY_LABELS[openT.category as TicketCategory] ?? openT.category)} · {t(STATUS_LABELS[openT.status as TicketStatus] ?? openT.status)}</span>
           </div>
           <h2 className="mt-1 break-words text-[17px] font-semibold">{openT.subject}</h2>
-          <div className="mt-1 flex min-w-0 flex-wrap gap-x-3"><Addr label={t('From')} value={openT.wallet} />{openT.communityId && <Addr label={t('Community')} value={openT.communityId} />}{openT.reportedAddress && <Addr label={t('Account')} value={openT.reportedAddress} />}</div>
+          <div className="mt-1 flex min-w-0 flex-wrap gap-x-3">{openT.email ? <span className="min-w-0 break-all text-[14px] text-[#4b4f3b]" data-testid="ticket-email">{t('From')} {openT.email}</span> : <Addr label={t('From')} value={openT.wallet} />}{openT.communityId && <Addr label={t('Community')} value={openT.communityId} />}{openT.reportedAddress && <Addr label={t('Account')} value={openT.reportedAddress} />}</div>
         </div>
         <ol className="flex flex-col gap-2">
           {(openT.messages ?? []).map((m: any) => (

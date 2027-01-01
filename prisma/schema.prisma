@@ -1721,7 +1721,10 @@ model PersonSuspension {
 model SupportTicket {
   id              String           @id @default(uuid())
   ref             String           @unique // LC-XXXXXX
-  wallet          String // lowercase, the person who opened it
+  wallet          String // lowercase, the person who opened it; mail:<hash> when it came by email
+  email           String? // where the answer goes, only in a ticket that came by email (1 Jan 2027)
+  emailLang       String? // en, es, de, ru, zh
+  emailLastId     String? // Message-ID of their last email
   category        String // abuse, child_safety, account, payments, bug, appeal, other
   subject         String
   status          String           @default("OPEN") // OPEN, IN_PROGRESS, WAITING_USER, RESOLVED, CLOSED
@@ -1751,6 +1754,15 @@ model SupportMessage {
   ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   @@index([ticketId, createdAt])
+}
+
+/// The emails to help@ledgerchat.org already read (1 Jan 2027, lib/support/by-email.ts), by the id Resend gives them: a notice
+/// that comes twice makes one ticket. Nothing about the person.
+model SupportInbound {
+  id        String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 /// Operator switches (16 Dec 2026, lib/moderation/raid.ts): "review_all_public" (manual: every new or changed

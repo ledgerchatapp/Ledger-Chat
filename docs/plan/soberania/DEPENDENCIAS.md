@@ -11,7 +11,7 @@ Lo escribe `node scripts/soberania/dependencias.mjs` leyendo el código. **No lo
 
 ## A quién nombra el código
 
-N3: 4 · N2: 1 · N1: 7 · N0: 6
+N3: 4 · N2: 1 · N1: 8 · N0: 6
 
 | Quién | Para qué | Quién le pregunta | Nivel | En su lugar | Dónde |
 |---|---|---|---|---|---|
@@ -20,6 +20,7 @@ N3: 4 · N2: 1 · N1: 7 · N0: 6
 | Cloudflare R2 | Los archivos cifrados que la gente se manda | Al usar esa función | N3 | Cualquier almacén que hable S3 (B3-01 y B3-02) | `lib/storage/r2.ts` |
 | Railway | La puerta de la base de datos desde fuera de su red | Nuestro servidor | N3 | selfhost/, con su propia base de datos. Sin ensayar con una copia de producción (B7-01) | `lib/prisma.ts` |
 | XMTP Labs | Un enlace. Su red, que hoy lleva los mensajes, está en la otra tabla | Si la persona abre el enlace | N0 |  | `lib/constants/links.ts`, `lib/wire/client.ts`, `lib/wire/import/old.ts` |
+| Twilio | El SMS que avisa al operador de un ticket. Recibe su número y la referencia del ticket, nada de la persona | Nuestro servidor | N1 | El aviso de la propia app, que sale a la vez (lib/support/alert.ts) | `lib/ops/sms.ts` |
 | GIPHY | Buscar un GIF. Las imágenes se cargan de media*.giphy.com en el navegador de quien ve el mensaje | Sola, con el chat abierto | N1 | Nadie: GIPHY prohíbe pasar sus imágenes por un servidor propio | `app/api/gifs/route.ts` |
 | Anthropic | Ledger Chat Agent, con la clave de quien lo usa | Al usar esa función | N1 |  | `lib/assistant/config.ts` |
 | GitHub | Enlaces al código y las cifras de la página pública | Nuestro servidor | N1 |  | `app/api/stats/live/route.ts`, `app/layout.tsx`, `components/chat/settings/AboutPanel.tsx` y 7 más |
@@ -46,7 +47,7 @@ N3: 10 · N2: 0 · N1: 2 · N0: 0
 | fly.io | El servidor del motor propio | N3 | infra/wire de Ledger-Chat-Wire en otra máquina (A8-01) |
 | GitHub | El código, sus comprobaciones y las imágenes | N3 | Un espejo, y las comprobaciones en cualquier máquina (B8-02 y B8-03) |
 | npm, crates.io y Docker Hub | Construir la app | N3 | Un almacén propio con sus huellas (B8-01) |
-| Resend | Los correos que la gente pide y una de las dos alarmas | N1 |  |
+| Resend | Los correos que la gente pide, los que escribe a help@ledgerchat.org y su respuesta, y una de las dos alarmas | N1 |  |
 | Reown | Entrar con una wallet. Una cuenta con llave de acceso no lo carga nunca (test/unit/privacy/chat-outside-servers.dom.test.ts) | N1 | Una llave de acceso |
 | Google, Apple, Mozilla y Microsoft | Despertar un móvil con la app cerrada | N3 | En Android, una conexión propia (B5-01). En un iPhone, solo puede Apple |
 | human.tech | Emite cUSDC y lleva su puente | N3 | Nadie. El chat no lo necesita |
