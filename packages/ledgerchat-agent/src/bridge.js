@@ -40,6 +40,14 @@ const CODE_RE = /^[A-HJ-NP-Z2-9]{4}$/;
 const KINDS = new Set(['question', 'approval']);
 const STATUSES = new Set(['pending', 'answered', 'withdrawn']);
 
+/** What the phone asks of the works in the cloud (src/works/order.js). Never an answer, never a task for Claude Code. */
+export const ORDER_RE = /^\/(?:work|answer|cap|done|night)(?:\s|$)/i;
+export const MAX_ORDER = 4000;
+const MAX_ORDERS = 200;
+/** At night, what the program wants to say by itself waits for the morning. At most this many messages. */
+const MAX_HELD = 20;
+/** The owner wrote this recently: they are awake, and answering them wakes nobody. */
+const AWAKE_MS = 5 * 60_000;
 /** "/stop", "/project web": a command to the program, never an answer to a question. */
 export const COMMAND_RE = /^\/[a-z]+(?:[ \t]+\S{1,40})?$/i;
 
@@ -70,8 +78,17 @@ export class Bridge {
   #lastActivity;           // the last tool call
   #awayNotified = false;   // the "not reading" notice went out since the last tool call
   #awayTimer = null;
+  #orders = [];            // what the phone asked of the works, until the works have kept it
+  #orderListeners = new Set();
+  #sentWorks = [];         // their own hourly budget: progress must not use up the questions' one
+  #quietUntil = null;      // the owner is asleep until then
+  #quietSince = 0;         // and since then
+  #held = [];              // what was not said meanwhile
+  #ownerAt = 0;            // when the owner last wrote, by their clock
 
-  constructor({ transport, agentName = 'Agent', maxPerHour = 20, now = () => Date.now(), code = null, store = null, log = () => {}, retryDelayMs = 1500, sleep = null, language = 'en', awayAfterMs = 90_000 }) {
+  constructor({ transport, agentName = 'Agent', maxPerHour = 20, now = () => Date.now(), code = null, store = null, log = () => {}, retryDelayMs = 1500, sleep = null, language = 'en', awayAfterMs = 90_000, takesOrders = false, worksPerHour = 40 }) {
+    this.takesOrders = takesOrders;
+    this.worksPerHour = worksPerHour;
     this.language = language;
     this.awayAfterMs = awayAfterMs;
     this.transport = transport;
@@ -119,6 +136,7 @@ export class Bridge {
   }
 
   async #sendNotice(key, ...args) {
+    if (this.#asleep()) return null; // nobody is waiting for it, and it would ring
     const text = notice(this.language, key, ...args);
     const k = createHash('sha256').update(`${key}:${this.now()}`).digest('hex').slice(0, 32);
     return this.#send(text, k);
@@ -157,6 +175,9 @@ export class Bridge {
     }
     this.#sent = (Array.isArray(data.sent) ? data.sent : []).filter(Number.isFinite);
     for (const id of Array.isArray(data.seen) ? data.seen.slice(-MAX_SEEN) : []) if (typeof id === 'string') this.#remember(id);
+    for (const o of Array.isArray(data.orders) ? data.orders.slice(-MAX_ORDERS) : []) if (typeof o?.id === 'string' && typeof o.text === 'string' && Number.isFinite(o.at)) this.#orders.push({ id: o.id, text: o.text.slice(0, MAX_ORDER), at: o.at, cut: o.cut === true });
+    this.#sentWorks = (Array.isArray(data.sentWorks) ? data.sentWorks : []).filter(Number.isFinite);
+    this.#held = (Array.isArray(data.held) ? data.held : []).filter((t) => typeof t === 'string' && t.length <= MAX_OUT + 20).slice(-MAX_HELD);
     this.#cursorMs = num(data.cursorMs);
     this.#floorMs = num(data.floorMs);
     this.#expire();
@@ -173,6 +194,9 @@ export class Bridge {
         seen: this.#seen,
         cursorMs: this.#cursorMs,
         floorMs: this.#floorMs,
+        orders: this.#orders,
+        sentWorks: this.#sentWorks,
+        held: this.#held,
       });
       this.#persistFailed = false;
     } catch (e) {
@@ -207,7 +231,7 @@ export class Bridge {
       }
       this.#starting = Promise.resolve()
         .then(() => this.transport.start((m) => this.#onMessage(m), { since: () => this.catchUpFrom() }))
-        .then(() => { this.#started = true; this.#lastError = null; })
+        .then(() => { this.#started = true; this.#lastError = null; void this.flushHeld(); })
         .catch((e) => {
           this.#lastError = e?.message ?? String(e);
           throw new BridgeError('NOT_CONNECTED', `Could not connect to Ledger Chat: ${this.#lastError}`);
@@ -225,15 +249,62 @@ export class Bridge {
     this.#persist();
   }
 
+  // ---------- the night ----------
+
+  /** Until then nothing is said that the owner did not just ask for. `since`: when they said good night, which is not being awake. null ends it. */
+  quiet(until, since = 0) { this.#quietUntil = Number.isFinite(until) ? until : null; this.#quietSince = since; }
+  quietNow() { return this.#quietUntil !== null && this.now() < this.#quietUntil; }
+  #asleep() { return this.quietNow() && !(this.#ownerAt > this.#quietSince && this.now() - this.#ownerAt <= AWAKE_MS); }
+
+  /** What was kept at night, in order. Stops at the first that does not go; the rest stays kept. */
+  async flushHeld() {
+    while (this.#held.length && !this.quietNow()) {
+      const text = this.#held[0];
+      try { await this.#send(text, createHash('sha256').update(`held:${text}`).digest('hex').slice(0, 32)); } catch (e) { if (e?.code !== 'SEND_WAITING') return; }
+      this.#held.shift();
+      this.#persist();
+    }
+  }
+
+  // ---------- works in the cloud (src/works/) ----------
+
+  /** Calls fn() when an order arrives. Returns the function that stops it. */
+  onOrder(fn) { this.#orderListeners.add(fn); return () => { this.#orderListeners.delete(fn); }; }
+  /** The orders not yet kept by the works, oldest first. They stay here, also across a restart, until orderKept. */
+  orders() { return this.#orders.map((o) => ({ ...o })); }
+  orderKept(id) { this.#orders = this.#orders.filter((o) => o.id !== id); this.#persist(); }
+
+  /** A message of the works, with their own budget. `reply`: the owner has just asked for it. At night anything else is refused. */
+  async post(text, { key, reply = false } = {}) {
+    const t = clean(text);
+    if (!t || t.length > MAX_OUT) throw new BridgeError('TOO_LONG', `A work's message has ${t.length} characters.`);
+    if (this.quietNow() && (!reply || this.#asleep())) throw new BridgeError('QUIET', 'The owner is asleep.');
+    return this.#send(t, createHash('sha256').update(String(key ?? `${this.now()}:${t}`)).digest('hex').slice(0, 32), { works: true });
+  }
+
+  #toOrders(m, text, at) {
+    if (!this.takesOrders) { void this.#sendNotice('noWorks').catch((e) => this.log(`ledgerchat-agent: notice not sent (${e?.message ?? e})`)); return; }
+    const id = typeof m.id === 'string' && m.id ? m.id : createHash('sha256').update(`${at}:${text}`).digest('hex').slice(0, 32);
+    this.#orders.push({ id, text: text.slice(0, MAX_ORDER), at, cut: text.length > MAX_ORDER });
+    while (this.#orders.length > MAX_ORDERS) this.#orders.shift();
+    this.#persist();
+    for (const l of [...this.#orderListeners]) { try { l(); } catch (e) { this.log(`ledgerchat-agent: order listener failed (${e?.message ?? e})`); } }
+  }
+
   // ---------- sending ----------
 
-  async #budget() {
+  async #budget(works) {
     const cutoff = this.now() - 3600_000;
+    if (works) {
+      this.#sentWorks = this.#sentWorks.filter((t) => t > cutoff);
+      if (this.#sentWorks.length >= this.worksPerHour) throw new BridgeError('RATE_LIMIT', `The works have sent ${this.worksPerHour} messages in the last hour.`);
+      return;
+    }
     this.#sent = this.#sent.filter((t) => t > cutoff);
     if (this.#sent.length < this.maxPerHour) { this.#limitNotified = false; return; }
     const freeAt = this.#sent[0] + 3600_000;
     // Tell the owner once per window, beyond the budget, so a silent agent is never a mystery.
-    if (!this.#limitNotified) {
+    if (!this.#limitNotified && !this.#asleep()) {
       this.#limitNotified = true;
       const text = `[${this.agentName}] ${notice(this.language, 'limit', this.maxPerHour, clockTime(freeAt))}`;
       await this.transport.send(text, createHash('sha256').update(`limit:${freeAt}`).digest('hex').slice(0, 32))
@@ -243,14 +314,14 @@ export class Bridge {
   }
 
   /** One retry with the same idempotency key: the backend keeps a message sent twice with one key only once. */
-  async #send(body, key) {
-    await this.#budget();
+  async #send(body, key, { works = false } = {}) {
+    await this.#budget(works);
     const text = `[${this.agentName}] ${body}`;
     let id;
     try {
       id = await this.transport.send(text, key);
     } catch (first) {
-      if (first?.kept) return this.#kept();
+      if (first?.kept) return this.#kept(works);
       // A transport without idempotency keys could deliver the message twice if retried: no retry there.
       if (this.transport.idempotentSends === false) {
         this.#lastError = first?.message ?? String(first);
@@ -261,19 +332,19 @@ export class Bridge {
       try {
         id = await this.transport.send(text, key);
       } catch (e) {
-        if (e?.kept) return this.#kept();
+        if (e?.kept) return this.#kept(works);
         this.#lastError = e?.message ?? String(e);
         throw new BridgeError('SEND_FAILED', `The message did not reach Ledger Chat (${this.#lastError}). Try again later; a retry never makes the owner see it twice.`);
       }
     }
-    this.#sent.push(this.now());
+    (works ? this.#sentWorks : this.#sent).push(this.now());
     this.#persist();
     return id;
   }
 
   /** Our own network keeps a message on this computer until there is a connection: it counts as sent, and is not to be repeated. */
-  #kept() {
-    this.#sent.push(this.now());
+  #kept(works) {
+    (works ? this.#sentWorks : this.#sent).push(this.now());
     this.#persist();
     throw new BridgeError('SEND_WAITING', 'There is no connection to Ledger Chat now. The message is kept on this computer and reaches your owner by itself when there is one. Do not send it again.');
   }
@@ -282,8 +353,15 @@ export class Bridge {
     const t = clean(text);
     if (!t) throw new BridgeError('EMPTY', 'Nothing to send.');
     if (t.length > MAX_OUT) throw new BridgeError('TOO_LONG', `Message is ${t.length} characters; the limit is ${MAX_OUT}. Shorten it; it is never cut.`);
+    const body = urgent ? `Urgent: ${t}` : t;
+    if (this.#asleep()) {
+      if (this.#held.length >= MAX_HELD) throw new BridgeError('QUIET', 'Your owner is asleep and enough is waiting for them already. Say the rest in your final answer.');
+      this.#held.push(body);
+      this.#persist();
+      return { sent: false, held: true, until: iso(this.#quietUntil) };
+    }
     const key = createHash('sha256').update(`notify:${this.now()}:${t}`).digest('hex').slice(0, 32);
-    const messageId = await this.#send(urgent ? `Urgent: ${t}` : t, key);
+    const messageId = await this.#send(body, key);
     return { sent: true, messageId };
   }
 
@@ -294,6 +372,7 @@ export class Bridge {
   #pending() { return [...this.#questions.values()].filter((q) => q.status === 'pending'); }
 
   async #pose({ kind, question, options, risk, waitSeconds }) {
+    if (this.#asleep()) throw new BridgeError('QUIET', `Your owner is asleep until ${iso(this.#quietUntil)} and asked not to be woken. Do not do what needed their answer: do the rest, and say in your final answer what is waiting for them.`);
     const q = Bridge.#oneBlock(question);
     if (!q) throw new BridgeError('EMPTY', 'The question is empty.');
     const opts = (options || []).map(Bridge.#option).filter(Boolean);
@@ -525,11 +604,16 @@ export class Bridge {
       this.#remember(m.id);
     }
     if (!m?.fromOwner) { this.#ignored++; return; }
-    const text = clean(m.text).slice(0, MAX_IN);
+    const whole = clean(m.text);
+    const text = whole.slice(0, MAX_IN);
     if (!text) return;
     this.#expire();
     const sentAt = Number.isFinite(m.sentAt) ? m.sentAt : this.now();
     if (sentAt > (this.#cursorMs ?? -Infinity)) this.#cursorMs = sentAt;
+    if (sentAt > this.#ownerAt) this.#ownerAt = sentAt;
+    // Before anything else: with an approval open, an order would count as the answer to it, and decline it.
+    if (ORDER_RE.test(whole)) { this.#toOrders(m, whole, sentAt); return; }
+    if (whole.length > MAX_IN) void this.#sendNotice('cut', MAX_IN).catch((e) => this.log(`ledgerchat-agent: notice not sent (${e?.message ?? e})`));
     // A reply can only answer a question that existed when it was written. Without this, a reply to an
     // earlier session's question, delivered late after a restart, could answer a new question.
     const open = this.#pending().filter((q) => sentAt >= q.askedAt - CLOCK_SKEW_MS);

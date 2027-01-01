@@ -1,6 +1,6 @@
 {
   "name": "ledgerchat-agent",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "Let your AI agent (Claude Code, Claude Desktop, any MCP client) message you in Ledger Chat, end-to-end encrypted, and wait for your answer.",
   "type": "module",
   "bin": {

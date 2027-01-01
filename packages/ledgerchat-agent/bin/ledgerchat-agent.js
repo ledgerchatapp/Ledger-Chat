@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ledgerchat-agent: link | setup | doctor | run | serve | mcp | send-test …
+// ledgerchat-agent: link | setup | doctor | run | works | serve | mcp | send-test …
 import { existsSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
@@ -30,6 +30,9 @@ Commands
               (sends nothing; --offline skips the XMTP backend)
   run         talk to this computer from Ledger Chat: each message you send becomes a
               Claude Code task in one of your folders
+  works-key   let this computer do works in Anthropic's cloud, with your own Anthropic key
+  works       do only those works: no folders and no Claude Code (for a machine that is always on)
+  works-try   start | collect: one real work, to see it go on with this computer off (it costs money, and asks first)
   log         what tasks did, and what you allowed or refused (kept on this computer)
   unlock      undo a /lock sent from the phone
   serve       run the MCP server on stdio (what Claude Code / Claude Desktop start)
@@ -50,6 +53,8 @@ Environment (optional after setup; wins over what setup saved)
   LEDGERCHAT_PROFILE      run: chat | read (default) | code — set here, never from the phone
   LEDGERCHAT_CLAUDE_BIN   run: Claude Code command (default claude)
   LEDGERCHAT_TASK_TIMEOUT_MIN run: minutes before a task is stopped (default 30)
+  LEDGERCHAT_ANTHROPIC_KEY works: your Anthropic key ("works-key" checks it and saves it)
+  LEDGERCHAT_WORKS_MODEL  works: the model (default claude-sonnet-5-6)
   LEDGERCHAT_LANGUAGE     language of the agent's own notices: en, es, ro (default en)
   LEDGERCHAT_AWAY_NOTICE_S seconds before telling you nobody is reading (default 90; 0 = never)`;
 
@@ -59,12 +64,22 @@ async function agentAddress(cfg) {
   return ethAddress(loadKey(cfg.keyFile));
 }
 
-async function connect(cfg) {
+/** The works in the cloud. Made before the bridge connects, so that a night in force is kept from the first message. */
+async function worksFor(cfg, bridge) {
+  const { Works } = await import('../src/works/works.js');
+  const { Api } = await import('../src/works/api.js');
+  return new Works({
+    bridge, api: cfg.anthropicKey ? new Api({ key: cfg.anthropicKey }) : null, store: new FileStateStore(cfg.worksFile, { log: err }),
+    language: cfg.language, model: cfg.worksModel, isLocked: () => isLocked(cfg.home), log: err,
+  });
+}
+
+async function connect(cfg, { takesOrders = false } = {}) {
   process.on('exit', acquireInstance(cfg.home));
   const credentials = new AgentCredentialSource({ appUrl: cfg.appUrl, agentKey: cfg.agentKey });
   const { makeTransport } = await import('../src/transports.js');
   const transport = await makeTransport({ cfg, keyBytes: loadKey(cfg.keyFile), credentials, log: err });
-  return new Bridge({ transport, agentName: cfg.agentName, maxPerHour: cfg.maxPerHour, language: cfg.language, awayAfterMs: cfg.awayAfterMs, store: new FileStateStore(cfg.stateFile, { log: err }), log: err });
+  return new Bridge({ transport, agentName: cfg.agentName, maxPerHour: cfg.maxPerHour, language: cfg.language, awayAfterMs: cfg.awayAfterMs, takesOrders, store: new FileStateStore(cfg.stateFile, { log: err }), log: err });
 }
 
 async function main(argv) {
@@ -112,6 +127,51 @@ async function main(argv) {
       await runSetup({ home, keyFile: join(home, 'agent.key'), ask: p.ask, askSecret: p.askSecret, print: console.log, addressOf: ethAddress });
     } catch (e) { if (!e?.closed) throw e; err(`\n${e.message}`); return 1; } finally { p.close(); }
     return 0;
+  }
+  if (cmd === 'works-key') {
+    const { saveWorksKey } = await import('../src/works/cli.js');
+    const { terminalPrompts } = await import('../src/setup.js');
+    const p = terminalPrompts();
+    try { return (await saveWorksKey({ home: homeDir(), askSecret: p.askSecret, print: console.log })) ? 0 : 1; } finally { p.close(); }
+  }
+  if (cmd === 'works-try') {
+    const { tryWork, explain } = await import('../src/works/cli.js');
+    const { Api, ApiError } = await import('../src/works/api.js');
+    const cfg = loadConfig(process.env, { requireOwner: false });
+    if (!['start', 'collect'].includes(argv[1])) throw new ConfigError('Say which: "works-try start", or "works-try collect" some minutes later.');
+    if (!cfg.anthropicKey) throw new ConfigError('There is no Anthropic key. Run "ledgerchat-agent works-key" first.');
+    const { terminalPrompts } = await import('../src/setup.js');
+    const p = terminalPrompts();
+    try { return (await tryWork({ home: cfg.home, step: argv[1], api: new Api({ key: cfg.anthropicKey }), model: cfg.worksModel, ask: p.ask, print: console.log })) ? 0 : 1; } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      err(explain(e));
+      return 1;
+    } finally { p.close(); }
+  }
+  if (cmd === 'works') {
+    const cfg = loadConfig(process.env);
+    if (!cfg.anthropicKey) throw new ConfigError('There is no Anthropic key. Run "ledgerchat-agent works-key", or set LEDGERCHAT_ANTHROPIC_KEY.');
+    err(`ledgerchat-agent ${VERSION}: works for ${cfg.owner} on ${networkLabel(cfg)}, with ${cfg.worksModel}`);
+    if (isLocked(cfg.home)) err('LOCKED from the phone. Run "ledgerchat-agent unlock" to take works again.');
+    const bridge = await connect(cfg, { takesOrders: true });
+    const works = await worksFor(cfg, bridge);
+    await bridge.start();
+    const { WorksOnly } = await import('../src/works/only.js');
+    const only = new WorksOnly({ bridge, works, home: cfg.home, language: cfg.language, log: err });
+    let closing = false;
+    // No goodbye: what is going on goes on without this program, and a machine that restarts at night must not ring.
+    const shutdown = async () => {
+      if (closing) return;
+      closing = true;
+      only.stop();
+      await works.stopLoop().catch(() => {});
+      await bridge.stop().catch(() => {});
+      process.exit(0);
+    };
+    for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, shutdown);
+    works.loop().catch((e) => { err(`ledgerchat-agent: ${e?.stack ?? e}`); shutdown(); });
+    only.loop().catch((e) => { err(`ledgerchat-agent: ${e?.stack ?? e}`); shutdown(); });
+    return null;
   }
   if (cmd === 'unlock') {
     console.log(unlock(homeDir()) ? 'Unlocked. The agent takes tasks again.' : 'It was not locked.');
@@ -183,7 +243,8 @@ async function main(argv) {
     for (const p of cfg.projects) err(`  ${p.name}: ${p.path} (profile "${p.profile}")`);
     if (isLocked(cfg.home)) err('LOCKED from the phone. Run "ledgerchat-agent unlock" to take tasks again.');
     err('Ctrl+C to stop');
-    const bridge = await connect(cfg);
+    const bridge = await connect(cfg, { takesOrders: true });
+    const works = await worksFor(cfg, bridge);
     await bridge.start();
     const { startLocalMcp } = await import('../src/local-mcp.js');
     const { Daemon } = await import('../src/daemon.js');
@@ -191,12 +252,13 @@ async function main(argv) {
     const activity = new ActivityLog(cfg.home, { log: err });
     const permission = makePermissionPrompt({ bridge, lang: cfg.language, activity, isLocked: () => isLocked(cfg.home) });
     const local = await startLocalMcp(bridge, { log: err, permission });
-    const daemon = new Daemon({ bridge, local, cfg, log: err, activity });
+    const daemon = new Daemon({ bridge, local, cfg, works, log: err, activity });
     let closing = false;
     const shutdown = async () => {
       if (closing) return;
       closing = true;
       await daemon.stop().catch(() => {});
+      await works.stopLoop().catch(() => {});
       await bridge.goodbye().catch(() => {});
       await local.close().catch(() => {});
       await bridge.stop().catch(() => {});
@@ -205,6 +267,7 @@ async function main(argv) {
     process.on('SIGINT', shutdown);
     process.on('SIGTERM', shutdown);
     process.on('SIGHUP', shutdown); // the window was closed
+    works.loop().catch((e) => { err(`ledgerchat-agent: works: ${e?.stack ?? e}`); });
     daemon.loop().catch((e) => { err(`ledgerchat-agent: ${e?.stack ?? e}`); shutdown(); });
     return null;
   }

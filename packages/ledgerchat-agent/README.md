@@ -19,12 +19,13 @@ It is an MCP server, so it works with Claude Code, Claude Desktop and any MCP cl
 
 ## Status
 
-**Version 3.4.0. Both sides are built; the first live run is under way.** See [CHANGELOG.md](CHANGELOG.md).
+**Version 3.5.0. Both sides are built; the first live run is under way.** See [CHANGELOG.md](CHANGELOG.md).
 
 **Networks.** Ledger Chat tells the agent where its chat is (`LEDGERCHAT_NETWORK=auto`, the default), and the agent follows when it moves. Today that is the XMTP Labs network (`labs`), which XMTP Labs closes on 1 Feb 2027. After it comes Ledger Chat's own (`ledger`): the same message engine as the app, inside this process, with its database encrypted in `~/.ledgerchat-agent/wire`. `self-hosted` is an XMTP backend. The agent keeps the same address and the same link on all of them.
-- **This package:** 151 tests, one of them against the real Claude Code (run it with `LEDGERCHAT_TEST_CLAUDE=claude npm test`). They cover:
+- **This package:** 202 tests. Two are skipped where what they need is missing: the real message engine, and the real Claude Code (run it with `LEDGERCHAT_TEST_CLAUDE=claude npm test`). They cover:
   - the bridge, including restarts and state on disk;
   - the seven MCP tools;
+  - works in the cloud, against a stand-in of Anthropic's service: closing the program before and after every write, the night, and the limits;
   - both XMTP transports against fake SDKs, including catching up after a dropped stream;
   - EIP-191 signing against the web3 test vector, and the same address on both networks;
   - the files, the permission and the change of network of Ledger Chat's own; its transport is tested in the Ledger Chat repository with the real engine and service (`test/wire/agent.test.ts`);
@@ -95,6 +96,25 @@ Leave it running and write to the agent from your phone:
 - **Restarts:** open questions, unread messages and the send budget are kept in `~/.ledgerchat-agent/state.json` (mode 600; no keys). If you answer while the agent is off, the answer is picked up when it starts.
 - **Dropped connections:** when the connection drops, the agent fetches what it missed before listening again.
 - **Duplicates:** each message is handled once.
+
+## Works in the cloud (`works`)
+
+```sh
+ledgerchat-agent works-key   # your own Anthropic key, checked and saved
+ledgerchat-agent works-try start      # optional: one real work (it asks before spending)
+ledgerchat-agent works-try collect    # some minutes later
+ledgerchat-agent run         # takes works too
+```
+
+From a chat in Ledger Chat you ask for something and say how much it may cost. Claude does it in Anthropic's cloud (Claude Managed Agents), with this computer on or off. This program only starts it and tells you how it goes.
+
+- **It cannot act for you.** It reads and searches the web and writes an answer. It has no shell, no accounts, no mail and no money. With messages of another person in it, it has no web either.
+- **What it costs** is the model, $0.08 for each hour it is running and $10 for each 1,000 searches, up to the limit you set. The last request can go over by a little.
+- **What leaves this computer:** the words you chose, to Anthropic, under your account. They stay there until you press "Received", which erases them there and here.
+- **The same order twice is one work.** It is written down before it is started, with a mark of its own, so closing this program at any moment neither loses it nor pays twice.
+- **Without a computer on:** the work goes on, but your phone hears of it when this program is back. To hear of it always, run it on a machine that is always on: `docker/Dockerfile`.
+
+Not tried yet with a real Anthropic account: `works-try` is there for that.
 
 ## What you see in Ledger Chat
 

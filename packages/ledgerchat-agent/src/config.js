@@ -1,6 +1,8 @@
 // Configuration from the environment. Every value is validated; nothing secret is ever printed.
 import { basename, join, resolve } from 'node:path';
 import { homeDir, readSettings, settingsPath, settingsToEnv } from './settings.js';
+import { looksLikeKey } from './works/api.js';
+import { DEFAULT_MODEL } from './works/model.js';
 
 export class ConfigError extends Error {}
 
@@ -62,6 +64,8 @@ export function parseProjects(raw) {
  * LEDGERCHAT_CLAUDE_BIN     run: the Claude Code command (default claude)
  * LEDGERCHAT_TASK_TIMEOUT_MIN run: minutes before a task is stopped (default 30, max 240)
  * LEDGERCHAT_LANGUAGE       language of the bridge's own notices: en (default), es, ro
+ * LEDGERCHAT_ANTHROPIC_KEY  works in the cloud: the owner's own Anthropic API key, made for this ("ledgerchat-agent works-key" saves it)
+ * LEDGERCHAT_WORKS_MODEL    works in the cloud: the model (default claude-sonnet-5-6)
  * LEDGERCHAT_AWAY_NOTICE_S  tell the owner nobody is reading after this many seconds (default 90; 0 = never)
  */
 export const NETWORKS = ['auto', 'labs', 'ledger', 'self-hosted'];
@@ -78,6 +82,16 @@ function language(raw) {
   return l;
 }
 export const LABS_ENVS = ['production', 'dev'];
+function anthropicKey(raw) {
+  const k = String(raw ?? '').trim();
+  if (k && !looksLikeKey(k)) throw new ConfigError('LEDGERCHAT_ANTHROPIC_KEY is not an Anthropic API key (it starts with sk-ant-). Run "ledgerchat-agent works-key" to save it again.');
+  return k;
+}
+function worksModel(raw) {
+  const m = String(raw || DEFAULT_MODEL).trim();
+  if (!/^claude-[a-z0-9-]{3,60}$/.test(m)) throw new ConfigError('LEDGERCHAT_WORKS_MODEL is not the name of a Claude model.');
+  return m;
+}
 
 export function loadConfig(realEnv = process.env, { requireOwner = true, urls = true } = {}) {
   const home = homeDir(realEnv);
@@ -107,6 +121,9 @@ export function loadConfig(realEnv = process.env, { requireOwner = true, urls = 
     language: language(env.LEDGERCHAT_LANGUAGE),
     awayAfterMs: intIn(env.LEDGERCHAT_AWAY_NOTICE_S, 'LEDGERCHAT_AWAY_NOTICE_S', 90, 0, 3600) * 1000,
     agentKey: env.LEDGERCHAT_AGENT_KEY || '',
+    worksFile: join(home, 'works.json'),
+    anthropicKey: anthropicKey(env.LEDGERCHAT_ANTHROPIC_KEY),
+    worksModel: worksModel(env.LEDGERCHAT_WORKS_MODEL),
     owner: null,
   };
   // A folder or profile in the environment means "just this one"; otherwise the saved list.
@@ -126,5 +143,5 @@ export function loadConfig(realEnv = process.env, { requireOwner = true, urls = 
 
 /** For logs and status: never the key itself. */
 export function redacted(cfg) {
-  return { ...cfg, agentKey: cfg.agentKey ? `${cfg.agentKey.slice(0, 8)}…` : '' };
+  return { ...cfg, agentKey: cfg.agentKey ? `${cfg.agentKey.slice(0, 8)}…` : '', anthropicKey: cfg.anthropicKey ? 'set' : '' };
 }

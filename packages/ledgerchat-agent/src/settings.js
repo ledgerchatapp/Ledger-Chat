@@ -14,6 +14,8 @@ const KEYS = {
   network: 'LEDGERCHAT_NETWORK', labsEnv: 'LEDGERCHAT_LABS_ENV', appUrl: 'LEDGERCHAT_APP_URL', backendUrl: 'LEDGERCHAT_BACKEND_URL',
   language: 'LEDGERCHAT_LANGUAGE', maxPerHour: 'LEDGERCHAT_MAX_PER_HOUR', awayNoticeSeconds: 'LEDGERCHAT_AWAY_NOTICE_S',
   claudeBin: 'LEDGERCHAT_CLAUDE_BIN', taskTimeoutMinutes: 'LEDGERCHAT_TASK_TIMEOUT_MIN',
+  // Every name starts with LEDGERCHAT_, so that runner.js childEnv keeps it from the tasks: with Anthropic's usual name they would inherit it.
+  anthropicKey: 'LEDGERCHAT_ANTHROPIC_KEY', worksModel: 'LEDGERCHAT_WORKS_MODEL',
 };
 
 export function readSettings(home) {

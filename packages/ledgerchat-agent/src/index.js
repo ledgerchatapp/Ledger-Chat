@@ -7,4 +7,6 @@ export { FileStateStore, MemoryStateStore } from './state.js';
 export { runDoctor, formatDoctor } from './doctor.js';
 export { LabsTransport, ethAddress, personalSign } from './labs-transport.js';
 export { makeTransport } from './transports.js';
+export { Works } from './works/works.js';
+export { Api as WorksApi } from './works/api.js';
 export { makePermissionPrompt, describeRequest } from './permission.js';

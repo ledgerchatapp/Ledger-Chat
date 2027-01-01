@@ -132,6 +132,8 @@ Plain XMTP text, readable in any client, which Ledger Chat turns into cards:
 
 Codes use `A–Z` without `I` and `O`, and `2–9`.
 
+Works in the cloud add their own messages, all beginning with `Work` or `Report`, and orders beginning with `/work`, `/answer`, `/cap`, `/done` and `/night` (1 Jan 2027, `docs/design/LIVING_CHATS.md` §4).
+
 Rules:
 - Anything that does not follow the grammar exactly is shown as ordinary text.
 - A card is shown only when the DM's peer address is an active link of the signed-in account.
