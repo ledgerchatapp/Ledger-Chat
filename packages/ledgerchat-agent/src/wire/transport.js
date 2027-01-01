@@ -72,13 +72,15 @@ export class WireTransport {
 
   /** Connected, and in its account. The agent signs by itself: the key is its own. */
   async #comeIn() {
-    this.#url = (await this.tokens.credential()).url;
+    const { url, log } = await this.tokens.credential();
+    this.#url = url;
     this.#engine = await this.#files();
     const runner = new Runner({
       core: this.#engine.core,
       token: async () => { const c = await this.tokens.credential(); this.#url = c.url; return c.token; },
       connect: () => this.connect(this.#url),
       sign: async (text) => toHex(personalSign(this.keyBytes, text)),
+      log,
       report: (code, e) => { this.log(`ledger network: ${code}: ${e?.message ?? e ?? ''}`); if (e) this.#set({ lastError: String(e?.message ?? e) }); },
     });
     this.#runner = runner;
@@ -86,6 +88,7 @@ export class WireTransport {
       if (n.kind === 'on') this.#set({ state: 'live', since: new Date().toISOString(), lastError: null });
       if (n.kind === 'off') this.#set({ state: 'reconnecting', reconnects: this.#health.reconnects + 1 });
       if (n.kind === 'out') { this.log('ledger network: this computer was taken out of the agent\'s account; it signs in again'); void runner.call('signIn', {}).catch(() => {}); }
+      if (n.kind === 'log') void this.#logTrouble();
       if (n.kind === 'full') void this.#makeRoom(n.devices).catch((e) => this.log(`ledger network: no room: ${e?.message ?? e}`));
     });
     const inside = this.#until((n) => n.kind === 'in');
@@ -96,6 +99,12 @@ export class WireTransport {
       await runner.call('signIn', {});
       if (!(await inside)) throw new Error(this.#health.lastError ?? `no answer from ${new URL(this.#url).host}`);
     }
+  }
+  /** The message server has not proven which devices somebody has, or has signed two things that cannot both be true. */
+  async #logTrouble() {
+    const all = await this.#runner?.call('troubles', {}).catch(() => []);
+    const last = all?.filter((t) => /^0+$/.test(t.group)).at(-1);
+    this.log(`ledger network: about the list of devices: ${last?.what ?? 'something is not as it should be'}`);
   }
   /** Ten devices at most. Those of an agent are old copies of itself, so the oldest goes. */
   async #makeRoom(devices) {

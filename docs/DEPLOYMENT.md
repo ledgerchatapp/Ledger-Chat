@@ -11,7 +11,11 @@ earlier version: `docs/runbooks/rollback.md`.
    The build also brings from the live site the files of `/_next/static/` that the new version does not have, checks them against that site's
    own list and serves them for three days, so that an app that was open keeps working (`scripts/deploy/keep-before.mjs`; it never stops a
    deploy, and `KEEP_BEFORE=off` turns it off).
-3. When `/api/health` answers 200 the traffic moves. The old version has the margins of `railway.toml` to finish its requests.
+3. When `/api/health` answers 200 the traffic moves. The old version should then have thirty seconds to finish its requests.
+   **Today it has not.** `railway.toml` says so and Railway does not do it: on the five days that were looked at, the old version was told to stop from 3 to 25 seconds after the new
+   one started, and in 654 deployments it never got to say that it had finished. Since 1 January 2027 Railway does not read that file at all. It is put
+   right with two variables of the service, `RAILWAY_DEPLOYMENT_OVERLAP_SECONDS=30` and `RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30`
+   (`docs/audit/VERIFICATION_2027-01-01_MOTOR_EN_RAILWAY.md`).
 4. `.github/workflows/post-deploy.yml` asks the new version fourteen questions with `scripts/ops/smoke.mjs`, and the server tells the operator if an
    answer is wrong (`lib/ops/github.ts`). By hand: `node scripts/ops/smoke.mjs https://ledgerchat.org`.
 

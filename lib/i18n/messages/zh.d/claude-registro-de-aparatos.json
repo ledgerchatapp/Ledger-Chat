@@ -1,0 +1,5 @@
+{
+ "The message server signed two lists of devices that cannot both be true. Somebody may have been shown a device that is not theirs. Do not send anything sensitive, and compare safety numbers with your contacts.": "消息服务器签署了两份不可能同时为真的设备列表。可能有人看到了不属于对方的设备。请不要发送敏感内容，并与你的联系人核对安全码。",
+ "The message server has not proven which devices one of your contacts has. Until it does, nobody new comes into your chats. Your chats with the people who are already in them go on.": "消息服务器尚未证明你的某位联系人拥有哪些设备。在它证明之前，任何新成员都不会加入你的聊天。与已在聊天中的人的对话照常进行。",
+ "The message server began its list of devices again. This happens when it is put back from a copy, and we say so when we do it. If we have not said anything, compare safety numbers with your contacts.": "消息服务器重新开始了它的设备列表。从备份恢复时会出现这种情况，我们这样做时会告知大家。如果我们没有告知，请与你的联系人核对安全码。"
+}

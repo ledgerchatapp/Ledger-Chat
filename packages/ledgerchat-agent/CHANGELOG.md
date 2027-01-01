@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Added
+- On Ledger Chat's own network, it believes nothing of what the message server says about anybody's devices without its proof, when Ledger Chat gives it the key to check it. If a proof does not hold, nobody new comes into its chats and the log says so.
+
 ## 3.5.0 (2027-01-01)
 
 It can do works in Anthropic's cloud, which go on with this computer off.

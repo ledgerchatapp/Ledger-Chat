@@ -12,7 +12,7 @@ import { databaseKey } from './key';
 import { Runner, type Socket } from './runner';
 
 /** `name`: the account, and which of its databases if this device had to start again. */
-export interface OpenRequest { do: 'open'; name: string; address: string; url: string; engine: string }
+export interface OpenRequest { do: 'open'; name: string; address: string; url: string; engine: string; log: string | null }
 export type ToWorker =
   | OpenRequest
   | { do: 'call'; id: number; name: WireCallName; args: unknown }
@@ -91,6 +91,7 @@ async function open(o: OpenRequest): Promise<void> {
       say({ is: 'sign', text });
     }),
     report: (code, e) => say({ is: 'report', code, what: words(e) }),
+    log: o.log,
   });
   const mine = runner;
   mine.onNote((note) => { say({ is: 'note', note }); if (note.kind === 'in') void history(mine); });

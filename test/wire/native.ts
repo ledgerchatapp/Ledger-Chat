@@ -18,8 +18,8 @@ class Program {
   private readonly p: ChildProcess;
   private readonly waiting: ((line: any) => void)[] = [];
   private ended = false;
-  constructor(name: string) {
-    this.p = spawn(path.join(BIN, name), { stdio: ['pipe', 'pipe', 'inherit'] });
+  constructor(name: string, ...args: string[]) {
+    this.p = spawn(path.join(BIN, name), args, { stdio: ['pipe', 'pipe', 'inherit'] });
     this.p.stdin!.on('error', () => {}); // ended by a test while somebody was asking
     createInterface({ input: this.p.stdout! }).on('line', (l) => {
       if (this.ended) return; // cut in the middle of a line: nobody waits for it, and it is not JSON
@@ -32,6 +32,9 @@ class Program {
   }
   end() { this.ended = true; this.p.kill(); }
 }
+
+/** The public half of `log_key` (engine/crates/wire-sim/src/lib.rs). No server that anybody uses has the other one. */
+export const LOG_KEY = '197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61';
 
 export class NativeCore implements WireCore {
   private readonly p = new Program('wire-app-host');
@@ -58,10 +61,13 @@ export class NativeCore implements WireCore {
 
 /** The server, and the network to reach it. */
 export class Server {
-  private readonly p = new Program('wire-door');
+  private readonly p: Program;
   private readonly sockets = new Map<number, Socket & { over: boolean }>();
   private n = 0;
   down = false;
+
+  /** With a log of accounts, signed with the key of the simulator (LOG_KEY). */
+  constructor(log = false) { this.p = new Program('wire-door', ...(log ? ['log'] : [])); }
 
   private async ask(q: object): Promise<void> {
     for (const [c, bytes] of (await this.p.ask(q)) as [number, string | null][]) {
@@ -98,5 +104,7 @@ export class Server {
   copy() { return this.p.ask({ do: 'copy' }); }
   /** The server is lost and put back from the last copy. */
   async restore() { await this.ask({ do: 'restore' }); }
+  /** It goes back to the last copy and says nothing: a server that hides what has happened since. */
+  async lie() { await this.ask({ do: 'lie' }); }
   end() { this.p.end(); }
 }

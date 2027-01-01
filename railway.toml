@@ -12,5 +12,7 @@ restartPolicyType = "ALWAYS"
 # Zero-downtime deploys: the new deployment and the old one both serve for overlapSeconds after
 # the new one passes /api/health; the old one then gets SIGTERM and scripts/serve.js keeps it
 # serving in-flight requests (SHUTDOWN_GRACE_MS 15 s + SHUTDOWN_KILL_MS 10 s) within drainingSeconds.
+# Written here it has never happened in production, and Railway stopped reading this file on 1 January 2027. What counts is two variables
+# of the service: RAILWAY_DEPLOYMENT_OVERLAP_SECONDS=30 and RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30 (docs/DEPLOYMENT.md).
 overlapSeconds = 30
 drainingSeconds = 30

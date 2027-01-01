@@ -15,8 +15,12 @@ export class Runner {
     failures = 0;
     stopped = false;
     signing = false;
+    /** The first thing that the engine is told. If it does not take it there is no connection and no answer: never a chat without it. */
+    ready;
     constructor(o) {
         this.o = o;
+        this.ready = o.log ? this.alone(async () => { await o.core.call('trustLog', { key: o.log }); }) : this.turn;
+        this.ready.catch(() => { }); // whoever asks is told
     }
     /** One thing at a time with the engine: a program answers later than WebAssembly does. */
     alone(f) {
@@ -41,6 +45,7 @@ export class Runner {
             return;
         let socket = null;
         try {
+            await this.ready;
             const token = await this.o.token();
             if (this.stopped || this.socket)
                 return;
@@ -152,6 +157,7 @@ export class Runner {
         if (this.stopped)
             return Promise.reject(new Error('closed'));
         return this.alone(async () => {
+            await this.ready;
             const said = await this.o.core.call(name, args);
             await this.flush();
             return said;

@@ -10,6 +10,7 @@ const selfHostAt = require('./scripts/self-host.js');
 const selfHost = selfHostAt(process.env.LEDGER_SELF_HOST, testCopy);
 if (selfHost) process.env.NEXT_PUBLIC_APP_URL = selfHost;
 require('./scripts/signal-host.js')(process.env);
+const wireLogKey = require('./scripts/wire-log-key.js');
 
 // Build floor (lib/aztec/value-mode.ts, 9 Dec 2026): one epoch per `next build`, inlined below as
 // NEXT_PUBLIC_BUILD_EPOCH into the client and the server. It lives in the environment so that build
@@ -558,6 +559,7 @@ const nextConfig = {
         // Our own message engine (lib/wire/config.ts). Off unless both are set, for the whole build at once.
         NEXT_PUBLIC_WIRE: process.env.NEXT_PUBLIC_WIRE === 'on' ? 'on' : '',
         NEXT_PUBLIC_WIRE_URL: process.env.NEXT_PUBLIC_WIRE_URL || '',
+        NEXT_PUBLIC_WIRE_LOG_KEY: wireLogKey(process.env),
 
         // When this build was made (see the top of this file). The server's AZTEC_MIN_CLIENT_BUILD
         // compares open tabs against it before any new value moves.

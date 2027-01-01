@@ -22,7 +22,8 @@ const api = {
     const from = performance.now();
     client = await openWire(
       { getAddress: async () => wallet.address, signMessage: async (t) => { signed++; return wallet.signMessage({ message: t }); } },
-      `ws://${location.host}/wire`,
+      // As on ledgerchat.org: the app brings the key of the log of accounts. This is the one of the service of the tests (LOG_KEY in ../native.ts).
+      { url: `ws://${location.host}/wire`, log: '197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61' },
       { generation, report: (code, e) => console.log('report', code, String(e)) },
     );
     const stream = await client.conversations.streamAllMessages();

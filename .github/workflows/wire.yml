@@ -247,6 +247,8 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:3100
       NEXT_PUBLIC_WIRE: 'on'
       NEXT_PUBLIC_WIRE_URL: wss://localhost:3443/wire
+      # The log of accounts, as on ledgerchat.org: the server signs it and the app checks it. The key of the simulator; its public half is below.
+      WIRE_LOG_KEY: '2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a'
       WIRE_BIN: ${{ github.workspace }}/wire/engine/target/release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -258,6 +260,13 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps
       - run: npx prisma db push --skip-generate && psql "$DATABASE_URL" -c 'CREATE DATABASE wire'
+      - name: The public half of the key of the log, for the app
+        run: |
+          node -e "
+            const c = require('node:crypto'), seed = Buffer.from(process.env.WIRE_LOG_KEY, 'hex');
+            const key = c.createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), seed]), format: 'der', type: 'pkcs8' });
+            console.log('NEXT_PUBLIC_WIRE_LOG_KEY=' + c.createPublicKey(key).export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex'));
+          " >> "$GITHUB_ENV"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: wire-engine

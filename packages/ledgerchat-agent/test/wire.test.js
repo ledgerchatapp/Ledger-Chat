@@ -125,7 +125,11 @@ const answers = (status, body) => new WireTokenSource({ appUrl: 'https://app.tes
 const GOOD = { token: 'a.b.c', expiresAt: 4_000_000_000, url: 'wss://wire.test/' };
 
 test('permission: where to go comes from Ledger Chat, and only an encrypted connection is taken', async () => {
-  assert.deepEqual(await answers(200, GOOD).credential(), { token: 'a.b.c', url: 'wss://wire.test/', expiresAtSeconds: 4_000_000_000n });
+  assert.deepEqual(await answers(200, GOOD).credential(), { token: 'a.b.c', url: 'wss://wire.test/', log: null, expiresAtSeconds: 4_000_000_000n });
+  // The key of the log of accounts, whole or not at all: with half of one it would go on without looking.
+  const log = 'ab'.repeat(32);
+  assert.equal((await answers(200, { ...GOOD, log }).credential()).log, log);
+  for (const bad of ['ab', `${log}0`, 'zz'.repeat(32), 7, {}]) await assert.rejects(answers(200, { ...GOOD, log: bad }).credential(), /MALFORMED/);
   for (const url of ['ws://wire.test/', 'https://wire.test/', 'wss://u:p@wire.test/', 'wss://wire.test/?a=1', '', undefined]) await assert.rejects(answers(200, { ...GOOD, url }).credential(), /MALFORMED/);
   assert.equal(serverUrl('ws://localhost:3444/'), 'ws://localhost:3444/');
   await assert.rejects(answers(200, { ...GOOD, token: 'x' }).credential(), /MALFORMED/);

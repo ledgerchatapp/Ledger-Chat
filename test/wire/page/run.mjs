@@ -75,7 +75,7 @@ const site = http.createServer(async (req, res) => {
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${site.address().port}/`;
 
-const door = spawn(join(BIN, 'wire-door'), { stdio: ['pipe', 'pipe', 'inherit'] });
+const door = spawn(join(BIN, 'wire-door'), ['log'], { stdio: ['pipe', 'pipe', 'inherit'] });
 const answers = [];
 createInterface({ input: door.stdout }).on('line', (l) => answers.shift()?.(JSON.parse(l)));
 const sockets = new Map();

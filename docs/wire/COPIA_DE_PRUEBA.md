@@ -1,6 +1,6 @@
 # La copia de prueba
 
-Para el operador. Es el paso 3 de `docs/wire/DIA_DEL_PASO.md`: la misma app en otra dirección, conectada a nuestro servidor de mensajes en fly.io. Sirve para probar con móviles de verdad sin tocar ledgerchat.org.
+Para el operador. Es el paso 3 de `docs/wire/DIA_DEL_PASO.md`: la misma app en otra dirección, conectada a nuestro servidor de mensajes en Railway (`infra/wire/README.md` de Ledger-Chat-Wire, «On Railway»). Sirve para probar con móviles de verdad sin tocar ledgerchat.org.
 
 - Tiene su base de datos, su memoria y su gente. Nada de lo que se haga ahí llega a ledgerchat.org.
 - Arriba, en todas las páginas, pone «Copia de prueba». Los buscadores no la muestran.
@@ -23,7 +23,8 @@ Variables de `ledger-chat-prueba`, y ninguna más:
 |---|---|
 | `LEDGER_TEST_COPY` | La dirección que le dé Railway, `https://….up.railway.app` |
 | `NEXT_PUBLIC_WIRE` | `on` |
-| `NEXT_PUBLIC_WIRE_URL` | `wss://ledgerchat-wire.fly.dev/` |
+| `NEXT_PUBLIC_WIRE_URL` | `wss://wire.ledgerchat.org/` |
+| `NEXT_PUBLIC_WIRE_LOG_KEY` | El contenido de `log.public.hex`. Sin ella la copia funciona, pero no prueba el registro de cuentas |
 | `WIRE_JWT_PRIVATE_JWK` | `${{humanity-ledger.WIRE_JWT_PRIVATE_JWK}}` |
 | `DATABASE_URL` | `${{Postgres-prueba.DATABASE_URL}}` |
 | `REDIS_URL` | `${{Redis-prueba.REDIS_URL}}` |
@@ -37,14 +38,11 @@ Las dos últimas son las de ledgerchat.org. **Sin ellas, desde el 1 de enero la 
 
 ## Que el servidor la deje entrar
 
-En tu ordenador, en la carpeta del repositorio y con la última versión:
+En Railway, en las variables de `ledger-wire`, `WIRE_ORIGINS` con las tres direcciones, separadas por comas y sin barra al final:
 
-```powershell
-git pull
-node scripts/wire/deploy.mjs --test-copy https://….up.railway.app
-```
+`https://ledgerchat.org,https://www.ledgerchat.org,https://….up.railway.app`
 
-La próxima vez que se despliegue sin `--test-copy`, la copia deja de poder entrar.
+Al acabar, se borra la variable y la copia deja de poder entrar.
 
 ## Probarla
 
@@ -68,4 +66,4 @@ Los avisos con la app cerrada no se pueden probar ahí: la copia no tiene la cla
 
 ## Quitarla
 
-Borrar los tres servicios en Railway y desplegar el servidor sin `--test-copy`. **Antes del día del paso**, además, el servidor empieza con la base de datos vacía: lo que quedó de las pruebas no hace falta.
+Borrar los tres servicios en Railway y la variable `WIRE_ORIGINS` de `ledger-wire`. **Antes del día del paso**, además, el servidor empieza con la base de datos vacía: lo que quedó de las pruebas no hace falta.

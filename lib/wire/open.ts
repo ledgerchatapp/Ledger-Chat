@@ -5,8 +5,10 @@
 import type { ChatClient } from '@/lib/xmtp/contract';
 import { wireAccount } from './account';
 import { wireClient } from './client';
+import type { WireConfig } from './config';
 import type { WireCallName, WireCalls, WireDevice, WireLink, WireNote } from './core';
 import { ENGINE_PATH } from './engine-version';
+import { tellLog } from './log';
 import { comeIn } from './runner';
 import { Tabs } from './tabs';
 import type { FromWorker, ToWorker } from './worker';
@@ -27,7 +29,7 @@ class Remote implements WireLink {
   readonly over = new Promise<void>((r) => { this.ended = r; });
   private constructor(private readonly w: Worker) {}
 
-  static open(o: { name: string; address: string; url: string; sign: (t: string) => Promise<string>; report?: Report }): Promise<Remote> {
+  static open(o: { name: string; address: string; url: string; log: string | null; sign: (t: string) => Promise<string>; report?: Report }): Promise<Remote> {
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     const r = new Remote(w);
     return new Promise((resolve, reject) => {
@@ -52,7 +54,7 @@ class Remote implements WireLink {
           case 'closed': r.dead(new Error('closed')); break;
         }
       };
-      r.post({ do: 'open', name: o.name, address: o.address, url: o.url, engine: ENGINE_PATH });
+      r.post({ do: 'open', name: o.name, address: o.address, url: o.url, engine: ENGINE_PATH, log: o.log });
     });
   }
   private post(m: ToWorker) { this.w.postMessage(m); }
@@ -90,14 +92,14 @@ export interface OpenOptions {
   generation?: number;
   report?: Report;
 }
-function start(address: string, signer: WireSigner, url: string, o: OpenOptions): { link: Tabs; account: string; sign: (t: string) => Promise<string> } {
+function start(address: string, signer: WireSigner, { url, log }: WireConfig, o: OpenOptions): { link: Tabs; account: string; sign: (t: string) => Promise<string> } {
   const account = wireAccount(address);
   if (!account) throw new Error('only an Ethereum account can use the messages');
   const sign = (text: string) => signer.signMessage(text);
   const name = o.generation ? `${account}-${o.generation}` : account;
   const link = new Tabs({
     name,
-    start: () => Remote.open({ name, address, url, sign, report: o.report }),
+    start: () => Remote.open({ name, address, url, log, sign, report: o.report }),
     lock: withLock,
     channel: (n) => new BroadcastChannel(n),
     report: o.report,
@@ -106,9 +108,10 @@ function start(address: string, signer: WireSigner, url: string, o: OpenOptions)
 }
 
 /** One for each account in this window. The page and the panels ask for it on their own (lib/xmtp/client.ts). */
-export async function openWire(signer: WireSigner, url: string, o: OpenOptions = {}): Promise<ChatClient> {
-  const { link, account, sign } = start((await signer.getAddress()).toLowerCase(), signer, url, o);
+export async function openWire(signer: WireSigner, at: WireConfig, o: OpenOptions = {}): Promise<ChatClient> {
+  const { link, account, sign } = start((await signer.getAddress()).toLowerCase(), signer, at, o);
   try {
+    if (at.log) tellLog(link);
     await comeIn(link);
     return await wireClient({ link, sign });
   } catch (e) {
@@ -120,8 +123,8 @@ export async function openWire(signer: WireSigner, url: string, o: OpenOptions =
 }
 
 /** Takes the oldest devices of the account out, one signature for each, and leaves the newest `keep`. Gives how many went. */
-export async function makeRoom(signer: WireSigner, url: string, keep: number, o: OpenOptions = {}): Promise<number> {
-  const { link, sign } = start((await signer.getAddress()).toLowerCase(), signer, url, o);
+export async function makeRoom(signer: WireSigner, at: WireConfig, keep: number, o: OpenOptions = {}): Promise<number> {
+  const { link, sign } = start((await signer.getAddress()).toLowerCase(), signer, at, o);
   try {
     let told: (devices: WireDevice[]) => void = () => {};
     // What the server says of the account now: the ten devices, or that there is room.

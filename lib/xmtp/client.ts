@@ -46,7 +46,7 @@ import { findSent } from '@/lib/chat/outbox';
 import { isCallSignalText } from '@/lib/calls/signals';
 import { isControlMessage } from './message-kind';
 import { reportSyncCode } from '@/lib/sync/telemetry-report';
-import { wireConfig } from '@/lib/wire/config';
+import { wireConfig, type WireConfig } from '@/lib/wire/config';
 import { askToKeep } from '@/lib/storage/keep';
 import { dmHealth, findReadableDuplicate, forgetDmHealth, clearDmHealth, singleFlight, isEphemeralSignal } from './dm-health';
 
@@ -467,7 +467,7 @@ async function createXMTPClient(address: string, wagmiSigner: XmtpWalletSigner):
     return clientRegistry.get(address)!;
   }
   const own = wireConfig();
-  if (own) return createOwnClient(address, wagmiSigner, own.url);
+  if (own) return createOwnClient(address, wagmiSigner, own);
 
   //  Use Standard Wallet Signer 
   // The time a signature takes (the person switching to the wallet app, or approving on their
@@ -645,13 +645,13 @@ function began(address: string, client: Client): void {
  * Our own engine (lib/wire), when this build is for it. Nothing of XMTP starts: neither its engine nor its files. All the
  * windows of an account share one, so another window does not stop this one, and there is no database to wait for.
  */
-async function createOwnClient(address: string, signer: XmtpWalletSigner, url: string): Promise<Client> {
+async function createOwnClient(address: string, signer: XmtpWalletSigner, own: WireConfig): Promise<Client> {
   // One account at a time in a window, as always.
   for (const [other, c] of [...clientRegistry]) if (other !== address) { clientRegistry.delete(other); closeClient(c); }
   const generation = clientGeneration.get(address) ?? 0;
   try {
     const { openWire } = await import('@/lib/wire/open');
-    const client = await openWire(signer, url, { generation: dbGeneration(address), report: (code, e) => reportDelivery(`wire_${code}`, e) });
+    const client = await openWire(signer, own, { generation: dbGeneration(address), report: (code, e) => reportDelivery(`wire_${code}`, e) });
     if ((clientGeneration.get(address) ?? 0) !== generation) { closeClient(client); throw signedOut(); }
     began(address, client);
     return client;
@@ -706,7 +706,7 @@ export async function revokeXMTPInstallations(
   const own = wireConfig();
   if (own) {
     const { makeRoom } = await import('@/lib/wire/open');
-    return makeRoom(wagmiSigner, own.url, KEEP_RECENT_INSTALLATIONS);
+    return makeRoom(wagmiSigner, own, KEEP_RECENT_INSTALLATIONS);
   }
   const owner = (await wagmiSigner.getAddress()).toLowerCase();
   const kind = isPasskeySession(owner) ? { type: 'EOA' as const } : await detectWalletKind(owner).catch(() => ({ type: 'EOA' as const }));
