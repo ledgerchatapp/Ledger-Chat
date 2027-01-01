@@ -19,6 +19,7 @@ import { encodePoll, encodeVote, parsePoll, tallyVotes, type IndexInput } from '
 import { encodePollClose, isPollClosed } from '@/lib/communities/interactions';
 import { isArticleMessage } from '@/lib/chat/article';
 import { ArticleBubble } from '@/components/chat/article/ArticleBubble';
+import { OnPage } from '@/components/ui/OnPage';
 import { MessageBoundary } from '@/components/chat/MessageBoundary';
 import { toast } from 'sonner';
 import { AZTECSCAN_TX, ETHERSCAN_TX, richSegments, shortHex } from '@/lib/communities/daily';
@@ -74,10 +75,16 @@ function RichText({ text, me, nameFor, onMember }: { text: string; me: string; n
 function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
   const t = useT();
   return (
+ claude/modo-oscuro
     <div data-tone="fixed" className="fixed inset-0 z-[260] bg-black/95 grid place-items-center p-3" role="dialog" aria-modal="true" onClick={onClose}>
+
+    <OnPage>
+    <div className="fixed inset-0 z-[2600] bg-black/95 grid place-items-center p-3" role="dialog" aria-modal="true" onClick={onClose}>
+ main
       <button type="button" onClick={onClose} className="absolute right-3 top-[max(10px,env(safe-area-inset-top))] kit-lens w-11 h-11 grid place-items-center rounded-full text-white bg-[#fff9f2]/15" aria-label={t('Close')}><X size={22} /></button>
       <img decoding="async" src={url} alt="" className="max-w-full max-h-full object-contain" onClick={(e) => e.stopPropagation()} />
     </div>
+    </OnPage>
   );
 }
 
@@ -179,8 +186,9 @@ export function PollComposer({ onSend, onClose }: { onSend: (encoded: string) =>
   const valid = q.trim() && opts.filter((o) => o.trim()).length >= 2;
   const field = 'w-full px-4 py-3 rounded-2xl bg-[#f2ede4] border border-transparent text-[16px] text-[#141900] placeholder:text-[#626554] outline-none focus:bg-white focus:border-[#141900]';
   return (
-    <div className="lg-scrim fixed inset-0 z-[250] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Create a poll')} onClick={onClose}>
-      <div className="w-full sm:max-w-[440px] max-h-[92dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(18px,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+    <OnPage>
+    <div className="lg-scrim fixed inset-0 z-[2500] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Create a poll')} onClick={onClose}>
+      <div className="w-full sm:max-w-[440px] max-h-[92dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(18px,var(--hl-safe-b))]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-[20px] font-semibold text-[#141900]">{t('Create a poll')}</h2>
           <button type="button" onClick={onClose} className="lg-orb tap-b w-11 h-11 grid place-items-center rounded-full" aria-label={t('Close')}><X size={20} /></button>
@@ -202,5 +210,6 @@ export function PollComposer({ onSend, onClose }: { onSend: (encoded: string) =>
         <button type="button" disabled={!valid} onClick={() => onSend(encodePoll(q, opts.filter((o) => o.trim()), undefined, { hideResults: hide }))} className="mt-4 w-full min-h-[52px] rounded-2xl bg-[#141900] lg-ink text-white text-[16px] font-semibold disabled:opacity-40">{t('Send poll')}</button>
       </div>
     </div>
+    </OnPage>
   );
 }

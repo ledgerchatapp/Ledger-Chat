@@ -50,7 +50,7 @@ export function ScanCodeSheet({ onClose, onScan }: { onClose: () => void; onScan
       <section
         aria-labelledby="scan-code-kinds"
         className="w-full max-w-[480px] mx-auto flex flex-col gap-3 px-4 pt-4"
-        style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}
+        style={{ paddingBottom: 'max(28px, var(--hl-safe-b))' }}
       >
         <p id="scan-code-kinds" className="ld-meta">{t("Recognises:")}</p>
         <ul className="grid grid-cols-2 gap-2" data-testid="scan-code-kinds">

@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ claude/modo-oscuro
 ### Dark mode (1 January 2027)
 
 - The whole app in dark, for whoever wants it: chats, settings, calls, communities, the private wallet and the public pages, with the logo in its night version.
@@ -15,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Codes to scan, photos, the camera, video calls and games look the same in both modes. On paper it is always light.
 - `docs/design/DARK_MODE.md`, `docs/audit/VERIFICATION_2027-01-01_MODO_OSCURO.md`. Not seen on real phones, in Safari or in Firefox yet.
 
+
+ main
 ### On a phone everything is as large as in Signal (1 January 2027)
 
 - Letters, icons and buttons are 12 % larger on every page, on iPhone and on Android: a name in the list of chats goes from 15 to 17 points.
@@ -23,7 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Whoever enlarges the page, or uses two fingers, keeps what they chose. Tablets and computers do not change.
 - A channel of a community keeps more room for its posts: on a phone of 390 × 844, 407 px where there were 328. On one of 360 × 740 they had 27 % of the height.
 - The landing was cut by up to 20 pixels with large text, and the cards of its steps were short in German and Russian. They are not.
-- `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`. Not tried on a real iPhone or Android yet.
+- While you write on an iPhone the messages have 238 points where they had 93: no empty strip over the keyboard, and sheets, Settings and notes stand on it.
+- On an iPhone a sheet opened from the list came out under the header and the tab bar. Sheets, stories and photos are over everything.
+- The lock of the app with a passkey covers everything that was open: a photo, a sheet or a notice stayed over it.
+- «New community» and «Scan a code» were cut in New chat on a low screen. They are not.
+- `docs/audit/VERIFICATION_2027-01-01_TAMANO_EN_EL_MOVIL.md`. The size was seen on the operator's iPhone; the lines on the keyboard, the sheets, the lock and New chat, not yet.
 
 ### The logo, in glass (1 January 2027)
 

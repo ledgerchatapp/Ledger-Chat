@@ -58,7 +58,7 @@ html[data-hl-device="phone"] .lg\:hidden:not(.hidden):not(.flex):not(.inline-fle
     top: env(viewport-segment-top 0 1, 50%);
     bottom: 0;
     align-items: center;
-    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    padding-bottom: var(--hl-safe-b) !important;
   }
 }
 
@@ -92,7 +92,6 @@ html[data-hl-device="phone"] body,
 [data-chat-root] :where(pre) { max-width: 100%; overflow-x: auto; }
 [data-hl-scroll] {
   overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
   min-width: 0;
 }
 
@@ -280,11 +279,37 @@ html[data-hl-device="phone"] body,
 
 /* Space under the floating dock so the last chat is never hidden (phones). */
 @media (max-width: 767px) {
-  [data-hl-list-col] .overflow-y-auto { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  [data-hl-list-col] .overflow-y-auto { padding-bottom: calc(92px + var(--hl-safe-b)); }
   [data-hl-list-col] .overflow-y-auto .overflow-y-auto { padding-bottom: 0; }
 }
-html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto { padding-bottom: calc(92px + var(--hl-safe-b)); }
 html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto .overflow-y-auto { padding-bottom: 0; }
+/* What is brought into view, by a program or by the keyboard, stops above the dock and not under it. */
+html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto { scroll-padding-bottom: calc(84px + var(--hl-safe-b)); }
+/* A phone held sideways has some 100 px for its chats: the dock is lower there. */
+@media (orientation: landscape) and (max-height: 480px) {
+  html[data-hl-device="phone"] [data-hl-dock] :is(.lg-dock, .lg-orb) { height: 46px; }
+  html[data-hl-device="phone"] [data-hl-dock] .lg-orb { width: 46px; }
+  html[data-hl-device="phone"] [data-hl-dock] .lg-dock { padding: 3px; }
+  html[data-hl-device="phone"] [data-hl-dock] [data-tab] { flex-direction: row; gap: 7px; }
+  html[data-hl-device="phone"] [data-hl-dock] { padding-bottom: max(6px, calc(var(--hl-safe-b) * 0.5)) !important; }
+  html[data-hl-device="phone"] [data-hl-list-col] .overflow-y-auto { padding-bottom: calc(62px + var(--hl-safe-b)); scroll-padding-bottom: calc(56px + var(--hl-safe-b)); }
+}
+
+/* A card in a column that scrolls keeps its height. It hides what goes out of its corners, so the column took height from it before it
+   scrolled: on a low screen «New community» and «Scan a code» were cut, and nothing brought them back (1 Jan 2027). */
+.overflow-y-auto.flex-col > .ld-card, .overflow-y-auto.flex-col > .lg-card, .overflow-y-auto.flex-col > section, .overflow-y-auto.flex-col > div:has(> .ld-card) { flex-shrink: 0; }
+
+/* The filters of the list go on past the edge: they fade there while there are more, so the last one is not a cut piece (1 Jan 2027).
+   Only where they do not fit: with nothing to scroll, the timeline does not run and nothing is drawn. */
+@keyframes hl-more { from, 92% { opacity: 1; } to { opacity: 0; } }
+@supports (animation-timeline: scroll(nearest inline)) {
+  [data-chat-filters]::after {
+    content: ''; position: sticky; right: -16px; z-index: 2; flex: none; width: 40px; margin-left: -46px; opacity: 0; pointer-events: none;
+    background: linear-gradient(to right, rgba(255, 249, 242, 0), #fff9f2 86%);
+    animation: hl-more linear forwards; animation-timeline: scroll(nearest inline);
+  }
+}
 
 /* ── Existing Ledger Chat surfaces, brought onto the same materials ── */
 /* Sheets built on the shared kit and the chat's dialogs. */

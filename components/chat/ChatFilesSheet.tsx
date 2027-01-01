@@ -91,7 +91,7 @@ export function ChatFilesSheet({ messages, self, title, peerLabel, initialTab = 
             />
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3 p-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-3 p-4 pb-[max(16px,var(--hl-safe-b))]">
             {items.length === 0 ? (
               <p className="ld-body text-center py-12" role="status" style={{ color: 'var(--ld-text-2)' }}>{empty}</p>
             ) : tab === 'media' ? (

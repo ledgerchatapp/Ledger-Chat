@@ -34,7 +34,7 @@ describe('the still list', () => {
     expect([...new Set([...html.matchAll(/ ([a-z-]+)="/g)].map((m) => m[1]))].sort()).toEqual(['aria-hidden', 'aria-label', 'class', 'data-testid', 'height', 'role', 'style', 'width']);
   });
   it('leaves the notice of a slow start on the screen, also with the phone on its side', () => {
-    expect(read('components/layout/BootWait.tsx')).toContain('className="absolute inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))]');
+    expect(read('components/layout/BootWait.tsx')).toContain('className="absolute inset-x-0 bottom-[max(24px,var(--hl-safe-b))]');
     expect(read('components/chat/surface/ChatSurface.tsx')).not.toContain('min-h-[400px]');
   });
   it('knows nothing of the person: the only words are the ones of the app', async () => {
@@ -57,7 +57,7 @@ describe('the still list', () => {
   it('has no movement (NORMA §5)', () => { expect(read('components/layout/ChatOpening.tsx')).not.toMatch(/animate-|animation|transition|shimmer"/); });
   it('stands where the real one stands: the same columns, header and rows', () => {
     const still = read('components/layout/ChatOpening.tsx'), chat = read('components/terminal/LedgerChatV2.tsx'), row = read('components/chat/list/ChatListRow.tsx'), section = read('components/chat/list/ChatListChrome.tsx');
-    for (const same of ['min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden', 'hidden md:flex w-[76px] shrink-0 flex-col items-center gap-1.5 py-5', 'px-4 py-3 md:px-5 md:pt-5 md:pb-3 flex flex-col gap-3 md:gap-4']) {
+    for (const same of ['min-[900px]:flex-none min-[900px]:w-[calc(50vw-76px)] lg:w-96 flex-col min-[900px]:border-r border-black/[0.06] bg-transparent shrink-0 h-full overflow-hidden', 'hidden md:flex w-[76px] shrink-0 flex-col items-center gap-1.5 py-5', 'px-4 py-3 md:px-5 md:pt-5 md:pb-3 flex flex-col gap-3 md:gap-4']) {
       expect(chat, 'the real list has moved: move the still one with it').toContain(same);
       expect(still).toContain(same);
     }

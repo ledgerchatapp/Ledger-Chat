@@ -102,6 +102,7 @@ export function AlphaNetworkBanner({ className = '', variant = 'strip' }: AlphaN
   // Strip variant — compact, dismissible
   return (
     <div
+      data-waits-for-keyboard=""
       role="status"
       aria-live="polite"
       className={`flex items-center justify-between gap-2 px-4 h-9 bg-[#FDF5E6] border-b border-[#F1DCB0] text-[12.5px] text-[#8F5B00] ${className}`}

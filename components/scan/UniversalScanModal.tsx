@@ -391,7 +391,7 @@ function UniversalScanModalInner({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#FFF9F2] overflow-y-auto py-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))]"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#FFF9F2] overflow-y-auto py-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+var(--hl-safe-b))]"
         >
           <button
             type="button"

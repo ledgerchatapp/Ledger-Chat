@@ -10,7 +10,7 @@ export function OfflineNotice() {
   const t = useT();
   return (
     <div role="status" data-testid="offline-notice" className="ld-warn pointer-events-none fixed inset-x-3 z-[900] mx-auto max-w-[440px] rounded-2xl border shadow-lg"
-      style={{ bottom: 'max(12px, env(safe-area-inset-bottom))', borderColor: 'var(--ld-warn-line)' }}>
+      style={{ bottom: 'max(12px, var(--hl-safe-b))', borderColor: 'var(--ld-warn-line)' }}>
       <CloudOff size={16} strokeWidth={1.9} aria-hidden="true" className="mt-[2px] shrink-0" />
       <span><strong>{t('You are offline')}.</strong> {t('Ledger Chat comes back on its own when your connection does.')}</span>
     </div>

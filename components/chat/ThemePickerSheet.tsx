@@ -366,7 +366,7 @@ export function ThemePickerSheet({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 28, opacity: 0 }}
               transition={{ type: "spring", stiffness: 420, damping: 36 }}
-              style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+              style={{ paddingBottom: "var(--hl-safe-b)" }}
             >
               {/* Preview: top on phones, left on desktop */}
               <div className="h-[34%] min-h-[190px] md:h-auto md:min-h-0 border-b md:border-b-0 md:border-r border-[#e8e8e6] shrink-0">

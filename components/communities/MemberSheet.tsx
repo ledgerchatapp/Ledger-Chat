@@ -116,7 +116,7 @@ export function MemberSheet({ people, address, me, nameFor, communityName, onClo
       onConfirm={() => { setAskRemove(false); void call('DELETE', { walletAddress: a }, t('Member removed')); }}
     />
     <div className="lg-scrim fixed inset-0 z-[260000] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={name} onClick={onClose}>
-      <div className="w-full sm:max-w-[420px] max-h-[92dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] pb-[max(16px,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full sm:max-w-[420px] max-h-[92dvh] overflow-y-auto lg-sheet rounded-t-[28px] sm:rounded-[28px] pb-[max(16px,var(--hl-safe-b))]" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center px-3 pt-3">
           <span className="w-10 h-1 rounded-full bg-[#d3d4ce] mx-auto sm:hidden" aria-hidden="true" />
           <button type="button" onClick={onClose} className="icon-btn lg-orb tap-b absolute right-3 top-3 w-10 h-10 grid place-items-center rounded-full" aria-label={t('Close')}><X size={20} /></button>
@@ -232,7 +232,7 @@ export function MembersPanel({ people, me, nameFor, onOpen, onClose }: {
             </div>
           )}
         </header>
-        <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain list-none m-0 p-0 pb-[env(safe-area-inset-bottom)]">
+        <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain list-none m-0 p-0 pb-[var(--hl-safe-b)]">
           {rows.map((m) => (
             <li key={m.a}>
               <button type="button" onClick={() => onOpen(m.a)} className="w-full flex items-center gap-3 px-4 py-2.5 min-h-[60px] text-left hover:bg-black/[0.04]">

@@ -151,10 +151,10 @@
 .ld-segmented__item[aria-selected="true"] { background: var(--ld-surface); color: var(--ld-ink); box-shadow: var(--ld-shadow-1); }
 
 /* ── Overlays ─────────────────────────────────────────────────────────── */
-.ld-scrim { position: fixed; inset: 0; border: 0; background: var(--ld-scrim); z-index: 60; animation: ld-fade var(--ld-dur-fade) ease-out both; }
-.ld-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-height: 90dvh; overflow-y: auto; background: var(--ld-surface); border-radius: 16px 16px 0 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; animation: ld-sheet var(--ld-dur-sheet) var(--ld-ease) both; }
+.ld-scrim { position: fixed; inset: 0; border: 0; background: var(--ld-scrim); z-index: 2000; animation: ld-fade var(--ld-dur-fade) ease-out both; }
+.ld-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2001; max-height: 90dvh; overflow-y: auto; background: var(--ld-surface); border-radius: 16px 16px 0 0; padding: 0 16px calc(24px + var(--hl-safe-b)); box-sizing: border-box; animation: ld-sheet var(--ld-dur-sheet) var(--ld-ease) both; }
 .ld-sheet__handle { width: 36px; height: 4px; border-radius: 2px; background: var(--ld-control-line); margin: 8px auto 4px; }
-.ld-toast { position: fixed; left: 16px; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 70; min-height: 48px; border-radius: 12px; background: var(--ld-ink); color: var(--ld-on-ink); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 14px; animation: ld-fade var(--ld-dur-fade) ease-out both; }
+.ld-toast { position: fixed; left: 16px; right: 16px; bottom: calc(96px + var(--hl-safe-b)); z-index: 70; min-height: 48px; border-radius: 12px; background: var(--ld-ink); color: var(--ld-on-ink); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 14px; animation: ld-fade var(--ld-dur-fade) ease-out both; }
 
 /* ── Motion: in answer to the person only ─────────────────────────────── */
 @keyframes ld-rise { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }

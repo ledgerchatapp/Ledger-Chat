@@ -49,7 +49,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           ) : null}
         </div>
       </main>
-      <div className="ld-bar" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}>
+      <div className="ld-bar" style={{ paddingBottom: 'max(20px, var(--hl-safe-b))' }}>
         <div className="flex gap-2 max-w-[440px] mx-auto">
           <Link href="/" className="ld-btn ld-btn--secondary" style={{ flex: 1, height: 48, fontSize: 15 }}>
             {t('Home')}

@@ -43,31 +43,31 @@ export default function CommunitiesHarness() {
   const view = useMemo(() => harnessCommunityView(typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('view') : null), []);
   return (
     // A fixed height, so Manage's own scroller works as it does inside the app's pane.
-    <div className="h-[100dvh] w-full flex flex-col overflow-hidden" style={{ background: 'var(--ld-canvas)' }} data-harness-ready="true" data-harness-view={view}>
+    <div className="h-full w-full flex flex-col overflow-hidden" style={{ background: 'var(--ld-canvas)' }} data-harness-ready="true" data-harness-view={view}>
       {(view === 'channels' || view === 'manage' || view === 'members' || view === 'transfer') && (
         <div className="mx-auto w-full max-w-[720px] flex-1 min-h-0 flex flex-col">
           <CommunityManage communityId={FIXTURE_COMMUNITY.id} myAddress={HARNESS_ME} onBack={noop} onGone={noop} fetchImpl={fixtureFetch} initialView={view === 'manage' ? 'rows' : view} onOpenChannel={noop} />
         </div>
       )}
       {view === 'reader' && (
-        <div className="h-[100dvh] flex flex-col">
+        <div className="h-full flex flex-col">
           <CommunityReader communityId={FIXTURE_COMMUNITY.id} myAddress={HARNESS_ME} onBack={noop} onManage={noop} fetchImpl={fixtureFetch} />
         </div>
       )}
       {view === 'open' && (
-        <div className="h-[100dvh] flex flex-col">
+        <div className="h-full flex flex-col">
           <CommunityReader communityId={OPEN_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onManage={noop} fetchImpl={openFixtureFetch} />
         </div>
       )}
       {view === 'legacy' && (
         // Design 138: a read-only community from before 24 November 2026, owned by you.
-        <div className="h-[100dvh] flex flex-col">
+        <div className="h-full flex flex-col">
           <CommunityReader communityId={LEGACY_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onManage={noop} fetchImpl={legacyFixtureFetch} />
         </div>
       )}
       {view === 'archived' && (
         // Design 144: an archived channel, read; no box to write, and why.
-        <div className="h-[100dvh] flex flex-col">
+        <div className="h-full flex flex-col">
           <CommunityReader communityId={OPEN_FIXTURE_ID} myAddress={HARNESS_ME} onBack={noop} onManage={noop} fetchImpl={archivedFixtureFetch} initialChannelId={ARCHIVED_CHANNEL_ID} />
         </div>
       )}

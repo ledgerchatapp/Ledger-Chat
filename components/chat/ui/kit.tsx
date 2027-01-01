@@ -173,7 +173,7 @@ export function Sheet({
             exit={{ y: 24, opacity: 0 }}
             transition={{ type: 'spring', damping: 30, stiffness: 360 }}
             onClick={e => e.stopPropagation()}
-            className={`lg-sheet w-full max-w-[100%] ${wide ? 'sm:max-w-lg' : 'sm:max-w-md'} rounded-t-[28px] sm:rounded-[28px] max-h-[85dvh] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]`}
+            className={`lg-sheet w-full max-w-[100%] ${wide ? 'sm:max-w-lg' : 'sm:max-w-md'} rounded-t-[28px] sm:rounded-[28px] max-h-[85dvh] flex flex-col overflow-hidden pb-[var(--hl-safe-b)]`}
           >
             <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
               <div className="min-w-0">

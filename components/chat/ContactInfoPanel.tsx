@@ -213,7 +213,7 @@ export const ContactInfoModal = ({ title, onClose, children }: { title: string; 
           <X size={18} strokeWidth={1.75} />
         </button>
       </div>
-      <div className="p-5 overflow-y-auto overscroll-contain pb-[max(20px,env(safe-area-inset-bottom))]">{children}</div>
+      <div className="p-5 overflow-y-auto overscroll-contain pb-[max(20px,var(--hl-safe-b))]">{children}</div>
     </motion.div>
   </div>
   </BodyPortal>
@@ -687,7 +687,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({
           <h2 className="text-[16px] font-semibold text-[#141900]">{group ? tr("Group info") : tr("Contact info")}</h2>
         </div>
 
-        <div data-hl-scroll className="flex-1 overflow-y-auto overscroll-contain pb-[max(28px,env(safe-area-inset-bottom))]">
+        <div data-hl-scroll className="flex-1 overflow-y-auto overscroll-contain pb-[max(28px,var(--hl-safe-b))]">
           <div className="pt-7 pb-6 px-4 flex flex-col items-center mb-2">
             <div className="mb-4 flex items-center justify-center leading-none"><UserAvatar address={peerAddress} photo={profile?.avatarUrl} size={112} /></div>
             <h1 className="text-[24px] text-[#141900] text-center inline-flex items-center justify-center gap-1.5 max-w-full font-display font-normal leading-[1.25] tracking-[-0.045em]"><span className="truncate">{displayName}</span>{verifiedPerson.verified ? <GoldTick size={22} /> : null}</h1>

@@ -10,7 +10,7 @@
   flex-direction: column;
   background: var(--ld-canvas);
   color: var(--ld-ink);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--hl-safe-b);
 }
 .head { padding-top: env(safe-area-inset-top, 0px); height: auto; min-height: 64px; }
 .headText { flex: 1; min-width: 0; padding: 0 4px; }

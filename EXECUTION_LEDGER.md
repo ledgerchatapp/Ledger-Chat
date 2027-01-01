@@ -1752,6 +1752,9 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - The inline script of `app/layout.tsx` (`fit`) lays a phone's page out narrower and shows it larger. One number, `LARGER` (1.12). `test/unit/layout/phone-size.test.ts` runs that script in a model of WebKit's viewport.
 - Pitfall: a phone of 390 px is now laid out at 348, and it is 754 high and not 844. A `min-[375px]` or a height in a component means another set of phones than before: divide by 1.12. Found that way: the button to pay, the keys of 44, `lib/ui/room.ts`, the cards of the landing.
 - Pitfall: a check that does not say it is a phone sees a narrow computer. `screenshots.mjs`, `alcance.mjs` and `large-text.mjs` say it now.
+- After the merge, two pictures of the operator's iPhone: a sheet trapped in the list, and an empty strip over the keyboard (claude/phone-size-one-layout). What covers the screen goes through `components/ui/OnPage.tsx`; the room of the bottom bar is `var(--hl-safe-b)`, never `env(safe-area-inset-bottom)`; `scripts/ui/iphone.mjs` imitates the keyboard and the layers of an iPhone.
+- Pitfall: a harness without the tab bar, the field or the keyboard says that all is well. Put in it what the screen has.
+- Pitfall: never write in a tag that Next.js put in the head. React looks for it by its content when it starts; if it does not find it, it puts another. Ours goes behind it, with `data-hl`. Found by Lighthouse after the merge of #1106 (344 ms blocked): wait for CI.
 - Pitfall: `data-hl-device="phone"` also covers tablets under 1024 px. For a phone in the hand, look at the short side of the screen (under 600).
 - Not verified: a real iPhone, a real Android, WebKit (its engine cannot be downloaded in this sandbox; landing-webkit and settings-webkit run in CI).
 
@@ -1761,6 +1764,7 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `components/shared/LedgerChatLogo.tsx` has its colours and its picture in `--logo-*` variables with the light drawing as their own value: dark mode only has to define them.
 - Pitfall: a square icon must not carry the light of its edge, because the system cuts the corners. Pitfall: `duo_redress.py` needs the old screens; take them from git before drawing the new ones.
 - Not verified: a phone, Safari, `landing/duo/film.mp4` (still the flat logo), Icon Composer.
+ claude/modo-oscuro
 
 ## 1 Jan 2027 — Dark mode, optional (claude/modo-oscuro)
 - The operator's decision: `docs/plan/DECISIONES_2027-01-01.md`, D-2 to D-4. How it works and what to write on a new screen: `docs/design/DARK_MODE.md`. Report: `docs/audit/VERIFICATION_2027-01-01_MODO_OSCURO.md`.
@@ -1771,3 +1775,5 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: `theme` of useSettingsStore has said 'dark' for a year on light devices. Whoever reads it turns everybody's app dark.
 - Pitfall: a server component cannot import a file that has a React hook, and neither the types nor the tests say so.
 - Not verified: a phone, Safari, Firefox, native readers, the window of Reown in dark.
+
+ main

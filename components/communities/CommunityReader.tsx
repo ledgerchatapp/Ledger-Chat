@@ -2026,7 +2026,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
 
       {readOnly ? (
         <div
-          className="lg-bar shrink-0 px-4 sm:px-6 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]"
+          className="lg-bar shrink-0 px-4 sm:px-6 pt-4 pb-[max(16px,var(--hl-safe-b))] max-h-[46%] overflow-y-auto overscroll-contain"
           role="region"
           aria-label={tr(READ_ONLY_TITLE)}
           data-testid="legacy-read-only"
@@ -2074,7 +2074,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         </div>
       ) : archived ? (
         // Design 144: instead of the box to write, why, with the date; the state as an icon and a word.
-        <div className="lg-bar shrink-0 px-4 sm:px-6 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]" role="region" aria-label={tr("Archived channel")} data-testid="channel-archived">
+        <div className="lg-bar shrink-0 px-4 sm:px-6 pt-4 pb-[max(16px,var(--hl-safe-b))]" role="region" aria-label={tr("Archived channel")} data-testid="channel-archived">
           <div className="max-w-[720px] mx-auto flex flex-col gap-2">
             <span className="ld-status ld-status--muted"><Archive size={16} aria-hidden="true" />{tr("Archived channel")}</span>
             <p className="ld-note">{(() => {
@@ -2085,7 +2085,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
         </div>
       ) : (
       <form
-        className={`${room.write} lg-composer-row shrink-0 px-3 sm:px-6 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]`}
+        className={`${room.write} lg-composer-row shrink-0 px-3 sm:px-6 pt-2 pb-[max(12px,var(--hl-safe-b))]`}
         onSubmit={(e) => { e.preventDefault(); submit(draft); }}
       >
         <div className={`${room.rows} max-w-[720px] mx-auto`}>

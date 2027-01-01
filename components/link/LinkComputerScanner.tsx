@@ -344,7 +344,7 @@ export function LinkComputerScanner({
       </div>
 
       {/* Sheet */}
-      <div className="relative z-10 rounded-t-[28px] bg-white px-5 pt-5 text-[#141900] shadow-[0_-12px_40px_rgba(20,25,0,0.25)]" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }} aria-live="polite">
+      <div className="relative z-10 rounded-t-[28px] bg-white px-5 pt-5 text-[#141900] shadow-[0_-12px_40px_rgba(20,25,0,0.25)]" style={{ paddingBottom: 'max(20px, var(--hl-safe-b))' }} aria-live="polite">
         <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-[#e8e8e6]" aria-hidden="true" />
         {sheet}
       </div>
