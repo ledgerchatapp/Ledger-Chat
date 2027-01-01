@@ -57,6 +57,9 @@ const DATES: Record<LetterLang, string> = { en: 'en-GB', es: 'es-ES', de: 'de-DE
 export const saidWhen = (at: Date, lang: LetterLang): string =>
   `${new Intl.DateTimeFormat(DATES[lang], { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(at)} UTC`;
 
+/** What the panel shows when an email came without a subject. In a letter it is said in the language of the person. */
+export const NO_SUBJECT = '(no subject)';
+
 export interface AboutTicket { ref: string; subject: string; at: Date; lang: LetterLang }
 
 /** Sent at once: we have it, this is its number. `secret`: what they wrote had a phrase or a key, and it was not kept. */

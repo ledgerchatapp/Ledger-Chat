@@ -8,21 +8,20 @@
  * Shown only when GET /api/operator/me says so; every /api/operator route checks again on its own.
  * Visibility (§6): one column up to 880 px, rows wrap instead of overflowing, long addresses are
  * shortened with a copy button, targets of 40–48 px, safe areas on every side (Frame).
+ *
+ * It keeps itself up to date since 1 Jan 2027: components/operator/live.ts.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LdNote, LdStatus, LdWarn } from '@/components/ledger-ds';
 import { useT } from '@/lib/i18n/client';
 import { CATEGORY_LABELS, STATUS_LABELS, TICKET_STATUSES, type TicketCategory, type TicketStatus } from '@/lib/support/categories';
 import { RESOLUTION_LABEL as COMMUNITY_RESOLUTION_LABEL } from '@/lib/moderation/community-queue';
 import { Addr, AskSheet, Chips, Frame, ago, cx, when, type Ask } from './kit';
+import { call, useLive, useOperatorLive } from './live';
 
 type Tab = 'reports' | 'communities' | 'suspensions' | 'tickets' | 'log';
 
-async function call(url: string, init?: RequestInit) {
-  const res = await fetch(url, { credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...init });
-  return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-}
 /** A call shaped for AskSheet: ok, or the server's error. */
 async function act(url: string, method: string, body: object) {
   const r = await call(url, { method, body: JSON.stringify(body) });
@@ -47,21 +46,20 @@ export function OperatorPanel() {
   // The notice of a ticket opens the tickets (lib/support/alert.ts).
   useEffect(() => { if (new URLSearchParams(window.location.search).get('tab') === 'tickets') setTab('tickets'); }, []);
   const [ask, setAsk] = useState<Ask | null>(null);
-  const [counts, setCounts] = useState<{ reports?: number; review?: number; tickets?: number }>({});
-  const [refresh, setRefresh] = useState(0);
+  const [acted, setActed] = useState(0);
 
-  useEffect(() => { void call('/api/operator/me').then((r) => setAllowed(!!r.data?.operator)); }, []);
-  // Counts on the tabs: what waits for the operator.
-  useEffect(() => {
-    if (!allowed) return;
-    void Promise.all([
-      call('/api/operator/reports?status=open'),
-      call('/api/operator/communities?status=PENDING_REVIEW'),
-      call('/api/operator/tickets?status=active'),
-    ]).then(([r, c, k]) => setCounts({ reports: r.data?.groups?.length, review: c.data?.communities?.length, tickets: k.data?.tickets?.length }));
-  }, [allowed, refresh]);
+  useEffect(() => { void call('/api/operator/me').then((r) => setAllowed(!!r.data?.operator)).catch(() => setAllowed(false)); }, []);
+  const live = useOperatorLive(!!allowed);
+  // What waits for the operator, also with the panel behind other windows: its tab says how much.
+  const counts = useLive<{ reports?: number; review?: number; tickets?: number }>(allowed ? '/api/operator/summary' : null, (d) => d, live.pulse + acted).data ?? {};
+  const waiting = (counts.reports ?? 0) + (counts.review ?? 0) + (counts.tickets ?? 0);
+  useEffect(() => { if (!allowed) return; document.title = `${waiting ? `(${waiting > 99 ? '99+' : waiting}) ` : ''}${t('Operator')} | Ledger Chat`; }, [allowed, waiting, t]);
+  const tick = live.tick + acted;
+  // «2 min» goes on counting in a panel that stays open.
+  const [, setMinute] = useState(0);
+  useEffect(() => { const m = setInterval(() => { if (document.visibilityState === 'visible') setMinute((n) => n + 1); }, 60_000); return () => clearInterval(m); }, []);
 
-  const open = (a: Ask) => setAsk({ ...a, run: async (why) => { const r = await a.run(why); if (r.ok) setRefresh((n) => n + 1); return r; } });
+  const open = (a: Ask) => setAsk({ ...a, run: async (why) => { const r = await a.run(why); if (r.ok) setActed((n) => n + 1); return r; } });
   const back = <Link href="/chat" className="ld-btn ld-btn--text tap-b min-h-[44px]">{t('Back')}</Link>;
 
   if (allowed === null) return <Frame title={t('Operator')} back={back}><Loading /></Frame>;
@@ -74,7 +72,7 @@ export function OperatorPanel() {
   }
 
   return (
-    <Frame wide title={t('Operator')} back={back}>
+    <Frame wide title={t('Operator')} back={back} right={<span className="ld-meta shrink-0" role="status" data-testid="operator-live">{live.connected ? t('Updates on its own') : t('Connecting…')}</span>}>
       <AskSheet ask={ask} onClose={() => setAsk(null)} />
       <Chips<Tab>
         role="tab"
@@ -89,12 +87,12 @@ export function OperatorPanel() {
           { value: 'log', label: t('Log') },
         ]}
       />
-      <div key={`${tab}-${refresh}`} className="flex min-w-0 flex-col gap-2">
-        {tab === 'reports' && <Reports open={open} />}
-        {tab === 'communities' && <Communities open={open} />}
-        {tab === 'suspensions' && <Suspensions open={open} />}
-        {tab === 'tickets' && <Tickets />}
-        {tab === 'log' && <Log />}
+      <div key={tab} className="flex min-w-0 flex-col gap-2">
+        {tab === 'reports' && <Reports open={open} tick={tick} />}
+        {tab === 'communities' && <Communities open={open} tick={tick} />}
+        {tab === 'suspensions' && <Suspensions open={open} tick={tick} />}
+        {tab === 'tickets' && <Tickets tick={tick} />}
+        {tab === 'log' && <Log tick={tick} />}
       </div>
     </Frame>
   );
@@ -110,18 +108,10 @@ const REASON_LABEL: Record<string, string> = {
   investment_scam: 'Scam or fake investment', impersonation: 'Pretends to be someone else',
 };
 
-function Reports({ open }: { open: Open }) {
+function Reports({ open, tick }: { open: Open; tick: number }) {
   const t = useT();
   const [status, setStatus] = useState<'open' | 'resolved'>('open');
-  const [groups, setGroups] = useState<any[] | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    setGroups(null);
-    const r = await call(`/api/operator/reports?status=${status}`);
-    if (!r.ok) { setErr(r.data?.error ?? 'Error'); setGroups([]); return; }
-    setErr(null); setGroups(r.data.groups ?? []);
-  }, [status]);
-  useEffect(() => { void load(); }, [load]);
+  const { data: groups, error: err } = useLive<any[]>(`/api/operator/reports?status=${status}`, (d) => d.groups ?? [], tick);
   const resolve = (key: string, resolution: 'dismissed' | 'actioned') => open({
     title: resolution === 'actioned' ? t('Mark as acted on') : t('Dismiss'),
     confirm: resolution === 'actioned' ? t('Mark as acted on') : t('Dismiss'),
@@ -132,7 +122,7 @@ function Reports({ open }: { open: Open }) {
     <section className="flex min-w-0 flex-col gap-2" data-testid="operator-reports">
       <Chips label={t('Status')} value={status} onChange={setStatus} options={[{ value: 'open', label: t('Open') }, { value: 'resolved', label: t('Resolved') }]} />
       {err && <LdWarn>{err}</LdWarn>}
-      {groups === null && <Loading />}
+      {groups === null && !err && <Loading />}
       {groups?.length === 0 && <Empty text={t('No reports here.')} />}
       {groups?.map((g) => (
         <article key={g.key} className={cx(row, g.childSafety && 'border-l-4 border-[#c0362c]')}>
@@ -184,10 +174,9 @@ const ACTIONS_FOR: Record<string, { action: string; label: string; danger?: bool
 type StatusFilter = 'all' | 'PENDING_REVIEW' | 'ACTIVE' | 'HIDDEN' | 'FROZEN' | 'REMOVED';
 
 /** Review mode and the surge breaker, in one line (lib/moderation/raid.ts). */
-function Waves({ open }: { open: Open }) {
+function Waves({ open, tick }: { open: Open; tick: number }) {
   const t = useT();
-  const [s, setS] = useState<{ reviewAll: boolean; surgeActive: boolean; surgeUntil: string | null } | null>(null);
-  useEffect(() => { void call('/api/operator/switches').then((r) => { if (r.ok) setS(r.data); }); }, []);
+  const s = useLive<{ reviewAll: boolean; surgeActive: boolean; surgeUntil: string | null }>('/api/operator/switches', (d) => d, tick).data;
   if (!s) return null;
   const on = s.reviewAll || s.surgeActive;
   return (
@@ -212,21 +201,18 @@ function Waves({ open }: { open: Open }) {
   );
 }
 
-function Communities({ open }: { open: Open }) {
+function Communities({ open, tick }: { open: Open; tick: number }) {
   const t = useT();
   const [q, setQ] = useState('');
+  const [asked, setAsked] = useState('');
   const [status, setStatus] = useState<StatusFilter>('PENDING_REVIEW');
   const [since, setSince] = useState<'0' | '1' | '24'>('0');
-  const [rows, setRows] = useState<any[] | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const load = useCallback(async () => {
-    setRows(null); setPicked(new Set());
-    const r = await call(`/api/operator/communities?q=${encodeURIComponent(q)}&status=${status}&sinceHours=${since}`);
-    if (!r.ok) { setErr(r.data?.error ?? 'Error'); setRows([]); return; }
-    setErr(null); setRows(r.data.communities ?? []);
-  }, [q, status, since]);
-  useEffect(() => { void load(); }, [status, since]); // eslint-disable-line react-hooks/exhaustive-deps
+  const url = `/api/operator/communities?q=${encodeURIComponent(asked)}&status=${status}&sinceHours=${since}`;
+  const { data: rows, error: err, again } = useLive<any[]>(url, (d) => d.communities ?? [], tick);
+  const [chosen, setPicked] = useState<Set<string>>(new Set());
+  useEffect(() => { setPicked(new Set()); }, [url]);
+  // One that left the list while it was chosen is not acted on.
+  const picked = useMemo(() => new Set((rows ?? []).map((c) => c.id as string).filter((id) => chosen.has(id))), [rows, chosen]);
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const bulk = (action: 'approve' | 'remove' | 'hide', label: string, danger = false) => open({
     title: t('{action} {count} communities?', { action: t(label), count: picked.size }),
@@ -238,8 +224,8 @@ function Communities({ open }: { open: Open }) {
   });
   return (
     <section className="flex min-w-0 flex-col gap-2" data-testid="operator-communities">
-      <Waves open={open} />
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void load(); }}>
+      <Waves open={open} tick={tick} />
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (q === asked) void again(); else setAsked(q); }}>
         <input className={cx(input, 'flex-1')} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Name, id or owner address')} aria-label={t('Search communities')} type="search" />
         <Btn variant="primary" type="submit" className="shrink-0">{t('Search')}</Btn>
       </form>
@@ -268,7 +254,7 @@ function Communities({ open }: { open: Open }) {
         </div>
       )}
       {err && <LdWarn>{err}</LdWarn>}
-      {rows === null && <Loading />}
+      {rows === null && !err && <Loading />}
       {rows?.length === 0 && <Empty text={status === 'PENDING_REVIEW' ? t('Nothing waiting for review.') : t('No communities found.')} />}
       {rows?.map((c) => {
         const [first, second, ...more] = ACTIONS_FOR[c.moderationStatus] ?? ACTIONS_FOR.ACTIVE;
@@ -323,12 +309,11 @@ function Communities({ open }: { open: Open }) {
   );
 }
 
-function Suspensions({ open }: { open: Open }) {
+function Suspensions({ open, tick }: { open: Open; tick: number }) {
   const t = useT();
-  const [rows, setRows] = useState<any[] | null>(null);
+  const { data: rows, error: err } = useLive<any[]>('/api/operator/suspensions', (d) => d.suspensions ?? [], tick);
   const [wallet, setWallet] = useState('');
   const [days, setDays] = useState('');
-  useEffect(() => { void call('/api/operator/suspensions').then((r) => setRows(r.ok ? r.data.suspensions ?? [] : [])); }, []);
   const valid = /^0x[0-9a-fA-F]{40,64}$/.test(wallet);
   return (
     <section className="flex min-w-0 flex-col gap-2" data-testid="operator-suspensions">
@@ -348,7 +333,8 @@ function Suspensions({ open }: { open: Open }) {
         <label className="flex flex-col gap-1 sm:w-40"><span className="ld-label">{t('Days (empty: until lifted)')}</span><input className={input} value={days} onChange={(e) => setDays(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" /></label>
         <Btn variant="danger" type="submit" disabled={!valid} className="shrink-0">{t('Suspend')}</Btn>
       </form>
-      {rows === null && <Loading />}
+      {err && <LdWarn>{err}</LdWarn>}
+      {rows === null && !err && <Loading />}
       {rows?.length === 0 && <Empty text={t('Nobody is suspended.')} />}
       {rows?.map((s) => (
         <article key={s.id} className={row}>
@@ -365,39 +351,54 @@ function Suspensions({ open }: { open: Open }) {
   );
 }
 
-function Tickets() {
+function Tickets({ tick }: { tick: number }) {
   const t = useT();
   const [status, setStatus] = useState<'active' | TicketStatus | 'all'>('active');
-  const [rows, setRows] = useState<any[] | null>(null);
-  const [openT, setOpenT] = useState<any | null>(null);
-  const [reply, setReply] = useState('');
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => {
-    setRows(null);
-    const r = await call(`/api/operator/tickets?status=${status}`);
-    if (!r.ok) { setErr(r.data?.error ?? 'Error'); setRows([]); return; }
-    setErr(null); setRows(r.data.tickets ?? []);
-  }, [status]);
-  useEffect(() => { void load(); }, [load]);
-  const show = async (id: string) => { const r = await call(`/api/operator/tickets/${id}`); if (r.ok) setOpenT(r.data.ticket); };
-  const send = async () => {
-    setBusy(true);
-    const r = await call(`/api/operator/tickets/${openT.id}`, { method: 'POST', body: JSON.stringify({ body: reply }) });
-    setBusy(false);
-    if (!r.ok) { setErr(r.data?.error ?? 'Not sent'); return; }
-    setReply(''); await show(openT.id); void load();
+  const [id, setId] = useState<string | null>(null);
+  const [replies, setReplies] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false); const going = useRef(false);
+  // The list stands still behind an open conversation, and is asked again on the way back.
+  const still = useRef(tick); if (!id) still.current = tick;
+  const list = useLive<any[]>(`/api/operator/tickets?status=${status}`, (d) => d.tickets ?? [], still.current);
+  const one = useLive<any>(id ? `/api/operator/tickets/${id}` : null, (d) => d.ticket, tick);
+  const rows = list.data, openT = one.data, reply = id ? replies[id] ?? '' : '';
+  const setReply = (v: string) => { if (id) setReplies((r) => ({ ...r, [id]: v })); };
+  const show = (next: string | null) => { setFailed(null); setId(next); if (!next) void list.again(); };
+  const change = async (method: 'POST' | 'PATCH', body: object): Promise<boolean> => {
+    // A ref and not the state: two clicks before the next paint are one answer, and one email.
+    if (!id || going.current) return false;
+    going.current = true; setBusy(true); setFailed(null);
+    const r = await call(`/api/operator/tickets/${id}`, { method, body: JSON.stringify(body) }).catch(() => ({ ok: false, data: null as any }));
+    if (r.ok) await one.again();
+    else setFailed(typeof r.data?.error === 'string' ? r.data.error : t('Not saved. Try again.'));
+    going.current = false; setBusy(false);
+    return r.ok;
   };
-  const update = async (patch: { status?: string; priority?: string }) => {
-    const r = await call(`/api/operator/tickets/${openT.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
-    if (r.ok) { await show(openT.id); void load(); }
-  };
+  const send = async () => { const to = id, text = reply; if (to && await change('POST', { body: text })) setReplies((r) => (r[to] === text ? { ...r, [to]: '' } : r)); };
+  const update = (patch: { status?: string; priority?: string }) => change('PATCH', patch);
+  // A message that arrives is seen if the end of the conversation was on the screen. Who reads further up is left where they are.
+  const count = openT?.messages?.length ?? 0; const before = useRef({ id, count: 0 });
+  useEffect(() => {
+    const was = before.current; before.current = { id, count };
+    if (was.id !== id || !was.count || count <= was.count) return;
+    const page = document.documentElement;
+    if (page.scrollHeight - window.innerHeight - window.scrollY < 600) window.scrollTo({ top: page.scrollHeight });
+  }, [id, count]);
   const prio = (p: string) => <LdStatus kind={p === 'urgent' ? 'danger' : p === 'high' ? 'warn' : 'muted'}>{p}</LdStatus>;
 
+  if (id && !openT) {
+    return (
+      <section className="flex min-w-0 flex-col gap-2">
+        <Btn variant="text" onClick={() => show(null)} className="self-start">{t('Back to tickets')}</Btn>
+        {one.error ? <LdWarn>{one.error}</LdWarn> : <Loading />}
+      </section>
+    );
+  }
   if (openT) {
     return (
       <section className="flex min-w-0 flex-col gap-2" data-testid="operator-ticket">
-        <Btn variant="text" onClick={() => setOpenT(null)} className="self-start">{t('Back to tickets')}</Btn>
+        <Btn variant="text" onClick={() => show(null)} className="self-start">{t('Back to tickets')}</Btn>
         <div className={row}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-mono text-[14px]">{openT.ref}</span>
@@ -407,7 +408,7 @@ function Tickets() {
           <h2 className="mt-1 break-words text-[17px] font-semibold">{openT.subject}</h2>
           <div className="mt-1 flex min-w-0 flex-wrap gap-x-3">{openT.email ? <span className="min-w-0 break-all text-[14px] text-[#4b4f3b]" data-testid="ticket-email">{t('From')} {openT.email}</span> : <Addr label={t('From')} value={openT.wallet} />}{openT.communityId && <Addr label={t('Community')} value={openT.communityId} />}{openT.reportedAddress && <Addr label={t('Account')} value={openT.reportedAddress} />}</div>
         </div>
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col gap-2" role="log" aria-live="polite">
           {(openT.messages ?? []).map((m: any) => (
             <li key={m.id} className={cx('max-w-[92%] rounded-2xl px-4 py-2.5', m.author === 'operator' ? 'self-end bg-[#141900] text-white' : 'self-start bg-white')}>
               <p className={cx('text-[12.5px]', m.author === 'operator' ? 'text-white/70' : 'text-[#4b4f3b]')}>{m.author === 'operator' ? t('Ledger Chat') : m.author === 'system' ? t('Note from the app') : t('The person')} · {when(m.createdAt)}</p>
@@ -424,7 +425,7 @@ function Tickets() {
             <Btn variant="text" onClick={() => void update({ status: 'CLOSED' })}>{t('Close')}</Btn>
             <Btn variant="text" onClick={() => void update({ priority: openT.priority === 'urgent' ? 'high' : 'urgent' })}>{openT.priority === 'urgent' ? t('Not urgent') : t('Mark urgent')}</Btn>
           </div>
-          {err && <LdWarn>{err}</LdWarn>}
+          {failed && <LdWarn>{failed}</LdWarn>}
         </div>
       </section>
     );
@@ -433,14 +434,14 @@ function Tickets() {
   return (
     <section className="flex min-w-0 flex-col gap-2" data-testid="operator-tickets">
       <Chips<'active' | TicketStatus | 'all'> label={t('Status')} value={status} onChange={setStatus} options={[{ value: 'active', label: t('To answer') }, ...TICKET_STATUSES.map((s) => ({ value: s, label: t(STATUS_LABELS[s]) })), { value: 'all', label: t('All') }]} />
-      {err && <LdWarn>{err}</LdWarn>}
-      {rows === null && <Loading />}
+      {list.error && <LdWarn>{list.error}</LdWarn>}
+      {rows === null && !list.error && <Loading />}
       {rows?.length === 0 && <Empty text={t('No tickets here.')} />}
       {rows && rows.length > 0 && (
         <ul className="ld-card divide-y divide-black/[0.06] overflow-hidden">
           {rows.map((x) => (
             <li key={x.id}>
-              <button type="button" onClick={() => void show(x.id)} className="flex min-h-[60px] w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left hover:bg-black/[0.02]">
+              <button type="button" onClick={() => show(x.id)} className="flex min-h-[60px] w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left hover:bg-black/[0.02]">
                 <span className="shrink-0">{prio(x.priority)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15.5px] font-semibold">{x.subject}</span>
@@ -456,13 +457,13 @@ function Tickets() {
   );
 }
 
-function Log() {
+function Log({ tick }: { tick: number }) {
   const t = useT();
-  const [rows, setRows] = useState<any[] | null>(null);
-  useEffect(() => { void call('/api/operator/actions').then((r) => setRows(r.ok ? r.data.actions ?? [] : [])); }, []);
+  const { data: rows, error: err } = useLive<any[]>('/api/operator/actions', (d) => d.actions ?? [], tick);
   return (
     <section className="flex min-w-0 flex-col gap-2" data-testid="operator-log">
-      {rows === null && <Loading />}
+      {err && <LdWarn>{err}</LdWarn>}
+      {rows === null && !err && <Loading />}
       {rows?.length === 0 && <Empty text={t('Nothing logged yet.')} />}
       {rows && rows.length > 0 && (
         <ul className="ld-card divide-y divide-black/[0.06] overflow-hidden">

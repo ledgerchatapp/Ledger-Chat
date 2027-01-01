@@ -7,6 +7,7 @@ import { retryAfter } from '@/lib/security/retryAfter';
 import { cleanEvidence, isCommunityId, REPORT_REASON_VALUES } from '@/lib/moderation/policy';
 import { storyQuoteKind } from '@/lib/chat/story-reply';
 import { createTicket, notifyOperator } from '@/lib/support/store';
+import { tellOperators } from '@/lib/moderation/live';
 import { readJson } from '@/lib/security/readJson';
 import { parseCommunityReportKey } from '@/lib/moderation/community-queue';
 
@@ -173,6 +174,8 @@ export async function POST(req: NextRequest) {
         }
       }
     }
+
+    void tellOperators();
 
     // Several people (or one child-safety report) take a public community out of Discover until the
     // operator looks at it (lib/moderation/raid.ts shouldAutoHide).

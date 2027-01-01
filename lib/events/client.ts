@@ -52,7 +52,9 @@ export class UserEventsClient {
   private readonly stateListeners = new Set<(s: EventsState) => void>();
   private wired = false;
 
-  constructor(private readonly make: (url: string) => EventSource = (url) => new EventSource(url, { withCredentials: true }), private readonly enabled: (account: string) => boolean = eventsEnabled) {}
+  constructor(private readonly make: (url: string) => EventSource = (url) => new EventSource(url, { withCredentials: true }), private readonly enabled: (account: string) => boolean = eventsEnabled,
+    /** Counts for /status. The chat's own; another screen passes nothing, so it does not load the chat to count. */
+    private readonly tell: typeof report = report) {}
 
   get state(): EventsState { return this.st; }
   isLive(): boolean { return this.st === 'live'; }
@@ -106,8 +108,8 @@ export class UserEventsClient {
     if (this.st === s) return;
     const was = this.st;
     this.st = s;
-    if (s === 'live') { report('events_live'); log('events-live', { from: was }); }
-    if (s === 'down' && (was === 'live' || was === 'degraded')) { report('events_fallback'); log('events-fallback', { from: was }); }
+    if (s === 'live') { this.tell('events_live'); log('events-live', { from: was }); }
+    if (s === 'down' && (was === 'live' || was === 'degraded')) { this.tell('events_fallback'); log('events-fallback', { from: was }); }
     for (const fn of [...this.stateListeners]) { try { fn(s); } catch { /* listener gone */ } }
   }
 

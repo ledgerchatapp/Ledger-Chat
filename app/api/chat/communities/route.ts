@@ -8,6 +8,7 @@ import { logAction } from '@/lib/moderation/store';
 import { refuseIfSuspended, refuseIfCommunityLocked } from '@/lib/moderation/gates';
 import { isPersistableXmtpGroupId } from '@/lib/xmtp/groupId';
 import { refuseGroupInUse } from '@/lib/communities/group-ids';
+import { tellOperators } from '@/lib/moderation/live';
 import { prisma } from '@/lib/prisma';
 import { requireWallet } from '@/lib/security/requireWallet';
 import { checkRateLimit, getClientIP } from '@/lib/security/rateLimiter';
@@ -414,6 +415,7 @@ export async function PATCH(req: NextRequest) {
           if (face.status === 'PENDING_REVIEW') Object.assign(data, { moderationStatus: 'PENDING_REVIEW', moderationReason: face.reasonText, moderatedAt: new Date() });
         }
         const updated = await prisma.community.update({ where: { id: communityId }, data });
+        if (data.moderationStatus === 'PENDING_REVIEW') void tellOperators();
         return NextResponse.json({ ok: true, community: updated });
       }
 
@@ -583,6 +585,7 @@ export async function PATCH(req: NextRequest) {
           where: { id: communityId },
           data: { isPrivate: Boolean(isPrivate), ...review, ...rotate }
         });
+        if (review.moderationStatus) void tellOperators();
         return NextResponse.json({ ok: true, community: updated });
       }
       return NextResponse.json({ error: 'Unknown action', code: 'UNKNOWN_ACTION' }, { status: 400 });

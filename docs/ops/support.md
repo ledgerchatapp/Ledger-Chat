@@ -51,7 +51,7 @@ Sin `RESEND_WEBHOOK_SECRET` el webhook está cerrado (503). Sin las de Twilio no
 | Pasa | Mira |
 |---|---|
 | Ni ticket ni aviso | Resend → Webhooks: qué contestó. 401 es el secreto; 503, una variable que falta, la clave sin permiso de lectura o la base de datos |
-| Hay ticket y no aviso | El registro: `support alert` dice por dónde salió, y `support alert reached nobody`, que por ninguno. Con Twilio, si dice que salió y no llega, mira Twilio → Monitor → Logs. En Rumanía, Telekom exige registrar el nombre antes |
+| Hay ticket y no aviso | El registro: `support alert: no device took the notification` dice que ningún aparato tuyo la recogió, y `support alert reached nobody`, que no salió nada. Con Twilio, si dice que salió y no llega, mira Twilio → Monitor → Logs. En Rumanía, Telekom exige registrar el nombre antes |
 | Hay ticket y no respuesta | El registro: `support: the automatic answer did not leave`, o la nota del ticket si el remitente no se pudo probar |
 
 ## Pendiente del operador (OD-8)

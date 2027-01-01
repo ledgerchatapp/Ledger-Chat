@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { cleanCommunityText, isSafeCommunityAvatar, maySeeJoinCode } from '@/lib/communities/sanitize';
 import { decideFor } from '@/lib/moderation/raidStore';
 import { refuseIfCommunityLocked } from '@/lib/moderation/gates';
+import { tellOperators } from '@/lib/moderation/live';
 import { prisma } from '@/lib/prisma';
 import { resolveVerifiedCaller } from '@/lib/security/resolveCaller';
 import { getInMemoryCommunityBySlugOrId } from '@/lib/communities/in-memory-communities';
@@ -192,6 +193,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     // Prisma relation would allow nested writes, so it is not accepted here.
 
     const updated = await prisma.community.update({ where: { id: communityId }, data });
+    if (data.moderationStatus === 'PENDING_REVIEW') void tellOperators();
     return NextResponse.json({ community: updated });
   } catch (e: any) {
     console.error('[communities/[id] PATCH]', e);

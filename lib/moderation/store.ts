@@ -7,6 +7,7 @@
  * everyone out, while operator writes fail closed (the operator is told).
  */
 import { prisma } from '@/lib/prisma';
+import { tellOperators } from './live';
 import {
   suspensionIsLive, suspensionMatches, applyCommunityAction, normalizeCommunityStatus,
   type SuspensionRow, type CommunityAction, type CommunityModerationStatus,
@@ -81,6 +82,8 @@ export async function findSuspensionForPerson(docKey: string, personKey: string 
 
 export async function logAction(operator: string, action: string, targetType: string, targetId: string, reason: string, meta?: unknown): Promise<void> {
   await db.moderationAction.create({ data: { operator, action, targetType, targetId, reason, meta: meta ?? undefined } });
+  // Every action of the operator, and of the rules that act by themselves, passes here: the other open panels see it.
+  void tellOperators();
 }
 
 export async function suspendWallet(operator: string, wallet: string, reason: string, until: Date | null) {

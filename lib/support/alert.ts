@@ -61,7 +61,8 @@ export async function alertOperator(event: string, t: AlertTicket): Promise<{ pu
     return s.sent ? { sms: true, email: false } : { sms: false, email: await mail(msg, urgent).catch(() => false), why: s.why };
   };
   const [p, o] = await Promise.all([push(msg).catch(() => false), other()]);
+  // Said as a warning: production drops the lines of information (removeConsole, next.config.js).
   if (!p && !o.sms && !o.email) logger.warn('support alert reached nobody', { ref: t.ref, sms: o.why ?? null });
-  else logger.info('support alert', { ref: t.ref, push: p, sms: o.sms, email: o.email });
+  else if (!p) logger.warn('support alert: no device took the notification', { ref: t.ref, sms: o.sms, email: o.email });
   return { push: p, sms: o.sms, email: o.email };
 }

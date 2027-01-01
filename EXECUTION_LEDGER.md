@@ -1738,3 +1738,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: `\b` after «ó» never matches. Pitfall: in Romania an SMS has to come from a name and not from a foreign number, and one with a link may be dropped.
 - Pitfall: the webhook of Resend brings no text, and a key that only sends cannot ask for it.
 - Not verified: a real email, a real SMS, the letter in real mail programs, native readers of the German, Russian and Chinese texts.
+
+## 1 Jan 2027 — The operator's panel in real time (operator-live)
+- Asked for by the operator after the first real email. Report: `docs/audit/VERIFICATION_2027-01-01_PANEL_EN_VIVO.md`.
+- `lib/moderation/live.ts` tells, by the event channel of the app and a new word, `operator`; `components/operator/live.ts` listens. The channel stays off in the chat (`NEXT_PUBLIC_EVENTS_SSE`): the panel opens its own.
+- A new place that changes what waits for the operator calls `tellOperators()` after the write.
+- Pitfall: `disabled={busy}` does not stop two clicks before the next paint. Pitfall: a limit that drops the events of the same second loses the last one. Pitfall: `console.info` does not reach the log in production.
+- Production had no operator: `ADMIN_ADDRESSES` was never set. It is since today.
+- Not verified: the stream through the door of production for hours; a phone.

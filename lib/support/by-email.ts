@@ -2,10 +2,12 @@
  * lib/support/by-email.ts (server only): an email to help@ledgerchat.org becomes a ticket, or joins the one it answers (1 Jan 2027).
  */
 import { prisma } from '@/lib/prisma';
+import { tellOperators } from '@/lib/moderation/live';
 import { logger } from '@/lib/logger';
 import { checkRateLimit } from '@/lib/security/rateLimiter';
 import { loadWordlist } from '@/lib/safety/secret-guard';
 import { mailOwner, readEmail, type Read, type ReceivedEmail } from './inbound';
+import { NO_SUBJECT } from './letters';
 import { sendReceived } from './mail';
 import { looksLikeSecret, makeTicketRef, statusAfterReply, MESSAGES_PER_HOUR, TICKETS_PER_DAY, type TicketStatus } from './policy';
 import { countTicketsSince, notifyOperator } from './store';
@@ -54,13 +56,15 @@ export async function receiveEmail(email: ReceivedEmail): Promise<Outcome> {
         prisma.supportTicket.update({ where: { id: open.id }, data: { status: statusAfterReply(open.status as TicketStatus, 'user'), lastUserAt: now, closedAt: null, ...(mail.messageId ? { emailLastId: mail.messageId } : {}) } }),
       ]);
     } catch (e) { if (clash(e)) return { did: 'nothing', why: 'again' }; throw e; }
+    void tellOperators();
     await notifyOperator('SUPPORT_REPLY', { ...open, byEmail: true });
     return { did: 'reply', ref: open.ref, answered: false };
   }
 
   if (await countTicketsSince(owner, new Date(now.getTime() - 86_400_000)) >= TICKETS_PER_DAY) return { did: 'nothing', why: 'limit' };
-  const ref = await create(email.id, { wallet: owner, email: mail.address, emailLang: mail.lang, emailLastId: mail.messageId, category: 'other', priority: 'normal', subject: subject || '(no subject)' }, messages);
+  const ref = await create(email.id, { wallet: owner, email: mail.address, emailLang: mail.lang, emailLastId: mail.messageId, category: 'other', priority: 'normal', subject: subject || NO_SUBJECT }, messages);
   if (!ref) return { did: 'nothing', why: 'again' };
+  void tellOperators();
 
   // Both at once. The ticket is made: if one of them fails, it is said in the log and nothing is lost.
   const [answered] = await Promise.all([

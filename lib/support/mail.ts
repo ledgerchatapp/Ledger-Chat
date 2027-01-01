@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { Resend } from 'resend';
 import { letterHtml, letterPictures, letterText, type Letter } from '@/lib/email-letter';
-import { answerLetter, isLetterLang, letterSubject, receivedLetter, type LetterLang } from './letters';
+import { NO_SUBJECT, answerLetter, isLetterLang, letterSubject, receivedLetter, type LetterLang } from './letters';
 
 /** The one address people write to, and the one that answers. */
 export const SUPPORT_ADDRESS = 'help@ledgerchat.org';
@@ -40,5 +40,7 @@ export async function sendReceived(t: { ref: string; subject: string; email: str
 /** What the operator wrote in the panel. */
 export async function sendAnswer(t: { id: string; ref: string; subject: string; email: string; emailLang?: string | null; emailLastId?: string | null; messages?: unknown[] }, text: string): Promise<void> {
   const key = createHash('sha256').update(JSON.stringify([t.id, t.messages?.length ?? 0, text])).digest('hex');
-  await send(t.email, letterSubject(t.ref, t.subject), answerLetter({ ref: t.ref, subject: t.subject, lang: isLetterLang(t.emailLang) ? t.emailLang : 'en' }, text), `support-answer/${key}`, thread(t.emailLastId));
+  // The same subject as the first letter: Gmail splits a conversation whose subject changes.
+  const subject = t.subject === NO_SUBJECT ? '' : t.subject;
+  await send(t.email, letterSubject(t.ref, subject), answerLetter({ ref: t.ref, subject, lang: isLetterLang(t.emailLang) ? t.emailLang : 'en' }, text), `support-answer/${key}`, thread(t.emailLastId));
 }
