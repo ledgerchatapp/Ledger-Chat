@@ -78,6 +78,10 @@ Buscando lo mismo en el resto:
 
 `scripts/ui/iphone.mjs`, nuevo y en CI, imita lo que tiene un iPhone y Chromium no: el teclado que acorta lo que se ve, la capa de cada lista, las zonas seguras y el tamaño de letra. Con él, en una conversación quedan 14-16 puntos bajo el campo y 238-259 para los mensajes.
 
+## La prueba de la llamada de tres
+
+«Chat speed» acababa en rojo: «0 pictures» en la llamada de tres, con las velocidades dentro de su límite. La llamada funcionaba. Desde el 31-12-2026 (`df672b4`) el servidor de las llamadas añade una línea de vídeo sin imagen, `probator`, para medir la red, y la prueba se quedaba con el vídeo que menos imágenes recibía. Repetida aquí, con tres páginas de Chromium y `relay/sfu`: `probator` 0 y las dos cámaras de 784 a 806 imágenes. La prueba ya no cuenta esa línea y pide las dos cámaras. La app no la tomaba por una persona (`lib/calls/sfu/room.ts`).
+
 ## Consecuencia conocida
 
 - En teléfonos de 360 px el escudo de «Verificar cifrado» deja la cabecera de la conversación y queda en el menú y en la ficha del contacto, como ya ocurría con letra grande.

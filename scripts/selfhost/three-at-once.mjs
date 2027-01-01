@@ -32,12 +32,13 @@ async function getOthers(sessions) {
   await ask({ op: 'answer', session, ticket, sdp: down.localDescription.sdp });
 }
 async function whatCame() {
-  const { up, down } = window.__three, r = { voices: 0, sound: Infinity, pictures: Infinity, ways: [] };
+  const { up, down } = window.__three, r = { voices: 0, sound: Infinity, seen: 0, pictures: Infinity, ways: [] };
   for (const pc of [up, down]) {
     const all = await pc.getStats();
     for (const x of all.values()) {
       if (x.type === 'inbound-rtp' && x.kind === 'audio') { r.voices++; r.sound = Math.min(r.sound, x.packetsReceived); }
-      if (x.type === 'inbound-rtp' && x.kind === 'video') r.pictures = Math.min(r.pictures, x.framesDecoded ?? 0);
+      // «probator» is of nobody: the line with which the server measures the road (relay/sfu/src/sdp.mjs). It never has a picture.
+      if (x.type === 'inbound-rtp' && x.kind === 'video' && x.mid !== 'probator') { r.seen++; r.pictures = Math.min(r.pictures, x.framesDecoded ?? 0); }
       if (x.type === 'candidate-pair' && x.nominated) r.ways.push(all.get(x.localCandidateId)?.candidateType);
     }
   }
@@ -48,9 +49,9 @@ export async function threeAtOnce(pages, check) {
   const opened = [];
   for (const p of pages) opened.push(await p.evaluate(sendOnce));
   for (const [i, p] of pages.entries()) await p.evaluate(getOthers, opened.filter((_, j) => j !== i));
-  let got = []; const come = () => got.length > 0 && got.every((g) => g.voices === 2 && g.sound > 50 && g.pictures > 20);
+  let got = []; const come = () => got.length > 0 && got.every((g) => g.voices === 2 && g.sound > 50 && g.seen === 2 && g.pictures > 20);
   for (let i = 0; i < 40 && !come(); i++) { await new Promise((r) => { setTimeout(r, 1_000); }); got = await Promise.all(pages.map((p) => p.evaluate(whatCame))); }
-  check('three at once get the voice and the picture of the other two, through the server of the group calls', come(), got.map((g) => `${g.voices} voices, ${g.sound} packets, ${g.pictures} pictures`).join('; '));
+  check('three at once get the voice and the picture of the other two, through the server of the group calls', come(), got.map((g) => `${g.voices} voices, ${g.sound} packets, ${g.seen} cameras, ${g.pictures} pictures`).join('; '));
   const ways = new Set(got.flatMap((g) => g.ways));
   check('and they reach it only by the relay of this server', ways.size === 1 && ways.has('relay'), [...ways].join(', '));
   for (const p of pages) await p.evaluate(() => { const t = window.__three; t.up.close(); t.down.close(); t.media.getTracks().forEach((x) => x.stop()); });
