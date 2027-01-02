@@ -2,14 +2,14 @@
  * POST /api/webhooks/resend: Resend says that an email arrived (1 Jan 2027, docs/ops/support.md).
  *
  * The notice has no text: it is asked for with the id it brings, after the signature is checked (RESEND_WEBHOOK_SECRET). Only
- * what was sent to help@ledgerchat.org is read; lib/support/by-email.ts makes the ticket, tells the operator and answers.
+ * what was sent to help@ledgerchat.org, or to security@ (2 Jan 2027: nobody was told of those), is read; lib/support/by-email.ts makes the ticket, tells the operator and answers.
  * 200 whenever there is nothing else to do with it; 503 when it has to come again. Resend keeps every email either way.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { logger } from '@/lib/logger';
 import { receiveEmail } from '@/lib/support/by-email';
-import { SUPPORT_ADDRESS } from '@/lib/support/mail';
+import { SECURITY_ADDRESS, SUPPORT_ADDRESS } from '@/lib/support/mail';
 import { addressOf, type ReceivedEmail } from '@/lib/support/inbound';
 
 export const dynamic = 'force-dynamic';
@@ -37,12 +37,13 @@ export async function POST(req: NextRequest) {
 
   const id = notice?.data?.email_id;
   if (notice?.type !== 'email.received' || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return say({ ok: true, did: 'nothing' });
-  if (![...list(notice.data?.to), ...list(notice.data?.cc), ...list(notice.data?.received_for)].includes(SUPPORT_ADDRESS)) return say({ ok: true, did: 'nothing' });
+  const to = [...list(notice.data?.to), ...list(notice.data?.cc), ...list(notice.data?.received_for)], security = to.includes(SECURITY_ADDRESS);
+  if (!security && !to.includes(SUPPORT_ADDRESS)) return say({ ok: true, did: 'nothing' });
 
   try {
     const { data, error } = await resend.emails.receiving.get(id, { html_format: 'cid' });
     if (error || !data) throw new Error(`Resend answered ${String((error as { name?: string } | null)?.name ?? 'nothing').slice(0, 40)}`);
-    const done = await receiveEmail({ ...(data as unknown as ReceivedEmail), id });
+    const done = await receiveEmail({ ...(data as unknown as ReceivedEmail), id }, security ? 'urgent' : 'normal');
     logger.info('support email', done);
     return say({ ok: true, did: done.did });
   } catch (e) {

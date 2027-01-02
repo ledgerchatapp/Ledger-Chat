@@ -11,6 +11,8 @@ import { NO_SUBJECT, answerLetter, isLetterLang, letterSubject, receivedLetter, 
 
 /** The one address people write to, and the one that answers. */
 export const SUPPORT_ADDRESS = 'help@ledgerchat.org';
+/** The one that /.well-known/security.txt gave until 2 January 2027, and that whoever looks for faults may still have. It is read, and as urgent. */
+export const SECURITY_ADDRESS = 'security@ledgerchat.org';
 const LIMIT_MS = 10_000;
 
 const attach = (ids: string[]) => Promise.all(ids.map(async (id) => ({
