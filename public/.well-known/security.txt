@@ -1,5 +1,5 @@
 Contact: https://github.com/ledgerchatapp/Ledger-Chat/security/advisories/new
-Contact: mailto:security@ledgerchat.org
+Contact: mailto:help@ledgerchat.org
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en, es
 Canonical: https://ledgerchat.org/.well-known/security.txt
@@ -9,7 +9,7 @@ Policy: https://ledgerchat.org/trust#disclosure
 #
 # We take security seriously. If you discover a vulnerability:
 #
-# 1. Report through GitHub private vulnerability reporting, or email security@ledgerchat.org
+# 1. Report through GitHub private vulnerability reporting, or email help@ledgerchat.org
 # 2. Include: affected component, steps to reproduce, impact assessment
 # 3. Do NOT publicly disclose until we've had 90 days to fix
 # 4. We will acknowledge receipt within 48 hours

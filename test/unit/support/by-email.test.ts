@@ -3,6 +3,7 @@
  * The route, the signature and the Resend SDK are the real ones; only the network and the database are made here.
  */
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,6 +36,7 @@ vi.mock('@/lib/moderation/store', () => ({ logAction: async () => undefined }));
 import { POST } from '@/app/api/webhooks/resend/route';
 import { POST as ANSWER } from '@/app/api/operator/tickets/[id]/route';
 import { EMAILS_PER_HOUR, SMS_PER_HOUR } from '@/lib/support/alert';
+import { SECURITY_ADDRESS, SUPPORT_ADDRESS } from '@/lib/support/mail';
 
 const SECRET = Buffer.from('a secret of the webhook, 32 bytes').toString('base64'), PHONE = '+34600111222';
 const id = (n: number) => `56761188-7520-42d8-8898-${String(n).padStart(12, '0')}`;
@@ -88,6 +90,20 @@ describe('a person writes to help@', () => {
     expect(named).toEqual(['cid:mark', 'cid:cipher-top', 'cid:cipher-bottom']);
     expect(m.attachments.map((a: any) => `cid:${a.content_id}`)).toEqual(named);
     expect(m.html).not.toMatch(/src="http|url\(|<link|@import|<script/);
+  });
+
+  it('what is sent to security@ reaches the operator too, as urgent: until 2 January 2027 it was left in the inbox and nobody was told', async () => {
+    expect((await arrives({ to: ['security@ledgerchat.org'], subject: 'A fault in the sign-in', text: 'I can show how it is done. Where do I send it?' })).body.did).toBe('ticket');
+    expect(db.tickets[0]).toMatchObject({ priority: 'urgent', subject: 'A fault in the sign-in' });
+    expect([pushed.length, sms.length, sent.length]).toEqual([1, 1, 1]);
+    await arrives({ id: id(2), from: 'leo@example.net', to: ['help@ledgerchat.org'] });
+    expect(db.tickets[1].priority).toBe('normal');
+    expect((await arrives({ id: id(3), to: ['somebody@ledgerchat.org'] })).body.did).toBe('nothing');
+  });
+  it('and the address that security.txt gives is one that is read', () => {
+    const mails = [...readFileSync('public/.well-known/security.txt', 'utf8').matchAll(/[a-z]+@ledgerchat\.org/g)].map((m) => m[0]);
+    expect(mails.length).toBeGreaterThan(0);
+    for (const m of mails) expect([SUPPORT_ADDRESS, SECURITY_ADDRESS]).toContain(m);
   });
 
   it('the same notice twice, or two at once, make one ticket and one letter', async () => {

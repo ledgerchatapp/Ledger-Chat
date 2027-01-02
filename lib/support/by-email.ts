@@ -9,7 +9,7 @@ import { loadWordlist } from '@/lib/safety/secret-guard';
 import { mailOwner, readEmail, type Read, type ReceivedEmail } from './inbound';
 import { NO_SUBJECT } from './letters';
 import { sendReceived } from './mail';
-import { looksLikeSecret, makeTicketRef, statusAfterReply, MESSAGES_PER_HOUR, TICKETS_PER_DAY, type TicketStatus } from './policy';
+import { looksLikeSecret, makeTicketRef, statusAfterReply, MESSAGES_PER_HOUR, TICKETS_PER_DAY, type TicketPriority, type TicketStatus } from './policy';
 import { countTicketsSince, notifyOperator } from './store';
 
 /** Our domain never sends more automatic answers than these in an hour, whatever arrives. */
@@ -36,8 +36,8 @@ const clash = (e: unknown): boolean => (e as { code?: string })?.code === 'P2002
 
 export type Outcome = { did: 'ticket' | 'reply'; ref: string; answered: boolean } | { did: 'nothing'; why: string };
 
-/** Throws only when the database does not answer: then Resend is told to come back with it. */
-export async function receiveEmail(email: ReceivedEmail): Promise<Outcome> {
+/** Throws only when the database does not answer: then Resend is told to come back with it. `priority`: urgent if it was sent to the address for faults of security. */
+export async function receiveEmail(email: ReceivedEmail, priority: TicketPriority = 'normal'): Promise<Outcome> {
   const read = readEmail(email); if (!read.ok) return { did: 'nothing', why: read.why };
   const { mail } = read, owner = mailOwner(mail.address), now = new Date();
   if (await seen(email.id)) return { did: 'nothing', why: 'again' };
@@ -62,14 +62,14 @@ export async function receiveEmail(email: ReceivedEmail): Promise<Outcome> {
   }
 
   if (await countTicketsSince(owner, new Date(now.getTime() - 86_400_000)) >= TICKETS_PER_DAY) return { did: 'nothing', why: 'limit' };
-  const ref = await create(email.id, { wallet: owner, email: mail.address, emailLang: mail.lang, emailLastId: mail.messageId, category: 'other', priority: 'normal', subject: subject || NO_SUBJECT }, messages);
+  const ref = await create(email.id, { wallet: owner, email: mail.address, emailLang: mail.lang, emailLastId: mail.messageId, category: 'other', priority, subject: subject || NO_SUBJECT }, messages);
   if (!ref) return { did: 'nothing', why: 'again' };
   void tellOperators();
 
   // Both at once. The ticket is made: if one of them fails, it is said in the log and nothing is lost.
   const [answered] = await Promise.all([
     answer(mail, ref, subject, email.id, secret),
-    notifyOperator('SUPPORT_TICKET', { ref, category: 'other', priority: 'normal', byEmail: true }),
+    notifyOperator('SUPPORT_TICKET', { ref, category: 'other', priority, byEmail: true }),
   ]);
   return { did: 'ticket', ref, answered };
 }
