@@ -1,1 +1,1 @@
-https://github.com/ledgerchatapp/Ledger-Chat-Wire.git 80877db2d3c1091b02035e84ebec440e300d43eb
+https://github.com/ledgerchatapp/Ledger-Chat-Wire.git 9244d6f838894a17ca73fce01bd1b61d1176f2f9
