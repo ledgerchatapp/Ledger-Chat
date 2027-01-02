@@ -113,7 +113,6 @@ Everything on one page: [`docs/TRUST.md`](docs/TRUST.md).
 | Next | Why it matters | State |
 |---|---|---|
 | **Our own message engine** | XMTP Labs closes its hosted network on 1 February 2027, and every direct message uses it today. This comes first | Written and switched off; no user moved yet, and nobody outside has reviewed it ([state, in Spanish](docs/wire/STATUS.md), [protocol](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)). An [XMTP backend of our own](docs/xmtp/SELF_HOSTED_MIGRATION.md) is the plan B |
-| **A payment between two independent people** | Every payment archived so far went between accounts of the operator | Waiting for archived evidence ([record](docs/alpha/R8_LEVEL2_RECORD.md)) |
 | **A second lock beside the proof** | Oxide, by Aztec Labs, adds an enclave check for funds bridged through it, on top of BN254 proofs | Pilot with two operator accounts, off for everyone else ([notes](docs/aztec/OXIDE_INTEGRATION.md)) |
 | **Load test, second instance, read replica** | To replace design with measured numbers | Code ready, not run and not turned on |
 | **Private network fees** | So the account that pays the fee stops being public | Written, off ([design](docs/PRIVATE_FEES.md)) |

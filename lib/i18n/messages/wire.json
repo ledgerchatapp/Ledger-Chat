@@ -418,5 +418,19 @@
   "de": "Diese Seite sendet nichts von diesem Gerät an unseren Server: Sie liest nur, was der Server bereits über Ihr Konto speichert. Die Wallet spricht mit dem Aztec-Knoten und die Nachrichten mit unserem Nachrichtenserver, nur so wie im Chat.",
   "ru": "Эта страница ничего не отправляет с этого устройства на наш сервер: она только читает то, что сервер уже хранит о вашем аккаунте. Кошелёк обращается к узлу Aztec, а сообщения к нашему серверу сообщений, только так же, как в чате.",
   "zh": "此页面不会从此设备向我们的服务器发送任何内容：它只读取服务器已保存的有关您账户的信息。钱包与 Aztec 节点通信，消息与我们的消息服务器通信，方式与聊天中完全相同。"
+ },
+ "File storage is unavailable, so files are limited to 700 KB right now. Photos are reduced automatically; this file could not be.": {
+  "en": "File storage is unavailable, so files are limited to 360 KB right now. Photos are reduced automatically; this file could not be.",
+  "es": "El almacenamiento de archivos no está disponible, así que ahora mismo los archivos están limitados a 360 KB. Las fotos se reducen automáticamente; este archivo no se ha podido reducir.",
+  "de": "Dateispeicher ist nicht verfügbar, daher sind Dateien derzeit auf 360 KB begrenzt. Fotos werden automatisch verkleinert; diese Datei konnte nicht verkleinert werden.",
+  "ru": "Файловое хранилище недоступно, поэтому сейчас размер файлов ограничен 360 КБ. Фотографии уменьшаются автоматически; этот файл уменьшить не удалось.",
+  "zh": "文件存储不可用，因此目前文件大小限制为 360 KB。照片会自动压缩；此文件无法压缩。"
+ },
+ "Your profile, community memberships, public community posts and contact list, as a JSON file. Private messages are not on our server.": {
+  "en": "Your profile, community memberships, public community posts and contact list, as a JSON file. Private messages are not in it: our server only has them encrypted, and cannot open them.",
+  "es": "Tu perfil, tus comunidades, tus publicaciones públicas en comunidades y tu lista de contactos, en un archivo JSON. Los mensajes privados no van en él: nuestro servidor solo los tiene cifrados y no puede abrirlos.",
+  "de": "Dein Profil, deine Community-Mitgliedschaften, öffentlichen Community-Beiträge und deine Kontaktliste als JSON-Datei. Private Nachrichten sind nicht darin: Unser Server hat sie nur verschlüsselt und kann sie nicht öffnen.",
+  "ru": "Ваш профиль, участие в сообществах, публичные посты в сообществах и список контактов в виде файла JSON. Личных сообщений в нём нет: на нашем сервере они только зашифрованы, и открыть их он не может.",
+  "zh": "你的个人资料、社区成员身份、社区公开帖子和联系人列表，以 JSON 文件提供。其中不含私信：我们的服务器上只有加密后的私信，且无法打开。"
  }
 }

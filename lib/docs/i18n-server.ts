@@ -6,6 +6,7 @@ import 'server-only';
 import { getServerLocale } from '@/lib/i18n/server';
 import type { Locale } from '@/lib/i18n/locales';
 import { translatorFrom, type Tr } from './i18n';
+import { docsOnOurNetwork } from './network';
 
 const LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<{ default: Record<string, string> }>> = {
   es: () => import('@/lib/i18n/docs/es.json') as Promise<any>,
@@ -16,17 +17,17 @@ const LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<{ default: Record<str
 
 const cache = new Map<Locale, Tr>();
 
-/** null for English: pages render as written. */
+/** null for English: pages render as written, unless this build carries the messages on our own network (lib/docs/network.ts). */
 export async function docsTranslator(): Promise<Tr | null> {
   return docsTranslatorFor(await getServerLocale());
 }
 
 /** The same for a language the caller chose (Settings › About › What's new, app/api/docs/whats-new). */
 export async function docsTranslatorFor(locale: Locale): Promise<Tr | null> {
-  if (locale === 'en') return null;
   const hit = cache.get(locale);
   if (hit) return hit;
-  const dict = (await LOADERS[locale]()).default;
+  const dict = await docsOnOurNetwork(locale, locale === 'en' ? {} : (await LOADERS[locale]()).default);
+  if (locale === 'en' && !Object.keys(dict).length) return null;
   const tr = translatorFrom(dict);
   cache.set(locale, tr);
   return tr;

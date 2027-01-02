@@ -20,7 +20,7 @@ const SITE: Record<string, Page> = {
   '/.well-known/assetlinks.json': { body: '[]' },
 };
 
-async function smoke(changes: Record<string, Page> = {}) {
+async function smoke(changes: Record<string, Page> = {}, commits: string[] = []) {
   const site = { ...SITE, ...changes };
   const server = http.createServer((q, s) => {
     const page = site[new URL(q.url ?? '/', 'http://x').pathname] ?? { status: 404, body: '' };
@@ -29,7 +29,7 @@ async function smoke(changes: Record<string, Page> = {}) {
   await new Promise<void>((ok) => { server.listen(0, '127.0.0.1', ok); });
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const out = await new Promise<{ code: number; text: string }>((ok) => {
-    execFile(process.execPath, ['scripts/ops/smoke.mjs', url], { env: { ...process.env, SMOKE_WAIT_MS: '5' } }, (e, stdout) => ok({ code: e ? Number(e.code) : 0, text: stdout }));
+    execFile(process.execPath, ['scripts/ops/smoke.mjs', url, ...commits], { env: { ...process.env, SMOKE_WAIT_MS: '5' } }, (e, stdout) => ok({ code: e ? Number(e.code) : 0, text: stdout }));
   });
   server.close();
   return out;
@@ -47,6 +47,14 @@ describe('after each deploy', () => {
     expect(code).toBe(1);
     expect(text).toMatch(new RegExp(`FAIL Google Play ${path.startsWith('/.') ? 'assetlinks' : path}`));
   });
+  it('a site that is already newer than the version asked for is well, and one that is neither is not', async () => {
+    const serves = { '/api/health': { body: JSON.stringify({ ok: true, version: { commit: '02852d1f10e7' } }) } };
+    const old = '301cc3e9c7ea527f329cfd4f4b8950f000ea0cd5', last = '02852d1f10e79edefefc1820da8d77702d15cf29';
+    expect((await smoke(serves, [old, last])).code).toBe(0);
+    expect((await smoke(serves, [last])).code).toBe(0);
+    for (const asked of [[old], [old, ''], [old, old]]) expect((await smoke(serves, asked)).text).toContain('FAIL version');
+  });
+
   it('an address that Cloudflare hides from whoever has no JavaScript is a failure', async () => {
     const { code, text } = await smoke({ '/child-safety': { body: '<h1>Child safety standards</h1><a href="/cdn-cgi/l/email-protection#127a">[email&#160;protected]</a>' } });
     expect(code).toBe(1);

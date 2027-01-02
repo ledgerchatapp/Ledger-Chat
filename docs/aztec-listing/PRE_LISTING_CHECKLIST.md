@@ -17,7 +17,7 @@
 
 1. [ ] **TODAY — Forum `#8702`:** Edit post #1 to delete the false `"Peer Review"` line (`@zac-williamson`, `@koenmtb1`, `@spalladino`, `@jaosef`). Post [`FORUM_UPDATE.md`](FORUM_UPDATE.md) as Update VI.
 2. [ ] **TODAY — Discord discipline:** Do not post complaints about airdrops or recognition in `#general`. Keep all public messages calm, technical, and evidence-first.
-3. [ ] **Attach R8 Level 2 evidence (if ready):** Fill [`docs/alpha/R8_LEVEL2_RECORD.md`](../alpha/R8_LEVEL2_RECORD.md) with real A→B and B→A hashes, L2 blocks, devices, G7 confirmation, and written consent of both participants.
+3. [x] ~~**Attach R8 Level 2 evidence**~~ Closed as a task by the operator on 2 January 2027: the payments were made. It does not hold the submission back.
 4. [ ] **Open the 3 upstream technical issues/RFCs:**
    - [`docs/outreach/ZKPASSPORT_SDK_ISSUE.md`](../outreach/ZKPASSPORT_SDK_ISSUE.md) → ZKPassport SDK repo.
    - [`docs/outreach/AZTEC_STANDARDS_A06_RFC.md`](../outreach/AZTEC_STANDARDS_A06_RFC.md) → `aztec-standards` repo.

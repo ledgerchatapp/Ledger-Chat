@@ -1,0 +1,688 @@
+{
+ "**Communities** have channels, roles, announcements, polls and invite links you can switch off at any time. Everyone accepts the community guidelines when they join. Private communities created since 24 November 2026 keep their posts end to end encrypted in an XMTP group; public ones are stored on our server and anyone on Ledger Chat can read them; older ones are read-only; see [Communities](/docs/communities).": {
+  "en": "**Communities** have channels, roles, announcements, polls and invite links you can switch off at any time. Everyone accepts the community guidelines when they join. Private communities created since 24 November 2026 keep their posts end to end encrypted in an MLS group; public ones are stored on our server and anyone on Ledger Chat can read them; older ones are read-only; see [Communities](/docs/communities).",
+  "es": "**Las comunidades** tienen canales, roles, anuncios, encuestas y enlaces de invitación que puedes desactivar en cualquier momento. Todos aceptan las normas de la comunidad al unirse. Las comunidades privadas creadas desde el 24 de noviembre de 2026 guardan sus publicaciones cifradas de extremo a extremo en un grupo MLS; las públicas se guardan en nuestro servidor y cualquiera en Ledger Chat puede leerlas; las más antiguas son de solo lectura; consulta [Communities](/docs/communities).",
+  "de": "**Communities** haben Kanäle, Rollen, Ankündigungen, Umfragen und Einladungslinks, die Sie jederzeit deaktivieren können. Alle akzeptieren beim Beitritt die Community-Richtlinien. Private Communities, die seit dem 24. November 2026 erstellt wurden, halten ihre Beiträge Ende-zu-Ende-verschlüsselt in einer MLS-Gruppe; öffentliche liegen auf unserem Server und können von allen auf Ledger Chat gelesen werden; ältere sind nur lesbar; siehe [Communities](/docs/communities).",
+  "ru": "В **сообществах** есть каналы, роли, объявления, опросы и ссылки-приглашения, которые можно отключить в любой момент. Вступая в сообщество, каждый принимает правила сообщества. Приватные сообщества, созданные с 24 ноября 2026 года, хранят публикации со сквозным шифрованием в группе MLS; публичные хранятся на нашем сервере, и их может читать любой в Ledger Chat; более старые доступны только для чтения; см. [Communities](/docs/communities).",
+  "zh": "**社区** 拥有频道、角色、公告、投票，以及可随时关闭的邀请链接。每个人在加入时都要接受社区准则。2026 年 11 月 24 日起创建的私密社区将帖子端到端加密地保存在 MLS 群组中；公开社区存储在我们的服务器上，Ledger Chat 上的任何人都可以阅读；较早的社区为只读；参见 [Communities](/docs/communities)。"
+ },
+ "**Direct messages and MLS groups: group secrets.** The Welcome message that hands a device the secrets of a conversation is encrypted with X-Wing, a hybrid of ML-KEM-768 and X25519. XMTP describes this as protection against harvest now, decrypt later for conversation content, with limits it documents, for example after a member is removed.": {
+  "en": "**Direct messages and MLS groups: group secrets.** Every group uses one cipher suite, which combines X25519 with ML-KEM-768. It covers what a new device is handed and also each later change of keys. Somebody who records the traffic today cannot open it later without breaking both.",
+  "es": "**Mensajes directos y grupos MLS: secretos del grupo.** Todos los grupos usan una sola suite de cifrado, que combina X25519 con ML-KEM-768. Cubre lo que se entrega a un dispositivo nuevo y también cada cambio de claves posterior. Quien grabe hoy el tráfico no podrá abrirlo después sin romper los dos.",
+  "de": "**Direktnachrichten und MLS-Gruppen: Gruppengeheimnisse.** Jede Gruppe nutzt eine einzige Cipher-Suite, die X25519 mit ML-KEM-768 verbindet. Sie deckt ab, was ein neues Gerät erhält, und auch jeden späteren Schlüsselwechsel. Wer den Verkehr heute aufzeichnet, kann ihn später nicht öffnen, ohne beide zu brechen.",
+  "ru": "**Личные сообщения и группы MLS: секреты группы.** Все группы используют один набор шифров, который сочетает X25519 с ML-KEM-768. Он защищает и то, что передаётся новому устройству, и каждую последующую смену ключей. Тот, кто записывает трафик сегодня, не сможет открыть его позже, не взломав оба.",
+  "zh": "**私信和 MLS 群组：群组密钥。**所有群组使用同一个密码套件，它将 X25519 与 ML-KEM-768 结合。它既保护交给新设备的内容，也保护之后的每次密钥更换。今天录下流量的人，日后必须同时攻破两者才能打开。"
+ },
+ "**Direct messages and MLS groups: signatures and key updates.** Message signatures use Ed25519 and MLS key updates use X25519. XMTP states that its quantum protection does not cover every part of the protocol. Message content itself is sealed with a symmetric cipher.": {
+  "en": "**Direct messages and MLS groups: signatures.** Messages are signed with Ed25519, which is not post-quantum: with a quantum computer, somebody could pass for another person from then on, and could not read what was written before. Message content itself is sealed with a symmetric cipher.",
+  "es": "**Mensajes directos y grupos MLS: firmas.** Los mensajes se firman con Ed25519, que no es poscuántico: con un ordenador cuántico, alguien podría hacerse pasar por otra persona desde entonces, y no podría leer lo escrito antes. El contenido de los mensajes se sella con un cifrado simétrico.",
+  "de": "**Direktnachrichten und MLS-Gruppen: Signaturen.** Nachrichten werden mit Ed25519 signiert, das nicht post-quantensicher ist: Mit einem Quantencomputer könnte sich jemand von da an als eine andere Person ausgeben, das zuvor Geschriebene aber nicht lesen. Der Inhalt der Nachrichten ist mit einer symmetrischen Chiffre versiegelt.",
+  "ru": "**Личные сообщения и группы MLS: подписи.** Сообщения подписываются Ed25519, а он не постквантовый: с квантовым компьютером кто-то мог бы с того момента выдавать себя за другого, но не смог бы прочитать написанное раньше. Содержимое сообщений запечатано симметричным шифром.",
+  "zh": "**私信和 MLS 群组：签名。**消息使用 Ed25519 签名，它不是后量子算法：拥有量子计算机的人从那时起可能冒充他人，但无法读取之前所写的内容。消息内容本身由对称密码封装。"
+ },
+ "**Direct messages delivered through XMTP.** They are encrypted on your device with MLS, an IETF standard, and only the devices in the conversation can read them. Our servers never see them in readable form.": {
+  "en": "**Direct messages.** They are encrypted on your device with MLS, an IETF standard, and only the devices in the conversation can read them. Our servers never see them in readable form.",
+  "es": "**Mensajes directos.** Se cifran en tu dispositivo con MLS, un estándar del IETF, y solo los dispositivos de la conversación pueden leerlos. Nuestros servidores nunca los ven en formato legible.",
+  "de": "**Direktnachrichten.** Sie werden auf Ihrem Gerät mit MLS, einem IETF-Standard, verschlüsselt, und nur die Geräte im Gespräch können sie lesen. Unsere Server sehen sie nie in lesbarer Form.",
+  "ru": "**Личные сообщения.** Они шифруются на вашем устройстве с помощью MLS — стандарта IETF, и прочитать их могут только устройства участников переписки. Наши серверы никогда не видят их в читаемом виде.",
+  "zh": "**私信。** 它们在你的设备上使用 IETF 标准 MLS 加密，只有对话中的设备才能读取。我们的服务器从不会看到其可读形式。"
+ },
+ "**MLS key updates after a Welcome.** XMTP documents that its post-quantum protection covers the Welcome message; later key updates within a conversation use X25519.": {
+  "en": "**The signatures of messages.** Key exchange in our groups combines X25519 with ML-KEM-768, also when the keys change. The signatures are still Ed25519.",
+  "es": "**Las firmas de los mensajes.** El intercambio de claves de nuestros grupos combina X25519 con ML-KEM-768, también cuando cambian las claves. Las firmas siguen siendo Ed25519.",
+  "de": "**Die Signaturen der Nachrichten.** Der Schlüsselaustausch in unseren Gruppen verbindet X25519 mit ML-KEM-768, auch wenn die Schlüssel wechseln. Die Signaturen sind weiterhin Ed25519.",
+  "ru": "**Подписи сообщений.** Обмен ключами в наших группах сочетает X25519 с ML-KEM-768, в том числе при смене ключей. Подписи по-прежнему Ed25519.",
+  "zh": "**消息的签名。**我们群组的密钥交换将 X25519 与 ML-KEM-768 结合，更换密钥时也是如此。签名仍为 Ed25519。"
+ },
+ "**Metadata.** Our servers know who your contacts are, which communities you belong to and when you are online. XMTP nodes can see when encrypted messages are sent.": {
+  "en": "**Metadata.** Our servers know who your contacts are, which communities you belong to and when you are online. Our message server also sees who writes to whom and when, and not what.",
+  "es": "**Metadatos.** Nuestros servidores saben quiénes son tus contactos, a qué comunidades perteneces y cuándo estás en línea. Nuestro servidor de mensajes ve también quién escribe a quién y cuándo, y no qué.",
+  "de": "**Metadaten.** Unsere Server wissen, wer Ihre Kontakte sind, welchen Communities Sie angehören und wann Sie online sind. Unser Nachrichtenserver sieht außerdem, wer wem wann schreibt, aber nicht was.",
+  "ru": "**Метаданные.** Нашим серверам известно, кто ваши контакты, в каких сообществах вы состоите и когда вы в сети. Наш сервер сообщений также видит, кто кому и когда пишет, но не что.",
+  "zh": "**元数据。** 我们的服务器知道你的联系人是谁、你属于哪些社区以及你何时在线。我们的消息服务器还能看到谁在何时给谁写消息，但看不到内容。"
+ },
+ "**Private communities created from 24 November 2026.** Their posts live in an XMTP MLS group, like a direct message.": {
+  "en": "**Private communities created from 24 November 2026.** Their posts live in an MLS group, like a direct message.",
+  "es": "**Comunidades privadas creadas a partir del 24 de noviembre de 2026.** Sus publicaciones residen en un grupo MLS, como un mensaje directo.",
+  "de": "**Private Communities, die ab dem 24. November 2026 erstellt wurden.** Ihre Beiträge befinden sich in einer MLS-Gruppe, wie eine Direktnachricht.",
+  "ru": "**Приватные сообщества, созданные начиная с 24 ноября 2026 года.** Их публикации находятся в группе MLS, как и личное сообщение.",
+  "zh": "**2026 年 11 月 24 日起创建的私密社区。** 其帖子存在于 MLS 群组中，与私信一样。"
+ },
+ "**XMTP is a public network.** The requirement governs Ledger Chat's app and APIs; it cannot stop software that speaks to the XMTP network directly with its own keys.": {
+  "en": "**Our message server takes only accounts signed in to Ledger Chat.** Each connection brings a pass that the web app signs, good for ten minutes, and a signature made by the device.",
+  "es": "**Nuestro servidor de mensajes solo admite cuentas que han entrado en Ledger Chat.** Cada conexión trae un pase que firma la web, válido diez minutos, y una firma hecha por el dispositivo.",
+  "de": "**Unser Nachrichtenserver nimmt nur Konten an, die bei Ledger Chat angemeldet sind.** Jede Verbindung bringt einen von der Web-App signierten Ausweis mit, der zehn Minuten gilt, und eine Signatur des Geräts.",
+  "ru": "**Наш сервер сообщений принимает только аккаунты, вошедшие в Ledger Chat.** Каждое соединение приносит пропуск, подписанный веб-приложением и действующий десять минут, и подпись устройства.",
+  "zh": "**我们的消息服务器只接受已登录 Ledger Chat 的账户。**每个连接都需要带上由网页应用签名、十分钟内有效的凭证，以及设备生成的签名。"
+ },
+ "**Your messages** use X25519 and Ed25519 inside XMTP, with X-Wing for the secrets of each conversation.": {
+  "en": "**Your messages** use Ed25519 and X25519, with ML-KEM-768 for the secrets of each conversation.",
+  "es": "**Tus mensajes** usan Ed25519 y X25519, con ML-KEM-768 para los secretos de cada conversación.",
+  "de": "**Ihre Nachrichten** verwenden Ed25519 und X25519, mit ML-KEM-768 für die Geheimnisse jeder Unterhaltung.",
+  "ru": "**Ваши сообщения** используют Ed25519 и X25519, а для секретов каждой переписки — ещё и ML-KEM-768.",
+  "zh": "**你的消息**使用 Ed25519 和 X25519，并以 ML-KEM-768 保护每个对话的密钥。"
+ },
+ "A message has one way to reach the other person: the XMTP network, encrypted on your device before it leaves. Our server takes no part in it.": {
+  "en": "A message has one way to reach the other person: our own message server, and it is encrypted on your device before it leaves. The server carries it and cannot read it.",
+  "es": "Un mensaje tiene un solo camino para llegar a la otra persona: nuestro propio servidor de mensajes, y sale de tu dispositivo ya cifrado. El servidor lo lleva y no puede leerlo.",
+  "de": "Eine Nachricht hat nur einen Weg zur anderen Person: unseren eigenen Nachrichtenserver, und sie wird auf Ihrem Gerät verschlüsselt, bevor sie es verlässt. Der Server überträgt sie und kann sie nicht lesen.",
+  "ru": "У сообщения один путь к собеседнику: наш собственный сервер сообщений, и шифруется оно на вашем устройстве до отправки. Сервер передаёт его и не может прочитать.",
+  "zh": "消息到达对方只有一条途径：我们自己的消息服务器，并且在离开你的设备之前就已加密。服务器负责传送，无法读取。"
+ },
+ "A passkey on your device opens the account; ZKPassport, which is optional, proves once, on your phone, that you are one person. Your device does the encryption and the proving. Messages travel as MLS ciphertext over XMTP, calls go device to device, and private payments reach Aztec as proofs.": {
+  "en": "A passkey on your device opens the account; ZKPassport, which is optional, proves once, on your phone, that you are one person. Your device does the encryption and the proving. Messages travel as MLS ciphertext through our own server, calls go device to device, and private payments reach Aztec as proofs.",
+  "es": "Una passkey en tu dispositivo abre la cuenta; ZKPassport, que es opcional, prueba una vez, en tu móvil, que eres una sola persona. Tu dispositivo cifra y genera las pruebas. Los mensajes viajan como texto cifrado MLS por nuestro propio servidor, las llamadas van de dispositivo a dispositivo y los pagos privados llegan a Aztec como pruebas.",
+  "de": "Ein Passkey auf deinem Gerät öffnet das Konto; ZKPassport, das freiwillig ist, weist einmal, auf deinem Handy, nach, dass du eine Person bist. Dein Gerät verschlüsselt und erstellt die Nachweise. Nachrichten reisen als MLS-Chiffretext über unseren eigenen Server, Anrufe gehen von Gerät zu Gerät und private Zahlungen erreichen Aztec als Nachweise.",
+  "ru": "Ключ доступа на устройстве открывает аккаунт; ZKPassport, который необязателен, один раз, на вашем телефоне, доказывает, что вы один человек. Устройство шифрует и создаёт доказательства. Сообщения идут как шифротекст MLS через наш собственный сервер, звонки — напрямую между устройствами, а приватные платежи попадают в Aztec как доказательства.",
+  "zh": "设备上的通行密钥打开账户；ZKPassport 是可选的，它在你的手机上一次性证明你是唯一的人。你的设备负责加密和生成证明。消息以 MLS 密文经我们自己的服务器传输，通话在设备之间直连，私密支付以证明的形式到达 Aztec。"
+ },
+ "A phone that holds the account can link a computer, verified or not. When the computer needs a signature by the account key, to register its own XMTP installation or to open the private wallet, it sends the request through our server sealed with AES-256-GCM under the channel key, with the request identifier and its kind bound as associated data, so an answer cannot be replayed onto another request. The phone states what the signature is for and signs only on approval, which in a passkey account means a new biometric check. A computer cannot link further devices or answer requests. The phone lists linked computers and unlinks any of them at once by revoking its session token; at most five are linked, and a link lasts seven days.": {
+  "en": "A phone that holds the account can link a computer, verified or not. When the computer needs a signature by the account key, to register its own message keys or to open the private wallet, it sends the request through our server sealed with AES-256-GCM under the channel key, with the request identifier and its kind bound as associated data, so an answer cannot be replayed onto another request. The phone states what the signature is for and signs only on approval, which in a passkey account means a new biometric check. A computer cannot link further devices or answer requests. The phone lists linked computers and unlinks any of them at once by revoking its session token; at most five are linked, and a link lasts seven days.",
+  "es": "Un teléfono que tiene la cuenta puede vincular un ordenador, esté verificada o no. Cuando el ordenador necesita una firma de la clave de la cuenta, para registrar sus propias claves de mensajes o para abrir la wallet privada, envía la solicitud a través de nuestro servidor sellada con AES-256-GCM bajo la clave del canal, con el identificador de la solicitud y su tipo vinculados como datos asociados, de modo que una respuesta no puede reutilizarse en otra solicitud. El teléfono indica para qué es la firma y solo firma tras la aprobación, lo que en una cuenta con passkey supone una nueva comprobación biométrica. Un ordenador no puede vincular más dispositivos ni responder solicitudes. El teléfono enumera los ordenadores vinculados y desvincula cualquiera al instante revocando su token de sesión; como máximo hay cinco vinculados, y un vínculo dura siete días.",
+  "de": "Ein Telefon, das das Konto hält, kann einen Computer verknüpfen, ob verifiziert oder nicht. Braucht der Computer eine Signatur des Kontoschlüssels, um seine eigenen Nachrichtenschlüssel zu registrieren oder die private Wallet zu öffnen, sendet er die Anfrage über unseren Server, versiegelt mit AES-256-GCM unter dem Kanalschlüssel, wobei Anfragekennung und Art als zusätzliche Daten gebunden sind, sodass eine Antwort nicht auf eine andere Anfrage übertragen werden kann. Das Telefon nennt den Zweck der Signatur und signiert nur nach Bestätigung, was in einem Passkey-Konto eine neue biometrische Prüfung bedeutet. Ein Computer kann keine weiteren Geräte verknüpfen oder Anfragen beantworten. Das Telefon listet verknüpfte Computer auf und hebt jede Verknüpfung sofort auf, indem es deren Sitzungstoken widerruft; höchstens fünf sind verknüpft, und eine Verknüpfung gilt sieben Tage.",
+  "ru": "Телефон, на котором открыт аккаунт, может привязать компьютер независимо от того, подтверждён ли аккаунт. Когда компьютеру нужна подпись ключом аккаунта — чтобы зарегистрировать собственные ключи сообщений или открыть приватный кошелёк, — он отправляет запрос через наш сервер, запечатанный AES-256-GCM под ключом канала, с идентификатором запроса и его типом в качестве связанных данных, так что ответ нельзя перенести на другой запрос. Телефон сообщает, для чего нужна подпись, и подписывает только после одобрения, что в аккаунте с ключом доступа означает новую биометрическую проверку. Компьютер не может привязывать другие устройства или отвечать на запросы. Телефон показывает список привязанных компьютеров и мгновенно отвязывает любой из них, отзывая его токен сессии; привязано может быть не более пяти, и привязка действует семь дней.",
+  "zh": "持有账户的手机可以关联电脑，无论该账户是否已验证。当电脑需要账户密钥的签名时（用于注册自己的消息密钥或打开私密钱包），它会通过我们的服务器发送请求，该请求以通道密钥用 AES-256-GCM 密封，并将请求标识符及其类型作为关联数据绑定，因此答复无法被重放到另一个请求上。手机会说明签名的用途，并只在批准后签名，在通行密钥账户中这意味着一次新的生物识别验证。电脑不能关联更多设备，也不能响应请求。手机会列出已关联的电脑，并可通过吊销其会话令牌立即解除任意一台的关联；最多关联五台，每次关联有效七天。"
+ },
+ "A problem in ZKPassport, XMTP or Aztec themselves belongs with their teams. Tell us as well if it affects Ledger Chat, so we can protect people while it is fixed.": {
+  "en": "A problem in ZKPassport or Aztec themselves belongs with their teams. Tell us as well if it affects Ledger Chat, so we can protect people while it is fixed.",
+  "es": "Un problema en ZKPassport o Aztec corresponde a sus equipos. Avísanos también si afecta a Ledger Chat, para que podamos proteger a las personas mientras se corrige.",
+  "de": "Ein Problem in ZKPassport oder Aztec selbst gehört zu deren Teams. Sagen Sie es auch uns, wenn es Ledger Chat betrifft, damit wir Menschen schützen können, bis es behoben ist.",
+  "ru": "Проблема в самих ZKPassport или Aztec относится к их командам. Сообщите и нам, если она затрагивает Ledger Chat, чтобы мы могли защитить людей, пока её исправляют.",
+  "zh": "ZKPassport 或 Aztec 本身的问题应交给它们各自的团队。如果它影响 Ledger Chat，也请告诉我们，以便我们在修复期间保护用户。"
+ },
+ "All traffic between your browser, our server and XMTP is encrypted with TLS. Someone watching your network, such as a public WiFi operator, can see that you are connecting to Ledger Chat and to XMTP, and roughly how much data you send. They cannot see the content or who you are writing to.": {
+  "en": "All traffic between your browser and our servers is encrypted with TLS. Someone watching your network, such as a public WiFi operator, can see that you are connecting to Ledger Chat, and roughly how much data you send. They cannot see the content or who you are writing to.",
+  "es": "Todo el tráfico entre tu navegador y nuestros servidores se cifra con TLS. Alguien que vigile tu red, como quien gestiona un wifi público, puede ver que te conectas a Ledger Chat, y aproximadamente cuántos datos envías. No puede ver el contenido ni a quién escribes.",
+  "de": "Der gesamte Verkehr zwischen Ihrem Browser und unseren Servern ist mit TLS verschlüsselt. Wer Ihr Netzwerk beobachtet, etwa der Betreiber eines öffentlichen WLANs, kann sehen, dass Sie sich mit Ledger Chat verbinden und ungefähr wie viele Daten Sie senden. Den Inhalt und an wen Sie schreiben, sieht er nicht.",
+  "ru": "Весь трафик между вашим браузером и нашими серверами шифруется с помощью TLS. Тот, кто наблюдает за вашей сетью, например оператор публичного Wi-Fi, может видеть, что вы подключаетесь к Ledger Chat, и примерно сколько данных вы отправляете. Он не видит ни содержимого, ни кому вы пишете.",
+  "zh": "你的浏览器与我们的服务器之间的所有流量都使用 TLS 加密。监视你网络的人（例如公共 WiFi 运营方）可以看到你正在连接 Ledger Chat，以及你大致发送了多少数据。他们看不到内容，也看不到你在给谁写消息。"
+ },
+ "An XMTP node operator": {
+  "en": "Whoever runs our message server",
+  "es": "Quien opera nuestro servidor de mensajes",
+  "de": "Wer unseren Nachrichtenserver betreibt",
+  "ru": "Тот, кто управляет нашим сервером сообщений",
+  "zh": "运营我们消息服务器的人"
+ },
+ "An account is a secp256k1 key. For accounts created since 29 November 2026 it is derived on the device from the output of the WebAuthn PRF extension of a discoverable passkey, with HKDF-SHA256 under the fixed label `hl/g8/passkey-account/v1`, after the authenticator has verified the user. Nothing secret is stored: the key is derived again at each use and then dropped. The same key signs the sign in message and the XMTP identity, and signs the typed data from which the user's Aztec account is derived (7). Accounts created earlier hold their key in an Ethereum wallet.": {
+  "en": "An account is a secp256k1 key. For accounts created since 29 November 2026 it is derived on the device from the output of the WebAuthn PRF extension of a discoverable passkey, with HKDF-SHA256 under the fixed label `hl/g8/passkey-account/v1`, after the authenticator has verified the user. Nothing secret is stored: the key is derived again at each use and then dropped. The same key signs the sign in message and the messaging identity, and signs the typed data from which the user's Aztec account is derived (7). Accounts created earlier hold their key in an Ethereum wallet.",
+  "es": "Una cuenta es una clave secp256k1. En las cuentas creadas desde el 29 de noviembre de 2026 se deriva en el dispositivo a partir de la salida de la extensión PRF de WebAuthn de una passkey detectable, con HKDF-SHA256 bajo la etiqueta fija `hl/g8/passkey-account/v1`, después de que el autenticador haya verificado al usuario. No se guarda nada secreto: la clave se deriva de nuevo en cada uso y después se descarta. La misma clave firma el mensaje de inicio de sesión y la identidad de mensajería, y firma los datos tipados de los que se deriva la cuenta de Aztec del usuario (7). Las cuentas creadas antes guardan su clave en una wallet de Ethereum.",
+  "de": "Ein Konto ist ein secp256k1-Schlüssel. Bei seit dem 29. November 2026 erstellten Konten wird er auf dem Gerät aus der Ausgabe der WebAuthn-PRF-Erweiterung eines auffindbaren Passkeys abgeleitet, mit HKDF-SHA256 unter dem festen Label `hl/g8/passkey-account/v1`, nachdem der Authenticator den Nutzer verifiziert hat. Nichts Geheimes wird gespeichert: Der Schlüssel wird bei jeder Verwendung neu abgeleitet und danach verworfen. Derselbe Schlüssel signiert die Anmeldenachricht und die Nachrichten-Identität und signiert die typisierten Daten, aus denen das Aztec-Konto des Nutzers abgeleitet wird (7). Früher erstellte Konten halten ihren Schlüssel in einer Ethereum-Wallet.",
+  "ru": "Аккаунт — это ключ secp256k1. Для аккаунтов, созданных с 29 ноября 2026 года, он выводится на устройстве из выхода расширения WebAuthn PRF обнаруживаемого ключа доступа с помощью HKDF-SHA256 под фиксированной меткой `hl/g8/passkey-account/v1` после того, как аутентификатор проверил пользователя. Ничего секретного не хранится: ключ выводится заново при каждом использовании и затем удаляется. Тот же ключ подписывает сообщение для входа и идентичность для сообщений, а также типизированные данные, из которых выводится аккаунт пользователя в Aztec (7). Аккаунты, созданные ранее, хранят ключ в кошельке Ethereum.",
+  "zh": "账户是一把 secp256k1 密钥。对于自 2026 年 11 月 29 日起创建的账户，它在设备上由一把可发现通行密钥的 WebAuthn PRF 扩展输出派生，在认证器完成用户验证之后，使用 HKDF-SHA256 及固定标签 `hl/g8/passkey-account/v1`。不保存任何秘密：每次使用时重新派生密钥，用后丢弃。同一把密钥签署登录消息和 消息身份，并签署用于派生用户 Aztec 账户的类型化数据（7）。更早创建的账户将其密钥保存在以太坊钱包中。"
+ },
+ "An invite link created in the same place works once. The person who uses it is accepted, so their first message reaches you directly. The shield is applied by your own app, because our server cannot read your messages; it does not stop anyone from writing to the XMTP network.": {
+  "en": "An invite link created in the same place works once. The person who uses it is accepted, so their first message reaches you directly. The shield is applied by your own app, because our server cannot read your messages; it does not stop anyone from writing to our message server.",
+  "es": "Un enlace de invitación creado en ese mismo lugar funciona una sola vez. Quien lo usa queda aceptado, así que su primer mensaje te llega directamente. El escudo lo aplica tu propia app, porque nuestro servidor no puede leer tus mensajes; no impide que nadie escriba en nuestro servidor de mensajes.",
+  "de": "Ein dort erstellter Einladungslink funktioniert einmal. Wer ihn verwendet, ist angenommen, sodass seine erste Nachricht Sie direkt erreicht. Der Schild wird von Ihrer eigenen App angewendet, weil unser Server Ihre Nachrichten nicht lesen kann; er hindert niemanden daran, an unseren Nachrichtenserver zu schreiben.",
+  "ru": "Ссылка-приглашение, созданная там же, срабатывает один раз. Человек, который ею воспользовался, считается принятым, поэтому его первое сообщение доходит до вас напрямую. Щит применяет ваше собственное приложение, потому что наш сервер не может читать ваши сообщения; он не мешает никому писать на наш сервер сообщений.",
+  "zh": "在同一位置创建的邀请链接只能使用一次。使用该链接的人会被接受，因此其第一条消息会直接送达你。护盾由你自己的应用执行，因为我们的服务器无法读取你的消息；它不能阻止任何人向我们的消息服务器写入。"
+ },
+ "An optional privacy shield, off by default, holds the first message or call from an address the user has never talked to, never accepted and that did not redeem one of the user's single use invitations. The message is stored, but it neither rings nor notifies until the user accepts it. The decision is taken by the recipient's client, because the server cannot read messages delivered through XMTP; it does not stop a sender from writing to the network.": {
+  "en": "An optional privacy shield, off by default, holds the first message or call from an address the user has never talked to, never accepted and that did not redeem one of the user's single use invitations. The message is stored, but it neither rings nor notifies until the user accepts it. The decision is taken by the recipient's client, because the server cannot read messages; it does not stop a sender from writing to the network.",
+  "es": "Un escudo de privacidad opcional, desactivado por defecto, retiene el primer mensaje o llamada de una dirección con la que el usuario nunca ha hablado, a la que nunca ha aceptado y que no ha canjeado una de sus invitaciones de un solo uso. El mensaje se guarda, pero no suena ni avisa hasta que el usuario lo acepta. La decisión la toma el cliente del destinatario, porque el servidor no puede leer los mensajes; no impide que un remitente escriba en la red.",
+  "de": "Ein optionaler Privatsphäre-Schild, standardmäßig aus, hält die erste Nachricht oder den ersten Anruf von einer Adresse zurück, mit der der Nutzer nie gesprochen hat, die er nie angenommen hat und die keine seiner Einmaleinladungen eingelöst hat. Die Nachricht wird gespeichert, klingelt aber nicht und benachrichtigt nicht, bis der Nutzer sie annimmt. Die Entscheidung trifft der Client des Empfängers, weil der Server Nachrichten nicht lesen kann; sie hindert einen Absender nicht daran, in das Netz zu schreiben.",
+  "ru": "Необязательный щит конфиденциальности, по умолчанию выключенный, задерживает первое сообщение или звонок с адреса, с которым пользователь никогда не общался, который он не принимал и который не воспользовался одним из его одноразовых приглашений. Сообщение сохраняется, но не звонит и не уведомляет, пока пользователь его не примет. Решение принимает клиент получателя, потому что сервер не может читать сообщения; щит не мешает отправителю писать в сеть.",
+  "zh": "一个可选的隐私护盾（默认关闭）会拦下来自某个地址的第一条消息或第一个来电，前提是用户从未与该地址交谈过、从未接受过它，且它未兑换过用户的任何一次性邀请。消息会被保存，但在用户接受之前既不响铃也不通知。这一判断由接收者的客户端作出，因为服务器无法读取消息；它不能阻止发送者向网络写入。"
+ },
+ "Between your browser and our servers, XMTP and RPC providers. To ledgerchat.org, browsers that support it agree the key with hybrid X25519MLKEM768.": {
+  "en": "Between your browser and our servers and RPC providers. To ledgerchat.org, browsers that support it agree the key with hybrid X25519MLKEM768.",
+  "es": "Entre tu navegador y nuestros servidores y los proveedores RPC. Con ledgerchat.org, los navegadores que lo admiten acuerdan la clave con X25519MLKEM768 híbrido.",
+  "de": "Zwischen Ihrem Browser und unseren Servern und RPC-Anbietern. Zu ledgerchat.org vereinbaren Browser, die es unterstützen, den Schlüssel mit hybridem X25519MLKEM768.",
+  "ru": "Между вашим браузером и нашими серверами и поставщиками RPC. С ledgerchat.org браузеры, которые это поддерживают, согласуют ключ с помощью гибридного X25519MLKEM768.",
+  "zh": "在你的浏览器与我们的服务器和 RPC 提供商之间。连接 ledgerchat.org 时，支持的浏览器使用混合 X25519MLKEM768 协商密钥。"
+ },
+ "Calls use WebRTC. Ringing, answer, decline and hang up travel as encrypted XMTP messages. Session descriptions and candidates are exchanged through the PeerJS protocol on our own Ledger Relay and nowhere else; while the relay does not answer, the app keeps trying and no new call starts. Connectivity uses Cloudflare's STUN servers and, when a direct path is unavailable, Cloudflare's TURN service over UDP, TCP and TLS on port 443, with short lived credentials issued by our server. Media is encrypted with DTLS-SRTP negotiated between the browsers, so neither signalling nor relays can decode it. Camera video is sent at 720p and 30 frames per second, up to 2.5 Mbps, with balanced degradation under congestion; a data saver caps it at 360p, 15 frames per second and 0.5 Mbps. A setting forces relay only connections, which prevents the remote party from learning the user's IP address.": {
+  "en": "Calls use WebRTC. Ringing, answer, decline and hang up travel as encrypted messages. Session descriptions and candidates are exchanged through the PeerJS protocol on our own Ledger Relay and nowhere else; while the relay does not answer, the app keeps trying and no new call starts. Connectivity uses Cloudflare's STUN servers and, when a direct path is unavailable, Cloudflare's TURN service over UDP, TCP and TLS on port 443, with short lived credentials issued by our server. Media is encrypted with DTLS-SRTP negotiated between the browsers, so neither signalling nor relays can decode it. Camera video is sent at 720p and 30 frames per second, up to 2.5 Mbps, with balanced degradation under congestion; a data saver caps it at 360p, 15 frames per second and 0.5 Mbps. A setting forces relay only connections, which prevents the remote party from learning the user's IP address.",
+  "es": "Las llamadas usan WebRTC. El tono de llamada, la respuesta, el rechazo y el colgado viajan como mensajes cifrados. Las descripciones de sesión y los candidatos se intercambian mediante el protocolo PeerJS en nuestro propio Ledger Relay y en ningún otro sitio; mientras el relé no responde, la app sigue intentándolo y no empieza ninguna llamada nueva. La conectividad usa los servidores STUN de Cloudflare y, cuando no hay una ruta directa disponible, el servicio TURN de Cloudflare sobre UDP, TCP y TLS en el puerto 443, con credenciales de corta duración emitidas por nuestro servidor. Los medios se cifran con DTLS-SRTP negociado entre los navegadores, de modo que ni la señalización ni los relés pueden descifrarlos. El vídeo de la cámara se envía a 720p y 30 fotogramas por segundo, hasta 2,5 Mbps, con degradación equilibrada en caso de congestión; el ahorro de datos lo limita a 360p, 15 fotogramas por segundo y 0,5 Mbps. Un ajuste fuerza conexiones solo a través de relé, lo que impide que la otra parte conozca la dirección IP del usuario.",
+  "de": "Anrufe verwenden WebRTC. Klingeln, Annehmen, Ablehnen und Auflegen werden als verschlüsselte Nachrichten übertragen. Sitzungsbeschreibungen und Kandidaten werden über das PeerJS-Protokoll auf unserem eigenen Ledger Relay ausgetauscht und nirgendwo sonst; solange das Relay nicht antwortet, versucht die App es weiter, und kein neuer Anruf beginnt. Für die Konnektivität werden die STUN-Server von Cloudflare verwendet und, wenn kein direkter Weg verfügbar ist, der TURN-Dienst von Cloudflare über UDP, TCP und TLS auf Port 443, mit kurzlebigen Zugangsdaten, die unser Server ausstellt. Medien werden mit zwischen den Browsern ausgehandeltem DTLS-SRTP verschlüsselt, sodass weder die Signalisierung noch Relays sie entschlüsseln können. Kameravideo wird mit 720p und 30 Bildern pro Sekunde gesendet, bis zu 2,5 Mbit/s, mit ausgewogener Qualitätsreduzierung bei Überlastung; ein Datensparmodus begrenzt es auf 360p, 15 Bilder pro Sekunde und 0,5 Mbit/s. Eine Einstellung erzwingt reine Relay-Verbindungen, was verhindert, dass die Gegenseite die IP-Adresse des Nutzers erfährt.",
+  "ru": "Звонки используют WebRTC. Вызов, ответ, отклонение и завершение передаются зашифрованными сообщениями. Описания сеансов и кандидаты передаются по протоколу PeerJS через наш собственный Ledger Relay и больше нигде; пока ретранслятор не отвечает, приложение продолжает попытки, и новые звонки не начинаются. Для связности используются STUN-серверы Cloudflare, а если прямой путь недоступен — сервис TURN от Cloudflare по UDP, TCP и TLS на порту 443 с краткосрочными учётными данными, выдаваемыми нашим сервером. Медиаданные шифруются с помощью DTLS-SRTP, согласуемого между браузерами, поэтому ни сигнализация, ни ретрансляторы не могут их расшифровать. Видео с камеры передаётся в разрешении 720p при 30 кадрах в секунду, до 2,5 Мбит/с, со сбалансированным снижением качества при перегрузке; режим экономии трафика ограничивает его до 360p, 15 кадров в секунду и 0,5 Мбит/с. Отдельная настройка принудительно включает соединения только через ретранслятор, что не позволяет удалённой стороне узнать IP-адрес пользователя.",
+  "zh": "通话使用 WebRTC。响铃、接听、拒绝和挂断都以加密消息的形式传输。会话描述和候选地址只通过我们自己的 Ledger Relay 上的 PeerJS 协议交换，不经过其他任何地方；中继没有响应时，应用会继续尝试，新的通话不会开始。连通性使用 Cloudflare 的 STUN 服务器，在无法直连时，使用 Cloudflare 的 TURN 服务，通过 443 端口上的 UDP、TCP 和 TLS 传输，并使用由我们的服务器签发的短时效凭据。媒体使用浏览器之间协商的 DTLS-SRTP 加密，因此信令和中继都无法解码。摄像头视频以 720p、每秒 30 帧发送，最高 2.5 Mbps，在网络拥塞时均衡降级；省流量模式将其限制为 360p、每秒 15 帧和 0.5 Mbps。有一项设置可强制仅使用中继连接，从而防止对方获知用户的 IP 地址。"
+ },
+ "Channels, roles, posts, polls and articles. Private communities created from 24 November 2026 keep their posts in an end to end encrypted XMTP group; public and older communities are stored on our server in readable form.": {
+  "en": "Channels, roles, posts, polls and articles. Private communities created from 24 November 2026 keep their posts in an end to end encrypted MLS group; public and older communities are stored on our server in readable form.",
+  "es": "Canales, roles, publicaciones, encuestas y artículos. Las comunidades privadas creadas desde el 24 de noviembre de 2026 guardan sus publicaciones en un grupo MLS cifrado de extremo a extremo; las comunidades públicas y las anteriores se almacenan en nuestro servidor en forma legible.",
+  "de": "Kanäle, Rollen, Beiträge, Umfragen und Artikel. Private Communities, die seit dem 24. November 2026 erstellt wurden, speichern ihre Beiträge in einer Ende-zu-Ende-verschlüsselten MLS-Gruppe; öffentliche und ältere Communities liegen lesbar auf unserem Server.",
+  "ru": "Каналы, роли, публикации, опросы и статьи. Приватные сообщества, созданные начиная с 24 ноября 2026 года, хранят публикации в группе MLS со сквозным шифрованием; публичные и более старые сообщества хранятся на нашем сервере в читаемом виде.",
+  "zh": "频道、角色、帖子、投票和文章。自 2026 年 11 月 24 日起创建的私密社区，其帖子保存在端到端加密的 MLS 群组中；公开社区和更早的社区以可读形式保存在我们的服务器上。"
+ },
+ "Direct messages delivered through XMTP are not on our servers in readable form. The private wallet's keys never reach our servers; a passkey backup is ciphertext we cannot open.": {
+  "en": "Direct messages are not on our servers in readable form. The private wallet's keys never reach our servers; a passkey backup is ciphertext we cannot open.",
+  "es": "Los mensajes directos no están en nuestros servidores en formato legible. Las claves de la billetera privada nunca llegan a nuestros servidores; la copia de seguridad de una llave de acceso es texto cifrado que no podemos abrir.",
+  "de": "Direktnachrichten liegen nicht in lesbarer Form auf unseren Servern. Die Schlüssel der privaten Wallet erreichen unsere Server nie; eine Passkey-Sicherung ist Chiffretext, den wir nicht öffnen können.",
+  "ru": "Личных сообщений на наших серверах в читаемом виде нет. Ключи приватного кошелька никогда не попадают на наши серверы; резервная копия ключа доступа — это шифротекст, который мы не можем открыть.",
+  "zh": "私信不会以可读形式存在于我们的服务器上。私密钱包的密钥从不会到达我们的服务器；通行密钥备份是我们无法打开的密文。"
+ },
+ "Direct messages encrypted with MLS through XMTP, communities, voice and video calls, and public payments from a wallet you connect.": {
+  "en": "Direct messages encrypted with MLS, communities, voice and video calls, and public payments from a wallet you connect.",
+  "es": "Mensajes directos cifrados con MLS, comunidades, llamadas de voz y vídeo, y pagos públicos desde una wallet que conectes.",
+  "de": "Mit MLS verschlüsselte Direktnachrichten, Communities, Sprach- und Videoanrufe sowie öffentliche Zahlungen von einer Wallet, die Sie verbinden.",
+  "ru": "Личные сообщения, зашифрованные MLS, сообщества, голосовые и видеозвонки, а также публичные платежи с кошелька, который вы подключаете.",
+  "zh": "以 MLS 加密的私信、社区、语音和视频通话，以及从你连接的钱包发起的公开支付。"
+ },
+ "Direct messages in Ledger Chat are encrypted on your device before they are sent, and can only be decrypted on the devices of the people in the conversation. Encryption and delivery are handled by [XMTP](https://xmtp.org), an open messaging network in which every identity is an Ethereum address; in Ledger Chat it is the address of your account.": {
+  "en": "Direct messages in Ledger Chat are encrypted on your device before they are sent, and can only be decrypted on the devices of the people in the conversation. Our own message engine encrypts and delivers them ([Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire)). Its code is open, and nobody outside has reviewed it yet. In it, a person is the address of their account.",
+  "es": "Los mensajes directos de Ledger Chat se cifran en tu dispositivo antes de enviarse, y solo pueden descifrarse en los dispositivos de quienes están en la conversación. Los cifra y los entrega nuestro propio motor de mensajes ([Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire)). Su código es abierto, y todavía no lo ha revisado nadie de fuera. En él, una persona es la dirección de su cuenta.",
+  "de": "Direktnachrichten in Ledger Chat werden auf Ihrem Gerät verschlüsselt, bevor sie gesendet werden, und lassen sich nur auf den Geräten der Personen im Gespräch entschlüsseln. Unser eigenes Nachrichtenmodul verschlüsselt und überträgt sie ([Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire)). Sein Code ist offen, und niemand von außen hat ihn bisher geprüft. Eine Person ist darin die Adresse ihres Kontos.",
+  "ru": "Личные сообщения в Ledger Chat шифруются на вашем устройстве до отправки, и расшифровать их можно только на устройствах участников переписки. Шифрует и доставляет их наш собственный движок сообщений ([Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire)). Его код открыт, но сторонней проверки ещё не было. Человек в нём — это адрес его аккаунта.",
+  "zh": "Ledger Chat 的私信在发送前就在你的设备上加密，只能在对话参与者的设备上解密。加密和投递由我们自己的消息引擎负责（[Ledger-Chat-Wire](https://github.com/ledgerchatapp/Ledger-Chat-Wire)）。它的代码是开放的，目前还没有外部人员审查过。在其中，每个人就是其账户的地址。"
+ },
+ "Direct messages use the XMTP network, which implements the Messaging Layer Security protocol (RFC 9420). Each browser installation generates its own key material after the user authorises it with a signature by the account key. Conversations are MLS groups; the epoch key schedule gives forward secrecy and post compromise security at the granularity of group updates.": {
+  "en": "Direct messages use our own message engine, built on the Messaging Layer Security protocol (RFC 9420) with OpenMLS. Each browser generates its own keys after the user authorises it with a signature by the account key. Conversations are MLS groups; the epoch key schedule gives forward secrecy and post compromise security at the granularity of group updates. Nobody outside has reviewed the engine yet.",
+  "es": "Los mensajes directos usan nuestro propio motor, construido sobre el protocolo Messaging Layer Security (RFC 9420) con OpenMLS. Cada navegador genera sus propias claves después de que el usuario lo autorice con una firma de la clave de la cuenta. Las conversaciones son grupos MLS; el calendario de claves por época da secreto hacia delante y seguridad tras un compromiso, con la granularidad de las actualizaciones del grupo. Todavía no ha revisado el motor nadie de fuera.",
+  "de": "Direktnachrichten nutzen unser eigenes Nachrichtenmodul, das mit OpenMLS auf dem Protokoll Messaging Layer Security (RFC 9420) aufbaut. Jeder Browser erzeugt eigene Schlüssel, nachdem der Nutzer ihn mit einer Signatur des Kontoschlüssels autorisiert hat. Unterhaltungen sind MLS-Gruppen; der Schlüsselplan je Epoche bietet Forward Secrecy und Post-Compromise-Sicherheit in der Granularität der Gruppenaktualisierungen. Von außen hat das Modul noch niemand geprüft.",
+  "ru": "Личные сообщения используют наш собственный движок, построенный на протоколе Messaging Layer Security (RFC 9420) с OpenMLS. Каждый браузер создаёт собственные ключи после того, как пользователь разрешит это подписью ключа аккаунта. Переписки — это группы MLS; расписание ключей по эпохам даёт прямую секретность и безопасность после компрометации с точностью до обновлений группы. Сторонней проверки движка ещё не было.",
+  "zh": "私信使用我们自己的消息引擎，它基于 Messaging Layer Security 协议（RFC 9420）并采用 OpenMLS。用户用账户密钥签名授权后，每个浏览器会生成自己的密钥。对话是 MLS 群组；按纪元的密钥编排在群组更新的粒度上提供前向保密和泄露后安全。该引擎尚未经过外部人员审查。"
+ },
+ "Each file is encrypted in the sender's browser with AES-256-GCM under a key derived with HKDF-SHA256 from a fresh 32 byte secret and salt, following the scheme of XMTP's RemoteAttachment. Only the ciphertext is uploaded; the server computes its SHA-256 digest, which the sender checks against its own, and refuses an upload that looks like a plain file. The message, sent through XMTP, carries the URL (always our own attachment path), the digest and the key material. The recipient checks the digest before decrypting. When storage is unavailable, a file of up to 700 KB travels inline inside the XMTP message instead.": {
+  "en": "Each file is encrypted in the sender's browser with AES-256-GCM under a key derived with HKDF-SHA256 from a fresh 32 byte secret and salt, following the published RemoteAttachment scheme. Only the ciphertext is uploaded; the server computes its SHA-256 digest, which the sender checks against its own, and refuses an upload that looks like a plain file. The message carries the URL (always our own attachment path), the digest and the key material. The recipient checks the digest before decrypting. When storage is unavailable, a file of up to 360 KB travels inside the message instead.",
+  "es": "Cada archivo se cifra en el navegador del remitente con AES-256-GCM bajo una clave derivada con HKDF-SHA256 a partir de un secreto y una sal nuevos de 32 bytes, siguiendo el esquema publicado RemoteAttachment. Solo se sube el texto cifrado; el servidor calcula su resumen SHA-256, que el remitente compara con el suyo, y rechaza una subida que parezca un archivo sin cifrar. El mensaje lleva la URL (siempre nuestra propia ruta de adjuntos), el resumen y el material de claves. El destinatario comprueba el resumen antes de descifrar. Cuando el almacenamiento no está disponible, un archivo de hasta 360 KB viaja en su lugar integrado dentro del mensaje.",
+  "de": "Jede Datei wird im Browser des Absenders mit AES-256-GCM verschlüsselt, unter einem Schlüssel, der mit HKDF-SHA256 aus einem neuen 32-Byte-Geheimnis und Salt abgeleitet wird, nach dem veröffentlichten Schema RemoteAttachment. Nur der Chiffretext wird hochgeladen; der Server berechnet dessen SHA-256-Hashwert, den der Absender mit seinem eigenen abgleicht, und lehnt einen Upload ab, der wie eine unverschlüsselte Datei aussieht. Die Nachricht enthält die URL (immer unser eigener Anhangspfad), den Hashwert und das Schlüsselmaterial. Der Empfänger prüft den Hashwert vor dem Entschlüsseln. Wenn der Speicher nicht verfügbar ist, wird eine Datei von bis zu 360 KB stattdessen inline in der Nachricht übertragen.",
+  "ru": "Каждый файл шифруется в браузере отправителя с помощью AES-256-GCM под ключом, выведенным с помощью HKDF-SHA256 из нового 32-байтового секрета и соли, по опубликованной схеме RemoteAttachment. Загружается только шифротекст; сервер вычисляет его дайджест SHA-256, который отправитель сверяет со своим, и отклоняет загрузку, похожую на незашифрованный файл. Сообщение содержит URL (всегда наш собственный путь вложений), дайджест и ключевой материал. Получатель проверяет дайджест перед расшифровкой. Если хранилище недоступно, файл размером до 360 КБ вместо этого передаётся непосредственно внутри сообщения.",
+  "zh": "每个文件都在发送方的浏览器中使用 AES-256-GCM 加密，密钥通过 HKDF-SHA256 从全新的 32 字节秘密值和盐值派生，遵循已公开的 RemoteAttachment 方案。只有密文会被上传；服务器计算其 SHA-256 摘要，发送方将其与自己计算的摘要核对，服务器会拒绝看起来像明文文件的上传。消息携带 URL（始终是我们自己的附件路径）、摘要和密钥材料。收件人在解密前校验摘要。当存储不可用时，最大 360 KB 的文件会改为内嵌在 消息中传输。"
+ },
+ "Encrypted in your browser before upload. The key travels inside the encrypted XMTP message; a SHA-256 digest is checked before decrypting.": {
+  "en": "Encrypted in your browser before upload. The key travels inside the encrypted message; a SHA-256 digest is checked before decrypting.",
+  "es": "Cifrado en tu navegador antes de subirlo. La clave viaja dentro del mensaje cifrado; se comprueba un resumen SHA-256 antes de descifrar.",
+  "de": "Vor dem Hochladen in Ihrem Browser verschlüsselt. Der Schlüssel reist innerhalb der verschlüsselten Nachricht; vor dem Entschlüsseln wird ein SHA-256-Hashwert geprüft.",
+  "ru": "Шифруется в вашем браузере до загрузки. Ключ передаётся внутри зашифрованного сообщения; перед расшифровкой проверяется дайджест SHA-256.",
+  "zh": "上传前在你的浏览器中加密。密钥在加密的消息内传输；解密前会校验 SHA-256 摘要。"
+ },
+ "Encrypted on your device and delivered through the XMTP network.": {
+  "en": "Encrypted on your device and carried by our own server, which cannot read them.",
+  "es": "Se cifran en tu dispositivo y los lleva nuestro propio servidor, que no puede leerlos.",
+  "de": "Auf Ihrem Gerät verschlüsselt und von unserem eigenen Server übertragen, der sie nicht lesen kann.",
+  "ru": "Шифруются на вашем устройстве, а передаёт их наш собственный сервер, который не может их прочитать.",
+  "zh": "在你的设备上加密，由我们自己的服务器传送，服务器无法读取。"
+ },
+ "Fetches new messages over XMTP itself": {
+  "en": "Fetches new messages itself",
+  "es": "Obtiene los mensajes nuevos por sí mismo",
+  "de": "Ruft neue Nachrichten selbst ab",
+  "ru": "Само загружает новые сообщения",
+  "zh": "自行获取新消息"
+ },
+ "For XMTP we rely on its published description of the guarantee and on the presence of X-Wing in the module we ship; we have not audited XMTP.": {
+  "en": "The message engine is ours. We have tested it and attacked it ourselves, and nobody outside has reviewed it yet.",
+  "es": "El motor de mensajes es nuestro. Lo hemos probado y atacado nosotros, y todavía no lo ha revisado nadie de fuera.",
+  "de": "Das Nachrichtenmodul ist unser eigenes. Wir haben es selbst getestet und angegriffen; von außen hat es noch niemand geprüft.",
+  "ru": "Движок сообщений наш собственный. Мы сами его тестировали и атаковали, а сторонней проверки ещё не было.",
+  "zh": "消息引擎是我们自己的。我们自行测试并攻击过它，目前还没有外部人员审查过。"
+ },
+ "If our file storage is unavailable, a small file (up to 700 KB) can travel inside the XMTP message itself, still end to end encrypted and never through our server. A larger file fails with a message that says so; it is never dropped silently.": {
+  "en": "If our file storage is unavailable, a small file (up to 360 KB) can travel inside the message itself, still end to end encrypted. A larger file fails with a message that says so; it is never dropped silently.",
+  "es": "Si nuestro almacenamiento de archivos no está disponible, un archivo pequeño (hasta 360 KB) puede viajar dentro del propio mensaje, también cifrado de extremo a extremo. Uno mayor falla con un mensaje que lo dice; nunca se pierde en silencio.",
+  "de": "Ist unser Dateispeicher nicht verfügbar, kann eine kleine Datei (bis 360 KB) in der Nachricht selbst reisen, weiterhin Ende-zu-Ende-verschlüsselt. Eine größere schlägt mit einer Meldung fehl, die das sagt; sie geht nie stillschweigend verloren.",
+  "ru": "Если наше файловое хранилище недоступно, небольшой файл (до 360 КБ) может передаваться внутри самого сообщения, тоже со сквозным шифрованием. Файл большего размера не отправится, и сообщение об этом скажет; он никогда не теряется молча.",
+  "zh": "如果我们的文件存储不可用，小文件（最大 360 KB）可以放在消息本身中传输，仍然端到端加密。更大的文件会失败并给出说明，绝不会悄无声息地丢失。"
+ },
+ "Images, videos, files and voice notes are **encrypted in your browser before they are uploaded**. Each file gets its own fresh key (AES-256-GCM, derived with HKDF-SHA256). Only the encrypted file reaches our storage; the key travels inside the encrypted XMTP message, so our server and the storage provider hold only data they cannot read. The recipient checks the file's SHA-256 digest before decrypting, so a swapped or truncated file is rejected, never shown.": {
+  "en": "Images, videos, files and voice notes are **encrypted in your browser before they are uploaded**. Each file gets its own fresh key (AES-256-GCM, derived with HKDF-SHA256). Only the encrypted file reaches our storage; the key travels inside the encrypted message, so our server and the storage provider hold only data they cannot read. The recipient checks the file's SHA-256 digest before decrypting, so a swapped or truncated file is rejected, never shown.",
+  "es": "Las imágenes, los vídeos, los archivos y las notas de voz se **cifran en tu navegador antes de subirse**. Cada archivo recibe su propia clave nueva (AES-256-GCM, derivada con HKDF-SHA256). A nuestro almacenamiento solo llega el archivo cifrado; la clave viaja dentro del mensaje cifrado, de modo que nuestro servidor y el proveedor de almacenamiento solo guardan datos que no pueden leer. El destinatario comprueba el resumen SHA-256 del archivo antes de descifrarlo, así que un archivo sustituido o truncado se rechaza y nunca se muestra.",
+  "de": "Bilder, Videos, Dateien und Sprachnachrichten werden **in Ihrem Browser verschlüsselt, bevor sie hochgeladen werden**. Jede Datei erhält einen eigenen, neuen Schlüssel (AES-256-GCM, abgeleitet mit HKDF-SHA256). Nur die verschlüsselte Datei gelangt in unseren Speicher; der Schlüssel reist innerhalb der verschlüsselten Nachricht, sodass unser Server und der Speicheranbieter nur Daten besitzen, die sie nicht lesen können. Der Empfänger prüft vor dem Entschlüsseln den SHA-256-Hashwert der Datei, sodass eine ausgetauschte oder abgeschnittene Datei abgelehnt und nie angezeigt wird.",
+  "ru": "Изображения, видео, файлы и голосовые сообщения **шифруются в вашем браузере до загрузки**. Каждый файл получает собственный новый ключ (AES-256-GCM, выведенный с помощью HKDF-SHA256). В наше хранилище попадает только зашифрованный файл; ключ передаётся внутри зашифрованного сообщения, поэтому наш сервер и провайдер хранилища располагают лишь данными, которые не могут прочитать. Перед расшифровкой получатель проверяет дайджест SHA-256 файла, поэтому подменённый или усечённый файл отклоняется и никогда не показывается.",
+  "zh": "图片、视频、文件和语音消息都 **在上传前于你的浏览器中加密**。每个文件都有自己全新的密钥（AES-256-GCM，通过 HKDF-SHA256 派生）。只有加密后的文件会到达我们的存储；密钥在加密的消息内传输，因此我们的服务器和存储服务提供方只持有它们无法读取的数据。收件人在解密前会校验文件的 SHA-256 摘要，因此被替换或被截断的文件会被拒绝，绝不会显示。"
+ },
+ "In MLS communities, posts, reactions, replies, votes and pins are application messages in the group, and search and the shared media index are built on the device over decrypted posts. The server enforces roles for membership changes, where an actor can act only on members ranked below them, and the owner's client makes administrators administrators of the XMTP group so that their removals reach it. Posting rules, slow mode and the spam filter are applied by every member's client, since the server cannot read the posts; a modified client can ignore them.": {
+  "en": "In MLS communities, posts, reactions, replies, votes and pins are application messages in the group, and search and the shared media index are built on the device over decrypted posts. The server enforces roles for membership changes, where an actor can act only on members ranked below them, and the owner's client makes administrators administrators of the MLS group so that their removals reach it. Posting rules, slow mode and the spam filter are applied by every member's client, since the server cannot read the posts; a modified client can ignore them.",
+  "es": "En las comunidades MLS, las publicaciones, reacciones, respuestas, votos y fijados son mensajes de aplicación del grupo, y la búsqueda y el índice de multimedia compartida se construyen en el dispositivo sobre las publicaciones descifradas. El servidor aplica los roles en los cambios de miembros, donde un actor solo puede actuar sobre miembros de rango inferior, y el cliente del propietario convierte a los administradores en administradores del grupo MLS para que sus expulsiones lleguen a él. Las normas de publicación, el modo lento y el filtro de spam los aplica el cliente de cada miembro, ya que el servidor no puede leer las publicaciones; un cliente modificado puede ignorarlos.",
+  "de": "In MLS-Communities sind Beiträge, Reaktionen, Antworten, Stimmen und Anheftungen Anwendungsnachrichten in der Gruppe, und Suche und Medienindex werden auf dem Gerät über entschlüsselte Beiträge aufgebaut. Der Server setzt Rollen bei Mitgliedsänderungen durch, wobei ein Akteur nur auf niedriger eingestufte Mitglieder einwirken kann, und der Client des Inhabers macht Administratoren zu Administratoren der MLS-Gruppe, damit ihre Entfernungen dort ankommen. Beitragsregeln, Langsam-Modus und Spamfilter wendet der Client jedes Mitglieds an, da der Server die Beiträge nicht lesen kann; ein veränderter Client kann sie ignorieren.",
+  "ru": "В сообществах MLS публикации, реакции, ответы, голоса и закрепления являются прикладными сообщениями группы, а поиск и индекс общих медиа строятся на устройстве по расшифрованным публикациям. Сервер применяет роли при изменении состава участников, где участник может действовать только в отношении тех, кто ниже по рангу, а клиент владельца делает администраторов администраторами группы MLS, чтобы их исключения доходили до неё. Правила публикации, медленный режим и фильтр спама применяет клиент каждого участника, поскольку сервер не может читать публикации; изменённый клиент может их игнорировать.",
+  "zh": "在 MLS 社区中，帖子、回应、回复、投票和置顶都是群组中的应用消息，搜索和共享媒体索引都在设备上基于已解密的帖子构建。服务器在成员变更时执行角色规则，操作者只能对级别低于自己的成员操作；所有者的客户端会将管理员设为 MLS 群组的管理员，使他们的移除操作能够生效。发帖规则、慢速模式和垃圾信息过滤由每位成员的客户端执行，因为服务器无法读取帖子；被修改过的客户端可以忽略它们。"
+ },
+ "In an encrypted community, any member's device adds people who joined while no administrator was online; only an administrator's device removes someone. Whether a removed member stops receiving new posts is checked with two real XMTP clients in our two browser test.": {
+  "en": "In an encrypted community, any member's device adds people who joined while no administrator was online; only an administrator's device removes someone. Whether a removed member stops receiving new posts is checked with two real clients in our two browser test.",
+  "es": "En una comunidad cifrada, el dispositivo de cualquier miembro añade a las personas que se unieron mientras no había ningún administrador en línea; solo el dispositivo de un administrador expulsa a alguien. Si un miembro expulsado deja de recibir publicaciones nuevas se comprueba con dos clientes reales en nuestra prueba con dos navegadores.",
+  "de": "In einer verschlüsselten Community fügt das Gerät eines beliebigen Mitglieds Personen hinzu, die beigetreten sind, während kein Administrator online war; nur das Gerät eines Administrators entfernt jemanden. Ob ein entferntes Mitglied keine neuen Beiträge mehr erhält, wird in unserem Zwei-Browser-Test mit zwei echten Clients geprüft.",
+  "ru": "В зашифрованном сообществе устройство любого участника добавляет людей, вступивших, пока ни один администратор не был в сети; удалить кого-либо может только устройство администратора. Перестаёт ли удалённый участник получать новые публикации, проверяется с двумя реальными клиентами в нашем тесте с двумя браузерами.",
+  "zh": "在加密社区中，没有管理员在线时加入的成员由任意成员的设备添加；只有管理员的设备可以移除成员。被移除的成员是否会停止接收新帖子，我们在双浏览器测试中使用两个真实的客户端进行检验。"
+ },
+ "Ledger Chat does not yet protect every layer against a quantum computer, and no project built on Ethereum does today. Parts of it already use hybrid post-quantum key exchange; the rest moves with Aztec, Ethereum and XMTP, on the dates below.": {
+  "en": "Ledger Chat does not yet protect every layer against a quantum computer, and no project built on Ethereum does today. Parts of it already use hybrid post-quantum key exchange; the rest moves with Aztec and Ethereum, on the dates below.",
+  "es": "Ledger Chat todavía no protege todas sus capas frente a un ordenador cuántico, y hoy ningún proyecto construido sobre Ethereum lo hace. Algunas partes ya usan intercambio de claves post-cuántico híbrido; el resto avanza con Aztec y Ethereum, en las fechas indicadas abajo.",
+  "de": "Ledger Chat schützt noch nicht jede Schicht gegen einen Quantencomputer, und das tut heute kein auf Ethereum gebautes Projekt. Teile nutzen bereits einen hybriden Post-Quanten-Schlüsselaustausch; der Rest folgt mit Aztec und Ethereum zu den unten genannten Terminen.",
+  "ru": "Ledger Chat пока защищает от квантового компьютера не все уровни, и сегодня этого не делает ни один проект на Ethereum. Некоторые части уже используют гибридный постквантовый обмен ключами; остальное переходит вместе с Aztec и Ethereum в указанные ниже сроки.",
+  "zh": "Ledger Chat 尚未让每一层都能抵御量子计算机，目前任何构建在 Ethereum 上的项目也做不到。部分组件已经使用混合后量子密钥交换；其余部分将按下列日期随 Aztec 和 Ethereum 迁移。"
+ },
+ "Ledger Chat is a communication platform in which an account is opened with a passkey held on the person's own devices. A zero knowledge proof that ZKPassport makes from the chip of a passport or identity card can show, once, that the account belongs to one real person: it adds the verified seal and is required to send cUSDC, not to chat. It offers direct messages encrypted with MLS through the XMTP network, communities, WebRTC calls, public payments signed by a wallet the user connects, and private payments on Aztec. This paper describes each subsystem, states what each party can observe, and lists the properties the system does not yet provide.": {
+  "en": "Ledger Chat is a communication platform in which an account is opened with a passkey held on the person's own devices. A zero knowledge proof that ZKPassport makes from the chip of a passport or identity card can show, once, that the account belongs to one real person: it adds the verified seal and is required to send cUSDC, not to chat. It offers direct messages encrypted with MLS, communities, WebRTC calls, public payments signed by a wallet the user connects, and private payments on Aztec. This paper describes each subsystem, states what each party can observe, and lists the properties the system does not yet provide.",
+  "es": "Ledger Chat es una plataforma de comunicación en la que una cuenta se abre con una passkey guardada en los propios dispositivos de la persona. Una prueba de conocimiento cero que ZKPassport genera a partir del chip de un pasaporte o documento de identidad puede demostrar, una vez, que la cuenta pertenece a una persona real: añade el sello de verificada y es necesaria para enviar cUSDC, no para chatear. Ofrece mensajes directos cifrados con MLS, comunidades, llamadas WebRTC, pagos públicos firmados por una wallet que la persona conecta y pagos privados en Aztec. Este documento describe cada subsistema, indica qué puede observar cada parte y enumera las propiedades que el sistema todavía no ofrece.",
+  "de": "Ledger Chat ist eine Kommunikationsplattform, in der ein Konto mit einem Passkey geöffnet wird, der auf den eigenen Geräten der Person liegt. Ein Zero-Knowledge-Nachweis, den ZKPassport aus dem Chip eines Reisepasses oder Ausweises erstellt, kann einmal zeigen, dass das Konto einem echten Menschen gehört: Er ergänzt das Verifiziert-Siegel und ist zum Senden von cUSDC nötig, nicht zum Chatten. Sie bietet mit MLS verschlüsselte Direktnachrichten, Communities, WebRTC-Anrufe, öffentliche Zahlungen, die eine vom Nutzer verbundene Wallet signiert, und private Zahlungen auf Aztec. Dieses Papier beschreibt jedes Teilsystem, legt dar, was jede Partei beobachten kann, und nennt die Eigenschaften, die das System noch nicht bietet.",
+  "ru": "Ledger Chat — платформа для общения, в которой аккаунт открывается ключом доступа, хранящимся на собственных устройствах человека. Доказательство с нулевым разглашением, которое ZKPassport создаёт по чипу паспорта или удостоверения личности, может один раз показать, что аккаунт принадлежит реальному человеку: оно добавляет отметку о подтверждении и требуется для отправки cUSDC, но не для переписки. Она предлагает личные сообщения, зашифрованные MLS, сообщества, звонки WebRTC, публичные платежи, подписанные кошельком, который подключает пользователь, и приватные платежи в Aztec. В этом документе описана каждая подсистема, указано, что может наблюдать каждая сторона, и перечислены свойства, которых система пока не обеспечивает.",
+  "zh": "Ledger Chat 是一个通信平台，账户由保存在本人设备上的通行密钥打开。ZKPassport 根据护照或身份证芯片生成的零知识证明，可以一次性证明该账户属于一位真人：它会添加已验证标记，发送 cUSDC 时需要它，聊天则不需要。它提供以 MLS 加密的私信、社区、WebRTC 通话、由用户所连接钱包签名的公开支付，以及 Aztec 上的私密支付。本文描述每个子系统，说明各方能观察到什么，并列出系统尚未提供的属性。"
+ },
+ "MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)) through XMTP": {
+  "en": "MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420))",
+  "es": "MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420))",
+  "de": "MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420))",
+  "ru": "MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420))",
+  "zh": "MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420))"
+ },
+ "MLS over XMTP, end to end": {
+  "en": "MLS, end to end",
+  "es": "MLS, de extremo a extremo",
+  "de": "MLS, Ende zu Ende",
+  "ru": "MLS, сквозное",
+  "zh": "MLS，端到端"
+ },
+ "MLS through XMTP": {
+  "en": "MLS",
+  "es": "MLS",
+  "de": "MLS",
+  "ru": "MLS",
+  "zh": "MLS"
+ },
+ "Message content sent through XMTP": {
+  "en": "The content of your messages",
+  "es": "El contenido de tus mensajes",
+  "de": "Der Inhalt Ihrer Nachrichten",
+  "ru": "Содержимое ваших сообщений",
+  "zh": "你的消息内容"
+ },
+ "Message encryption comes from the XMTP keys on your device. The PIN is a lock in front of the app, not a key to your messages.": {
+  "en": "Message encryption comes from the keys on your device. The PIN is a lock in front of the app, not a key to your messages.",
+  "es": "El cifrado de los mensajes proviene de las claves de tu dispositivo. El PIN es un bloqueo delante de la aplicación, no una clave de tus mensajes.",
+  "de": "Die Nachrichtenverschlüsselung beruht auf den Schlüsseln auf Ihrem Gerät. Die PIN ist eine Sperre vor der App, kein Schlüssel zu Ihren Nachrichten.",
+  "ru": "Сообщения шифруются ключами на вашем устройстве. PIN-код — это замок перед приложением, а не ключ к вашим сообщениям.",
+  "zh": "消息加密来自你设备上的密钥。PIN 码是挡在应用前的一把锁，而不是你消息的密钥。"
+ },
+ "Messages and the secrets of each conversation run on XMTP's implementation of MLS. They use Ed25519, X25519, X-Wing (ML-KEM-768 and X25519) and a symmetric cipher. None of them uses BN254, so this warning does not change the protection of your conversations.": {
+  "en": "Messages and the secrets of each conversation run on our own message engine, over MLS. They use Ed25519, X25519 with ML-KEM-768, and a symmetric cipher. None of them uses BN254, so this warning does not change the protection of your conversations.",
+  "es": "Los mensajes y los secretos de cada conversación funcionan con nuestro propio motor de mensajes, sobre MLS. Usan Ed25519, X25519 con ML-KEM-768 y un cifrado simétrico. Ninguno usa BN254, así que este aviso no cambia la protección de tus conversaciones.",
+  "de": "Nachrichten und die Geheimnisse jeder Unterhaltung laufen über unser eigenes Nachrichtenmodul auf Basis von MLS. Sie nutzen Ed25519, X25519 mit ML-KEM-768 und eine symmetrische Chiffre. Nichts davon nutzt BN254; diese Warnung ändert also nichts am Schutz Ihrer Unterhaltungen.",
+  "ru": "Сообщения и секреты каждой переписки работают на нашем собственном движке сообщений поверх MLS. Они используют Ed25519, X25519 с ML-KEM-768 и симметричный шифр. Ничто из этого не использует BN254, поэтому это предупреждение не меняет защиту ваших переписок.",
+  "zh": "消息和每个对话的密钥运行在我们自己基于 MLS 的消息引擎之上，使用 Ed25519、结合 ML-KEM-768 的 X25519 以及对称密码。它们都不使用 BN254，因此这一警告不会改变你对话的保护。"
+ },
+ "Neither XMTP nor Ledger Chat holds the keys needed to read it.": {
+  "en": "Our server does not hold the keys needed to read it.",
+  "es": "Nuestro servidor no tiene las claves necesarias para leerlo.",
+  "de": "Unser Server besitzt die Schlüssel nicht, die zum Lesen nötig sind.",
+  "ru": "У нашего сервера нет ключей, необходимых для чтения.",
+  "zh": "我们的服务器不持有读取它所需的密钥。"
+ },
+ "No message goes through our server": {
+  "en": "Our server carries your messages and cannot read them",
+  "es": "Nuestro servidor lleva tus mensajes y no puede leerlos",
+  "de": "Unser Server überträgt Ihre Nachrichten und kann sie nicht lesen",
+  "ru": "Наш сервер передаёт ваши сообщения и не может их прочитать",
+  "zh": "我们的服务器传送你的消息，但无法读取"
+ },
+ "Only the people in the conversation, over XMTP. You can turn it off in Settings.": {
+  "en": "Only the people in the conversation. You can turn it off in Settings.",
+  "es": "Solo las personas de la conversación. Puedes desactivarlo en Ajustes.",
+  "de": "Nur die Personen in der Unterhaltung. Du kannst es in den Einstellungen ausschalten.",
+  "ru": "Только участники переписки. Это можно отключить в настройках.",
+  "zh": "仅对话中的人。你可以在设置中关闭。"
+ },
+ "Only the people in the conversation. XMTP nodes store ciphertext.": {
+  "en": "Only the people in the conversation. Our message server stores ciphertext for 90 days, and sees which accounts write to each other and when.",
+  "es": "Solo quienes están en la conversación. Nuestro servidor de mensajes guarda texto cifrado durante 90 días, y ve qué cuentas se escriben y cuándo.",
+  "de": "Nur die Personen im Gespräch. Unser Nachrichtenserver speichert den Chiffretext 90 Tage und sieht, welche Konten einander wann schreiben.",
+  "ru": "Только участники переписки. Наш сервер сообщений хранит шифротекст 90 дней и видит, какие аккаунты и когда пишут друг другу.",
+  "zh": "只有对话中的人。我们的消息服务器将密文保存 90 天，并能看到哪些账户在何时互相写消息。"
+ },
+ "Post-quantum protection beyond key exchange: the connection to our site, XMTP Welcome messages, and adding a device or linking a computer already use hybrid ML-KEM-768; payments, proofs and signatures move with Aztec and Ethereum. See [Post-quantum plan](/docs/post-quantum).": {
+  "en": "Post-quantum protection beyond key exchange: the connection to our site, the keys of every conversation, and adding a device or linking a computer already use hybrid ML-KEM-768; payments, proofs and signatures move with Aztec and Ethereum. See [Post-quantum plan](/docs/post-quantum).",
+  "es": "Protección post-cuántica más allá del intercambio de claves: la conexión con nuestro sitio, las claves de cada conversación y añadir un dispositivo o vincular un ordenador ya usan el híbrido ML-KEM-768; los pagos, las pruebas y las firmas avanzan con Aztec y Ethereum. Consulta [Plan post-cuántico](/docs/post-quantum).",
+  "de": "Post-Quanten-Schutz über den Schlüsselaustausch hinaus: Die Verbindung zu unserer Website, die Schlüssel jeder Unterhaltung und das Hinzufügen eines Geräts oder Verknüpfen eines Computers nutzen bereits hybrides ML-KEM-768; Zahlungen, Beweise und Signaturen ziehen mit Aztec und Ethereum um. Siehe [Post-Quanten-Plan](/docs/post-quantum).",
+  "ru": "Постквантовая защита помимо обмена ключами: соединение с нашим сайтом, ключи каждой переписки, а также добавление устройства и привязка компьютера уже используют гибридный ML-KEM-768; платежи, доказательства и подписи перейдут вместе с Aztec и Ethereum. См. [Постквантовый план](/docs/post-quantum).",
+  "zh": "密钥交换之外的后量子保护：与我们网站的连接、每个对话的密钥，以及添加设备或关联电脑，均已使用混合的 ML-KEM-768；支付、证明和签名将随 Aztec 和以太坊一起迁移。参见[后量子计划](/docs/post-quantum)。"
+ },
+ "Private communities (from 24 November 2026) on XMTP MLS groups; public and older ones stored readable on the server.": {
+  "en": "Private communities (from 24 November 2026) on MLS groups; public and older ones stored readable on the server.",
+  "es": "Comunidades privadas (desde el 24 de noviembre de 2026) en grupos MLS; las públicas y las antiguas se guardan en formato legible en el servidor.",
+  "de": "Private Communities (ab dem 24. November 2026) auf MLS-Gruppen; öffentliche und ältere werden lesbar auf dem Server gespeichert.",
+  "ru": "Приватные сообщества (с 24 ноября 2026 года) — в группах MLS; публичные и более ранние хранятся на сервере в читаемом виде.",
+  "zh": "私密社区（2026 年 11 月 24 日起）基于 MLS 群组；公开社区和较早的社区以可读形式存储在服务器上。"
+ },
+ "Private communities created from 24 November 2026: only the members, in an XMTP MLS group. Public and older communities: our server can read them.": {
+  "en": "Private communities created from 24 November 2026: only the members, in an MLS group. Public and older communities: our server can read them.",
+  "es": "Comunidades privadas creadas a partir del 24 de noviembre de 2026: solo los miembros, en un grupo MLS. Comunidades públicas y anteriores: nuestro servidor puede leerlas.",
+  "de": "Private Communities, die ab dem 24. November 2026 erstellt wurden: nur die Mitglieder, in einer MLS-Gruppe. Öffentliche und ältere Communities: Unser Server kann sie lesen.",
+  "ru": "Приватные сообщества, созданные начиная с 24 ноября 2026 года: только участники, в группе MLS. Публичные и более ранние сообщества: наш сервер может их прочитать.",
+  "zh": "2026 年 11 月 24 日起创建的私密社区：只有成员，在 MLS 群组中。公开社区和较早的社区：我们的服务器可以读取。"
+ },
+ "Private communities keep their posts in an end to end encrypted XMTP group. Public ones are readable by design, and older ones are not migrated.": {
+  "en": "Private communities keep their posts in an end to end encrypted MLS group. Public ones are readable by design, and older ones are not migrated.",
+  "es": "Las comunidades privadas guardan sus publicaciones en un grupo MLS cifrado de extremo a extremo. Las públicas son legibles por diseño y las antiguas no se migran.",
+  "de": "Private Communities speichern ihre Beiträge in einer Ende-zu-Ende-verschlüsselten MLS-Gruppe. Öffentliche sind bewusst lesbar, und ältere werden nicht migriert.",
+  "ru": "Приватные сообщества хранят публикации в группе MLS со сквозным шифрованием. Публичные намеренно доступны для чтения, а более ранние не переносятся.",
+  "zh": "私密社区将其帖子保存在端到端加密的 MLS 群组中。公开社区按设计可被读取，较早的社区不会迁移。"
+ },
+ "Read direct messages delivered through XMTP, attachments or posts in MLS communities. Learn a document number or photograph. Sign as a user. Move user funds.": {
+  "en": "Read direct messages, attachments or posts in MLS communities. Learn a document number or photograph. Sign as a user. Move user funds.",
+  "es": "Leer los mensajes directos, los adjuntos o las publicaciones de comunidades MLS. Conocer un número de documento o una fotografía. Firmar como un usuario. Mover fondos de los usuarios.",
+  "de": "Direktnachrichten, Anhänge oder Beiträge in MLS-Communities lesen. Eine Dokumentnummer oder ein Foto erfahren. Als Nutzer signieren. Guthaben von Nutzern bewegen.",
+  "ru": "Читать личные сообщения, вложения или публикации в сообществах MLS. Узнать номер документа или фотографию. Подписываться от имени пользователя. Перемещать средства пользователей.",
+  "zh": "读取私信、附件或 MLS 社区中的帖子。获知证件号码或照片。以用户身份签名。转移用户资金。"
+ },
+ "Services run by others, such as XMTP and the blockchains, are not monitored on this page.": {
+  "en": "Services run by others, such as the blockchains, are not monitored on this page.",
+  "es": "Los servicios gestionados por terceros, como las cadenas de bloques, no se supervisan en esta página.",
+  "de": "Von anderen betriebene Dienste wie die Blockchains werden auf dieser Seite nicht überwacht.",
+  "ru": "Сервисы, которыми управляют другие, например блокчейны, на этой странице не отслеживаются.",
+  "zh": "由他人运营的服务（例如各区块链）不在本页的监控范围内。"
+ },
+ "Since 24 November 2026 a new private community starts on MLS when its creator's XMTP client is ready: the client creates the first channel's XMTP group and the server stores only the group identifier; the post routes answer 410 for that community. Any member's client adds people who joined while no administrator was online; only an administrator's client removes. Communities created earlier are not migrated: their posts and channel messages are stored in readable form on the server. An operator switch (`COMMUNITY_MLS_NEW=off`) returns new communities to the earlier form.": {
+  "en": "Since 24 November 2026 a new private community starts on MLS when its creator's messaging is ready: the client creates the first channel's MLS group and the server stores only the group identifier; the post routes answer 410 for that community. Any member's client adds people who joined while no administrator was online; only an administrator's client removes. Communities created earlier are not migrated: their posts and channel messages are stored in readable form on the server. An operator switch (`COMMUNITY_MLS_NEW=off`) returns new communities to the earlier form.",
+  "es": "Desde el 24 de noviembre de 2026, una comunidad privada nueva empieza sobre MLS cuando la mensajería de su creador está lista: el cliente crea el grupo MLS del primer canal y el servidor solo guarda el identificador del grupo; las rutas de publicaciones responden 410 para esa comunidad. El cliente de cualquier miembro añade a las personas que se unieron mientras no había ningún administrador en línea; solo el cliente de un administrador expulsa. Las comunidades creadas antes no se migran: sus publicaciones y los mensajes de sus canales se guardan en formato legible en el servidor. Un interruptor del operador (`COMMUNITY_MLS_NEW=off`) devuelve las comunidades nuevas al formato anterior.",
+  "de": "Seit dem 24. November 2026 startet eine neue private Community auf MLS, wenn der Nachrichten-Client ihres Erstellers bereit ist: Der Client erstellt die MLS-Gruppe des ersten Kanals, und der Server speichert nur die Gruppenkennung; die Beitragsrouten antworten für diese Community mit 410. Der Client eines beliebigen Mitglieds fügt Personen hinzu, die beigetreten sind, während kein Administrator online war; nur der Client eines Administrators entfernt. Früher erstellte Communities werden nicht migriert: Ihre Beiträge und Kanalnachrichten werden in lesbarer Form auf dem Server gespeichert. Ein Betreiberschalter (`COMMUNITY_MLS_NEW=off`) setzt neue Communities auf die frühere Form zurück.",
+  "ru": "С 24 ноября 2026 года новое приватное сообщество создаётся на MLS, если клиент сообщений его создателя готов: клиент создаёт группу MLS первого канала, а сервер хранит только идентификатор группы; маршруты публикаций для такого сообщества отвечают 410. Клиент любого участника добавляет людей, вступивших, пока ни один администратор не был в сети; удалять может только клиент администратора. Сообщества, созданные ранее, не переносятся: их публикации и сообщения каналов хранятся на сервере в читаемом виде. Переключатель оператора (`COMMUNITY_MLS_NEW=off`) возвращает новые сообщества к прежнему формату.",
+  "zh": "自 2026 年 11 月 24 日起，当创建者的 消息客户端就绪时，新的私密社区以 MLS 形式创建：客户端为第一个频道创建 MLS 群组，服务器只存储群组标识符；对于该社区，帖子相关路由返回 410。没有管理员在线时加入的成员由任意成员的客户端添加；只有管理员的客户端可以移除成员。更早创建的社区不会迁移：其帖子和频道消息以可读形式存储在服务器上。运营方开关（`COMMUNITY_MLS_NEW=off`）可让新社区恢复为之前的形式。"
+ },
+ "The XMTP security documentation, which states the limits of its post-quantum protection.": {
+  "en": "Our message protocol, which states what its protection does not cover.",
+  "es": "Nuestro protocolo de mensajes, que dice qué no cubre su protección.",
+  "de": "Unser Nachrichtenprotokoll, das angibt, was sein Schutz nicht abdeckt.",
+  "ru": "Наш протокол сообщений, где указано, чего его защита не охватывает.",
+  "zh": "我们的消息协议，其中说明了其保护不涵盖的内容。"
+ },
+ "The XMTP software that runs in your browser writes that copy without encrypting it. What protects it is the lock of your device, the encryption of its disk, and the browser, which keeps the data of each site apart. Between devices, messages are end-to-end encrypted. Until 26 December 2026 this page said that the copy had a key of its own: the software never used that key, and the app stopped making it on 24 December.": {
+  "en": "The copy in your browser is encrypted with ChaCha20-Poly1305, under a key that the browser keeps and does not hand over. Whoever can open your unlocked device can still read what you read, so keep it locked. If you used Ledger Chat before it changed its message network, the copy from then is not encrypted: you can delete it in **Settings**, under **Storage**.",
+  "es": "La copia de tu navegador está cifrada con ChaCha20-Poly1305, con una clave que el navegador guarda y no entrega. Quien pueda abrir tu dispositivo desbloqueado sí puede leer lo que tú lees, así que mantenlo bloqueado. Si usabas Ledger Chat antes de que cambiara de red de mensajes, la copia de entonces no está cifrada: puedes borrarla en **Ajustes**, en **Almacenamiento**.",
+  "de": "Die Kopie in Ihrem Browser ist mit ChaCha20-Poly1305 verschlüsselt, mit einem Schlüssel, den der Browser behält und nicht herausgibt. Wer Ihr entsperrtes Gerät öffnen kann, kann trotzdem lesen, was Sie lesen; halten Sie es also gesperrt. Haben Sie Ledger Chat schon vor dem Wechsel des Nachrichtennetzes benutzt, ist die Kopie von damals nicht verschlüsselt: Sie können sie in den **Einstellungen** unter **Speicher** löschen.",
+  "ru": "Копия в вашем браузере зашифрована ChaCha20-Poly1305 ключом, который браузер хранит и не выдаёт. Тот, кто может открыть ваше разблокированное устройство, всё же прочитает то же, что и вы, поэтому держите его заблокированным. Если вы пользовались Ledger Chat до смены сети сообщений, копия того времени не зашифрована: её можно удалить в **Настройках**, в разделе **Хранилище**.",
+  "zh": "你浏览器中的副本使用 ChaCha20-Poly1305 加密，密钥由浏览器保管且不会交出。能打开你已解锁设备的人仍然可以看到你能看到的内容，因此请保持设备锁定。如果你在 Ledger Chat 更换消息网络之前就在使用它，当时的副本未加密：你可以在**设置**的**存储**中将其删除。"
+ },
+ "The XMTP version is pinned in our `package-lock.json` (`@xmtp/wasm-bindings` 1.6.6). Its compiled module contains the X-Wing ML-KEM-768 suite used for Welcome messages.": {
+  "en": "Every group uses the suite `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519`, and no other. The version of the engine in the app is the commit in `scripts/wire/source.txt`.",
+  "es": "Todos los grupos usan la suite `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519`, y ninguna otra. La versión del motor que lleva la app es el commit de `scripts/wire/source.txt`.",
+  "de": "Jede Gruppe nutzt die Suite `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519` und keine andere. Die Version des Moduls in der App ist der Commit in `scripts/wire/source.txt`.",
+  "ru": "Все группы используют набор `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519` и никакой другой. Версия движка в приложении — коммит из `scripts/wire/source.txt`.",
+  "zh": "所有群组都使用 `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519` 套件，不使用其他套件。应用中的引擎版本即 `scripts/wire/source.txt` 中的提交。"
+ },
+ "The encrypted format follows XMTP's RemoteAttachment scheme, but Ledger Chat sends it as its own text message, so other XMTP apps show it as text rather than as a file.": {
+  "en": "The encrypted format follows RemoteAttachment, a published scheme. Ledger Chat sends it as its own text message.",
+  "es": "El formato cifrado sigue RemoteAttachment, un esquema publicado. Ledger Chat lo envía como su propio mensaje de texto.",
+  "de": "Das verschlüsselte Format folgt RemoteAttachment, einem veröffentlichten Schema. Ledger Chat sendet es als eigene Textnachricht.",
+  "ru": "Зашифрованный формат следует опубликованной схеме RemoteAttachment. Ledger Chat отправляет его собственным текстовым сообщением.",
+  "zh": "加密格式遵循已公开的 RemoteAttachment 方案。Ledger Chat 将其作为自己的文本消息发送。"
+ },
+ "The first channel is an XMTP group. Our server keeps only its identifier.": {
+  "en": "The first channel is an MLS group. Its posts go through our message server already encrypted.",
+  "es": "El primer canal es un grupo MLS. Sus publicaciones pasan por nuestro servidor de mensajes ya cifradas.",
+  "de": "Der erste Kanal ist eine MLS-Gruppe. Ihre Beiträge laufen bereits verschlüsselt über unseren Nachrichtenserver.",
+  "ru": "Первый канал — это группа MLS. Её публикации проходят через наш сервер сообщений уже зашифрованными.",
+  "zh": "第一个频道是一个 MLS 群组。其帖子在经过我们的消息服务器时已经加密。"
+ },
+ "The ring, the answer, a decline and a hang up travel as encrypted XMTP messages, so a call reaches the other person wherever they are in the app, without the conversation open.": {
+  "en": "The ring, the answer, a decline and a hang up travel as encrypted messages, so a call reaches the other person wherever they are in the app, without the conversation open.",
+  "es": "El tono de llamada, la respuesta, el rechazo y el colgado viajan como mensajes cifrados, así que una llamada llega a la otra persona esté donde esté dentro de la aplicación, sin tener la conversación abierta.",
+  "de": "Klingeln, Annehmen, Ablehnen und Auflegen werden als verschlüsselte Nachrichten übertragen, sodass ein Anruf die andere Person erreicht, wo immer sie sich in der App befindet, auch ohne geöffnetes Gespräch.",
+  "ru": "Вызов, ответ, отклонение и завершение передаются зашифрованными сообщениями, поэтому звонок доходит до собеседника, где бы в приложении он ни находился, даже если переписка не открыта.",
+  "zh": "响铃、接听、拒绝和挂断都以加密消息的形式传输，因此无论对方在应用中的哪个位置，即使没有打开该对话，通话也能到达对方。"
+ },
+ "There is one delivery path. When XMTP cannot deliver, typically because the recipient has no XMTP installation yet, the message stays on the sender's device as not sent. Until 29 October 2026 the client could submit it to our server, which stored it in a form it could read. No route accepts such a message any more. The rows left in the database belong to the accounts that sent or received them and are deleted with either account.": {
+  "en": "There is one delivery path. While there is no connection, or the recipient has no device that can receive, the message waits on the sender's device. Until 29 October 2026 the client could submit it to our server in a form it could read. No route accepts such a message any more. The rows left in the database belong to the accounts that sent or received them and are deleted with either account.",
+  "es": "Hay un solo camino de entrega. Mientras no hay conexión, o quien recibe no tiene un dispositivo que pueda recibir, el mensaje espera en el dispositivo de quien lo envía. Hasta el 29 de octubre de 2026 el cliente podía entregarlo a nuestro servidor en una forma que este podía leer. Ninguna ruta acepta ya un mensaje así. Las filas que quedan en la base de datos pertenecen a las cuentas que los enviaron o recibieron y se borran con cualquiera de ellas.",
+  "de": "Es gibt nur einen Zustellweg. Solange keine Verbindung besteht oder die empfangende Person kein empfangsbereites Gerät hat, wartet die Nachricht auf dem Gerät des Absenders. Bis zum 29. Oktober 2026 konnte der Client sie in einer für ihn lesbaren Form an unseren Server übergeben. Keine Route nimmt eine solche Nachricht mehr an. Die in der Datenbank verbliebenen Zeilen gehören den Konten, die sie gesendet oder empfangen haben, und werden mit einem der beiden Konten gelöscht.",
+  "ru": "Путь доставки один. Пока нет связи или у получателя нет устройства, способного принимать, сообщение ждёт на устройстве отправителя. До 29 октября 2026 года клиент мог передать его нашему серверу в виде, который тот мог прочитать. Теперь ни один маршрут такое сообщение не принимает. Оставшиеся в базе строки принадлежат аккаунтам, которые их отправили или получили, и удаляются вместе с любым из них.",
+  "zh": "送达途径只有一条。没有网络连接，或接收方没有可以接收的设备时，消息会在发送方的设备上等待。2026 年 10 月 29 日之前，客户端可以将其以服务器可读的形式提交到我们的服务器。现在没有任何路由接受这样的消息。数据库中留下的记录属于发送或接收它们的账户，并会随任一账户一起删除。"
+ },
+ "This note states, for each cryptographic layer of Ledger Chat, which quantum threat applies, what has been deployed against it and how each statement was verified. Three layers already establish keys with hybrid ML-KEM-768 and X25519: the connection to ledgerchat.org, the XMTP Welcome messages that carry the secrets of every conversation, and the transfer of keys to a new device or a linked computer. Every other layer remains classical, and its migration follows Aztec, Ethereum, XMTP and the platforms we run on, on the dates given in section 5.": {
+  "en": "This note states, for each cryptographic layer of Ledger Chat, which quantum threat applies, what has been deployed against it and how each statement was verified. Three layers already establish keys with hybrid ML-KEM-768 and X25519: the connection to ledgerchat.org, the messages of every conversation, and the transfer of keys to a new device or a linked computer. Every other layer remains classical, and its migration follows Aztec, Ethereum and the platforms we run on, on the dates given in section 5.",
+  "es": "Esta nota establece, para cada capa criptográfica de Ledger Chat, qué amenaza cuántica le afecta, qué se ha desplegado contra ella y cómo se verificó cada afirmación. Tres capas ya establecen claves con ML-KEM-768 y X25519 híbridos: la conexión con ledgerchat.org, los mensajes de cada conversación y el envío de claves a un dispositivo nuevo o a un ordenador vinculado. Todas las demás capas siguen siendo clásicas, y su migración sigue a Aztec, Ethereum y las plataformas sobre las que funcionamos, en las fechas de la sección 5.",
+  "de": "Diese Notiz legt für jede kryptografische Schicht von Ledger Chat dar, welche Quantenbedrohung sie betrifft, was dagegen eingesetzt wurde und wie jede Aussage überprüft wurde. Drei Schichten vereinbaren Schlüssel bereits mit hybridem ML-KEM-768 und X25519: die Verbindung zu ledgerchat.org, die Nachrichten jeder Unterhaltung, und die Übertragung von Schlüsseln auf ein neues Gerät oder einen verknüpften Computer. Alle anderen Schichten bleiben klassisch, und ihre Umstellung folgt Aztec, Ethereum und den Plattformen, auf denen wir laufen, zu den in Abschnitt 5 genannten Terminen.",
+  "ru": "В этой заметке для каждого криптографического уровня Ledger Chat указано, какая квантовая угроза к нему относится, что против неё развёрнуто и как проверено каждое утверждение. Три уровня уже согласуют ключи с помощью гибридных ML-KEM-768 и X25519: соединение с ledgerchat.org, сообщения каждой переписки, и передача ключей на новое устройство или связанный компьютер. Все остальные уровни остаются классическими, и их переход следует за Aztec, Ethereum и платформами, на которых мы работаем, в сроки из раздела 5.",
+  "zh": "本说明针对 Ledger Chat 的每个密码学层，说明适用的量子威胁、已部署的对策以及每项陈述的验证方式。已有三层使用混合 ML-KEM-768 与 X25519 建立密钥：与 ledgerchat.org 的连接、每个对话的消息，以及向新设备或已关联电脑传送密钥。其他各层仍是经典算法，其迁移将按第 5 节所列日期，跟随 Aztec、Ethereum 以及我们所依托的平台进行。"
+ },
+ "This page lists what each party can read: the people in a conversation, our server, the XMTP network and anyone watching Aztec. It is written from the code, and the same pull request that changes the code changes this page. The repository keeps the same list with file references in `docs/privacy/DATA_INVENTORY.md`.": {
+  "en": "This page lists what each party can read: the people in a conversation, our servers and anyone watching Aztec. It is written from the code, and the same pull request that changes the code changes this page. The repository keeps the same list with file references in `docs/privacy/DATA_INVENTORY.md`.",
+  "es": "Esta página enumera lo que puede leer cada parte: las personas de una conversación, nuestros servidores y cualquiera que observe Aztec. Está redactada a partir del código, y la misma pull request que cambia el código cambia esta página. El repositorio mantiene la misma lista, con referencias a archivos, en `docs/privacy/DATA_INVENTORY.md`.",
+  "de": "Diese Seite listet auf, was jede Partei lesen kann: die Personen in einem Gespräch, unsere Server und jeder, der Aztec beobachtet. Sie ist aus dem Code abgeleitet, und derselbe Pull-Request, der den Code ändert, ändert auch diese Seite. Das Repository führt dieselbe Liste mit Dateiverweisen in `docs/privacy/DATA_INVENTORY.md`.",
+  "ru": "На этой странице перечислено, что может прочитать каждая сторона: участники переписки, наши серверы и любой наблюдатель за Aztec. Она составлена по коду, и тот же pull request, который меняет код, меняет и эту страницу. В репозитории тот же список со ссылками на файлы хранится в `docs/privacy/DATA_INVENTORY.md`.",
+  "zh": "本页列出每一方能够读取的内容：对话中的人、我们的服务器，以及任何观察 Aztec 的人。本页依据代码编写，修改代码的同一个拉取请求也会修改本页。代码仓库在 `docs/privacy/DATA_INVENTORY.md` 中保存了同一份列表，并附有文件引用。"
+ },
+ "Three ideas shape the product. Your account is a **passkey** held by your own device. Proving once with **ZKPassport** that you are one real person, from the chip of a passport or ID card and a face match made on your phone, is optional for chatting: it adds the verified seal, and private payments, which are by invitation, need it. Your conversations are **encrypted end to end** with the XMTP protocol, and your private payments run on **Aztec**, a privacy network on Ethereum.": {
+  "en": "Three ideas shape the product. Your account is a **passkey** held by your own device. Proving once with **ZKPassport** that you are one real person, from the chip of a passport or ID card and a face match made on your phone, is optional for chatting: it adds the verified seal, and private payments, which are by invitation, need it. Your conversations are **encrypted end to end** with MLS, an IETF standard, and your private payments run on **Aztec**, a privacy network on Ethereum.",
+  "es": "Tres ideas dan forma al producto. Tu cuenta es una **passkey** que guarda tu propio dispositivo. Demostrar una vez con **ZKPassport** que eres una persona real, a partir del chip de un pasaporte o documento de identidad y de una comparación facial hecha en tu teléfono, es opcional para chatear: añade el sello de verificada, y los pagos privados, que son por invitación, lo necesitan. Tus conversaciones están **cifradas de extremo a extremo** con MLS, un estándar del IETF, y tus pagos privados funcionan sobre **Aztec**, una red de privacidad sobre Ethereum.",
+  "de": "Drei Ideen prägen das Produkt. Ihr Konto ist ein **Passkey**, den Ihr eigenes Gerät aufbewahrt. Einmal mit **ZKPassport** nachzuweisen, dass Sie ein echter Mensch sind, anhand des Chips eines Reisepasses oder Ausweises und eines Gesichtsabgleichs auf Ihrem Telefon, ist zum Chatten freiwillig: Es ergänzt das Verifiziert-Siegel, und private Zahlungen, die es nur auf Einladung gibt, setzen es voraus. Ihre Gespräche sind mit MLS, einem IETF-Standard, **Ende-zu-Ende-verschlüsselt**, und Ihre privaten Zahlungen laufen auf **Aztec**, einem Privatsphäre-Netzwerk auf Ethereum.",
+  "ru": "Продукт строится на трёх идеях. Ваш аккаунт — это **ключ доступа** (passkey), который хранит ваше собственное устройство. Один раз подтвердить с помощью **ZKPassport**, что вы реальный человек, по чипу паспорта или удостоверения личности и сверке лица на вашем телефоне, для переписки необязательно: это добавляет отметку о подтверждении и требуется для приватных платежей, которые доступны по приглашению. Ваши переписки **защищены сквозным шифрованием** по стандарту IETF MLS, а приватные платежи работают в **Aztec**, сети конфиденциальности на Ethereum.",
+  "zh": "这款产品建立在三个理念之上。你的账户是一把由你自己的设备保管的**通行密钥**（passkey）。你可以通过 **ZKPassport** 一次性证明自己是真人：读取护照或身份证的芯片，并在你的手机上完成人脸比对。聊天不需要这一步；它会添加已验证标记；仅限受邀者使用的私密支付也需要它。你的对话通过 IETF 标准 MLS 进行**端到端加密**，你的私密支付运行在 **Aztec** 上，这是一个基于以太坊的隐私网络。"
+ },
+ "Three layers already establish keys with hybrid ML-KEM-768 and X25519: the connection to ledgerchat.org, the XMTP Welcome messages, and the keys that travel when you add a device or link a computer. Payments, proofs and signatures remain classical and move with Aztec and Ethereum. The full analysis is in [Post-quantum plan](/docs/post-quantum).": {
+  "en": "Three layers already establish keys with hybrid ML-KEM-768 and X25519: the connection to ledgerchat.org, the keys of every conversation, and the keys that travel when you add a device or link a computer. Payments, proofs and signatures remain classical and move with Aztec and Ethereum. The full analysis is in [Post-quantum plan](/docs/post-quantum).",
+  "es": "Tres capas ya establecen sus claves con el híbrido de ML-KEM-768 y X25519: la conexión con ledgerchat.org, las claves de cada conversación y las claves que viajan al añadir un dispositivo o vincular un ordenador. Los pagos, las pruebas y las firmas siguen siendo clásicos y avanzan con Aztec y Ethereum. El análisis completo está en [Plan post-cuántico](/docs/post-quantum).",
+  "de": "Drei Schichten vereinbaren ihre Schlüssel bereits hybrid mit ML-KEM-768 und X25519: die Verbindung zu ledgerchat.org, die Schlüssel jeder Unterhaltung und die Schlüssel, die beim Hinzufügen eines Geräts oder Verknüpfen eines Computers übertragen werden. Zahlungen, Beweise und Signaturen bleiben klassisch und ziehen mit Aztec und Ethereum um. Die vollständige Analyse steht im [Post-Quanten-Plan](/docs/post-quantum).",
+  "ru": "Три уровня уже согласуют ключи гибридно, с ML-KEM-768 и X25519: соединение с ledgerchat.org, ключи каждой переписки и ключи, которые передаются при добавлении устройства или привязке компьютера. Платежи, доказательства и подписи остаются классическими и перейдут вместе с Aztec и Ethereum. Полный анализ — в [Постквантовом плане](/docs/post-quantum).",
+  "zh": "已有三层使用 ML-KEM-768 与 X25519 的混合方式建立密钥：与 ledgerchat.org 的连接、每个对话的密钥，以及添加设备或关联电脑时传输的密钥。支付、证明和签名仍是经典算法，将随 Aztec 和以太坊一起迁移。完整分析见[后量子计划](/docs/post-quantum)。"
+ },
+ "When the creator's secure messaging is ready, the first channel is an XMTP MLS group, encrypted end to end like a direct message. Our server stores only the group's identifier and refuses to store posts for it.": {
+  "en": "When the creator's secure messaging is ready, the first channel is an MLS group, encrypted end to end like a direct message. Its posts go through our message server as ciphertext, and our servers refuse to store them in a form they could read.",
+  "es": "Cuando la mensajería segura del creador está lista, el primer canal es un grupo MLS, cifrado de extremo a extremo como un mensaje directo. Sus publicaciones pasan por nuestro servidor de mensajes como texto cifrado, y nuestros servidores se niegan a guardarlas en una forma que puedan leer.",
+  "de": "Ist die sichere Nachrichtenübermittlung des Erstellers bereit, ist der erste Kanal eine MLS-Gruppe, Ende-zu-Ende-verschlüsselt wie eine Direktnachricht. Ihre Beiträge laufen als Chiffretext über unseren Nachrichtenserver, und unsere Server weigern sich, sie in lesbarer Form zu speichern.",
+  "ru": "Когда у создателя готов защищённый обмен сообщениями, первый канал является группой MLS со сквозным шифрованием, как и личное сообщение. Публикации проходят через наш сервер сообщений как шифротекст, и наши серверы отказываются хранить их в читаемом виде.",
+  "zh": "当创建者的安全消息已就绪时，第一个频道是一个 MLS 群组，像私信一样端到端加密。其帖子以密文形式经过我们的消息服务器，我们的服务器拒绝以可读形式存储它们。"
+ },
+ "Where each kind of data ends up. No message goes through our server.": {
+  "en": "Where each kind of data ends up. Messages reach our server already encrypted.",
+  "es": "Dónde acaba cada tipo de dato. Los mensajes llegan a nuestro servidor ya cifrados.",
+  "de": "Wo jede Art von Daten landet. Nachrichten erreichen unseren Server bereits verschlüsselt.",
+  "ru": "Где оказываются данные каждого вида. Сообщения приходят на наш сервер уже зашифрованными.",
+  "zh": "每类数据最终存放在哪里。消息到达我们的服务器时已经加密。"
+ },
+ "Who you talk to and when, for XMTP messages": {
+  "en": "Who you talk to and when",
+  "es": "Con quién hablas y cuándo",
+  "de": "Mit wem Sie wann sprechen",
+  "ru": "С кем и когда вы общаетесь",
+  "zh": "你与谁交谈、何时交谈"
+ },
+ "X-Wing (ML-KEM-768 + X25519) confirmed in the XMTP version we ship, protecting the secrets of every conversation.": {
+  "en": "X25519 and ML-KEM-768 together in every conversation, also when the keys change.",
+  "es": "X25519 y ML-KEM-768 juntos en cada conversación, también cuando cambian las claves.",
+  "de": "X25519 und ML-KEM-768 zusammen in jeder Unterhaltung, auch wenn die Schlüssel wechseln.",
+  "ru": "X25519 и ML-KEM-768 вместе в каждой переписке, в том числе при смене ключей.",
+  "zh": "每个对话都同时使用 X25519 和 ML-KEM-768，更换密钥时也是如此。"
+ },
+ "XMTP": {
+  "en": "Message network",
+  "es": "Red de mensajes",
+  "de": "Nachrichtennetz",
+  "ru": "Сеть сообщений",
+  "zh": "消息网络"
+ },
+ "XMTP Welcome": {
+  "en": "Group keys (MLS)",
+  "es": "Claves del grupo (MLS)",
+  "de": "Gruppenschlüssel (MLS)",
+  "ru": "Ключи группы (MLS)",
+  "zh": "群组密钥（MLS）"
+ },
+ "XMTP Welcome wrapper with X-Wing (ML-KEM-768 + X25519), HPKE": {
+  "en": "Group keys with X25519 and ML-KEM-768 together, in the MLS suite",
+  "es": "Claves del grupo con X25519 y ML-KEM-768 juntos, en la suite de MLS",
+  "de": "Gruppenschlüssel mit X25519 und ML-KEM-768 zusammen, in der MLS-Suite",
+  "ru": "Ключи группы с X25519 и ML-KEM-768 вместе, в наборе шифров MLS",
+  "zh": "群组密钥同时使用 X25519 和 ML-KEM-768，包含在 MLS 套件中"
+ },
+ "XMTP browser SDK, MLS": {
+  "en": "Our own message engine, MLS",
+  "es": "Nuestro propio motor de mensajes, MLS",
+  "de": "Unser eigenes Nachrichtenmodul, MLS",
+  "ru": "Наш собственный движок сообщений, MLS",
+  "zh": "我们自己的消息引擎，MLS"
+ },
+ "XMTP client": {
+  "en": "Message engine",
+  "es": "Motor de mensajes",
+  "de": "Nachrichtenmodul",
+  "ru": "Движок сообщений",
+  "zh": "消息引擎"
+ },
+ "XMTP client, MLS conversations and delivery.": {
+  "en": "The message engine, MLS conversations and delivery.",
+  "es": "El motor de mensajes, las conversaciones MLS y la entrega.",
+  "de": "Das Nachrichtenmodul, MLS-Gespräche und Zustellung.",
+  "ru": "Движок сообщений, переписки MLS и доставка.",
+  "zh": "消息引擎、MLS 对话和投递。"
+ },
+ "XMTP does not document whether a Welcome sent to an installation of another app on an older version uses X-Wing, and we have not inspected individual Welcome messages on the network.": {
+  "en": "The cipher suite is still a draft of the IETF (`draft-ietf-mls-pq-ciphersuites`). If it changes before it is a standard, our groups will have to move to the final one.",
+  "es": "La suite de cifrado es todavía un borrador del IETF (`draft-ietf-mls-pq-ciphersuites`). Si cambia antes de ser un estándar, nuestros grupos tendrán que pasar a la definitiva.",
+  "de": "Die Cipher-Suite ist noch ein Entwurf der IETF (`draft-ietf-mls-pq-ciphersuites`). Ändert sie sich, bevor sie Standard ist, müssen unsere Gruppen zur endgültigen wechseln.",
+  "ru": "Набор шифров пока является черновиком IETF (`draft-ietf-mls-pq-ciphersuites`). Если он изменится до принятия стандарта, нашим группам придётся перейти на окончательный.",
+  "zh": "该密码套件仍是 IETF 草案（`draft-ietf-mls-pq-ciphersuites`）。如果它在成为标准之前发生变化，我们的群组就必须迁移到最终版本。"
+ },
+ "XMTP installation keys": {
+  "en": "Message keys of the device",
+  "es": "Claves de mensajes del dispositivo",
+  "de": "Nachrichtenschlüssel des Geräts",
+  "ru": "Ключи сообщений устройства",
+  "zh": "设备的消息密钥"
+ },
+ "XMTP message itself": {
+  "en": "message itself",
+  "es": "propio mensaje",
+  "de": "Nachricht selbst",
+  "ru": "само сообщение",
+  "zh": "消息本身"
+ },
+ "XMTP network": {
+  "en": "Message network",
+  "es": "Red de mensajes",
+  "de": "Nachrichtennetz",
+  "ru": "Сеть сообщений",
+  "zh": "消息网络"
+ },
+ "XMTP nodes": {
+  "en": "Our message server",
+  "es": "Nuestro servidor de mensajes",
+  "de": "Unser Nachrichtenserver",
+  "ru": "Наш сервер сообщений",
+  "zh": "我们的消息服务器"
+ },
+ "XMTP nodes can see that encrypted data was sent to a conversation and when. They cannot read it.": {
+  "en": "Our message server sees which accounts share a conversation, when each device writes, and the rough size. It cannot read what is written.",
+  "es": "Nuestro servidor de mensajes ve qué cuentas comparten una conversación, cuándo escribe cada dispositivo y el tamaño aproximado. No puede leer lo que se escribe.",
+  "de": "Unser Nachrichtenserver sieht, welche Konten ein Gespräch teilen, wann jedes Gerät schreibt und die ungefähre Größe. Was geschrieben wird, kann er nicht lesen.",
+  "ru": "Наш сервер сообщений видит, какие аккаунты состоят в одной переписке, когда пишет каждое устройство и примерный размер. Прочитать написанное он не может.",
+  "zh": "我们的消息服务器能看到哪些账户在同一对话中、每台设备何时发送以及大致大小。它无法读取所写的内容。"
+ },
+ "XMTP nodes store and forward it": {
+  "en": "Our message server stores and forwards it",
+  "es": "Nuestro servidor de mensajes lo guarda y lo reenvía",
+  "de": "Unser Nachrichtenserver speichert sie und leitet sie weiter",
+  "ru": "Наш сервер сообщений хранит и пересылает его",
+  "zh": "我们的消息服务器存储并转发消息"
+ },
+ "XMTP nodes store ciphertext so that offline recipients can collect it. At the time of writing they are operated by a single company and retain payloads without a time limit. Decrypted history is stored in the browser.": {
+  "en": "Our message server stores ciphertext for 90 days so that offline recipients can collect it. It knows which accounts and devices share a group, when each device writes and which of seven sizes the message has. Decrypted history is stored, encrypted again, in the browser.",
+  "es": "Nuestro servidor de mensajes guarda el texto cifrado durante 90 días para que los destinatarios sin conexión puedan recogerlo. Sabe qué cuentas y dispositivos comparten un grupo, cuándo escribe cada dispositivo y cuál de siete tamaños tiene el mensaje. El historial descifrado se guarda, cifrado de nuevo, en el navegador.",
+  "de": "Unser Nachrichtenserver speichert den Chiffretext 90 Tage, damit Empfänger, die offline sind, ihn abholen können. Er weiß, welche Konten und Geräte eine Gruppe teilen, wann jedes Gerät schreibt und welche von sieben Größen die Nachricht hat. Der entschlüsselte Verlauf wird, erneut verschlüsselt, im Browser gespeichert.",
+  "ru": "Наш сервер сообщений хранит шифротекст 90 дней, чтобы получатели, находящиеся не в сети, могли его забрать. Он знает, какие аккаунты и устройства состоят в одной группе, когда пишет каждое устройство и какой из семи размеров у сообщения. Расшифрованная история хранится в браузере, зашифрованная заново.",
+  "zh": "我们的消息服务器将密文保存 90 天，以便离线的收件人取回。它知道哪些账户和设备在同一群组中、每台设备何时发送，以及消息属于七种大小中的哪一种。解密后的历史记录会重新加密并保存在浏览器中。"
+ },
+ "XMTP nodes store ciphertext; only the two devices can read it.": {
+  "en": "Our message server stores ciphertext; only the two devices can read it.",
+  "es": "Nuestro servidor de mensajes guarda texto cifrado; solo los dos dispositivos pueden leerlo.",
+  "de": "Unser Nachrichtenserver speichert Geheimtext; nur die beiden Geräte können ihn lesen.",
+  "ru": "Наш сервер сообщений хранит шифртекст; прочитать его могут только два устройства.",
+  "zh": "我们的消息服务器存储的是密文；只有两台设备能够读取。"
+ },
+ "XMTP nodes store the encrypted data so a recipient who is offline can receive it later. How long they keep it is decided by XMTP, not by us. XMTP is moving from a network run by XMTP Labs to [independent node operators](https://xmtp.org/decentralization).": {
+  "en": "Our message server keeps the encrypted data for 90 days, so that somebody who is offline can receive it later. Then it is deleted.",
+  "es": "Nuestro servidor de mensajes guarda los datos cifrados durante 90 días, para que quien esté sin conexión pueda recibirlos más tarde. Después se borran.",
+  "de": "Unser Nachrichtenserver behält die verschlüsselten Daten 90 Tage, damit jemand, der offline ist, sie später empfangen kann. Danach werden sie gelöscht.",
+  "ru": "Наш сервер сообщений хранит зашифрованные данные 90 дней, чтобы тот, кто не в сети, мог получить их позже. Затем они удаляются.",
+  "zh": "我们的消息服务器将加密数据保存 90 天，让离线的人之后可以收到。之后数据会被删除。"
+ },
+ "XMTP releases that extend post-quantum protection are adopted after review.": {
+  "en": "Post-quantum signatures for messages, when there is a standard for MLS and it has been reviewed.",
+  "es": "Firmas poscuánticas para los mensajes, cuando haya un estándar para MLS y se haya revisado.",
+  "de": "Post-Quanten-Signaturen für Nachrichten, sobald es einen Standard für MLS gibt und er geprüft ist.",
+  "ru": "Постквантовые подписи сообщений, когда для MLS появится стандарт и он будет проверен.",
+  "zh": "当 MLS 有了标准并经过审查后，为消息采用后量子签名。"
+ },
+ "XMTP uses **Messaging Layer Security** (MLS), the IETF standard published as [RFC 9420](https://www.rfc-editor.org/rfc/rfc9420). Each device has its own keys, created in your browser the first time you allow secure messaging. Keys are rotated as the conversation continues, so a key taken from a device later does not unlock earlier messages.": {
+  "en": "Our engine uses **Messaging Layer Security** (MLS), the IETF standard published as [RFC 9420](https://www.rfc-editor.org/rfc/rfc9420). Each device has its own keys, created in your browser the first time you allow secure messaging. Keys are rotated as the conversation continues, so a key taken from a device later does not unlock earlier messages.",
+  "es": "Nuestro motor usa **Messaging Layer Security** (MLS), el estándar del IETF publicado como [RFC 9420](https://www.rfc-editor.org/rfc/rfc9420). Cada dispositivo tiene sus propias claves, creadas en tu navegador la primera vez que permites la mensajería segura. Las claves se rotan a medida que avanza la conversación, de modo que una clave obtenida más tarde de un dispositivo no desbloquea los mensajes anteriores.",
+  "de": "Unser Nachrichtenmodul verwendet **Messaging Layer Security** (MLS), den IETF-Standard, der als [RFC 9420](https://www.rfc-editor.org/rfc/rfc9420) veröffentlicht wurde. Jedes Gerät hat eigene Schlüssel, die in Ihrem Browser erzeugt werden, wenn Sie zum ersten Mal sichere Nachrichten erlauben. Die Schlüssel werden im Verlauf des Gesprächs rotiert, sodass ein später von einem Gerät entwendeter Schlüssel frühere Nachrichten nicht entschlüsselt.",
+  "ru": "Наш движок использует **Messaging Layer Security** (MLS) — стандарт IETF, опубликованный как [RFC 9420](https://www.rfc-editor.org/rfc/rfc9420). У каждого устройства есть собственные ключи, создаваемые в вашем браузере при первом разрешении защищённого обмена сообщениями. По ходу переписки ключи меняются, поэтому ключ, позже похищенный с устройства, не открывает более ранние сообщения.",
+  "zh": "我们的引擎 使用 **Messaging Layer Security**（MLS），即以 [RFC 9420](https://www.rfc-editor.org/rfc/rfc9420) 发布的 IETF 标准。每台设备都有自己的密钥，在你首次允许安全消息时于浏览器中生成。密钥会随着对话的进行而轮换，因此之后从设备中窃取的密钥无法解开更早的消息。"
+ },
+ "XMTP with MLS, encrypted in the browser.": {
+  "en": "Our own engine, with MLS, encrypted in the browser.",
+  "es": "Nuestro propio motor, con MLS, cifrado en el navegador.",
+  "de": "Unser eigenes Modul, mit MLS, im Browser verschlüsselt.",
+  "ru": "Наш собственный движок с MLS, шифрование в браузере.",
+  "zh": "我们自己的引擎，基于 MLS，在浏览器中加密。"
+ },
+ "Your browser sends the encrypted message to the XMTP network directly. Our server is not involved.": {
+  "en": "Your browser sends the encrypted message to our message server, which gives it its place in the conversation. It has no key to open it.",
+  "es": "Tu navegador envía el mensaje cifrado a nuestro servidor de mensajes, que le da su lugar en la conversación. No tiene ninguna clave para abrirlo.",
+  "de": "Ihr Browser sendet die verschlüsselte Nachricht an unseren Nachrichtenserver, der ihr den Platz im Gespräch gibt. Er hat keinen Schlüssel, um sie zu öffnen.",
+  "ru": "Ваш браузер отправляет зашифрованное сообщение на наш сервер сообщений, и тот определяет его место в переписке. Ключа, чтобы открыть его, у сервера нет.",
+  "zh": "你的浏览器将加密消息发送到我们的消息服务器，由它确定消息在对话中的位置。它没有打开消息的密钥。"
+ },
+ "Your conversation history is stored in your browser on each device. If you clear your browser data, or use a private window, the history on that device is removed. It can be downloaded again from XMTP only for as long as the network keeps it and only on a device that holds valid keys.": {
+  "en": "Your conversation history is stored in your browser on each device, encrypted. If you clear your browser data, or use a private window, the history on that device is removed, and our server cannot give it back. Another device of yours can, or a backup file that you saved.",
+  "es": "El historial de tus conversaciones se guarda cifrado en el navegador de cada dispositivo. Si borras los datos del navegador o usas una ventana privada, el historial de ese dispositivo se elimina, y nuestro servidor no puede devolvértelo. Sí puede otro dispositivo tuyo, o un archivo de copia que hayas guardado.",
+  "de": "Ihr Gesprächsverlauf liegt verschlüsselt im Browser jedes Geräts. Wenn Sie die Browserdaten löschen oder ein privates Fenster verwenden, wird der Verlauf auf diesem Gerät entfernt, und unser Server kann ihn nicht zurückgeben. Ein anderes Ihrer Geräte kann es, oder eine Sicherungsdatei, die Sie gespeichert haben.",
+  "ru": "История переписок хранится в зашифрованном виде в браузере каждого устройства. Если очистить данные браузера или открыть приватное окно, история на этом устройстве удаляется, и наш сервер не может её вернуть. Это может другое ваше устройство или сохранённый вами файл резервной копии.",
+  "zh": "你的对话历史以加密形式保存在每台设备的浏览器中。如果你清除浏览器数据或使用隐私窗口，该设备上的历史记录会被删除，我们的服务器无法恢复它。你的另一台设备，或你保存的备份文件可以恢复。"
+ },
+ "Your device talks to our servers for accounts and communities, to XMTP for messages, and to blockchains for payments you sign.": {
+  "en": "Your device talks to our servers for accounts and communities, to our message server for messages, and to blockchains for payments you sign.",
+  "es": "Tu dispositivo se comunica con nuestros servidores para las cuentas y las comunidades, con nuestro servidor de mensajes para los mensajes y con las cadenas de bloques para los pagos que firmas.",
+  "de": "Ihr Gerät kommuniziert mit unseren Servern für Konten und Communities, mit unserem Nachrichtenserver für Nachrichten und mit Blockchains für Zahlungen, die Sie signieren.",
+  "ru": "Ваше устройство обращается к нашим серверам за аккаунтами и сообществами, к нашему серверу сообщений — за сообщениями, а к блокчейнам — за подписанными вами платежами.",
+  "zh": "你的设备与我们的服务器通信以处理账户和社区，与我们的消息服务器通信以传递消息，与区块链通信以完成你签署的付款。"
+ },
+ "Your messages go from your device to the XMTP network, already encrypted. If the network cannot be reached, or the other person has not set up secure messaging yet, the message is not sent another way: it stays on your device, marked **Not sent**, with a **Retry** button.": {
+  "en": "Your messages go from your device to our message server, already encrypted. Without a connection, a message waits on your device and goes out by itself when the connection is back. If it could not be sent, it stays there marked **Not sent**, with a **Retry** button.",
+  "es": "Tus mensajes van de tu dispositivo a nuestro servidor de mensajes ya cifrados. Sin conexión, el mensaje espera en tu dispositivo y sale solo cuando vuelve. Si no se ha podido enviar, se queda ahí marcado como **No enviado**, con un botón **Reintentar**.",
+  "de": "Ihre Nachrichten gehen bereits verschlüsselt von Ihrem Gerät an unseren Nachrichtenserver. Ohne Verbindung wartet eine Nachricht auf Ihrem Gerät und geht von selbst hinaus, sobald die Verbindung wieder da ist. Konnte sie nicht gesendet werden, bleibt sie dort als **Nicht gesendet** markiert, mit einer Schaltfläche **Erneut versuchen**.",
+  "ru": "Ваши сообщения уходят с устройства на наш сервер сообщений уже зашифрованными. Без связи сообщение ждёт на устройстве и уходит само, когда связь вернётся. Если отправить не удалось, оно остаётся там с пометкой **Не отправлено** и кнопкой **Повторить**.",
+  "zh": "你的消息在离开设备前就已加密，然后发往我们的消息服务器。没有网络时，消息会在你的设备上等待，网络恢复后自动发出。如果未能发送，它会留在设备上，标记为**未发送**，并带有**重试**按钮。"
+ },
+ "[XMTP documentation](https://docs.xmtp.org)": {
+  "en": "[Our message protocol](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "es": "[Nuestro protocolo de mensajes](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "de": "[Unser Nachrichtenprotokoll](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "ru": "[Наш протокол сообщений](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "zh": "[我们的消息协议](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)"
+ },
+ "[XMTP: messaging security](https://xmtp.org/security)": {
+  "en": "[Our message protocol, which states what its protection does not cover](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "es": "[Nuestro protocolo de mensajes, que dice qué no cubre su protección](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "de": "[Unser Nachrichtenprotokoll, das angibt, was sein Schutz nicht abdeckt](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "ru": "[Наш протокол сообщений, где указано, чего его защита не охватывает](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)",
+  "zh": "[我们的消息协议，其中说明了其保护不涵盖的内容](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/docs/protocol/WIRE_SPEC.md)"
+ },
+ "`@xmtp/wasm-bindings` 1.6.6, pinned in `package-lock.json`: its compiled module contains `XWING_MLKEM_768_DRAFT_6` and `post_quantum_public_key`.": {
+  "en": "Every group uses the suite `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519`, and no other. The version of the engine in the app is the commit in `scripts/wire/source.txt`.",
+  "es": "Todos los grupos usan la suite `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519`, y ninguna otra. La versión del motor que lleva la app es el commit de `scripts/wire/source.txt`.",
+  "de": "Jede Gruppe nutzt die Suite `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519` und keine andere. Die Version des Moduls in der App ist der Commit in `scripts/wire/source.txt`.",
+  "ru": "Все группы используют набор `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519` и никакой другой. Версия движка в приложении — коммит из `scripts/wire/source.txt`.",
+  "zh": "所有群组都使用 `MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519` 套件，不使用其他套件。应用中的引擎版本即 `scripts/wire/source.txt` 中的提交。"
+ },
+ "`lib/xmtp/client.ts`": {
+  "en": "`lib/wire/client.ts`",
+  "es": "`lib/wire/client.ts`",
+  "de": "`lib/wire/client.ts`",
+  "ru": "`lib/wire/client.ts`",
+  "zh": "`lib/wire/client.ts`"
+ },
+ "`test/unit/xmtp/local-copy.test.ts`": {
+  "en": "`test/wire/client.test.ts`",
+  "es": "`test/wire/client.test.ts`",
+  "de": "`test/wire/client.test.ts`",
+  "ru": "`test/wire/client.test.ts`",
+  "zh": "`test/wire/client.test.ts`"
+ },
+ "in XMTP Welcome messages": {
+  "en": "in the keys of every chat",
+  "es": "en las claves de cada chat",
+  "de": "in den Schlüsseln jedes Chats",
+  "ru": "в ключах каждого чата",
+  "zh": "位于每个聊天的密钥中"
+ },
+ "sent over XMTP": {
+  "en": "sent in a chat",
+  "es": "enviados en un chat",
+  "de": "in einem Chat gesendet",
+  "ru": "отправленные в чате",
+  "zh": "在聊天中发送"
+ }
+}

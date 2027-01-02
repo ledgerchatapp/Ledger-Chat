@@ -138,12 +138,16 @@ function translateBlock(b: Block, tr: Tr): Block {
  */
 export function translatePage(page: DocPage, tr: Tr | null, locale?: string): DocPage {
   if (!tr) return page;
+  // An English reader has a dictionary too when the messages go on our own network (lib/docs/network.ts). The notes about the language are not for them.
+  const english = tr(ENGLISH_ONLY_NOTE) === ENGLISH_ONLY_NOTE;
   const head = { ...page, label: tr(page.label), title: page.title ? tr(page.title) : page.title, summary: tr(page.summary) };
   if (ENGLISH_ONLY_SLUGS.has(page.slug)) {
+    if (english) return page;
     const note: Block = { t: 'hint', tone: 'info', title: tr(NOTE_TITLE), text: tr(ENGLISH_ONLY_NOTE) };
     return { ...head, blocks: [note, ...page.blocks] };
   }
   const blocks = page.blocks.map((b) => translateBlock(b, tr));
+  if (english) return { ...head, blocks };
   if (ENGLISH_PREVAILS_SLUGS.has(page.slug)) {
     blocks.unshift({ t: 'hint', tone: 'info', title: tr(NOTE_TITLE), text: tr(ENGLISH_PREVAILS_NOTE) });
   } else if (locale && UNREVIEWED_TRANSLATIONS[page.slug]?.includes(locale)) {

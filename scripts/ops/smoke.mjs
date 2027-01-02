@@ -3,14 +3,17 @@
  * scripts/ops/smoke.mjs: is what has just been deployed well? Asks public pages and reads the answer: it writes nothing, signs
  * in nobody and sends no data. Run by .github/workflows/post-deploy.yml after each deploy, and by hand:
  *
- *   node scripts/ops/smoke.mjs https://ledgerchat.org [commit]
+ *   node scripts/ops/smoke.mjs https://ledgerchat.org [commit] [the last commit of main]
+ *
+ * With the third, a site that already serves the last of main is well too: Railway says «live» of an older version once more when it puts it
+ * away, and this turned red for a site that was newer than what it was asked for (2 Jan 2027, three times in one morning).
  *
  * From a country where the app is closed (the runners of GitHub are in one) the pages say so instead of opening; that is
  * right, and it is told apart from a page that is broken. The pages Google Play asks for are the exception: they open everywhere
  * (lib/security/geoPolicy.ts), and closed is a failure. Google takes down an app whose child safety, account deletion or privacy
  * page does not load, and without assetlinks.json the Android app shows the browser's bar.
  */
-const [base = 'https://ledgerchat.org', commit = ''] = process.argv.slice(2); const origin = new URL(base).origin;
+const [base = 'https://ledgerchat.org', commit = '', last = ''] = process.argv.slice(2); const origin = new URL(base).origin;
 const results = []; const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`); };
 const get = async (path, headers = {}) => {
   for (let n = 0; ; n++) {
@@ -20,7 +23,8 @@ const get = async (path, headers = {}) => {
 
 const health = await get('/api/health?strict=1'); let body = {}; try { body = JSON.parse(health.text); } catch { /* said below */ }
 check('health', health.status === 200 && body.ok === true, `${health.status} ${(body.degraded ?? []).join(', ')}`.trim());
-if (commit) check('version', String(body.version?.commit ?? '').startsWith(commit.slice(0, 12)), `serves ${body.version?.commit ?? 'unknown'}, expected ${commit.slice(0, 12)}`);
+const serves = String(body.version?.commit ?? '');
+if (commit) check('version', [commit, last].some((c) => c && serves.startsWith(c.slice(0, 12))), `serves ${body.version?.commit ?? 'unknown'}, expected ${commit.slice(0, 12)}`);
 // 31 Dec 2026: a version went out that could not check a ZKPassport proof, and this said that all was well. The verifier loads by itself in up
 // to 20 s, and /api/status/summary keeps its answer for as long: it is asked again until it says something.
 let verifier = null;

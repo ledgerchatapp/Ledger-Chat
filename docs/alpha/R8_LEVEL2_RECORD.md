@@ -1,6 +1,6 @@
 # R8 Level 2 Record — Independent Two-Person Payments on Aztec Alpha
 
-> **Status: AWAITING ARCHIVED EVIDENCE FROM THE OPERATOR (29 December 2026).**
+> **Status: CLOSED AS A TASK by the operator (2 January 2027): the payments were made and arrive. Nobody asks for them again. This form is only for the day that the operator wants to publish the evidence.**
 > Per `CLAUDE.md` §5 and `docs/plan/PROTOCOLO_MAESTRO.md` §12, **no hash, block, device, or consent may be invented**. The operator reports that transfers between two non-operator people work (`docs/ALPHA_COMPLETE_HANDOFF.md` §126, `docs/UPGRADE_LOG.md` §738, and direct operator statements on 21, 25 and 29 Dec 2026; the last one says that the operator has checked and approved it). Public docs (`README.md`, `EVALUATION_DOSSIER.md`, `START_HERE.md`, `TRUST.md`, `SECURITY.md`) upgrade from "operator accounts only" to "Level 2 verified" **only after every field below is filled with real, verifiable evidence**.
 
 ## Required Fields (`PROTOCOLO_MAESTRO.md` §12)
