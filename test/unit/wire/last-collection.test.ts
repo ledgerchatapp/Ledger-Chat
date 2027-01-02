@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { wireAccount } from '@/lib/wire/account';
 import { bringOld, type Call, type OldFiles } from '@/lib/wire/import/bring';
 import { CLOSES } from '@/lib/wire/import/closes';
-import { AGAIN_MS, BUSY_MS, databaseNow, EVERY_MS, HOSTS, keepCollecting, LIMIT_MS, type Remembered, type Took } from '@/lib/wire/import/collect';
+import { AGAIN_MS, BUSY_MS, databaseNow, EVERY_MS, HOSTS, keepCollecting, LIMIT_MS, LONG_ENOUGH_MS, type Remembered, type Took } from '@/lib/wire/import/collect';
 import { InMemory } from '@/lib/wire/import/in-memory';
 import { oldNews } from '@/lib/wire/import/news';
 import { KEPT_HERE, onlyReads, READS } from '@/lib/wire/import/only-reads';
@@ -24,15 +24,16 @@ describe('when it is done', () => {
   /** Someone with the app open: `says` is how each try ends, and the last one goes on for ever. */
   function person(says: Took[], more: { remembered?: Remembered; db?: string | null; online?: () => boolean } = {}) {
     const limits: number[] = [];
-    let kept = more.remembered ?? null, brought = 0;
+    let kept = more.remembered ?? null, brought = 0, settled = 0;
     const stop = keepCollecting({
       brought: async () => { brought++; },
       database: async () => (more.db === undefined ? 'a.db3' : more.db),
+      settled: async () => { settled++; },
       take: async (_, limit) => { limits.push(limit); return says[Math.min(limits.length, says.length) - 1]!; },
       memory: { get: () => kept, set: (r) => { kept = r; } },
       online: more.online ?? (() => true),
     });
-    return { limits, stop, kept: () => kept, brought: () => brought, pass: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+    return { limits, stop, kept: () => kept, brought: () => brought, settled: () => settled > 0, pass: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
   }
 
   it('on opening the app, and every six hours, without a word', async () => {
@@ -46,6 +47,36 @@ describe('when it is done', () => {
     p.stop();
     await p.pass(EVERY_MS * 3);
     expect(p.limits).toHaveLength(2);
+  });
+  it('the groups of before go on once all of it has come, and not with a part', async () => {
+    const p = person(['part', 'failed', 'whole']);
+    await p.pass(0);
+    expect(p.settled()).toBe(false);
+    await p.pass(AGAIN_MS);
+    expect([p.limits.length, p.settled()]).toEqual([2, false]);
+    await p.pass(AGAIN_MS);
+    expect([p.limits.length, p.settled()]).toEqual([3, true]);
+    p.stop();
+  });
+  it('and if it never comes, after a day of trying, also if the app was closed meanwhile', async () => {
+    const p = person(['failed']);
+    await p.pass(LONG_ENOUGH_MS - AGAIN_MS);
+    expect(p.settled()).toBe(false);
+    p.stop();
+    const q = person(['failed'], { remembered: p.kept()! });
+    await q.pass(0);
+    expect(q.settled()).toBe(false);
+    await q.pass(2 * AGAIN_MS);
+    expect(q.settled()).toBe(true);
+    q.stop();
+  });
+  it('at once where there is no database, where it was whole a while ago, and once that network has closed', async () => {
+    for (const p of [person(['part'], { db: null }), person(['part'], { remembered: { whole: Date.now() - 60_000, missing: false, told: false } })]) { await p.pass(0); expect([p.limits.length, p.settled()]).toEqual([0, true]); p.stop(); }
+    vi.setSystemTime(CLOSES);
+    const late = person(['part']);
+    await late.pass(0);
+    expect([late.limits.length, late.settled()]).toEqual([0, true]);
+    late.stop();
   });
   it('not again if the app is opened a while later: when the six hours are over', async () => {
     const p = person(['whole'], { remembered: { whole: Date.now() - EVERY_MS / 2, missing: false, told: false } });

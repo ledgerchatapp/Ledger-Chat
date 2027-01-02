@@ -6,10 +6,10 @@ XMTP cierra su red el **1 de febrero de 2027**. El servidor de XMTP en fly.io se
 
 ## Antes, en este orden
 
-1. **El servidor, en Railway.** Decidido por el operador el 1 de enero de 2027. Los pasos están en [`infra/wire/README.md`](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/infra/wire/README.md) de Ledger-Chat-Wire, «On Railway»: su base de datos, su nombre (`wire.ledgerchat.org`) y la llave del registro de cuentas. Cabe en lo que incluye el plan. Cuando esté, `node wire/scripts/wire/look.mjs wss://wire.ledgerchat.org` tiene que decir «good» en todo. **Sin hacer.**
+1. **El servidor, en Railway.** Decidido por el operador el 1 de enero de 2027. Los pasos están en [`infra/wire/README.md`](https://github.com/ledgerchatapp/Ledger-Chat-Wire/blob/main/infra/wire/README.md) de Ledger-Chat-Wire, «On Railway»: su base de datos, su nombre (`wire.ledgerchat.org`) y la llave del registro de cuentas. Cabe en lo que incluye el plan. Cuando esté, `node wire/scripts/wire/look.mjs wss://wire.ledgerchat.org` tiene que decir «good» en todo. **Hecho el 2 de enero de 2027**, con dos réplicas y recuperación a un instante. La llave del registro se creó en Railway y solo está allí: el operador guarda una copia fuera.
    En fly.io hay otro desde el 28 de diciembre, que se apaga cuando la copia de prueba lleve una semana bien en Railway. Lo que sigue es de ese: `node scripts/wire/deploy.mjs`. Dice qué va a crear y cuánto cuesta, y no hace nada hasta que escribes SI. Unos 13 $ al mes para probar. Antes del paso 5 hay que subir la base de datos al plan Basic, y serán unos 50 $. **Hecho el 28 de diciembre de 2026.** La misma orden pone cada versión nueva.
 2. **La llave en Railway.** `WIRE_JWT_PRIVATE_JWK`, con el contenido de `private.jwk.json`. Después borra ese fichero. Con esto solo, la app sigue en XMTP. **Hecho el 28 de diciembre de 2026.**
-3. **Una copia de prueba.** Otra app con el interruptor encendido, conectada a nuestro servidor: `docs/wire/COPIA_DE_PRUEBA.md`.
+3. **Una copia de prueba.** Otra app con el interruptor encendido, conectada a nuestro servidor: `docs/wire/COPIA_DE_PRUEBA.md`. **Hecho el 2 de enero de 2027.**
 4. **Probarlo con móviles de verdad**, un iPhone y un Android, con una cuenta que tenga historial: entrar, ver los mensajes de antes, escribir a otra persona, cerrar la app a la fuerza y volver.
 
 ## ¿Seguimos? El 15 de enero

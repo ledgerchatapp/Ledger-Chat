@@ -115,6 +115,11 @@ export interface WireCalls {
   /** Some of the history of the old network. `mark` is for whoever brings it, to go on from there. */
   keepOld: [{ mark: string; people?: OldPerson[]; chats?: OldChat[]; messages?: OldMessage[] }, { leftOut: number; messages: number }];
   oldMark: [Record<string, never>, { mark: string; messages: number }];
+  /**
+   * The old network has been heard whole, or nobody is there any more. Until it is said, the groups of before can be read and do not go on: this
+   * browser may not know that somebody was put out of one of them, and it would let them in again.
+   */
+  oldSettled: [Record<string, never>, null];
   troubles: [Record<string, never>, WireTrouble[]];
   /** From here on nothing that the server says of anybody's devices is believed without its proof. Each time that the engine opens. */
   trustLog: [{ key: string }, null];

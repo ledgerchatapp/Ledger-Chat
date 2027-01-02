@@ -29,7 +29,7 @@ const [ANA, BEA, LEO] = ['1a', '2b', '3c'].map((b) => `0x${b.repeat(32)}` as con
 const ends: (() => void)[] = [];
 let server: Server;
 const eth = (a: string) => ({ identifier: a, identifierKind: 'Ethereum' as const });
-interface Phone { client: ChatClient; address: string; runner: Runner }
+interface Phone { client: ChatClient; address: string; runner: Runner; key: `0x${string}` }
 async function phone(key: `0x${string}`): Promise<Phone> {
   const wallet = privateKeyToAccount(key), sign = (text: string) => wallet.signMessage({ message: text });
   const core = await NativeCore.open(wallet.address);
@@ -38,7 +38,7 @@ async function phone(key: `0x${string}`): Promise<Phone> {
   await comeIn(runner);
   const client = await wireClient({ link: runner, sign });
   ends.push(() => { client.close(); core.end(); });
-  return { client, address: wallet.address, runner };
+  return { client, address: wallet.address, runner, key };
 }
 const files = (b = bytes): OldFiles => ({
   files: [{ name: 'xmtp-production-x.db3', source: { size: b.length, read: (at, n) => { if (at + n > b.length) throw new DamagedError('it ends before'); return b.subarray(at, at + n); } } }],
@@ -65,6 +65,7 @@ describe.skipIf(!built)('the history of the old network in ours', () => {
     const theirs = known.read.filter((m) => m.text !== null);
     expect([brought?.messages, brought?.damaged]).toEqual([theirs.length, false]);
     expect(await bring(ana)).toBeNull(); // nothing new the second time
+    await ana.runner.call('oldSettled', {}); // the old network has nothing more to say (lib/wire/import/collect.ts)
 
     // Each one, by its own name, as the old SDK gave it.
     for (const m of theirs) {
@@ -117,6 +118,30 @@ describe.skipIf(!built)('the history of the old network in ours', () => {
     server.cut(); // the owner looks for whoever is missing every time that she connects
     const his = await soon(async () => (await leo.client.conversations.listGroups())[0], (g) => g?.name === 'Familia, la buena');
     expect([await name(leo), (await his!.members()).length]).toEqual([await name(ana), 3]);
+  }, 60_000);
+
+  it('who was put out of a group there stays out, also for the device of its owner that had not heard of it', async () => {
+    const [ana, ben, leo] = [await phone(generatePrivateKey()), await phone(generatePrivateKey()), await phone(generatePrivateKey())];
+    const is = (p: Phone) => wireAccount(p.address)!, was = 'ab'.repeat(16);
+    const kept = (inside: Phone[]) => ({
+      mark: 'x', people: inside.map((p) => ({ account: is(p), address: p.address.toLowerCase() })),
+      chats: [{ was, owner: is(ana), people: inside.map(is), name: 'Familia', description: '', image: '', born: 1, inside: true }],
+    });
+    // The phone had the app open when Ben was put out. The computer did not, and begins with what there is in its files.
+    await ana.runner.call('keepOld', kept([ana, leo]));
+    await ana.runner.call('oldSettled', {});
+    const computer = await phone(ana.key);
+    await computer.runner.call('keepOld', kept([ana, ben, leo]));
+    const members = async () => (await (await ana.client.conversations.getConversationById(was) as ChatGroup | undefined)?.members() ?? []).map((m) => m.inboxId).sort();
+    expect(await soon(members, (m) => m.includes(is(leo)))).toEqual([is(ana), is(leo)].sort());
+    // Then it hears the old network, and the apps open and close. Before, he came back the first time.
+    for (const step of ['files', 'network', 'later']) {
+      if (step === 'network') { await computer.runner.call('keepOld', kept([ana, leo])); await computer.runner.call('oldSettled', {}); }
+      server.cut();
+      await new Promise((r) => { setTimeout(r, 2_000); });
+      expect([step, await members()]).toEqual([step, [is(ana), is(leo)].sort()]);
+    }
+    expect((await computer.client.conversations.listGroups()).map((g) => g.name)).toEqual(['Familia']);
   }, 60_000);
 
   it('stops and goes on, and what was decided here later stays', async () => {

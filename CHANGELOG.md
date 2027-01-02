@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Whoever was put out of a group before the change of network stays out (2 January 2027)
+
+- Somebody put out of a group on the old network came back to it when its owner opened the app on another device that had not heard. Our own messages are still off on ledgerchat.org, so it has happened to nobody.
+- The groups of before go on once the old network has been heard whole, or after a day of trying, or when it has closed. Until then they can be read.
+- `docs/audit/VERIFICATION_2027-01-02_MOTOR_EN_RAILWAY_Y_EXPULSADOS.md`.
+
 ### What was still in the old message network is collected (2 January 2027)
 
 - On the day that the chat moves to our own network, what somebody was sent in the old one with the app closed would never have arrived. Now the app asks for it when it opens, and every six hours until 1 February. In the test, 200 of 200 messages arrive; without it, none.
