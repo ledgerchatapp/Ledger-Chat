@@ -1827,3 +1827,10 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `lib/support/tell-person.ts` tells who opened the ticket: a notification and the new word `support` of the event channel. `useLiveEvents(kind, on)` is what was `useOperatorLive`.
 - Pitfall: `public/sw.js` took every tap to the chat, whatever `url` the alert had. An alert with another page has to be tapped with the chat open to see it.
 - Not verified: the notification on a real phone.
+
+## 2 Jan 2027 — One engine, byte by byte, and the single container (claude/los-mismos-bytes, claude/un-solo-contenedor)
+- Asked for by the operator: integrate what is missing. Point A of the work list of Ledger-Chat-Wire is closed: the image of the app and that repository give the same program for the same commit, and "Build for browsers" builds both and compares them.
+- It was clang, 14 here and 18 there: SQLite is in C. The recipe is `infra/wire/browser.Dockerfile` of that repository; whoever changes the stage "wire-engine-on" of the Dockerfile changes that one too.
+- The single container opened no chat since 31 December: `told` in `selfhost/one/run.mjs` did not understand `${A:-${B}}`, and told the message server an address with a "}" too many.
+- Pitfall: `diff … && echo …` in the middle of a step does not stop it when it fails, not even with `-e`. Each on its line.
+- Pitfall: docker compose reads values inside values. Whatever else reads that file has to as well.

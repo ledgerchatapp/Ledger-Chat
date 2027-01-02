@@ -92,6 +92,7 @@ RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 # somebody would have to trust. The workflow "Message engine" builds this same stage, and what it tries in the three browsers is what
 # comes out of it. Without the switch, Docker does not even start "on", nor asks for the source.
 # With a clone of it beside this one: docker build --build-context wire-source=../Ledger-Chat-Wire
+# The steps of "wire-engine-on" are the ones of infra/wire/browser.Dockerfile over there, and both give the same bytes. That workflow checks it.
 FROM rust:1.97.1-bookworm AS wire-fetched
 COPY scripts/wire/source.sh scripts/wire/source.txt /scripts/wire/
 RUN /scripts/wire/source.sh /wire

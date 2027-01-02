@@ -74,9 +74,12 @@ jobs:
           docker build --target wire-engine --build-arg NEXT_PUBLIC_WIRE=on --output "type=local,dest=$RUNNER_TEMP/engine" .
           version=$(node scripts/wire/engine.mjs --version "$RUNNER_TEMP/engine")
           echo "The engine of this source is $version: $(du -b "$RUNNER_TEMP/engine/wire_wasm_bg.wasm" | cut -f1) bytes, $(gzip -9c "$RUNNER_TEMP/engine/wire_wasm_bg.wasm" | wc -c) on the way" | tee -a "$GITHUB_STEP_SUMMARY"
-          # To hold it against another build of the same stage. The workflow "Engine" of Ledger-Chat-Wire builds outside Docker and gives
-          # other bytes: docs/audit/VERIFICATION_2027-01-01_MOTOR_EN_SU_REPOSITORIO.md.
           (cd "$RUNNER_TEMP/engine" && sha256sum *) | tee -a "$GITHUB_STEP_SUMMARY"
+          # With the recipe of its own repository it has to be the same program, byte by byte: whoever reviews the engine builds that one.
+          scripts/wire/source.sh
+          docker build -f wire/infra/wire/browser.Dockerfile --output "type=local,dest=$RUNNER_TEMP/theirs" wire
+          diff -r "$RUNNER_TEMP/theirs" "$RUNNER_TEMP/engine"
+          echo 'Ledger-Chat-Wire gives the same bytes' | tee -a "$GITHUB_STEP_SUMMARY"
           # Without the switch there is none, and nothing of Rust is built.
           docker build --target wire-engine --output "type=local,dest=$RUNNER_TEMP/none" .
           test -z "$(ls -A "$RUNNER_TEMP/none")"
