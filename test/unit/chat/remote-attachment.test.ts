@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 import {
   attachmentPreview,
@@ -164,6 +164,20 @@ describe('prepareAttachmentMessage', () => {
     expect(small.message.startsWith('__AUDIO__data:audio/mp4;base64,')).toBe(true);
     const big = new Blob([new Uint8Array(INLINE_MAX_BYTES + 1)], { type: 'application/pdf' });
     await expect(prepareAttachmentMessage(big, { filename: 'a.pdf', mimeType: 'application/pdf' }, down)).rejects.toThrow(/700 KB/);
+  });
+
+  it('on our own network, what goes inside a message fits in one, in base64 and with its name', async () => {
+    vi.stubEnv('NEXT_PUBLIC_WIRE', 'on'); vi.stubEnv('NEXT_PUBLIC_WIRE_URL', 'wss://wire.test/'); vi.resetModules();
+    try {
+      const own = await import('@/lib/chat/send-attachment');
+      const down = (async () => new Response(JSON.stringify({ error: 'storage_unavailable' }), { status: 503 })) as unknown as typeof fetch;
+      const largest = new Blob([new Uint8Array(own.INLINE_MAX_BYTES)], { type: 'application/pdf' });
+      const out = await own.prepareAttachmentMessage(largest, { filename: `${'ñ'.repeat(255)}.pdf`, mimeType: 'application/pdf' }, down);
+      // MAX_BODY of wire-core (content.rs). With the 700 KB of the other network it was 955,000.
+      expect(new TextEncoder().encode(out.message).length).toBeLessThan(500 * 1024 - 8 * 1024);
+      const more = new Blob([new Uint8Array(own.INLINE_MAX_BYTES + 1)], { type: 'application/pdf' });
+      await expect(own.prepareAttachmentMessage(more, { filename: 'a.pdf', mimeType: 'application/pdf' }, down)).rejects.toThrow(/File storage is unavailable/);
+    } finally { vi.unstubAllEnvs(); vi.resetModules(); }
   });
 
   it('re-encrypts once when the server suspects plaintext', async () => {

@@ -18,6 +18,7 @@ import { AZTEC_WALLET_CONFIG } from '@/lib/aztec/wallet/config';
 import { NAV } from '@/lib/landing/chapters';
 import s from './site.module.css';
 import { getT } from '@/lib/i18n/server';
+import { wireConfig } from '@/lib/wire/config';
 import { getHref, pageLanguages } from '@/lib/seo/url-language';
 import { LanguageLinks } from './LanguageLinks';
 import type { Translate } from '@/lib/i18n/runtime';
@@ -105,7 +106,7 @@ const COLUMNS: { title: string; links: L[] }[] = [
     { label: 'X', href: EXTERNAL_LINKS.x, external: true },
     { label: 'GitHub', href: EXTERNAL_LINKS.github.org, external: true },
     { label: 'Built on Aztec', href: EXTERNAL_LINKS.aztec, external: true },
-    { label: 'XMTP', href: EXTERNAL_LINKS.xmtp, external: true },
+    ...(wireConfig() ? [] : [{ label: 'XMTP', href: EXTERNAL_LINKS.xmtp, external: true }]),
   ] },
 ];
 const LEGAL: L[] = [

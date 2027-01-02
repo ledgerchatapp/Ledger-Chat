@@ -19,6 +19,7 @@ import { LargeFileError, MAX_LARGE_FILE_BYTES, sendLargeFile, type Progress } fr
 import { putToPresignedUrl, requestPresignSlots, shouldAttemptDirectPresign } from './presign-upload';
 import { looksLikePlaintextFile } from './file-sniff';
 import { recordDataUsage } from './data-usage';
+import { wireConfig } from '@/lib/wire/config';
 import {
   MAX_ATTACHMENT_BYTES,
   encodeAttachmentMessage,
@@ -26,8 +27,12 @@ import {
   kindForMime,
 } from './remote-attachment';
 
-/** Raw bytes; base64 grows it by 4/3, which keeps the XMTP message under ~1 MB. */
-export const INLINE_MAX_BYTES = 700 * 1024;
+/**
+ * Raw bytes; base64 grows it by 4/3, which keeps the XMTP message under ~1 MB. Our own engine takes a message of 500 KB at most (MAX_BODY in
+ * wire-core): with 700 here, a photo made smaller to fit would be refused there, and the person told only that it could not be attached. The
+ * text of the error has its number for our network in lib/i18n/messages/wire.json.
+ */
+export const INLINE_MAX_BYTES = (wireConfig() ? 360 : 700) * 1024;
 
 const URL_RE = /^\/api\/chat\/attachments\/[0-9a-f]{32}$/;
 

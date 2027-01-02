@@ -26,7 +26,9 @@ jobs:
         # The old version still answers some requests for a while (overlapSeconds in railway.toml): one minute, then twice at most.
         run: |
           sleep 60
-          node scripts/ops/smoke.mjs "$SITE" "$COMMIT" || { sleep 60; node scripts/ops/smoke.mjs "$SITE" "$COMMIT"; }
+          # Two versions that go live one after the other: the older one is said to be live again when it is put away (scripts/ops/smoke.mjs).
+          last() { git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1; }
+          node scripts/ops/smoke.mjs "$SITE" "$COMMIT" "$(last)" || { sleep 60; node scripts/ops/smoke.mjs "$SITE" "$COMMIT" "$(last)"; }
       # Bing, Yandex and the others of IndexNow, told of the pages that the sitemap says changed (scripts/seo/indexnow.mjs). Only when a
       # version goes live by itself, and without turning this red: a search engine that does not answer is not a fault of the version.
       - name: Tell the search engines what changed

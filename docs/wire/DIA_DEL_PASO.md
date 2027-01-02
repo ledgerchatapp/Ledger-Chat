@@ -30,6 +30,8 @@ Con un «no», el chat se queda en XMTP y se prepara el plan B: el servidor de X
 
 **Ojo con las fechas.** Una semana sin perder un mensaje antes del 15 exige tener la copia de prueba en marcha el **8 de enero** como tarde. Y si el plan B se empieza el 15, quedan 17 días para lo que le falta (las fases F3 a F7 de `docs/plan/PROMPT_XMTP_PROPIO_2026-12-24.md`), que ninguna pantalla usa todavía. O alguien lo prepara desde ahora, o no hay plan B: lo decide el operador esta semana.
 
+**Los textos legales.** La Política de privacidad y los Términos nombran a XMTP como quien lleva los mensajes. El día del paso deja de ser verdad, y solo el operador y el abogado los cambian (OD-8). El resto de la app, la portada y la documentación cambia solo con el interruptor.
+
 ## El paso
 
 5. En Railway, `NEXT_PUBLIC_WIRE=on`, `NEXT_PUBLIC_WIRE_URL=wss://wire.ledgerchat.org/` y `NEXT_PUBLIC_WIRE_LOG_KEY` con el contenido de `log.public.hex`, y desplegar. Sin la tercera la app no se construye, y sigue la versión de antes. Cambia para todos a la vez: las dos redes no se hablan entre sí.

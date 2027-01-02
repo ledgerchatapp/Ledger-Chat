@@ -18,6 +18,7 @@ import { BRAND_FILES } from '@/lib/landing/content';
 import { SERVER_CANNOT_READ, SERVER_CAN_READ } from '@/lib/privacy/server-sees';
 import { translateDeep } from '@/lib/i18n/deep';
 import { getT } from '@/lib/i18n/server';
+import { wireConfig } from '@/lib/wire/config';
 import { AztecWordmark } from '@/components/brand/AztecWordmark';
 import { AmbientField } from './AmbientField';
 import { Bn254Banner } from './Bn254Banner';
@@ -217,7 +218,7 @@ export async function HomeLanding() {
             <div className={h.nets}>
               <p>{H.CHECK.networks}</p>
               <ul>
-                <li>XMTP</li>
+                {!wireConfig() && <li>XMTP</li>}
                 <li><AztecWordmark width={84} /></li>
                 <li>Noir</li>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

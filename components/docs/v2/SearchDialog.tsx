@@ -8,6 +8,7 @@ import { pageInMessaging } from "@/lib/edition/pages";
 import { insideApp } from "@/lib/edition/play";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { useHref } from "@/lib/seo/useHref";
+import { wireConfig } from "@/lib/wire/config";
 import s from "./Docs.module.css";
 
 /**
@@ -135,11 +136,13 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
     // page keywords stay English, so an English term still finds its page.
     const load = async (): Promise<SearchEntry[]> => {
       const m = await import("@/lib/docs/searchIndex");
-      if (locale === "en") return m.SEARCH_INDEX;
-      const [{ translatePage, translatorFrom }, dict] = await Promise.all([
+      if (locale === "en" && !wireConfig()) return m.SEARCH_INDEX;
+      const [{ translatePage, translatorFrom }, { docsOnOurNetwork }, words] = await Promise.all([
         import("@/lib/docs/i18n"),
-        import(`@/lib/i18n/docs/${locale}.json`).then((d) => d.default as Record<string, string>),
+        import("@/lib/docs/network"),
+        locale === "en" ? {} : import(`@/lib/i18n/docs/${locale}.json`).then((d) => d.default as Record<string, string>),
       ]);
+      const dict = await docsOnOurNetwork(locale, words);
       const tr = translatorFrom(dict);
       return m.buildIndex((p) => translatePage(p, tr), (s) => (tr(s) !== s ? tr(s) : t(s)));
     };

@@ -1842,3 +1842,11 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: `diff … && echo …` in the middle of a step does not stop it when it fails, not even with `-e`. Each on its line.
 - Pitfall: docker compose reads values inside values. Whatever else reads that file has to as well.
 - Behind it there was another (claude/un-solo-contenedor-caidas): the trial looked for the process of the sound before the new server had started it, and the container counted the falls of all its parts together to give up. A red step hides the ones that come after it: look at what has never run.
+
+## 2 Jan 2027 — What is said the day the messages are ours (claude/textos-del-paso)
+- Asked for by the operator: resolve the self-host and what matters most. Report: `docs/audit/VERIFICATION_2027-01-02_TEXTOS_DEL_PASO.md`.
+- `lib/docs/network.ts` puts `lib/i18n/docs/wire.json` over the documentation in a build with our engine, as `lib/i18n/network.ts` does in the app. Nothing changes in any other build.
+- Pitfall: looking for the word XMTP is not enough. «No message goes through our server» does not name it and would have been false that day.
+- Pitfall: a limit of ours was written for the other network. A file that goes inside a message could have 700 KB, and our engine takes 500 KB with the base64.
+- The payment between two people is closed as a task (CLAUDE.md §5). Do not ask for it again.
+- Not verified: `next build` with the switch on, a phone, the translations by a native speaker.
