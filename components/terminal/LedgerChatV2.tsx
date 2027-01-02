@@ -244,6 +244,7 @@ import { isQuietNews } from '@/lib/works/store';
 import { mergeIntoDraft } from '@/lib/chat/share-target';
 import { RevokedDeviceBanner } from '@/components/chat/RevokedDeviceBanner';
 import { DeviceLogBanner } from '@/components/chat/DeviceLogBanner';
+import { OldMessagesBanner } from '@/components/chat/OldMessagesBanner';
 import { attachmentPreview, isAttachmentMessage, parseAttachmentMessage } from '@/lib/chat/remote-attachment';
 import { formatBytes, parseLargeFileMessage } from '@/lib/chat/large-file';
 import { isRecordMessage, legacyPreview, parseLegacyMessage, parseRecordMessage, recordPreview } from '@/vendor/ledger-record/src/index';
@@ -10970,7 +10971,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
           {sidebarTab === 'chats' && (
             <>
               {/* Offline, back online, or a new device bringing its chats (2 Dec 2026). */}
-              <RevokedDeviceBanner address={address} /><DeviceLogBanner />
+              <RevokedDeviceBanner address={address} /><DeviceLogBanner /><OldMessagesBanner />
               <SyncStatusStrip />
               {/* Design 015 (27 Dec 2026): once, after the first run of a new installation (lib/sync/new-device-sheet.ts). */}
               <NewDeviceSheet address={address} />
@@ -11754,7 +11755,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               {/*  Alpha Network Banner — real funds warning, only on Aztec Alpha  */}
               <AlphaNetworkBanner variant="strip" />
               {/* This device's installation was revoked: nothing sent here reaches anyone (2 Dec 2026). */}
-              <RevokedDeviceBanner address={address} /><DeviceLogBanner />
+              <RevokedDeviceBanner address={address} /><DeviceLogBanner /><OldMessagesBanner />
               {/*  Offline Banner  */}
               {isOffline && (
                 <div className="flex items-center justify-center gap-2 px-4 min-h-9 py-1.5 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]" role="status">

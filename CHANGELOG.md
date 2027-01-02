@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### What was still in the old message network is collected (2 January 2027)
+
+- On the day that the chat moves to our own network, what somebody was sent in the old one with the app closed would never have arrived. Now the app asks for it when it opens, and every six hours until 1 February. In the test, 200 of 200 messages arrive; without it, none.
+- The old engine is opened to receive and nothing else. What it sends does not leave the browser and what it writes does not reach the disk, so going back finds everything as it was.
+- If something may be missing, the chat says so and offers to try again.
+- A message could be passed over when the last one read had disappeared and its row was used again. Fixed.
+- Off on ledgerchat.org, like the rest of the engine. Not tried yet against the real network of XMTP. `docs/audit/VERIFICATION_2027-01-02_ULTIMA_RECOGIDA.md`.
+
 ### Every screen on every device (1 January 2027)
 
 - Communities have the letters and the headers of the rest of the app. A channel says where one is in one line, and what can be done with a member or a channel is behind «⋯».

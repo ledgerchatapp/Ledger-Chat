@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { withMore } from './old-db';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import type { ChatClient, ChatDm, ChatGroup } from '@/lib/xmtp/contract';
 import { wireAccount } from '@/lib/wire/account';
@@ -143,6 +144,43 @@ describe.skipIf(!built)('the history of the old network in ours', () => {
     expect([got?.damaged, said]).toEqual([true, ['old_damaged']]);
     // Another day, with the file well again.
     expect((await bring(someone))?.messages).toBe(known.read.filter((m) => m.text !== null).length);
+  }, 60_000);
+
+  it('what comes late goes in its place in a chat that has already gone on here', async () => {
+    const [ana, bea] = [await phone(ANA!), await phone(BEA!)];
+    await bring(ana);
+    const dm = (await soon(async () => ana.client.conversations.getConversationById(known.chats.dm), (x) => !!x, 5_000))!;
+    await dm.send('on the new network');
+    const hers = (await soon(async () => bea.client.conversations.getDmByIdentifier(eth(ana.address)), (x) => !!x))!;
+    await soon(() => texts(hers), (t) => t.includes('on the new network'));
+    await hers.send('and I answer here');
+    await soon(() => texts(dm), (t) => t.includes('and I answer here'));
+    const before = await texts(dm);
+
+    // Somebody who had not changed yet went on writing in the old one, and the last collection finds it.
+    const more = withMore(bytes, known.chats.dm, ['from the old one', 'and another one.']);
+    for (let i = 0; i < 2; i++) await bring(ana, { passing: true, open: async () => files(more) });
+    const now = await texts(dm);
+    expect(now.filter((t) => !before.includes(t))).toEqual(['from the old one', 'and another one.']);
+    expect(now.length).toBe(before.length + 2);
+    // Before what was written later, and the chat goes on for both.
+    expect(now.indexOf('from the old one')).toBeLessThan(now.indexOf('on the new network'));
+    await hers.send('still here');
+    expect((await soon(() => texts(dm), (t) => t.at(-1) === 'still here')).at(-1)).toBe('still here');
+    expect(await texts(hers)).not.toContain('from the old one'); // hers are in her browser, not sent by ours
+  }, 60_000);
+
+  it('what the last collection brings is kept once however many times it comes, and the history of the disk is still to be read', async () => {
+    const someone = await phone(ANA!);
+    const all = known.read.filter((m) => m.text !== null).length;
+    for (let i = 0; i < 3; i++) expect((await bring(someone, { passing: true }))?.messages).toBe(all);
+    expect((await someone.runner.call('oldMark', {})).mark).toBe('');
+    // And then its own files, as on any other day.
+    expect((await bring(someone))?.messages).toBe(all);
+    expect(await bring(someone)).toBeNull();
+    const dm = await soon(async () => someone.client.conversations.getConversationById(known.chats.dm), (x) => !!x, 5_000);
+    const ids = (await dm!.messages()).map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
   }, 60_000);
 
   it('gives nothing to another account of the same browser', async () => {

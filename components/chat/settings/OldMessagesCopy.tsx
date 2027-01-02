@@ -1,12 +1,14 @@
 'use client';
 /**
  * Settings › Storage: the copy of the messages that the old message network left in this browser (lib/wire/import/old-files.ts).
- * It is only there with our own engine, and only when all of it is already in the new database. Deleting it is the person's decision.
+ * It is only there with our own engine, and only when all of it is already in the new database. Deleting it is the person's decision, and it is not
+ * offered while the old network is open: with these files we ask it for what it still has for this device (lib/wire/import/collect.ts).
  */
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { formatBytes } from '@/lib/storage/usage';
 import { wireConfig } from '@/lib/wire/config';
+import { CLOSES } from '@/lib/wire/import/closes';
 import { oldCopy } from '@/lib/wire/import/old-files';
 
 type Client = { ownEngine?: boolean; oldMark?: () => Promise<string> };
@@ -23,7 +25,7 @@ export function OldMessagesCopy({ tr }: { tr: Tr }) {
       const found = c?.ownEngine && c.oldMark ? await oldCopy(await c.oldMark()) : null;
       if (alive) setCopy(found);
     };
-    if (wireConfig()) void look().catch(() => {});
+    if (wireConfig() && Date.now() >= CLOSES) void look().catch(() => {});
     return () => { alive = false; };
   }, []);
   if (!copy) return null;

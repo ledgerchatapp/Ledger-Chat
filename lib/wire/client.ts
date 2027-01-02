@@ -129,7 +129,11 @@ class Client implements ChatClient {
     this.preferences = new Preferences(this);
     this.off = link.onNote((n) => {
       if (n.kind === 'settings') { this.consents = null; this.known.clear(); }
-      if (n.kind === 'group') { this.known.delete(shortId(n.group)); this.known.delete(this.nameOf(n.group)); }
+      if (n.kind === 'group') {
+        const id = shortId(n.group);
+        // By all the names that it has: a private chat of before is also kept by the one that it had in the old network (2 Jan 2027).
+        for (const [name, c] of this.known) if (shortId(c.id) === id) this.known.delete(name);
+      }
       if (n.kind === 'old') { this.known.clear(); this.consents = null; }
     });
   }

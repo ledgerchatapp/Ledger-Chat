@@ -183,16 +183,22 @@ export class OldHistory {
     return this;
   }
 
-  /** The texts after a row, some at a time, each time with the last row that was looked at. */
-  *messages(after: number, now = Date.now()): Generator<{ messages: OldMessage[]; row: number }> {
-    let some: OldMessage[] = [], size = 0, row = after;
+  /** The name of the message in a row. Null if there is no such row. */
+  idOf(row: number): string | null {
+    for (const r of this.db.rows('group_messages', row - 1)) return r.rowid === row ? hex(r.id) : null;
+    return null;
+  }
+
+  /** The texts after a row, some at a time, each time with the last row that was looked at and the name of what is in it. */
+  *messages(after: number, now = Date.now()): Generator<{ messages: OldMessage[]; row: number; last?: string }> {
+    let some: OldMessage[] = [], size = 0, row = after, last: string | undefined;
     for (const r of this.db.rows('group_messages', after)) {
-      row = r.rowid;
+      [row, last] = [r.rowid, hex(r.id)];
       const m = this.message(r, now);
       if (m) { some.push(m); size += m.text.length; }
-      if (some.length >= MANY || size >= MUCH) { yield { messages: some, row }; some = []; size = 0; }
+      if (some.length >= MANY || size >= MUCH) { yield { messages: some, row, last }; some = []; size = 0; }
     }
-    yield { messages: some, row };
+    yield { messages: some, row, last };
   }
   private message(r: Row, now: number): OldMessage | null {
     if (r.kind !== 1) { this.counts.notices++; return null; }

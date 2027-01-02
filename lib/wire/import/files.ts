@@ -7,19 +7,29 @@
  * done. That is the only thing that is ever written there.
  */
 import { hasCutChanges, POOL_CONTENT_AT, undoCutChanges, type SyncHandle } from '@/lib/xmtp/db-rollback';
-import type { OldFiles } from './bring';
+import type { OldFile, OldFiles } from './bring';
 import { DamagedError, type Source } from './sqlite';
 
 type Handle = SyncHandle & { close(): void };
 
 class Part implements Source {
   readonly size: number;
-  constructor(private readonly h: Handle) { this.size = Math.max(0, h.getSize() - POOL_CONTENT_AT); }
+  constructor(private readonly h: SyncHandle) { this.size = Math.max(0, h.getSize() - POOL_CONTENT_AT); }
   read(at: number, length: number): Uint8Array {
     const b = new Uint8Array(length);
     if (this.h.read(b, { at: POOL_CONTENT_AT + at }) !== length) throw new DamagedError('it ends before it should');
     return b;
   }
+}
+
+/** The databases among the files of the pool, each with its name. */
+export function databasesIn(handles: readonly SyncHandle[]): OldFile[] {
+  return handles.flatMap((h) => {
+    const b = new Uint8Array(512);
+    const n = h.read(b, { at: 0 }), end = b.indexOf(0);
+    const name = n === 512 && end > 0 ? new TextDecoder().decode(b.subarray(0, end)) : '';
+    return name.replace(/^\//, '').startsWith('xmtp-') && name.endsWith('.db3') ? [{ name, source: new Part(h) }] : [];
+  });
 }
 
 /** Null: there is nothing, or another window of the app has them open now. The next time will do. */
@@ -36,13 +46,7 @@ export async function openOldFiles(report?: (code: string, e?: unknown) => void)
       close();
       return null;
     }
-    const files = open.flatMap((h) => {
-      const b = new Uint8Array(512);
-      const n = h.read(b, { at: 0 }), end = b.indexOf(0);
-      const name = n === 512 && end > 0 ? new TextDecoder().decode(b.subarray(0, end)) : '';
-      return name.replace(/^\//, '').startsWith('xmtp-') && name.endsWith('.db3') ? [{ name, source: new Part(h) }] : [];
-    });
-    return { files, close };
+    return { files: databasesIn(open), close };
   } catch (e) {
     close();
     const name = (e as Error)?.name ?? '';

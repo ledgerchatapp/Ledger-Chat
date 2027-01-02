@@ -150,6 +150,10 @@ export async function startLab() {
   const sdk = join(modules, 'browser-sdk', 'dist');
   await build({ entryPoints: { index: join(sdk, 'index.js'), 'workers/client': join(sdk, 'workers', 'client.js'), 'workers/utils': join(sdk, 'workers', 'utils.js') }, bundle: true, format: 'esm', outdir: out, logLevel: 'error' });
   const reader = (await build({ entryPoints: [join(root, 'scripts', 'wire', 'old-reader.worker.ts')], bundle: true, write: false, format: 'esm', alias: { '@': root } })).outputFiles[0].text;
+  // The last collection (lib/wire/import/collect.ts) and its worker, as they are. Only the addresses of the two workers change.
+  const collector = (await build({ entryPoints: [join(root, 'lib', 'wire', 'import', 'collect.worker.ts')], bundle: true, write: false, format: 'esm', alias: { '@': root } })).outputFiles[0].text;
+  const named = { name: 'workers', setup(b) { b.onLoad({ filter: /(db-lock|import\/collect)\.ts$/ }, (a) => ({ loader: 'ts', contents: readFileSync(a.path, 'utf8').replace("new URL('./db-probe.worker.ts', import.meta.url)", "'/db-probe.js'").replace("new URL('./collect.worker.ts', import.meta.url)", "'/collect.js'") })); } };
+  const collecting = (await build({ stdin: { contents: "import * as c from '@/lib/wire/import/collect'; window.collecting = c;", resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', alias: { '@': root }, plugins: [named], define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' }, logLevel: 'error' })).outputFiles[0].text;
   const probe = (await build({ entryPoints: [join(root, 'lib', 'xmtp', 'db-probe.worker.ts')], bundle: true, write: false, format: 'esm' })).outputFiles[0].text;
   const fresh = (await build({ stdin: { contents: NEW(root), resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', external: ['/v8/*'], define: { 'process.env.NODE_ENV': '"test"' }, alias: { '@': root }, logLevel: 'error' })).outputFiles[0].text;
   const tokens = await credentials(root);
@@ -157,7 +161,7 @@ export async function startLab() {
   const accounts = new Map();
   const types = { '.js': 'text/javascript', '.wasm': 'application/wasm' };
   const file = (path) => {
-    if (path.startsWith('/old/') && path.endsWith('.wasm')) return join(modules, 'wasm-bindings', 'dist', 'bindings_wasm_bg.wasm');
+    if ((path.startsWith('/old/') && path.endsWith('.wasm')) || path === '/bindings_wasm_bg.wasm') return join(modules, 'wasm-bindings', 'dist', 'bindings_wasm_bg.wasm');
     // The SDK asks for its workers without the extension, as its bundler would resolve it.
     if (path.startsWith('/old/')) { const f = join(out, path.slice(5)); return existsSync(f) ? f : `${f}.js`; }
     if (path.startsWith('/v8/')) return join(modules, 'browser-sdk-v8', path.slice(4));
@@ -188,6 +192,7 @@ export async function startLab() {
     if (url.pathname === '/jwks') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(tokens.jwks())); return; }
     if (url.pathname === '/new.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(fresh); return; }
     if (url.pathname === '/old-reader.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(reader); return; }
+    if (url.pathname === '/collect.js' || url.pathname === '/collecting.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(url.pathname === '/collect.js' ? collector : collecting); return; }
     if (url.pathname === '/db-probe.js') { res.writeHead(200, { 'content-type': 'text/javascript' }).end(probe); return; }
     const path = file(normalize(url.pathname));
     if (!path || !existsSync(path)) { res.writeHead(404).end(); return; }
