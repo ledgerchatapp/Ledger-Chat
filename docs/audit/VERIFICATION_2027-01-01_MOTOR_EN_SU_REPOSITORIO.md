@@ -33,6 +33,8 @@ Las imágenes de Docker no se pueden construir en esa máquina. En GitHub, con e
 
 ## Lo que no coincide
 
+> **Arreglado el 2 de enero de 2027** ([Ledger-Chat-Wire #6](https://github.com/ledgerchatapp/Ledger-Chat-Wire/pull/6)). Era clang: SQLite está en C, y aquí lo compila clang 14 y allí lo hacía el 18. Ahora allí usan la receta de la app, y sus dos ordenadores dan las huellas que ya había dado la imagen de la app con el mismo motor (#1126): `66a4f4d5…` para `wire_wasm_bg.wasm`. «Message engine» construye las dos en cada cambio y las compara. Lo de abajo queda como estaba escrito.
+
 El motor que hace la imagen de la app **no tiene los mismos bytes** que el que hace GitHub en Ledger-Chat-Wire, con el mismo commit: la versión es `5598c389cbd21bfc` aquí y sería `8ceee0a7f71fc1dd` allí. Los dos pasan sus pruebas. Allí dos ordenadores con la misma receta sí dan los mismos bytes, así que lo que cambia es la receta: aquí es Debian dentro de Docker y allí es Ubuntu. Lo más probable es la versión de clang; no está comprobado. Hasta arreglarlo, quien quiera comprobar el programa que sirve la app tiene que construir la etapa `wire-engine` de este `Dockerfile`, y no fiarse de las huellas de allí. «Message engine» dice desde ahora las de aquí.
 
 ## Sin verificar
