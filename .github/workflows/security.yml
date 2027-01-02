@@ -76,7 +76,8 @@ jobs:
           node -e "
             const pkg = require('./package.json');
             const all = { ...pkg.dependencies, ...pkg.devDependencies };
-            const reviewed = { '@xmtp/browser-sdk': '5.2.0', '@xmtp/browser-sdk-v8': 'npm:@xmtp/browser-sdk@8.0.0' };
+            // wasm-bindings is the engine that browser-sdk 5.2.0 brings, at that same version (test/unit/security/xmtp-pins.test.ts).
+            const reviewed = { '@xmtp/browser-sdk': '5.2.0', '@xmtp/browser-sdk-v8': 'npm:@xmtp/browser-sdk@8.0.0', '@xmtp/wasm-bindings': '1.6.6' };
             const xmtp = Object.entries(all).filter(([k]) => k.startsWith('@xmtp/'));
             if (xmtp.length === 0) {
               console.log('[INFO] XMTP not a direct dependency');
