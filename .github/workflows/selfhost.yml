@@ -148,7 +148,8 @@ jobs:
           echo "The door sends with $(docker exec ledgerchat-door-1 cat /proc/sys/net/ipv4/tcp_congestion_control)" | tee -a "$GITHUB_STEP_SUMMARY"
           v=$(docker volume ls -q --filter name=door-files); was=$(docker run --rm -v "$v:/v" caddy:2.10-alpine sh -c 'find /v/now -name "main-app-*.js"' | head -1); name=$(basename "$was")
           # The same version with one file changed, as another one would have it.
-          printf 'FROM ledgerchat-selfhost/static:generic AS a\nFROM ledgerchat-selfhost/app:generic AS b\nUSER root\nCOPY --from=a / /f\nRUN cd /f/_next/static && mv chunks/%s chunks/main-app-0123456789.js && echo "/* another */" >> chunks/main-app-0123456789.js && mv "$(ls -d */ | grep -v chunks | grep -v css | grep -v media | head -1)" another\nFROM scratch\nCOPY --from=b /f /\n' "$name" > other.Dockerfile
+          # With «./»: the name of a build is drawn, and one of each 64 begins with a dash, which ls and mv take for an option.
+          printf 'FROM ledgerchat-selfhost/static:generic AS a\nFROM ledgerchat-selfhost/app:generic AS b\nUSER root\nCOPY --from=a / /f\nRUN cd /f/_next/static && mv chunks/%s chunks/main-app-0123456789.js && echo "/* another */" >> chunks/main-app-0123456789.js && mv "$(ls -d ./*/ | grep -v chunks | grep -v css | grep -v media | head -1)" another\nFROM scratch\nCOPY --from=b /f /\n' "$name" > other.Dockerfile
           docker tag ledgerchat-selfhost/static:generic static-good; docker build -q -t ledgerchat-selfhost/static:generic --label "org.opencontainers.image.revision=$(git describe --always --dirty --abbrev=40 --exclude '*')" - < other.Dockerfile
           hash=$(curl -sk "$SELFHOST/_next/static/chunks/$name" -H 'Accept-Encoding: identity' | openssl dgst -sha256 -binary | base64)
           selfhost/ledgerchat upgrade --yes | tail -1
