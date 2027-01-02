@@ -65,14 +65,19 @@ class Remote implements WireLink {
     this.w.terminate();
     this.ended();
   }
-  call<N extends WireCallName>(name: N, args: WireCalls[N][0]): Promise<WireCalls[N][1]> {
+  private ask(m: (id: number) => ToWorker): Promise<any> {
     if (this.closed) return Promise.reject(new Error('closed'));
     return new Promise((resolve, reject) => {
       const id = ++this.n;
       this.waiting.set(id, { resolve, reject });
-      this.post({ do: 'call', id, name, args });
+      this.post(m(id));
     });
   }
+  call<N extends WireCallName>(name: N, args: WireCalls[N][0]): Promise<WireCalls[N][1]> { return this.ask((id) => ({ do: 'call', id, name, args })); }
+  /** The history that is in the old files is here, or cannot be brought now. */
+  brought(): Promise<void> { return this.ask((id) => ({ do: 'brought', id })); }
+  /** Something that this window has to tell to all the others. */
+  tell(n: WireNote) { this.listeners.forEach((l) => l(n)); }
   onNote(l: (n: WireNote) => void) { this.listeners.add(l); return () => { this.listeners.delete(l); }; }
   close() {
     if (this.closed) return;
@@ -80,6 +85,32 @@ class Remote implements WireLink {
     // It closes its files and says so. If it does not, it is ended anyway.
     setTimeout(() => this.dead(new Error('closed')), 3_000);
   }
+}
+
+/**
+ * What the old network still has for this device (./import/collect.ts), from the window that has the engine and once it is in its account.
+ * Its code only comes if this browser has a database of before.
+ */
+async function collectFor(r: Remote, address: string, env: string, generation: number, report: Report = () => {}): Promise<void> {
+  const isIn = new Promise<void>((resolve) => { r.onNote((n) => { if (n.kind === 'in') resolve(); }); });
+  if (!(await r.call('me', {})).in) await isIn;
+  await r.brought();
+  if (!(await r.call('oldMark', {})).mark) return;
+  const { databaseNow, HOSTS, keepCollecting, take } = await import('./import/collect');
+  const host = HOSTS[env], key = `hl.wire.collected.${address}${generation ? `.${generation}` : ''}`;
+  if (!host) return;
+  const stop = keepCollecting({
+    brought: () => r.brought(),
+    database: async () => databaseNow((await r.call('oldMark', {})).mark, env, address, generation),
+    take: (db, limit) => take({ host, address, db, limit, report, call: (name, args) => r.call(name, args), arrived: (messages) => r.tell({ kind: 'old', state: 'here', messages }) }),
+    memory: {
+      // Without it, it is done again each time that the app opens, and nothing else happens.
+      get: () => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } },
+      set: (v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage blocked */ } },
+    },
+    report,
+  });
+  void r.over.then(stop);
 }
 
 const withLock: ConstructorParameters<typeof Tabs>[0]['lock'] = async (name, have, signal) => {
@@ -91,6 +122,8 @@ export interface OpenOptions {
   /** Goes up when this device starts again as a new one (reconnectThisDevice). Each one has its own database. */
   generation?: number;
   report?: Report;
+  /** The network of before (`production`), to ask it until it closes for what it still has for this device. Without it, nobody asks. */
+  before?: string;
 }
 function start(address: string, signer: WireSigner, { url, log }: WireConfig, o: OpenOptions): { link: Tabs; account: string; sign: (t: string) => Promise<string> } {
   const account = wireAccount(address);
@@ -99,7 +132,11 @@ function start(address: string, signer: WireSigner, { url, log }: WireConfig, o:
   const name = o.generation ? `${account}-${o.generation}` : account;
   const link = new Tabs({
     name,
-    start: () => Remote.open({ name, address, url, log, sign, report: o.report }),
+    start: async () => {
+      const r = await Remote.open({ name, address, url, log, sign, report: o.report });
+      if (o.before) void collectFor(r, address, o.before, o.generation ?? 0, o.report).catch((e) => { if ((e as Error)?.message !== 'closed') o.report?.('old_collect', e); });
+      return r;
+    },
     lock: withLock,
     channel: (n) => new BroadcastChannel(n),
     report: o.report,

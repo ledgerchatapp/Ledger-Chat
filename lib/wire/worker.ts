@@ -19,6 +19,8 @@ export type ToWorker =
   /** The wallet lives in the page. */
   | { do: 'signature'; signature?: string; error?: string }
   | { do: 'nudge' }
+  /** Answered when what the old network left in the files is brought, or cannot be now. */
+  | { do: 'brought'; id: number }
   | { do: 'close' };
 export type FromWorker =
   | { is: 'open' }
@@ -100,11 +102,12 @@ async function open(o: OpenRequest): Promise<void> {
 }
 
 const report = (code: string, e?: unknown) => say({ is: 'report', code, what: words(e ?? '') });
-let bringing = false;
+let bringing: Promise<void> | null = null;
 /** What the old network left in this browser, a little at a time. The chat does not wait for it. */
-async function history(r: Runner): Promise<void> {
-  if (bringing) return;
-  bringing = true;
+function history(r: Runner): Promise<void> {
+  return bringing ??= bring(r).finally(() => { bringing = null; });
+}
+async function bring(r: Runner): Promise<void> {
   const tell = (state: 'coming' | 'here' | 'later', messages = 0) => say({ is: 'note', note: { kind: 'old', state, messages } });
   let last = 0;
   try {
@@ -124,8 +127,6 @@ async function history(r: Runner): Promise<void> {
   } catch (e) {
     // No room, or the engine closed. What came is kept, and the next time it goes on from there.
     if (runner === r) { report('old_history', e); tell('later'); }
-  } finally {
-    bringing = false;
   }
 }
 
@@ -145,6 +146,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       break;
     case 'signature': answered?.(m); break;
     case 'nudge': runner?.nudge(); break;
+    case 'brought': void (runner ? history(runner) : Promise.resolve()).then(() => say({ is: 'answer', id: m.id, ok: null })); break;
     case 'close':
       runner?.close();
       // In order, and before saying so: the next one to open them finds the files free.

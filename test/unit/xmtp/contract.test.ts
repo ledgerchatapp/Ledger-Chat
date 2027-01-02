@@ -28,7 +28,9 @@ describe('the contract with the message network', () => {
 
   it('only the two adapters import one', () => {
     const importers = code.filter((f) => /(from|import)\s*\(?\s*['"]@xmtp\//.test(readFileSync(f, 'utf8')));
-    expect(importers.filter((f) => !f.startsWith('lib/xmtp/v8/'))).toEqual(['lib/xmtp/client.ts']);
+    // And the worker of the last collection (2 Jan 2027), which opens the engine without the SDK. It goes with the SDK, after 1 February.
+    expect(importers.filter((f) => !f.startsWith('lib/xmtp/v8/')).sort()).toEqual(['lib/wire/import/collect.worker.ts', 'lib/xmtp/client.ts']);
+    expect(readFileSync('lib/wire/import/collect.worker.ts', 'utf8').match(/['"]@xmtp\/[^'"]+['"]/g)).toEqual(["'@xmtp/wasm-bindings'"]);
   });
 
   it('and the linter says so to whoever tries', async () => {

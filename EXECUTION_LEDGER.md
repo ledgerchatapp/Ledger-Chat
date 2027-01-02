@@ -1808,6 +1808,14 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: Android gives alarms by how much an application is used, as Apple gives pushes. A timetable needs the exemption from battery saving.
 - Not verified: a phone, a review from outside, `next build`, the tests that need Prisma.
 
+## 2 Jan 2027 — The last collection from the old network (claude/ultima-recogida)
+- A1-01 and R5-01. `lib/wire/import/collect.ts` opens the engine of SDK 5.2 until 1 February only to receive. Report: `docs/audit/VERIFICATION_2027-01-02_ULTIMA_RECOGIDA.md`.
+- Pitfall: libxmtp publishes what was waiting whenever it syncs, and marks it as sent before it leaves. Refusing the request was not enough: the old database stayed wrong. Its writes go to memory.
+- Pitfall: `numSynced < numEligible` does not mean that something failed. It only counts the conversations that had news. What could not be brought is not said anywhere; the unanswered requests are counted instead.
+- Pitfall: SQLite gives the rowid of a deleted last row again. Whoever goes on "from the last row" has to check that it is still the same one.
+- Pitfall: a random test with a generator of poor low bits did not see one of the sabotages. Sabotage every guard before believing its test.
+- Not verified: the real network of XMTP, a phone, Safari.
+
 ## 2 Jan 2027 — An answer to a ticket reaches the person (tickets-world)
 - Asked for by the operator, before the film that announces the tickets. Report: `docs/audit/VERIFICATION_2027-01-02_TICKETS.md`.
 - `lib/support/tell-person.ts` tells who opened the ticket: a notification and the new word `support` of the event channel. `useLiveEvents(kind, on)` is what was `useOperatorLive`.

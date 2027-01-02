@@ -642,8 +642,9 @@ function began(address: string, client: Client): void {
 }
 
 /**
- * Our own engine (lib/wire), when this build is for it. Nothing of XMTP starts: neither its engine nor its files. All the
- * windows of an account share one, so another window does not stop this one, and there is no database to wait for.
+ * Our own engine (lib/wire), when this build is for it. Nothing of XMTP starts, but for one thing: until its network closes, what it still has
+ * for this device is asked for, in a worker of its own that cannot write anywhere (lib/wire/import/collect.ts). All the windows of an account
+ * share one engine, so another window does not stop this one, and there is no database to wait for.
  */
 async function createOwnClient(address: string, signer: XmtpWalletSigner, own: WireConfig): Promise<Client> {
   // One account at a time in a window, as always.
@@ -651,7 +652,7 @@ async function createOwnClient(address: string, signer: XmtpWalletSigner, own: W
   const generation = clientGeneration.get(address) ?? 0;
   try {
     const { openWire } = await import('@/lib/wire/open');
-    const client = await openWire(signer, own, { generation: dbGeneration(address), report: (code, e) => reportDelivery(`wire_${code}`, e) });
+    const client = await openWire(signer, own, { generation: dbGeneration(address), before: String(XMTP_ENV), report: (code, e) => reportDelivery(`wire_${code}`, e) });
     if ((clientGeneration.get(address) ?? 0) !== generation) { closeClient(client); throw signedOut(); }
     began(address, client);
     return client;

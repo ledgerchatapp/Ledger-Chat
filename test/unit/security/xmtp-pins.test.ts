@@ -19,6 +19,9 @@ describe('XMTP packages', () => {
     const PINNED: Record<string, string> = {
       '@xmtp/browser-sdk': '5.2.0',
       '@xmtp/browser-sdk-v8': 'npm:@xmtp/browser-sdk@8.0.0',
+      // The engine that SDK 5.2.0 already brings, at the same version and the same bytes. Named here since 2 Jan 2027: the last collection
+      // opens it without the SDK (lib/wire/import/collect.worker.ts), over the databases that it wrote, so the two have to go together.
+      '@xmtp/wasm-bindings': '1.6.6',
     };
     const xmtpEntries = Object.entries(allDeps).filter(([k]) => k.toLowerCase().includes('xmtp'));
     for (const [name, version] of xmtpEntries) {
@@ -29,5 +32,7 @@ describe('XMTP packages', () => {
     const lock = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package-lock.json'), 'utf-8'));
     expect(lock.packages?.['node_modules/@xmtp/browser-sdk']?.version).toBe('5.2.0');
     expect(lock.packages?.['node_modules/@xmtp/browser-sdk-v8']?.version).toBe('8.0.0');
+    expect(lock.packages?.['node_modules/@xmtp/wasm-bindings']?.version).toBe('1.6.6');
+    expect(lock.packages?.['node_modules/@xmtp/browser-sdk']?.dependencies?.['@xmtp/wasm-bindings']).toBe('1.6.6');
   });
 });

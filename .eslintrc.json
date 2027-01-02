@@ -38,6 +38,7 @@
       "files": [
         "lib/xmtp/client.ts",
         "lib/xmtp/v8/**",
+        "lib/wire/import/collect.worker.ts",
         "components/ui/glass/**"
       ],
       "rules": {

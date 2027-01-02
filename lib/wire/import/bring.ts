@@ -14,8 +14,8 @@ export interface OldFiles { files: OldFile[]; close(): void }
 export type Call = <N extends WireCallName>(name: N, args: WireCalls[N][0]) => Promise<WireCalls[N][1]>;
 export interface Brought { messages: number; damaged: boolean; counts: OldCounts }
 
-/** For each file: the last row that was looked at, whether that was all, and the changes that the file had seen by then. */
-type Marks = Record<string, { row: number; done: boolean; changes: number }>;
+/** For each file: the last row that was looked at and whose it was, whether that was all, and the changes that the file had seen by then. */
+type Marks = Record<string, { row: number; last?: string; done: boolean; changes: number }>;
 
 const PEOPLE = 200;
 const CONSENTS = 100;
@@ -36,6 +36,11 @@ export interface BringOptions {
   /** Lets everything else happen between two parts. False: stop here. */
   rest: () => Promise<boolean>;
   report?: (code: string, e?: unknown) => void;
+  /**
+   * These are not the files as they are on the disk, but with what the last collection has brought in memory (./collect.worker.ts). What is read is kept,
+   * and how far it got is not: that is of the files of the disk.
+   */
+  passing?: boolean;
 }
 
 /** Null if there is nothing new to bring. */
@@ -56,23 +61,25 @@ export async function bringOld(o: BringOptions): Promise<Brought | null> {
         const h = OldHistory.of(new Sqlite(source), o.me);
         if (!h) continue; // of another account of this browser
         some = true;
-        const keep = async (what: Omit<Partial<WireCalls['keepOld'][0]>, 'mark'>, row: number, done: boolean) => {
-          marks[name] = { row, done, changes };
-          const kept = await o.call('keepOld', { ...what, mark: JSON.stringify(marks) });
+        const keep = async (what: Omit<Partial<WireCalls['keepOld'][0]>, 'mark'>, row: number, last: string | undefined, done: boolean) => {
+          if (!o.passing) marks[name] = { row, last, done, changes };
+          const kept = await o.call('keepOld', { ...what, mark: o.passing ? mark : JSON.stringify(marks) });
           out.messages = kept.messages;
           if (kept.leftOut) o.report?.('old_lines_left_out', kept.leftOut);
         };
-        const from = before?.row ?? 0;
-        for (const people of parts(h.people, PEOPLE)) await keep({ people }, from, false);
-        for (const chats of parts(h.chats, 50)) await keep({ chats }, from, false);
+        // If the file has changed, the row where it was left may be another one: when the last row is deleted (a message that disappeared),
+        // SQLite gives its number to the next that comes, and that one would never be looked at. Then, from the start: nothing is kept twice.
+        const from = before && (before.changes === changes || (before.last !== undefined && h.idOf(before.row) === before.last)) ? before.row : 0;
+        let row = from, last = from ? before?.last : undefined;
+        for (const people of parts(h.people, PEOPLE)) await keep({ people }, row, last, false);
+        for (const chats of parts(h.chats, 50)) await keep({ chats }, row, last, false);
         await keepConsents(h, o.call);
-        let row = from;
         for (const p of h.messages(from)) {
-          row = p.row;
-          await keep({ messages: p.messages }, row, false);
+          [row, last] = [p.row, p.last ?? last];
+          await keep({ messages: p.messages }, row, last, false);
           if (!(await o.rest())) return out;
         }
-        await keep({}, row, true);
+        await keep({}, row, last, true);
         for (const k of Object.keys(out.counts) as (keyof OldCounts)[]) out.counts[k] += h.counts[k];
       } catch (e) {
         if (!(e instanceof DamagedError)) throw e;
