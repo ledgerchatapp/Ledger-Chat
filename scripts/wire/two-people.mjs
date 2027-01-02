@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { importJWK, SignJWT } from 'jose';
@@ -187,14 +188,27 @@ const sign = async (address) => {
   return new SignJWT({ acc: wireAccount(address) }).setProtectedHeader({ alg: 'ES256', kid: secret.kid }).setIssuer('https://ledgerchat.org').setAudience('wire').setIssuedAt(iat).setExpirationTime(iat + 600).sign(await importJWK(secret, 'ES256'));
 };
 
-const browser = await playwright[process.env.BROWSER || 'chromium'].launch({ executablePath: process.env.CHROMIUM || undefined, proxy });
+// Safari's engine gives private files, where our engine keeps the messages, only to a profile that is kept on disk, and on a Mac all its
+// profiles share them. So with BROWSER=webkit Ana is in it, and Ben, whom she writes to, is in Chromium.
+const SAFARI = process.env.BROWSER === 'webkit';
+const browser = await playwright[SAFARI ? 'chromium' : process.env.BROWSER || 'chromium'].launch({ executablePath: process.env.CHROMIUM || undefined, proxy });
 ends.push(() => browser.close());
+/** A browser of their own for each person. */
+async function home(name, options) {
+  if (!SAFARI || name !== 'ana') return browser.newContext(options);
+  const kept = fs.mkdtempSync(path.join(os.tmpdir(), 'two-people-'));
+  const ctx = await playwright.webkit.launchPersistentContext(kept, { ...options, proxy });
+  ends.push(() => ctx.close());
+  return ctx;
+}
 const errors = [];
+/** How each browser says that it stopped asking for something because the page was left. */
+const LEFT = /^(net::ERR_ABORTED|NS_BINDING_ABORTED|.*cancell?ed)$/i;
 
 async function person(name) {
   const wallet = new Wallet(generatePrivateKey());
   const address = wallet.address.toLowerCase();
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US', ignoreHTTPSErrors: !LIVE });
+  const ctx = await home(name, { viewport: { width: 1280, height: 900 }, locale: 'en-US', ignoreHTTPSErrors: !LIVE });
   await ctx.exposeFunction('__wallet', (a) => wallet.ask(a));
   await ctx.addInitScript(injected);
   await ctx.addInitScript(past, { address });
@@ -220,8 +234,8 @@ async function person(name) {
   const p = { name, address, wallet, ctx, page };
   const listen = (pg) => {
     // The other hosts are closed on purpose, and what a library says of that is not ours. Of our own, nothing may fail.
-    pg.on('pageerror', (e) => { if (!/^TypeError: Failed to fetch$/.test(String(e))) errors.push(`${name}: ${String(e?.stack ?? e).slice(0, 300)}`); });
-    pg.on('requestfailed', (r) => { const why = r.failure()?.errorText; if (r.url().startsWith(base) && why !== 'net::ERR_ABORTED') errors.push(`${name}: ${why} ${r.url()}`); });
+    pg.on('pageerror', (e) => { if (!/^TypeError: (Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed)$/.test(String(e))) errors.push(`${name}: ${String(e?.stack ?? e).slice(0, 300)}`); });
+    pg.on('requestfailed', (r) => { const why = r.failure()?.errorText; if (r.url().startsWith(base) && !LEFT.test(why ?? '')) errors.push(`${name}: ${why} ${r.url()}`); });
     pg.on('console', (m) => fs.appendFileSync(path.join(out, 'console.txt'), `${name} ${m.type()} ${m.text().slice(0, 400)}\n`));
   };
   listen(page);

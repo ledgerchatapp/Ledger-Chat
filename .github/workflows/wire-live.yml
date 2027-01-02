@@ -19,7 +19,8 @@ permissions:
 jobs:
   live:
     name: ${{ matrix.browser }}
-    # WebKit on Linux has no private files for a page, and our engine keeps the messages in them. On a Mac it has them, as Safari.
+    # WebKit on Linux has no private files for a page, and our engine keeps the messages in them. On a Mac it has them, as Safari. There, one of
+    # the two people is in Safari's engine and the other in Chromium.
     runs-on: ${{ matrix.image }}
     timeout-minutes: 25
     strategy:
@@ -38,7 +39,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-      - run: npm install --no-save --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm install --no-save --no-audit --no-fund playwright@1.57.0 && npx playwright install --with-deps chromium ${{ matrix.browser }}
       - env:
           APP: ${{ inputs.app }}
           LIVE: ${{ inputs.server }}
