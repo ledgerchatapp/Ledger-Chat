@@ -8,6 +8,7 @@
 |---|---|---|---|
 | Un ticket desde la app | Sí, como siempre | Sí | No: la app no pide el correo. Cuando respondes, recibe una notificación que abre su ticket, y si lo tiene abierto la respuesta aparece sola |
 | Un correo a help@ledgerchat.org | Sí | Sí | Sí, en su idioma (es, en, de, ru, zh) |
+| Un correo a security@ledgerchat.org | Sí, urgente | Sí | Sí. Hasta el 2-1-2027 se quedaba en el buzón de Resend y nadie lo sabía: era la dirección de `security.txt` |
 | La contestación a uno de nuestros correos | Se une al suyo, si viene de la misma dirección | Sí | No |
 | Un correo cuyo remitente no se puede probar (SPF, DKIM, DMARC) | Sí, con una nota que lo dice | Sí | No: puede ser una dirección falsificada |
 | GitHub, Google, listas, otras respuestas automáticas | No. Se queda en el buzón de Resend | No | No |
