@@ -50,6 +50,10 @@ describe('the last collection, in the app', () => {
     expect(collector.began).toHaveLength(1);
     expect(engine.asked.indexOf('brought')).toBeLessThan(engine.asked.indexOf('oldMark'));
     expect(await collector.began[0].database()).toBe(DB);
+    // The collector says when.
+    expect(engine.asked).not.toContain('oldSettled');
+    await collector.began[0].settled();
+    expect(engine.asked).toContain('oldSettled');
     client.close();
     await settle();
     expect(collector.stopped).toBe(1);
@@ -70,12 +74,13 @@ describe('the last collection, in the app', () => {
     await open('production');
     await settle();
     expect([collector.began.length, collector.loaded - loaded]).toEqual([0, 0]);
+    expect(engine.asked).toContain('oldSettled');
   });
   it('nor if nobody has said which network it was, or it is one that does not exist', async () => {
     await open();
     await open('nowhere');
     await settle();
-    expect(collector.began).toHaveLength(0);
+    expect([collector.began.length, engine.asked.filter((a) => a === 'oldSettled').length]).toEqual([0, 2]);
   });
   it('a device that started again looks at its own database, and not at the first one', async () => {
     await open('production', 2);

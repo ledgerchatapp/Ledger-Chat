@@ -70,13 +70,17 @@ jobs:
           fi
 
       # The same reviewed list as test/unit/security/xmtp-pins.test.ts, and exact: a range or another package blocks.
-      # The 8.0.0 alias is the client for our own backend, off by default (docs/xmtp/SELF_HOSTED_MIGRATION.md).
+      # The 8.0.0 alias is the client for our own backend, off by default (docs/xmtp/SELF_HOSTED_MIGRATION.md). The bindings are the ones that
+      # 5.2.0 already brings, with the same bytes: the last collection opens them without the SDK (lib/wire/import/collect.worker.ts).
       - name: Verify every XMTP package is pinned to its reviewed version
         run: |
           node -e "
             const pkg = require('./package.json');
             const all = { ...pkg.dependencies, ...pkg.devDependencies };
+ claude/lista-revisada
             // wasm-bindings is the engine that browser-sdk 5.2.0 brings, at that same version (test/unit/security/xmtp-pins.test.ts).
+
+ main
             const reviewed = { '@xmtp/browser-sdk': '5.2.0', '@xmtp/browser-sdk-v8': 'npm:@xmtp/browser-sdk@8.0.0', '@xmtp/wasm-bindings': '1.6.6' };
             const xmtp = Object.entries(all).filter(([k]) => k.startsWith('@xmtp/'));
             if (xmtp.length === 0) {

@@ -91,16 +91,19 @@ class Remote implements WireLink {
  * What the old network still has for this device (./import/collect.ts), from the window that has the engine and once it is in its account.
  * Its code only comes if this browser has a database of before.
  */
-async function collectFor(r: Remote, address: string, env: string, generation: number, report: Report = () => {}): Promise<void> {
+async function collectFor(r: Remote, address: string, env: string | undefined, generation: number, report: Report = () => {}): Promise<void> {
   const isIn = new Promise<void>((resolve) => { r.onNote((n) => { if (n.kind === 'in') resolve(); }); });
   if (!(await r.call('me', {})).in) await isIn;
   await r.brought();
-  if (!(await r.call('oldMark', {})).mark) return;
+  const settled = () => r.call('oldSettled', {});
+  // Nothing of before is here, or there is no network to ask: what is known of its groups is all that there will be.
+  if (!env || !(await r.call('oldMark', {})).mark) { await settled(); return; }
   const { databaseNow, HOSTS, keepCollecting, take } = await import('./import/collect');
+  if (!HOSTS[env]) { await settled(); return; }
   const host = HOSTS[env], key = `hl.wire.collected.${address}${generation ? `.${generation}` : ''}`;
-  if (!host) return;
   const stop = keepCollecting({
     brought: () => r.brought(),
+    settled,
     database: async () => databaseNow((await r.call('oldMark', {})).mark, env, address, generation),
     take: (db, limit) => take({ host, address, db, limit, report, call: (name, args) => r.call(name, args), arrived: (messages) => r.tell({ kind: 'old', state: 'here', messages }) }),
     memory: {
@@ -122,7 +125,7 @@ export interface OpenOptions {
   /** Goes up when this device starts again as a new one (reconnectThisDevice). Each one has its own database. */
   generation?: number;
   report?: Report;
-  /** The network of before (`production`), to ask it until it closes for what it still has for this device. Without it, nobody asks. */
+  /** The network of before (`production`), to ask it until it closes for what it still has for this device. Without it, nobody asks, and the groups of before go on with what is here. */
   before?: string;
 }
 function start(address: string, signer: WireSigner, { url, log }: WireConfig, o: OpenOptions): { link: Tabs; account: string; sign: (t: string) => Promise<string> } {
@@ -134,7 +137,7 @@ function start(address: string, signer: WireSigner, { url, log }: WireConfig, o:
     name,
     start: async () => {
       const r = await Remote.open({ name, address, url, log, sign, report: o.report });
-      if (o.before) void collectFor(r, address, o.before, o.generation ?? 0, o.report).catch((e) => { if ((e as Error)?.message !== 'closed') o.report?.('old_collect', e); });
+      void collectFor(r, address, o.before, o.generation ?? 0, o.report).catch((e) => { if ((e as Error)?.message !== 'closed') o.report?.('old_collect', e); });
       return r;
     },
     lock: withLock,

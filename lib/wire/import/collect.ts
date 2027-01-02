@@ -20,6 +20,8 @@ export const BUSY_MS = 60_000;
 /** It brings what has come until then, and the next time it has twice as long: each one begins from the files, and they are not changed. */
 export const LIMIT_MS = 2 * 60_000;
 const LONGEST_MS = 16 * 60_000;
+/** After a day of trying, the groups of before go on with who was in them as far as this browser knows: a network that never answers does not keep them shut. */
+export const LONG_ENOUGH_MS = 24 * 3_600_000;
 /** To start, and to read what came. */
 const AROUND_MS = 3 * 60_000;
 /** The same addresses as the SDK (test/unit/wire/collect.test.ts). */
@@ -28,7 +30,11 @@ export const HOSTS: Readonly<Record<string, string>> = { production: 'https://ap
 /** `part`: some of it came. */
 export type Took = 'whole' | 'part' | 'busy' | 'failed';
 /** When it was last done whole, whether something may be missing since, and whether the person has been told that nothing else can be done. */
-export interface Remembered { whole: number; missing: boolean; told: boolean }
+export interface Remembered {
+  whole: number; missing: boolean; told: boolean;
+  /** When it was first tried. */
+  since?: number;
+}
 
 /** The database that the version of before would open now, among the ones of this account (the names in what the engine keeps of them). */
 export function databaseNow(mark: string, env: string, address: string, generation: number): string | null {
@@ -86,6 +92,8 @@ export interface CollectOptions {
   brought: () => Promise<void>;
   /** The database to open. Null: this account has none here. */
   database: () => Promise<string | null>;
+  /** It is known who is in the groups of before, or it will not be known better: they can go on (core.ts, oldSettled). */
+  settled: () => Promise<unknown>;
   take: (db: string, limit: number) => Promise<Took>;
   memory: { get(): Remembered | null; set(r: Remembered): void };
   report?: (code: string, e?: unknown) => void;
@@ -105,21 +113,26 @@ export function keepCollecting(o: CollectOptions): () => void {
   const once = async (): Promise<number | null> => {
     await o.brought();
     const db = await o.database();
-    if (!db || stopped) return null;
+    if (stopped) return null;
+    if (!db) { await o.settled(); return null; }
     const was = o.memory.get();
     if (clock() >= CLOSES) {
+      await o.settled();
       // Who never did it, or whose last one went wrong, may have lost something, and nothing brings it any more.
       if ((!was?.whole || was.missing) && !was?.told) tellOld({ what: 'late' }, () => remember({ told: true }));
       else tellOld(null);
       return null;
     }
-    if (was?.whole && !was.missing && clock() - was.whole < EVERY_MS) return was.whole + EVERY_MS - clock();
+    if (was?.whole && !was.missing && clock() - was.whole < EVERY_MS) { await o.settled(); return was.whole + EVERY_MS - clock(); }
+    if (!was?.since) remember({ since: clock() });
+    else if (clock() - was.since >= LONG_ENOUGH_MS) await o.settled();
     if (!online()) return BUSY_MS;
     const began = clock(), took = await o.take(db, limit);
     if (stopped) return null;
     if (took === 'whole') {
       [busy, limit, quiet] = [0, LIMIT_MS, false];
       remember({ whole: began, missing: false });
+      await o.settled();
       tellOld(null);
       return EVERY_MS;
     }

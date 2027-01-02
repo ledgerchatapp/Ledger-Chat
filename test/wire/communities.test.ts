@@ -98,7 +98,7 @@ describe.skipIf(!built)('a community over our own engine', () => {
       chats: [{ was, owner: a, people: [a, b], name: 'Heron watchers · general', description: 'hl.community.v1', image: '', born: 1, inside: true }],
       messages: [{ was, id: '01'.repeat(32), account: b, device: '', ns: '5000000', gone: true, text: 'from the old days' }],
     };
-    for (const p of [ana, ben]) await p.runner.call('keepOld', old);
+    for (const p of [ana, ben]) { await p.runner.call('keepOld', old); await p.runner.call('oldSettled', {}); }
     // The tablet is told by the telephone, sealed (lib/wire/import/bring.ts does it).
     const now = (await ana.runner.call('chats', {})).find((x) => x.was?.[0] === was)!.id.slice(0, 32);
     expect(now).not.toBe(was);
@@ -124,6 +124,7 @@ describe.skipIf(!built)('a community over our own engine', () => {
     // Somebody who names a group of their own as if it were that channel does not take its place.
     const liar = await person(), l = wireAccount(liar.address)!;
     await liar.runner.call('keepOld', { ...old, chats: [{ ...old.chats[0]!, owner: l, people: [l, wireAccount(cat.address)!] }] });
+    await liar.runner.call('oldSettled', {});
     await liar.runner.call('lookUp', { account: wireAccount(cat.address)! });
     await soon(async () => (await cat.runner.call('chats', {})).filter((x) => x.kind === 'group').length, (n) => n > 1);
     expect((await cat.runner.call('chats', {})).filter((x) => x.kind === 'group')).toHaveLength(2);
