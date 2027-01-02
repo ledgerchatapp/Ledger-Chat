@@ -1793,6 +1793,7 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: the padding of `<body>` for the camera does not reach what is `fixed`. What covers the screen carries `hl-safe-x`; the chat's root has it already.
 - Pitfall: in dark mode `.lg-ink` sets its words for paper, and wins over `disabled:text-*`.
 - Pitfall: a pixel size in a component is 12 % larger on a phone. The 18 to 22 px of Communities were written before that.
+- Pitfall: the Chromium of Playwright 1.49 cannot draw the camera of a phone, and `estructura.mjs` called 18 good controls faults in the CI. It says now when it could not measure, and `ui-shots.yml` gives it a Chromium that can.
 - Pitfall: `scripts/ui/device-keys.mjs` cut the sign-in code out of `/connect` by pixels of the 67 % page, and at 80 % no reader could read it. It takes the place of the code from the page now.
 - D11 (the scale of `/connect` on a computer) was open. It is at 80 %, as its row recommended: one line in `app/globals.css` takes it back.
 - Not verified: a phone, Safari, Firefox, the screens with real data.
@@ -1814,3 +1815,9 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - Pitfall: SQLite gives the rowid of a deleted last row again. Whoever goes on "from the last row" has to check that it is still the same one.
 - Pitfall: a random test with a generator of poor low bits did not see one of the sabotages. Sabotage every guard before believing its test.
 - Not verified: the real network of XMTP, a phone, Safari.
+
+## 2 Jan 2027 — An answer to a ticket reaches the person (tickets-world)
+- Asked for by the operator, before the film that announces the tickets. Report: `docs/audit/VERIFICATION_2027-01-02_TICKETS.md`.
+- `lib/support/tell-person.ts` tells who opened the ticket: a notification and the new word `support` of the event channel. `useLiveEvents(kind, on)` is what was `useOperatorLive`.
+- Pitfall: `public/sw.js` took every tap to the chat, whatever `url` the alert had. An alert with another page has to be tapped with the chat open to see it.
+- Not verified: the notification on a real phone.

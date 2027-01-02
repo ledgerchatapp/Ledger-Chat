@@ -109,7 +109,7 @@ if (BASE === '--self') {
   for (const [kind, body] of CASES) { await page.setContent(lay(body)); const k = [...new Set((await page.evaluate(look, all)).map((x) => x[0]))].join(); if (k !== (kind ?? '')) { bad++; console.log(`FAIL wanted ${kind ?? 'nothing'}, got ${k || 'nothing'}`); } }
   console.log(bad ? `${bad} measures do not see what they should` : 'ok   each measure sees its fault, and only its fault'); await browser.close(); process.exit(bad ? 1 : 0);
 }
-const found = new Map(); let screens = 0, left = 0; const names = ONLY ? ONLY.split(',') : Object.keys(PAGES);
+const found = new Map(), unseen = new Set(); let screens = 0, left = 0; const names = ONLY ? ONLY.split(',') : Object.keys(PAGES);
 for (const device of DEVICES ? DEVICES.split(',') : Object.keys(DEVICE)) for (const lang of (process.env.LANGS || 'es').split(',')) {
   const { insets, ...options } = DEVICE[device]; if (engine === 'firefox') delete options.isMobile;
   const context = await browser.newContext({ ...options, locale: lang, reducedMotion: 'reduce', serviceWorkers: 'block' }); await context.addCookies([{ name: 'hl_locale', value: lang, url: BASE }]); await signedIn(context, BASE);
@@ -117,11 +117,13 @@ for (const device of DEVICES ? DEVICES.split(',') : Object.keys(DEVICE)) for (co
   await Promise.all([0, 1, 2].map(async () => { while (todo.length) {
     const name = todo.shift(), page = await context.newPage();
     try {
-      if (insets && engine === 'chromium') await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0, ...insets } }).catch(() => {});
+      // An older Chromium, Firefox and Safari have no camera to put: without one, all that is at the edge would be «under» it.
+      const camera = !!insets && engine === 'chromium' && await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, right: 0, bottom: 0, ...insets } }).then(() => true, () => false);
+      if (insets?.left && !camera) unseen.add(device);
       await page.goto(BASE + PAGES[name], { waitUntil: 'load', timeout: 60_000 });
       // The same words twice in a row: the screen is there.
       for (let was = -1, i = 0; i < 20; i++) { await page.waitForTimeout(500); const now = await page.evaluate(() => document.body?.innerText.length ?? 0).catch(() => -2); if (now === was && now > 20 && i > 2) break; was = now; }
-      const faults = await page.evaluate(look, { computer: !options.isMobile || options.viewport.width >= 800, insets: insets?.left ? insets : null }); screens++;
+      const faults = await page.evaluate(look, { computer: !options.isMobile || options.viewport.width >= 800, insets: insets?.left && camera ? insets : null }); screens++;
       for (const [kind, what] of faults) { if (LEFT.some(([d, n, k, w]) => (d === '*' || d === device) && (n === '*' || n.test(name)) && k === kind && w.test(what))) { left++; continue; } const key = `${kind}: ${what}`; if (!found.has(key)) found.set(key, new Set()); found.get(key).add(`${name} ${device}${lang === 'es' ? '' : ` ${lang}`}`); }
     } catch (e) { const key = `did not open: ${name}, ${String(e).split('\n')[0].slice(0, 90)}`; found.set(key, new Set([device])); }
     await page.close();
@@ -130,5 +132,6 @@ for (const device of DEVICES ? DEVICES.split(',') : Object.keys(DEVICE)) for (co
 }
 await browser.close();
 for (const [k, on] of [...found].sort()) console.log(`${k}   [${on.size}] ${[...on].slice(0, 4).join(', ')}`);
+if (unseen.size) console.log(`notch: not measured on ${[...unseen].join(', ')}. This browser cannot draw the camera of a phone: a newer Chromium can (PLAYWRIGHT_CORE, CHROMIUM)`);
 console.log(`${screens} screens, ${engine}: ${found.size} things to look at, ${left} known`);
-process.exit(found.size ? 1 : 0);
+process.exit(found.size || (unseen.size && engine === 'chromium') ? 1 : 0); // what was not looked at is not right

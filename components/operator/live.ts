@@ -1,6 +1,6 @@
 "use client";
 /**
- * The operator's panel keeps itself up to date (1 Jan 2027).
+ * The operator's panel keeps itself up to date (1 Jan 2027), and so does Support for who opened a ticket (2 Jan 2027).
  *
  * One connection to the event channel of the app (/api/chat/events). Its «operator» event is a word with no data: the panel
  * then asks again, only for the numbers of the tabs and for the section on the screen. While it is connected nothing is asked
@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UserEventsClient } from '@/lib/events/client';
+import type { UserEventKind } from '@/lib/events/kinds';
 
 export const LIVE_EVERY_MS = 5 * 60_000;
 export const ALONE_EVERY_MS = 20_000;
@@ -22,8 +23,8 @@ export async function call(url: string, init?: RequestInit) {
 
 export interface Live { /** Moves when something changed, or in case it did. */ pulse: number; /** The same, and waits until the panel is in sight. */ tick: number; connected: boolean }
 
-/** `on`: the server said that this is the operator. */
-export function useOperatorLive(on: boolean, make: () => UserEventsClient = () => new UserEventsClient(undefined, () => typeof EventSource === 'function', () => undefined)): Live {
+/** `on`: the server said that there is something to listen to: this is the operator, or the person is signed in. */
+export function useLiveEvents(kind: UserEventKind, on: boolean, make: () => UserEventsClient = () => new UserEventsClient(undefined, () => typeof EventSource === 'function', () => undefined)): Live {
   const [live, setLive] = useState<Live>({ pulse: 0, tick: 0, connected: false });
   const maker = useRef(make);
   useEffect(() => {
@@ -34,14 +35,14 @@ export function useOperatorLive(on: boolean, make: () => UserEventsClient = () =
       last = Date.now(); owed = hidden();
       setLive((l) => ({ ...l, pulse: l.pulse + 1, tick: owed ? l.tick : l.tick + 1 }));
     };
-    const offs = [client.on('operator', beat), client.onState((s) => setLive((l) => (l.connected === (s === 'live') ? l : { ...l, connected: s === 'live' })))];
-    client.start('operator');
+    const offs = [client.on(kind, beat), client.onState((s) => setLive((l) => (l.connected === (s === 'live') ? l : { ...l, connected: s === 'live' })))];
+    client.start(kind);
     const timer = setInterval(() => { if (!hidden() && Date.now() - last >= (client.isLive() ? LIVE_EVERY_MS : ALONE_EVERY_MS)) beat(); }, 5_000);
     // Back in sight: what changed meanwhile, or a look if nobody was listening.
     const seen = () => { if (!hidden() && (owed || (!client.isLive() && Date.now() - last >= 5_000))) beat(); };
     document.addEventListener('visibilitychange', seen); window.addEventListener('online', seen);
     return () => { offs.forEach((off) => off()); client.stop(); clearInterval(timer); document.removeEventListener('visibilitychange', seen); window.removeEventListener('online', seen); };
-  }, [on]);
+  }, [on, kind]);
   return live;
 }
 
