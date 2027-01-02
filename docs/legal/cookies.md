@@ -24,6 +24,6 @@ Inventario por categorías, sacado del código con `git grep` el 19/11/2026. Tod
 | Wallet privada de Aztec | reclamaciones de Fee Juice, datos del PXE en IndexedDB | Probar y firmar pagos en el dispositivo |
 | Chat en el dispositivo | `ledger_chat_history_*`, `ledger_pinned_*`, `ledger_archived_*`, base de datos local de XMTP | Mostrar las conversaciones sin enviarlas al servidor |
 | Preferencias | `theme`, `human_wallet_locale`, `ledger_haptics`, `ledger_conv_wallpapers` | Recordar lo que el usuario eligió |
-| Avisos ya vistos | `hl_pwa_dismissed`, `hl_alpha_banner_dismissed_v1` (sesión) | No repetir un aviso cerrado |
+| Avisos ya vistos | `hl_pwa_dismissed` | No repetir un aviso cerrado |
 
 **Pendiente:** que el abogado confirme que todo lo anterior entra en la exención del art. 22.2 de la LSSI (estrictamente necesario o pedido por el usuario).

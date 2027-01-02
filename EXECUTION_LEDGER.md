@@ -12,6 +12,13 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 2-Ene-MOVIL-SOLIDO (Claude, asked by the operator with a photo of an iPhone: Private Notes broken on a phone, notices too big, and the app solid as one of the store) | claude/movil-solido
+  - Done: Private Notes redone with the pieces of a chat, the notice and «Say hello» small, the strip of Aztec Alpha out of the chat, and `app/phone-solid.css`: opaque materials, arrival from the side and nothing behind the keyboard, on phones only.
+  - Pitfall: his letters are large, so his page is 300 px wide. What is looked at only at 348 or 390 px looks right. Try each screen with `letters: 23` (scripts/ui/iphone.mjs).
+  - Pitfall: a colour written as the default of a parameter (`stroke = '#141900'`) is not seen by the conversion to dark mode nor by its audit: `words()`.
+  - Pitfall: the harness of a screen alone did not show the list behind the keyboard; the whole app did.
+  - For the operator: look at it on his iPhone and on an Android.
+  - Evidence: docs/audit/VERIFICATION_2027-01-02_MOVIL_SOLIDO.md. Not verified: any real phone.
 - [~] SESSION 2-Ene-MOTOR-EN-RAILWAY (Claude, asked by the operator: put in Railway and wire all that is missing) | claude/quien-salio-sigue-fuera
   - Done: the message engine, its database and the test copy are on Railway. «Two people, live» passes in the three browsers over the internet. Whoever was put out of an old group stays out (Ledger-Chat-Wire #4 and `oldSettled` here).
   - Pitfall: «nothing happened» in a test is worth nothing without the same test where it does happen. The engine looks for who is missing each time that it connects, and the first test never connected again.

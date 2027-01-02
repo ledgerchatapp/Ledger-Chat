@@ -107,7 +107,7 @@ export function ChatLottie({ src, width, height, loop = true, label, className, 
  */
 export function NewConversationLottie() {
   const tr = useT();
-  return <ChatLottie src={LOTTIE.NEW_CONVERSATION} width={210} height={138} label={tr("A new conversation")} />;
+  return <ChatLottie src={LOTTIE.NEW_CONVERSATION} width={61} height={40} className="hl-ink-art" label={tr("A new conversation")} />;
 }
 
 // "Typing…" is text, not an animation (design 103): components/chat/PresenceLine.tsx.

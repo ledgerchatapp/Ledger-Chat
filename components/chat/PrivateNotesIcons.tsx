@@ -23,7 +23,7 @@ export function VerifiedBlueCheckBadge({ size = 16, className = '', title = 'Ver
   );
 }
 
-export function PrivateNotesBookIcon({ size = 24, stroke = '#141900', strokeWidth = 1.7, className = '' }: { size?: number; stroke?: string; strokeWidth?: number; className?: string }) {
+export function PrivateNotesBookIcon({ size = 24, stroke = words('#141900'), strokeWidth = 1.7, className = '' }: { size?: number; stroke?: string; strokeWidth?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}
       stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">

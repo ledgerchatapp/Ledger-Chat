@@ -1,0 +1,89 @@
+/* ============================================================================
+   app/phone-solid.css: on a phone the app is one solid piece, as the apps of its store (2 January 2027)
+
+   Asked by the operator, with a photo of an iPhone. Only under html[data-hl-device="phone"], which comes from the physical screen
+   (app/layout.tsx): a computer and a tablet keep the liquid glass of app/glassmorphism.css whole. Three things made a phone look like a page:
+     1. the glass: what scrolled under the tab bar was read through its words. Here the materials keep their shape, their edge and their
+        shadow, and are opaque. Without blur there is also nothing to draw again at each frame of a scroll;
+     2. what is behind: with the keyboard open, under a screen that covers it all, one saw the list and its tab bar;
+     3. the arrival: a conversation and the notes appeared at once. Now they come in from the side.
+   Loaded after liquid-glass-kit.css, so at equal weight these win.
+   ============================================================================ */
+
+/* 1. MATERIALS ------------------------------------------------------------------------------- */
+html[data-hl-device="phone"],
+html[data-hl-device="phone"] [data-tone="fixed"] {
+  --lg-surface-1: #fff9f2;
+  --lg-dock: #f9f3ea;
+  --lg-composer: #fff9f2;
+  --lg-sheet: #fff9f2;
+}
+html[data-hl-device="phone"][data-theme="dark"],
+html[data-hl-device="phone"] [data-ld-tone="dark"] {
+  --lg-surface-1: #1c220a;
+  --lg-dock: #292e17;
+  --lg-composer: #292e17;
+  --lg-sheet: #1c220a;
+}
+html[data-hl-device="phone"][data-hl-device] :is(.lg-bar, .lg-dock, .lg-composer, .lg-orb, .lg-sheet, .lg-drawer, .ld-header, .ld-bar, .ld-sheet) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The step without glass (lib/ui/glass-tier.ts) and «Less glass» painted everything with one colour, the one of the page: in dark mode a button was only its edge. */
+html[data-hl-device="phone"]:is([data-lg-tier="solid"], [data-lg-less]) :is(.lg-bar, .ld-header, .ld-bar) { background-color: var(--lg-surface-1); }
+html[data-hl-device="phone"]:is([data-lg-tier="solid"], [data-lg-less]) .lg-dock { background-color: var(--lg-dock); }
+html[data-hl-device="phone"]:is([data-lg-tier="solid"], [data-lg-less]) :is(.lg-composer, .lg-orb:not(.lg-orb-active)) { background-color: var(--lg-composer); }
+html[data-hl-device="phone"]:is([data-lg-tier="solid"], [data-lg-less]) :is(.lg-sheet, .lg-drawer, .ld-sheet) { background-color: var(--lg-sheet); }
+/* A sheet darkens what it stands on, as the system's do. */
+html[data-hl-device="phone"][data-hl-device] :is(.lg-scrim, .ld-scrim) {
+  background: rgba(20, 25, 0, 0.42);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-hl-device="phone"][data-theme="dark"][data-hl-device] :is(.lg-scrim, .ld-scrim) { background: rgba(20, 25, 0, 0.66); }
+/* A field in use says it with its cursor and the keyboard. The halo is for who goes with the keys of a computer. */
+html[data-hl-device="phone"][data-hl-device][data-hl-device] .lg-composer:focus-within {
+  background-color: var(--lg-composer);
+  box-shadow: var(--lg-caustic), var(--lg-shine-border), var(--lg-float);
+}
+
+/* 2. NOTHING BEHIND --------------------------------------------------------------------------- */
+/* With the keyboard open, a screen that covers everything is as high as what is seen of it (app/globals.css). Its ground goes on all round,
+   so while the keyboard goes up or down there is no list under it. */
+html.hl-kb-open .hl-safe-x.fixed.inset-0 { box-shadow: 0 0 0 100vmax var(--lg-canvas); }
+html[data-hl-device="phone"].hl-kb-open [data-chat-root] { box-shadow: 0 0 0 100vmax var(--lg-canvas); }
+/* A conversation goes from edge to edge: the hairline that cuts it out of a window was a frame round the screen. */
+html[data-hl-device="phone"][data-hl-device] .ledger-chat-container { box-shadow: none; }
+
+/* Where the page goes up to the edge of the screen, the header of a conversation starts under the clock, as the one of the list and the one of
+   the notes. Where the system keeps its bar apart (an iPhone with the app on its Home Screen), this is 0. */
+html[data-hl-device="phone"] [data-conversation-header] { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); height: calc(72px + env(safe-area-inset-top, 0px)); }
+html[data-hl-device="phone"].hl-kb-open [data-conversation-header] { height: calc(56px + env(safe-area-inset-top, 0px)); }
+
+/* 3. ARRIVAL --------------------------------------------------------------------------------- */
+/* One movement, with the curve of the sheets, and only going in: going back with the finger already has the one of the system.
+   `backwards` leaves nothing once it ends, so what is fixed inside stays fixed to the screen. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-hl-device="phone"] .hl-push { animation: hl-push 320ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+  html[data-hl-device="phone"] [data-hl-pane] { animation: hl-push-short 240ms cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+}
+@keyframes hl-push { from { translate: 100% 0; } to { translate: none; } }
+@keyframes hl-push-short { from { translate: 56px 0; opacity: 0; } to { translate: none; opacity: 1; } }
+
+/* 4. THE FINGER ------------------------------------------------------------------------------ */
+/* What is not text is not marked, dragged or offered to be saved when a finger stays on it. Words are: a message, a note, an address. */
+html[data-hl-device="phone"] :is(.lg-bar, .lg-dock, .ld-header, [data-hl-list-col], [data-testid="new-conversation"]) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html[data-hl-device="phone"] :is(.lg-bar, .ld-header, [data-hl-list-col]) :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html[data-hl-device="phone"] img { -webkit-user-drag: none; }
+/* A row answers at once to the finger, as the ones of the system. */
+html[data-hl-device="phone"] .lg-row-card:active { background: rgba(20, 25, 0, 0.06); transition-duration: 0ms; }
+
+/* The small print of a screen: what it says does not change, and it does not take the place of what one came for. */
+.hl-note-small { padding: 7px 11px; gap: 6px; border-radius: 12px; font-size: 11.5px; line-height: 1.4; }

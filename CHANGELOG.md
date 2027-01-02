@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### On a phone the app is one solid piece, and Private Notes works there (2 January 2027)
+
+- **Private Notes:** its book could not be seen in dark mode, the name was cut with large letters, the Send button was an oval, and with the keyboard open the list of chats and its tab bar showed below. Its field did not grow on an iPhone before iOS 26.2. All of it is fixed, and the last note stays in sight when the keyboard opens.
+- **In a chat** the notice of the encryption is one line, and Details says the rest. «Say hello» takes a fifth of what it took. The strip «Aztec Alpha · cUSDC, real value, capped» is gone; its warning is still accepted before each payment.
+- **On phones only:** bars, tab bar, field and sheets are opaque and without blur; a chat and the notes come in from the side; the bar of the system and ours are one colour in dark mode; and a finger that stays on a photo or a button no longer opens the menu of the browser. A computer keeps the glass.
+- Not tried on a real phone: `docs/audit/VERIFICATION_2027-01-02_MOVIL_SOLIDO.md`.
+
 ### In a private window of Safari the chat says what happens (2 January 2027)
 
 - There a page can keep its settings and not its messages, so the chat does not open. It said «try again», which changes nothing. It says now that it is

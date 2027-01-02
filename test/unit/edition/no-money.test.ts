@@ -79,10 +79,13 @@ describe('the money screens are closed where they are drawn', () => {
   const read = (f: string) => readFileSync(f, 'utf8');
   const chat = read('components/terminal/LedgerChatV2.tsx');
   it('in the chat, every one passes through moneyOnly and every sheet through useMoneySheet', () => {
-    for (const s of ['NativeCryptoSendModal', 'SendTipModal', 'ZkMoneyModal', 'ZkWalletPanel', 'ZkStreamManager', 'ZkInvoiceModal', 'AgreementComposer', 'PaymentRequestComposer', 'IncomingPaymentNotifier', 'AlphaNetworkBanner', 'EthereumAccessNotice']) {
+    for (const s of ['NativeCryptoSendModal', 'SendTipModal', 'ZkMoneyModal', 'ZkWalletPanel', 'ZkStreamManager', 'ZkInvoiceModal', 'AgreementComposer', 'PaymentRequestComposer', 'IncomingPaymentNotifier', 'EthereumAccessNotice']) {
       expect(chat, s).toMatch(new RegExp(`const ${s} = moneyOnly\\(`));
     }
     for (const s of ['WalletTransfer', 'TipModal', 'ZkModal', 'ZkWallet', 'ZkStreamModal', 'AgreementComposer', 'RequestComposer', 'ZkInvoiceModal']) expect(chat, s).toContain(`setShow${s}] = useMoneySheet();`);
+    // What private payments hide is a line of the details of the encryption (2 Jan 2027), and it is asked for with the edition.
+    expect(chat).toContain('payments={money && ledgerSettings?.payments_enabled !== false}');
+    expect(read('components/chat/EncryptionInfoSheet.tsx')).toMatch(/\.\.\.\(payments \? \[\[<Wallet [^\n]*tr\("Private payments"\)/);
   });
   it('no other file of the app draws one without asking for the edition', () => {
     const own = new RegExp(`from ['"][^'"]*/(components/zk/[A-Z]\\w+|(${SCREENS.join('|')}))['"]|from ['"]@/components/zk/[A-Z]\\w+['"]`);

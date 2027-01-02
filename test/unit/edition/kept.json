@@ -87,6 +87,7 @@
   "Private payment on {networkLabel}",
   "Private payment on {networkLabel}, signed in your browser.",
   "Private payment to {to}",
+  "Private payments",
   "Private payments on Aztec",
   "Private payments run on Aztec Alpha in {asset}, with a cap per payment and no external audit.",
   "Private tip (legacy message)",

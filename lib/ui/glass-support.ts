@@ -86,6 +86,8 @@ export function wantsKit(answer: (yes: boolean) => void): () => void {
     const f = forced();
     if (less.matches || f === 'off' || root.hasAttribute(LESS_ATTR)) return answer(false);
     if (f === 'on') return answer(true);
+    // On a phone the materials are opaque (app/phone-solid.css): there is no glass to draw (2 Jan 2027). iPhones never had the kit.
+    if (root.getAttribute('data-hl-device') === 'phone') return answer(false);
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData || slowHere()) return answer(false);
     answer(hasGpu());
   };

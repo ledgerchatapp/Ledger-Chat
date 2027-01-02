@@ -13,6 +13,11 @@ export function ClientFortress() {
     const handleContextMenu = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest('[data-chat-page], [role="menu"], [id^="msg-"], .message-bubble, [data-allow-context]')) {
+        // On a phone, a finger that stays on a photo or a button of the app opened the browser's own menu («Open image in new tab»). Text,
+        // links and fields keep it, and so does a computer. The app's menus have already been asked: they hear of it before the window does.
+        if (document.documentElement.getAttribute('data-hl-device') === 'phone'
+          && target.closest('img, svg, canvas, button, [role="button"], [role="tab"]')
+          && !target.closest('a[href], input, textarea, [contenteditable]')) e.preventDefault();
         return; // Allow chat message context menu
       }
       e.preventDefault();
