@@ -8,8 +8,8 @@
  * The app is built with NEXT_PUBLIC_WIRE=on and NEXT_PUBLIC_WIRE_URL=wss://localhost:3443/wire, and is started with
  * KEYS/private.jwk.json as WIRE_JWT_PRIVATE_JWK (scripts/wire/new-key.mjs). See the job "app" of .github/workflows/wire.yml.
  *
- * LIVE=wss://ledgerchat-wire.fly.dev/ tries what is deployed: a test copy of the app (docs/wire/COPIA_DE_PRUEBA.md) and the server on
- * fly.io, over the internet. Nothing is started here, and the people are two new ones with keys made on the spot.
+ * LIVE=wss://wire.ledgerchat.org/ tries what is deployed: a test copy of the app (docs/wire/COPIA_DE_PRUEBA.md) and the server on
+ * Railway, over the internet. Nothing is started here, and the people are two new ones with keys made on the spot.
  *
  * DEV=1 is for working on this without a database nor WebAssembly: `next dev`, the answers of our web server played here, and
  * the same engine as a program (wire-app-host) behind the worker. It proves the screens, and not what is played.
@@ -234,7 +234,15 @@ async function person(name) {
   }
   return p;
 }
-const chatWith = async (p, other) => { await p.page.goto(`${base}/chat?to=${other.address}`, { timeout: 280_000, waitUntil: 'domcontentloaded' }); };
+/** Far away, the app can still be on its way to a page of its own when this one is asked for, and the browser drops one of the two. It is asked again. */
+const chatWith = async (p, other) => {
+  for (let i = 0; ; i++) {
+    try { await p.page.goto(`${base}/chat?to=${other.address}`, { timeout: 280_000, waitUntil: 'domcontentloaded' }); return; } catch (e) {
+      if (!LIVE || i >= 4 || !/interrupted by another navigation|NS_BINDING_ABORTED|ERR_ABORTED/.test(String(e))) throw e;
+      await p.page.waitForTimeout(3_000);
+    }
+  }
+};
 const box = (p) => p.page.getByRole('textbox', { name: 'Message', exact: true }).first();
 /** If the app gives the text back, as it does when the other person has not finished coming in, it is sent again, as anybody would. */
 const write = async (p, text) => {

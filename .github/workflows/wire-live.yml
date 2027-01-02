@@ -1,5 +1,5 @@
 # Two people who write to each other over the internet: a test copy of the app (docs/wire/COPIA_DE_PRUEBA.md) and our message server
-# on fly.io, in the three browsers. Only by hand: it is for before and after touching what is deployed. It has no secret: the people are
+# on Railway, in the three browsers. Only by hand: it is for before and after touching what is deployed. It has no secret: the people are
 # two new ones each time, with keys made on the spot.
 name: Two people, live
 
@@ -11,7 +11,7 @@ on:
         required: true
       server:
         description: 'Address of the message server'
-        default: 'wss://ledgerchat-wire.fly.dev/'
+        default: 'wss://wire.ledgerchat.org/'
 
 permissions:
   contents: read
@@ -19,12 +19,16 @@ permissions:
 jobs:
   live:
     name: ${{ matrix.browser }}
-    runs-on: ubuntu-24.04
+    # WebKit on Linux has no private files for a page, and our engine keeps the messages in them. On a Mac it has them, as Safari.
+    runs-on: ${{ matrix.image }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        include:
+          - { browser: chromium, image: ubuntu-24.04 }
+          - { browser: firefox, image: ubuntu-24.04 }
+          - { browser: webkit, image: macos-15 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
