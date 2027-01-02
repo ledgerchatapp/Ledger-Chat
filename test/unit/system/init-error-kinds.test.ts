@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { INIT_ERROR, initErrorKind } from '@/lib/chat/init-errors';
+import { filesOpen } from '@/lib/system/deviceChecks';
 import { readDictionary, type FragmentLocale } from '@/lib/i18n/fragments';
 
 const dict = (l: string): Record<string, string> => readDictionary(l as FragmentLocale);
@@ -35,6 +36,24 @@ describe('error kinds in every language (V37)', () => {
 
   it('a generic failure no longer counts as a wallet problem because it said "handshake"', () => {
     expect(initErrorKind(INIT_ERROR.generic.replace('{value}', 'timeout'))).toBe('other');
+  });
+});
+
+describe('a browser that keeps no files, as a private window of Safari', () => {
+  const browser = (getDirectory?: () => Promise<unknown>) => ({ navigator: { storage: { getDirectory } } });
+  it('only a refusal is a no', async () => {
+    expect(await filesOpen(browser(async () => ({})))).toBe(true);
+    // What WebKit says there.
+    expect(await filesOpen(browser(() => Promise.reject(new DOMException('The operation failed for an unknown transient reason (e.g. out of memory).', 'UnknownError'))))).toBe(false);
+    expect(await filesOpen(browser())).toBe(false);
+    expect(await filesOpen({ navigator: {} })).toBe(false);
+    expect(await filesOpen(browser(() => new Promise(() => {})), 20), 'one that does not answer').toBe(true);
+  });
+  it('is asked before trying again, and after what has words of its own', () => {
+    const chat = fs.readFileSync('components/terminal/LedgerChatV2.tsx', 'utf8');
+    const at = ['INIT_ERROR.openElsewhere', 'INIT_ERROR.signatureDeclined', 'if (!await filesOpen()) {', 'setInitError(tr(INIT_ERROR.noFiles))', 'if (attempts >= maxAttempts ||'].map((s) => chat.indexOf(s));
+    expect(at.every((n) => n > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 });
 

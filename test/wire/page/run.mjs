@@ -128,6 +128,14 @@ try {
   version = ana.context.browser()?.version() ?? '';
   const ben = await browserOf(work);
   const one = await ana.tab();
+  expect('a window that is not private keeps files', await one.call('filesOpen'), true);
+  // A private one of Safari does not, and the app has to say that and not «try again». In the others it changes with the version.
+  const closed = await playwright[name].launch(), hidden = await closed.newPage();
+  await hidden.goto(url); await hidden.waitForFunction(() => !!window.api);
+  const keeps = await hidden.evaluate(() => window.api.filesOpen());
+  table['a private window keeps files'] = keeps ? 'yes' : 'no';
+  if (name === 'webkit') expect('a private window of Safari keeps files', keeps, false);
+  await closed.close();
   const his = await ben.tab();
   const [a, b] = [await one.call('open', keyA), await his.call('open', keyB)];
   table['first time, with its signature (ms)'] = a.ms;

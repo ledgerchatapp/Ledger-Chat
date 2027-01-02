@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### In a private window of Safari the chat says what happens (2 January 2027)
+
+- There a page can keep its settings and not its messages, so the chat does not open. It said «try again», which changes nothing. It says now that it is
+  the window, and what to do, in the five languages. The same with the network of today and with our own engine.
+
 ### A server of one's own in one container opens its chat again (2 January 2027)
 
 - Since 31 December the single container (`selfhost/one`) told its message server and its relay an address with a `}` too many, and they turned every
