@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### A phone whose storage does not answer for a moment stays in its group (2 January 2027)
+
+- If the storage of the phone did not answer just as our own engine read its keys, it took a change in the group for one that was not for it, left the group and came back in, and what was said in between could be lost. Now it reads again, up to three times.
+- Off on ledgerchat.org, like the rest of the engine, so it has happened to nobody. Not tried on a real phone with its storage full.
+
 ### Whoever was put out of a group before the change of network stays out (2 January 2027)
 
 - Somebody put out of a group on the old network came back to it when its owner opened the app on another device that had not heard. Our own messages are still off on ledgerchat.org, so it has happened to nobody.
