@@ -34,7 +34,7 @@ async function push(msg: { title: string; body: string }): Promise<boolean> {
   const wallets = (process.env.OPS_ALERT_WALLETS ?? '').split(/[\s,;]+/).filter((w) => /^0x[0-9a-f]{40}$/i.test(w));
   if (!wallets.length) return false;
   const { notifyOwnDevices } = await import('@/lib/push/notifyOwnDevices');
-  return (await Promise.all(wallets.map((w) => notifyOwnDevices(w, { ...msg, url: PANEL })))).some(Boolean);
+  return (await Promise.all(wallets.map((w) => notifyOwnDevices(w, { ...msg, url: PANEL, ttl: 86_400 })))).some(Boolean);
 }
 
 async function sms(msg: { title: string; body: string }, urgent: boolean): Promise<{ sent: boolean; why?: string }> {

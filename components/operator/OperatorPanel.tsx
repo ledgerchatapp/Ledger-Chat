@@ -17,7 +17,7 @@ import { useT } from '@/lib/i18n/client';
 import { CATEGORY_LABELS, STATUS_LABELS, TICKET_STATUSES, type TicketCategory, type TicketStatus } from '@/lib/support/categories';
 import { RESOLUTION_LABEL as COMMUNITY_RESOLUTION_LABEL } from '@/lib/moderation/community-queue';
 import { Addr, AskSheet, BackButton, Chips, Frame, ago, cx, when, type Ask } from './kit';
-import { call, useLive, useOperatorLive } from './live';
+import { call, useLive, useLiveEvents } from './live';
 
 type Tab = 'reports' | 'communities' | 'suspensions' | 'tickets' | 'log';
 
@@ -48,7 +48,7 @@ export function OperatorPanel() {
   const [acted, setActed] = useState(0);
 
   useEffect(() => { void call('/api/operator/me').then((r) => setAllowed(!!r.data?.operator)).catch(() => setAllowed(false)); }, []);
-  const live = useOperatorLive(!!allowed);
+  const live = useLiveEvents('operator', !!allowed);
   // What waits for the operator, also with the panel behind other windows: its tab says how much.
   const counts = useLive<{ reports?: number; review?: number; tickets?: number }>(allowed ? '/api/operator/summary' : null, (d) => d, live.pulse + acted).data ?? {};
   const waiting = (counts.reports ?? 0) + (counts.review ?? 0) + (counts.tickets ?? 0);

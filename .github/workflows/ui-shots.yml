@@ -67,6 +67,9 @@ jobs:
           node scripts/ui/alcance.mjs --self
           node scripts/ui/alcance.mjs http://localhost:3100 shots-reach h-open,h-reader,h-members,h-list,h-files,h-member,b-meeting,status,scan,docs,landing,dashboard-example
           node scripts/ui/iphone.mjs http://localhost:3100 es
+          # A phone held sideways has its camera at one side, and the Chromium of Playwright 1.49 cannot draw it (2 Jan 2027). This one can, as in chat-speed.yml.
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0 && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          export PLAYWRIGHT_CORE="$RUNNER_TEMP/pw/node_modules/playwright-core/index.js"
           node scripts/ui/estructura.mjs --self
           node scripts/ui/estructura.mjs http://localhost:3100 iphone-16e,iphone-sideways,galaxy-a,ipad,laptop docs,docs-zkpassport,protocol,direct,agent,support,connect,h-list,h-folders,h-conversation,h-open,h-manage,h-members,h-channels,h-settings,b-onboarding,b-picker,b-chaterror,b-island-active
       - name: Publish to the ui-shots branch

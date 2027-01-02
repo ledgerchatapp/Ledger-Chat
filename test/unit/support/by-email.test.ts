@@ -79,7 +79,7 @@ describe('a person writes to help@', () => {
 
     expect(sms).toHaveLength(1); expect(sms[0].get('To')).toBe(PHONE); expect(sms[0].get('From')).toBe('LedgerChat');
     expect(sms[0].get('Body')).toBe(`Ledger Chat. Nuevo ticket ${t.ref} (otro tema, por correo). Abre el panel del operador.`);
-    expect(pushed).toEqual([{ title: `Nuevo ticket ${t.ref}`, body: 'otro tema, por correo', url: '/operator?tab=tickets' }]);
+    expect(pushed).toEqual([{ title: `Nuevo ticket ${t.ref}`, body: 'otro tema, por correo', url: '/operator?tab=tickets', ttl: 86_400 }]);
 
     expect(sent).toHaveLength(1); const [m] = sent;
     expect(m).toMatchObject({ from: 'Ledger Chat <help@ledgerchat.org>', to: 'ana@example.org', subject: `Re: No puedo entrar [${t.ref}]`, key: `support-received/${mail.id}` });
