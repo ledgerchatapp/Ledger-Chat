@@ -75,6 +75,7 @@ import { JoinRequestSentSheet, requestedCommunityName } from '@/components/commu
 import { completeSessionHandshake } from '@/lib/scan/sessionHandshake';
 import { PadlockLoader } from '@/components/terminal/PadlockLoader';
 import { engineErrorText, INIT_ERROR, initErrorKind, passkeyClosed } from '@/lib/chat/init-errors';
+import { filesOpen } from '@/lib/system/deviceChecks';
 import { HLLogo } from '@/components/shared/HLLogo';
 import { TuringShieldGate } from '@/components/auth/TuringShieldGate';
 import type { ChatClient as Client } from '@/lib/xmtp/contract';
@@ -6751,6 +6752,14 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
         // Immediately stop retrying if user actively rejected the prompt
         if (isReject) {
           setInitError(tr(err?.name === 'RemoteSignError' ? errorMsg : passkeyClosed(err) ? INIT_ERROR.passkeyClosed : INIT_ERROR.signatureDeclined));
+          setIsInitializing(false);
+          initInFlight.current = false;
+          return;
+        }
+
+        // Trying again changes nothing, and «try again» would be all that the person read.
+        if (!await filesOpen()) {
+          setInitError(tr(INIT_ERROR.noFiles));
           setIsInitializing(false);
           initInFlight.current = false;
           return;

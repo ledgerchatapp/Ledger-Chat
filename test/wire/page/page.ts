@@ -3,6 +3,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import type { ChatClient, ChatDm } from '@/lib/xmtp/contract';
 import { oldCopy } from '@/lib/wire/import/old-files';
 import { openWire } from '@/lib/wire/open';
+import { filesOpen } from '@/lib/system/deviceChecks';
 
 let client: ChatClient;
 let signed = 0;
@@ -17,6 +18,8 @@ const ask = (worker: string, m: object) => new Promise<string>((resolve, reject)
 });
 
 const api = {
+  /** Whether the app would say that this window keeps nothing (lib/system/deviceChecks.ts). */
+  filesOpen: () => filesOpen(),
   async open(key: `0x${string}`, generation = 0) {
     const wallet = privateKeyToAccount(key);
     const from = performance.now();

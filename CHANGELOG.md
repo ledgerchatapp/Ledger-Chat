@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### In a private window of Safari the chat says what happens (2 January 2027)
+
+- There a page can keep its settings and not its messages, so the chat does not open. It said «try again», which changes nothing. It says now that it is
+  the window, and what to do, in the five languages. The same with the network of today and with our own engine.
+
 ### A phone whose storage does not answer for a moment stays in its group (2 January 2027)
 
 - If the storage of the phone did not answer just as our own engine read its keys, it took a change in the group for one that was not for it, left the group and came back in, and what was said in between could be lost. Now it reads again, up to three times.

@@ -6351,6 +6351,7 @@
  "Your account already has 10 devices, the most XMTP allows. Clear this device and retry, or sign out an old device first.": "К вашему аккаунту уже подключено 10 устройств — максимум, который допускает XMTP. Очистите это устройство и повторите попытку или сначала выйдите на одном из старых устройств.",
  "Part of Ledger Chat did not download. Check your connection and reload the page.": "Часть Ledger Chat не загрузилась. Проверьте подключение и перезагрузите страницу.",
  "This browser blocked the encryption engine Ledger Chat needs (WebAssembly). Turn off strict security or Lockdown Mode for this site, or use another browser.": "Этот браузер заблокировал механизм шифрования, нужный Ledger Chat (WebAssembly). Отключите строгий режим безопасности или режим блокировки для этого сайта либо используйте другой браузер.",
+ "This browser does not let Ledger Chat keep your messages on this device. It happens in a private window: open Ledger Chat in a normal one. If this one is not private, free some space or use another browser.": "Этот браузер не даёт Ledger Chat хранить ваши сообщения на этом устройстве. Так бывает в приватном окне: откройте Ledger Chat в обычном. Если это окно не приватное, освободите место или воспользуйтесь другим браузером.",
  "unknown error": "неизвестная ошибка",
  "You are in a private window": "Вы в приватном окне",
  "your wallet": "ваш кошелёк",

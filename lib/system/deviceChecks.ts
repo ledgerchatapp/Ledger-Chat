@@ -62,6 +62,18 @@ export function indexedDbOpens(w: any, timeoutMs = 4000): Promise<'yes' | 'no' |
 }
 
 /** Beyond this the clock is called wrong (2 minutes; network delay is taken out). */
+/**
+ * Whether this browser gives the page its private files, where the messages are kept. A private window of Safari lets a page keep its
+ * settings and not these, so nothing above notices. Asked only once the chat has failed to open: «no» only when it is refused.
+ */
+export function filesOpen(w: any = globalThis, timeoutMs = 3000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(true), timeoutMs);
+    const end = (v: boolean) => { clearTimeout(timer); resolve(v); };
+    try { Promise.resolve(w.navigator.storage.getDirectory()).then(() => end(true), () => end(false)); } catch { end(false); }
+  });
+}
+
 export const CLOCK_TOLERANCE_MS = 2 * 60_000;
 
 /**

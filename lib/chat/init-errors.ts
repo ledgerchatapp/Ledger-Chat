@@ -21,6 +21,7 @@ export const INIT_ERROR = {
   walletLost: "Active wallet connection lost or not detected. Connect your wallet app directly to this browser to proceed.",
   walletLostEarly: "Active wallet connection lost or not detected. Reconnect the wallet you signed in with, or sign out and connect again.",
   engineBlocked: "This browser blocked the encryption engine Ledger Chat needs (WebAssembly). Turn off strict security or Lockdown Mode for this site, or use another browser.",
+  noFiles: "This browser does not let Ledger Chat keep your messages on this device. It happens in a private window: open Ledger Chat in a normal one. If this one is not private, free some space or use another browser.",
   openElsewhere: "Ledger Chat is open in another window of this browser, and your messages can be open in only one at a time. Close the other window: this one goes on by itself.",
   notMended: "Your messages are here, but the last one was left half saved and this device could not finish putting it in order. If it is short of space, free some: Ledger Chat tries again by itself.",
   unreachable: "The message network is not answering. Check your connection and try again in a minute. What is saved on this device stays.",
