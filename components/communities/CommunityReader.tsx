@@ -1923,7 +1923,7 @@ export function CommunityReader({ communityId, myAddress, nameFor, onBack, onMan
                   )}
                   <p className="min-w-0 flex-1 text-[14px] leading-tight">
                     {isWalletAddress(p.authorAddress)
-                      ? <button type="button" onClick={() => setOpenMember(p.authorAddress!.toLowerCase())} className="in-line font-semibold hover:underline underline-offset-2 text-left" style={{ color: INK }}>{author.name}</button>
+                      ? <button type="button" onClick={() => setOpenMember(p.authorAddress!.toLowerCase())} className="in-line tap font-semibold hover:underline underline-offset-2 text-left" style={{ color: INK }}>{author.name}</button>
                       : <span className="font-semibold" style={{ color: INK }}>{author.name}</span>}
                     {isWalletAddress(p.authorAddress) ? <GoldTickFor address={p.authorAddress} size={15} className="ml-1" /> : null}
                     {author.wallet ? <span className="ml-1.5 tabular-nums" style={{ color: INK_SOFT }}>{author.wallet}</span> : null}

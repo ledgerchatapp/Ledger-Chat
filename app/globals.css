@@ -681,6 +681,8 @@ html.hide-balances [data-balance]:active {
      post stood alone (1 Jan 2027). The finger still has more than the letters. */
   button.in-line { min-height: 0; position: relative; }
   button.in-line::after { content: ""; position: absolute; inset: -8px -2px; }
+  /* The whole 44 for a name alone at the head of a post. In the middle of a text it would cover the lines above and below. */
+  button.in-line.tap::after { inset: auto; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 }
 
 /* Tablet: medium breakpoint adjustments */
