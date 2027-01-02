@@ -1806,3 +1806,9 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - `npm run blind:real` (Linux, root): 64 real clients, 4 real servers and their packets. An odd signal is repeated with the rule written before, never explained away.
 - Pitfall: Android gives alarms by how much an application is used, as Apple gives pushes. A timetable needs the exemption from battery saving.
 - Not verified: a phone, a review from outside, `next build`, the tests that need Prisma.
+
+## 2 Jan 2027 — An answer to a ticket reaches the person (tickets-world)
+- Asked for by the operator, before the film that announces the tickets. Report: `docs/audit/VERIFICATION_2027-01-02_TICKETS.md`.
+- `lib/support/tell-person.ts` tells who opened the ticket: a notification and the new word `support` of the event channel. `useLiveEvents(kind, on)` is what was `useOperatorLive`.
+- Pitfall: `public/sw.js` took every tap to the chat, whatever `url` the alert had. An alert with another page has to be tapped with the chat open to see it.
+- Not verified: the notification on a real phone.
