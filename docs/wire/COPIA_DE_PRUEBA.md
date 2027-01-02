@@ -2,6 +2,8 @@
 
 Para el operador. Es el paso 3 de `docs/wire/DIA_DEL_PASO.md`: la misma app en otra dirección, conectada a nuestro servidor de mensajes en Railway (`infra/wire/README.md` de Ledger-Chat-Wire, «On Railway»). Sirve para probar con móviles de verdad sin tocar ledgerchat.org.
 
+**En marcha desde el 2 de enero de 2027:** https://ledger-chat-prueba-production.up.railway.app
+
 - Tiene su base de datos, su memoria y su gente. Nada de lo que se haga ahí llega a ledgerchat.org.
 - Arriba, en todas las páginas, pone «Copia de prueba». Los buscadores no la muestran.
 - No lleva ni un secreto de la app de verdad, salvo la llave `WIRE_JWT_PRIVATE_JWK`, por referencia y sin que nadie la vea.
@@ -24,7 +26,7 @@ Variables de `ledger-chat-prueba`, y ninguna más:
 | `LEDGER_TEST_COPY` | La dirección que le dé Railway, `https://….up.railway.app` |
 | `NEXT_PUBLIC_WIRE` | `on` |
 | `NEXT_PUBLIC_WIRE_URL` | `wss://wire.ledgerchat.org/` |
-| `NEXT_PUBLIC_WIRE_LOG_KEY` | El contenido de `log.public.hex`. Sin ella la copia funciona, pero no prueba el registro de cuentas |
+| `NEXT_PUBLIC_WIRE_LOG_KEY` | La llave pública que el servidor dice al arrancar («the log of accounts is signed with …»), o `log.public.hex`. Sin ella la copia funciona, pero no prueba el registro de cuentas |
 | `WIRE_JWT_PRIVATE_JWK` | `${{humanity-ledger.WIRE_JWT_PRIVATE_JWK}}` |
 | `DATABASE_URL` | `${{Postgres-prueba.DATABASE_URL}}` |
 | `REDIS_URL` | `${{Redis-prueba.REDIS_URL}}` |
@@ -46,7 +48,7 @@ Al acabar, se borra la variable y la copia deja de poder entrar.
 
 ## Probarla
 
-**Sola, desde GitHub:** Actions › «Two people, live» › Run workflow, con la dirección de la copia. Dos personas nuevas entran, se escriben, se quedan sin red, cierran y vuelven, en Chromium, Firefox y el motor de Safari. Dice cuánto tarda cada mensaje por internet.
+**Sola, desde GitHub:** Actions › «Two people, live» › Run workflow, con la dirección de la copia. Dos personas nuevas entran, se escriben, se quedan sin red, cierran y vuelven, en Chromium, en Firefox, y una en el motor de Safari con la otra en Chromium. Dice cuánto tarda cada mensaje por internet.
 
 Esas dos personas son un programa, y la comprobación de presencia está para que un programa no pase. Por eso se lanza **antes** de dar la dirección a nadie, con la copia desplegada sin `NEXT_PUBLIC_HUMAN_GATE` y con `PERSONHOOD_REQUIRED=off`. Al acabar se deja como en la tabla. `PERSONHOOD_REQUIRED=off` **nunca** va en ledgerchat.org: apaga la comprobación de una persona, una cuenta.
 

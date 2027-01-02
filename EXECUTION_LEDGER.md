@@ -12,6 +12,12 @@ Plan completo: docs/plan/MASTER_PROMPT_5_ESTRELLAS.md · Protocolo de tokens: do
 - [ ] H6: Pruebas físicas iPhone Safari + Android Chrome MetaMask + DATABASE_URL_UNPOOLED + TURN Railway
 
 ## Estado por sesión
+- [~] SESSION 2-Ene-MOTOR-EN-RAILWAY (Claude, asked by the operator: put in Railway and wire all that is missing) | claude/quien-salio-sigue-fuera
+  - Done: the message engine, its database and the test copy are on Railway. «Two people, live» passes in the three browsers over the internet. Whoever was put out of an old group stays out (Ledger-Chat-Wire #4 and `oldSettled` here).
+  - Pitfall: «nothing happened» in a test is worth nothing without the same test where it does happen. The engine looks for who is missing each time that it connects, and the first test never connected again.
+  - Pitfall: two sessions did the same work in the same hour, on branches with the same name. Before beginning: `gh api repos/…/pulls` and the branches.
+  - For the operator: two phones, a week, and the 15th of January.
+  - Evidence: docs/audit/VERIFICATION_2027-01-02_MOTOR_EN_RAILWAY_Y_EXPULSADOS.md. Not verified: a real phone.
 - [~] SESSION 31-Dic-LA-MUDANZA (Claude, asked by the operator: self-hosted whole, with no plan B) | claude/s2-la-mudanza-repasada
   - Done: ledgerchat.org whole on a machine of our own with one order (`selfhost/ledgerchat bring`), its files on the disk (`files-home`), its settings (`set`, `unset`) and its own table of countries (`selfhost/site/countries.cjs`).
   - Pitfall: two databases with the same tables, and the wrong one looks right. It is told by the user and password with which the app comes in, not by its name; and the screen says how many accounts there are and when the last one came.

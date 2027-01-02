@@ -11,7 +11,7 @@ Lo escribe `node scripts/soberania/dependencias.mjs` leyendo el código. **No lo
 
 ## A quién nombra el código
 
-N3: 4 · N2: 1 · N1: 8 · N0: 6
+N3: 4 · N2: 1 · N1: 9 · N0: 5
 
 | Quién | Para qué | Quién le pregunta | Nivel | En su lugar | Dónde |
 |---|---|---|---|---|---|
@@ -19,7 +19,7 @@ N3: 4 · N2: 1 · N1: 8 · N0: 6
 | Cloudflare | La dirección de red de un dispositivo antes de una llamada, las llamadas que no pueden ir directas y las de grupo | Al usar esa función | N1 | relay/coturn, con NEXT_PUBLIC_STUN_URLS y TURN_URLS; relay/sfu para las de grupo, con CALL_SFU_URL (B2-04) | `app/api/calls/ice/route.ts`, `lib/calls/media.ts`, `lib/calls/sfu/server.ts` |
 | Cloudflare R2 | Los archivos cifrados que la gente se manda | Al usar esa función | N3 | Cualquier almacén que hable S3 (B3-01 y B3-02) | `lib/storage/r2.ts` |
 | Railway | La puerta de la base de datos desde fuera de su red | Nuestro servidor | N3 | selfhost/, con su propia base de datos. Sin ensayar con una copia de producción (B7-01) | `lib/prisma.ts` |
-| XMTP Labs | Un enlace. Su red, que hoy lleva los mensajes, está en la otra tabla | Si la persona abre el enlace | N0 |  | `lib/constants/links.ts`, `lib/wire/client.ts`, `lib/wire/import/old.ts` |
+| XMTP Labs | Con el motor propio encendido, recoger lo que le quedaba por llegar a cada persona (lib/wire/import/collect.ts). Solo pregunta, y desde el 1 de febrero de 2027 ya no. Además, un enlace. Su red, que hoy lleva los mensajes, está en la otra tabla | Sola, con el chat abierto | N1 |  | `lib/constants/links.ts`, `lib/wire/client.ts`, `lib/wire/import/collect.ts` y 1 más |
 | Twilio | El SMS que avisa al operador de un ticket. Recibe su número y la referencia del ticket, nada de la persona | Nuestro servidor | N1 | El aviso de la propia app, que sale a la vez (lib/support/alert.ts) | `lib/ops/sms.ts` |
 | GIPHY | Buscar un GIF. Las imágenes se cargan de media*.giphy.com en el navegador de quien ve el mensaje | Sola, con el chat abierto | N1 | Nadie: GIPHY prohíbe pasar sus imágenes por un servidor propio | `app/api/gifs/route.ts` |
 | Anthropic | Ledger Chat Agent, con la clave de quien lo usa | Al usar esa función | N1 |  | `lib/assistant/config.ts` |
@@ -42,9 +42,9 @@ N3: 10 · N2: 0 · N1: 2 · N0: 0
 | Quién | Para qué | Nivel | En su lugar |
 |---|---|---|---|
 | XMTP Labs | Su red lleva todos los mensajes directos. Cierra el 1 de febrero de 2027 | N3 | El motor propio (Ledger-Chat-Wire, docs/wire/DIA_DEL_PASO.md) |
-| Railway | La app, su base de datos y Redis | N3 | selfhost/ en cualquier máquina. Sin ensayar con una copia de producción (B7-01) |
+| Railway | La app, su base de datos, Redis y, desde el 2 de enero de 2027, el servidor del motor propio | N3 | selfhost/ en cualquier máquina. Sin ensayar con una copia de producción (B7-01) |
 | Cloudflare | La puerta de ledgerchat.org (nombres y TLS) y el almacén de archivos cifrados (R2) | N3 | selfhost/door, y cualquier almacén que hable S3 (B3-01 y B3-03) |
-| fly.io | El servidor del motor propio | N3 | infra/wire de Ledger-Chat-Wire en otra máquina (A8-01) |
+| fly.io | El primer servidor del motor propio, hasta que el de Railway lleve una semana bien | N3 | infra/wire de Ledger-Chat-Wire en otra máquina (A8-01) |
 | GitHub | El código, sus comprobaciones y las imágenes | N3 | Un espejo, y las comprobaciones en cualquier máquina (B8-02 y B8-03) |
 | npm, crates.io y Docker Hub | Construir la app | N3 | Un almacén propio con sus huellas (B8-01) |
 | Resend | Los correos que la gente pide, los que escribe a help@ledgerchat.org y su respuesta, y una de las dos alarmas | N1 |  |
