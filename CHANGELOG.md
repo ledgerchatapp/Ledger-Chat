@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### A server of one's own in one container opens its chat again (2 January 2027)
+
+- Since 31 December the single container (`selfhost/one`) told its message server and its relay an address with a `}` too many, and they turned every
+  browser away: nobody could open the chat. It reads a value inside another as docker compose does. The server in parts (`selfhost/ledgerchat`) was fine, and
+  no image was published in between.
+
 ### A phone whose storage does not answer for a moment stays in its group (2 January 2027)
 
 - If the storage of the phone did not answer just as our own engine read its keys, it took a change in the group for one that was not for it, left the group and came back in, and what was said in between could be lost. Now it reads again, up to three times.
