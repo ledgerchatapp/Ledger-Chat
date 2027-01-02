@@ -28,16 +28,24 @@ export const STATE = path.join(DATA, 'state/.env');
 /** Where each one listens. Only the door is for outside; the relay of the calls has its own port, 3478. */
 const AT = { app: '127.0.0.1:8081', wire: '127.0.0.1:8083', relay: '127.0.0.1:8082', sfu: '127.0.0.1:8084' };
 
+/** A line of docker-compose.yml with its values in place. One can be inside another, `${A:-${B}}`; what a value says is not read again. */
+function filled(text, values) {
+  const at = text.indexOf('${'); if (at < 0) return text;
+  let end = at + 2;
+  for (let deep = 1; deep; end++) {
+    if (end >= text.length) throw new Error(`a «{» without its end in ${text}`);
+    if (text.startsWith('${', end)) { deep++; end++; } else if (text[end] === '}') deep--;
+  }
+  const [, name, how, other = ''] = /^(\w+)(?::([-?])([^]*))?$/.exec(text.slice(at + 2, end - 1)) ?? []; if (!name) throw new Error(`not understood: ${text}`);
+  const v = values[name] || ''; if (!v && how === '?') throw new Error(`${name}: ${other}`);
+  return text.slice(0, at) + (v || (how === '-' ? filled(other, values) : '')) + filled(text.slice(end), values);
+}
 /** What docker-compose.yml tells a part, with the values of this server in it. */
 export function told(part, values, compose = fs.readFileSync(path.join(HERE, '../docker-compose.yml'), 'utf8')) {
   const block = new RegExp(`^  ${part}:\n([\\s\\S]*?)(?=^  \\w[\\w-]*:\n|^\\w)`, 'm').exec(compose)?.[1] ?? '', out = {};
   const lines = /^ {4}environment:\n((?: {6}.*\n)+)/m.exec(block)?.[1] ?? '';
   for (const [, k, raw] of lines.matchAll(/^ {6}([A-Z][A-Z0-9_]*): (.*)$/gm)) {
-    out[k] = raw.replace(/^"(.*)"$/, '$1').replace(/\$\{(\w+)(?::([-?])([^}]*))?\}/g, (_, name, how, other) => {
-      const v = values[name] ?? '';
-      if (!v && how === '?') throw new Error(`${name}: ${other}`);
-      return v || (how === '-' ? other : '');
-    });
+    try { out[k] = filled(raw.replace(/^"(.*)"$/, '$1'), values); } catch (e) { throw new Error(`${k}: ${e.message}`); }
   }
   return out;
 }

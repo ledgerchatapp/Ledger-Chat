@@ -30,6 +30,18 @@ describe('one container', () => {
     expect(told('app', v)).toMatchObject({ STRICT_START: '1', JWT_SECRET: v.JWT_SECRET }); expect(told('app', v).DATABASE_URL).toContain(`${v.APP_DB_PASSWORD}@postgres:5432/app`);
     expect(() => told('app', { ...v, JWT_SECRET: '' })).toThrow('JWT_SECRET');
   });
+  it('reads a value inside another as docker compose does', () => {
+    // With a «}» too many at the end, the message server turned every browser away, and nobody could open the chat.
+    expect(told('wire', v).WIRE_ORIGINS).toBe('https://chat.example.org'); expect(told('relay', v).RELAY_ALLOWED_ORIGINS).toBe('https://chat.example.org');
+    // A server from before there were several names.
+    expect(told('wire', { ...v, ORIGINS: '' }).WIRE_ORIGINS).toBe('https://chat.example.org');
+    const say = (value: string, values: Record<string, string>) => told('it', values, `services:\n  it:\n    environment:\n      WHAT: ${value}\nvolumes:\n`).WHAT;
+    expect(say('a ${A:-${B:-${C}}} z', { C: 'c' })).toBe('a c z'); expect(say('${A:-${B:-${C}}}', { A: 'a', C: 'c' })).toBe('a'); expect(say('${A:-x${B}y}/${C}', { B: 'b', C: 'c' })).toBe('xby/c');
+    // What a value says is not read again: a name can have anything in it.
+    expect(say('${A:-${B}}', { B: '{"k":"${C}"}', C: 'c' })).toBe('{"k":"${C}"}');
+    // What is missing matters only where it is needed.
+    expect(say('${A:-${B:?say B}}', { A: 'a' })).toBe('a'); expect(() => say('${A:-${B:?say B}}', {})).toThrow('B: say B'); expect(() => say('${A:-${B}', { B: 'b' })).toThrow('WHAT');
+  });
   it('its door is the same door, and knocks at this machine', () => {
     const d = door(fs.readFileSync('selfhost/door/Caddyfile', 'utf8'));
     expect(d.match(/import part 127\.0\.0\.1:\d+\n/g)).toHaveLength(3); expect(new Set(d.match(/import part \S+/g)).size).toBe(3);
