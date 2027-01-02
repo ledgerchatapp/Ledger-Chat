@@ -340,6 +340,13 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
       const mine = windows.filter((client) => client.url.startsWith(self.location.origin) && 'focus' in client);
+      // A page of its own (a ticket, the operator's panel, the status): the window that already shows it, or one for it. Until 2 Jan 2027
+      // the tap only brought the chat to the front. Never over the chat, which may be in a call or have something half written.
+      if (page.pathname !== '/chat') {
+        const same = mine.find((c) => c.url === target);
+        if (same) return same.focus();
+        if (self.clients.openWindow) return self.clients.openWindow(target).catch(() => (mine[0] ? mine[0].focus() : undefined));
+      }
       // The one with the chat, when there are several: only that one can open the conversation.
       const client = mine.find((c) => new URL(c.url).pathname === '/chat') || mine[0];
       if (client) {

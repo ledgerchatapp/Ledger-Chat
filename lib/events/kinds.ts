@@ -18,9 +18,10 @@
  *              server, lib/communities/open.ts). No id and no text: the open screen asks again
  *   operator — something changed in what waits for the operator: a ticket, a report or a community to
  *              review. Only to the accounts of ADMIN_ADDRESSES (lib/moderation/live.ts)
+ *   support  — Ledger Chat answered one of your tickets, or moved it (lib/support/tell-person.ts)
  */
 
-export const USER_EVENT_KINDS = ['devkey', 'contacts', 'inbox', 'settings', 'welcome', 'devices', 'community', 'operator'] as const;
+export const USER_EVENT_KINDS = ['devkey', 'contacts', 'inbox', 'settings', 'welcome', 'devices', 'community', 'operator', 'support'] as const;
 export type UserEventKind = (typeof USER_EVENT_KINDS)[number];
 
 export const isUserEventKind = (k: unknown): k is UserEventKind =>

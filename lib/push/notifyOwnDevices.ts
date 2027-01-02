@@ -11,10 +11,10 @@
  */
 import { sendToDevices } from './devices';
 
-export async function notifyOwnDevices(wallet: string, msg: { title: string; body: string; url: string }): Promise<boolean> {
+export async function notifyOwnDevices(wallet: string, msg: { title: string; body: string; url: string; /** Seconds it waits for a device that is off. */ ttl?: number }): Promise<boolean> {
   if (!/^0x[0-9a-f]{40}$/i.test(wallet)) return false;
   try {
-    const r = await sendToDevices(wallet.toLowerCase(), { title: msg.title, body: msg.body, icon: '/icon.png', badge: '/icon.png', url: msg.url }, { TTL: 900, urgency: 'high' });
+    const r = await sendToDevices(wallet.toLowerCase(), { title: msg.title, body: msg.body, icon: '/icon.png', badge: '/icon.png', url: msg.url }, { TTL: msg.ttl ?? 900, urgency: 'high' });
     return r.sent > 0;
   } catch {
     return false;

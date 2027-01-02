@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### An answer to a ticket reaches the person (2 January 2027)
+
+- When Ledger Chat answers a ticket opened in the app, the person gets a notification that opens that ticket. It says the reference and never what was written. Before, they only saw the answer if they went back to Support.
+- With the ticket open, the answer appears on its own, and what the person was writing stays.
+- Two quick taps on «Send ticket» made two tickets. They make one.
+- Tapping an alert of a ticket, of the operator's panel or of the status page opens that page, also with the chat open. It only brought the chat to the front.
+
 ### Every screen on every device (1 January 2027)
 
 - Communities have the letters and the headers of the rest of the app. A channel says where one is in one line, and what can be done with a member or a channel is behind «⋯».

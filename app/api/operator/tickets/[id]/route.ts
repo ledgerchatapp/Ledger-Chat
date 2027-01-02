@@ -3,6 +3,7 @@ import { requireOperator, NO_STORE } from '@/lib/moderation/operator';
 import { validateReply, isStatus, isPriority, type TicketStatus } from '@/lib/support/policy';
 import { getTicket, addMessage, setStatus } from '@/lib/support/store';
 import { sendAnswer } from '@/lib/support/mail';
+import { tellPerson } from '@/lib/support/tell-person';
 import { logAction } from '@/lib/moderation/store';
 import { readJson } from '@/lib/security/readJson';
 
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   }
   try {
     const status = await addMessage(r.ticket.id, r.ticket.status as TicketStatus, 'operator', r.operator, checked.body);
+    if (!r.ticket.email) void tellPerson(r.ticket, 'answer');
     await logAction(r.operator, 'ticket_reply', 'ticket', r.ticket.ref, 'reply', { status });
     return NextResponse.json({ ok: true, status, ...(r.ticket.email ? { emailed: true } : {}) }, { headers: NO_STORE });
   } catch (e) {
@@ -67,6 +69,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const priority = isPriority(body?.priority) ? body.priority : undefined;
   try {
     const ticket = await setStatus(r.ticket.id, status, priority);
+    void tellPerson(r.ticket, 'state');
     await logAction(r.operator, 'ticket_update', 'ticket', r.ticket.ref, `status ${status}${priority ? `, priority ${priority}` : ''}`);
     return NextResponse.json({ ticket }, { headers: NO_STORE });
   } catch (e) {

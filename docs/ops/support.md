@@ -6,7 +6,7 @@
 
 | Llega | Ticket | Aviso al operador | Respuesta automática |
 |---|---|---|---|
-| Un ticket desde la app | Sí, como siempre | Sí | No: la app no pide el correo. La persona ve la respuesta en Ayuda |
+| Un ticket desde la app | Sí, como siempre | Sí | No: la app no pide el correo. Cuando respondes, recibe una notificación que abre su ticket, y si lo tiene abierto la respuesta aparece sola |
 | Un correo a help@ledgerchat.org | Sí | Sí | Sí, en su idioma (es, en, de, ru, zh) |
 | La contestación a uno de nuestros correos | Se une al suyo, si viene de la misma dirección | Sí | No |
 | Un correo cuyo remitente no se puede probar (SPF, DKIM, DMARC) | Sí, con una nota que lo dice | Sí | No: puede ser una dirección falsificada |
@@ -14,7 +14,9 @@
 
 Respondes en `/operator` → Tickets. Si el ticket vino por correo, tu respuesta sale desde help@ledgerchat.org. Si el correo no sale, no se guarda como enviado.
 
-El aviso sale por dos caminos a la vez: una notificación de Ledger Chat y un correo a `OPS_ALERT_EMAIL`. Con Twilio puesto, el correo se cambia por un SMS. Lleva la referencia, el tema y la urgencia. Nunca el texto, el correo ni la cuenta de la persona.
+El aviso sale por dos caminos a la vez: una notificación de Ledger Chat y un correo a `OPS_ALERT_EMAIL`. Con Twilio puesto, el correo se cambia por un SMS. Lleva la referencia, el tema y la urgencia. Nunca el texto, el correo ni la cuenta de la persona. Al tocarlo se abre el panel, también con el chat abierto.
+
+La notificación a quien abrió un ticket en la app (`lib/support/tell-person.ts`) dice «Ledger Chat answered you» y la referencia, nunca el texto, y espera un día a un teléfono apagado. Solo llega a quien tiene las notificaciones encendidas.
 
 En un iPhone la notificación solo llega con Ledger Chat añadido a la pantalla de inicio y las notificaciones encendidas en Ajustes, con una cuenta de `OPS_ALERT_WALLETS`.
 

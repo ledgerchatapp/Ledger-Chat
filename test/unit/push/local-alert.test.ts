@@ -108,6 +108,12 @@ describe('tapping it opens that chat', () => {
     await w.run('notificationclick', tap({ url: '/chat' }));
     expect(w.opened[1]).toBe('https://ledgerchat.org/chat');
   });
+  it('an alert with a page of its own opens it, also with the chat open, and not twice', async () => {
+    const ticket = 'https://ledgerchat.org/support?ticket=1', w = worker(['https://ledgerchat.org/chat']);
+    await w.run('notificationclick', tap({ url: '/support?ticket=1' })); expect([w.opened, w.focused, w.posted]).toEqual([[ticket], [], []]);
+    const seen = worker(['https://ledgerchat.org/chat', ticket]);
+    await seen.run('notificationclick', tap({ url: '/support?ticket=1' })); expect([seen.opened, seen.focused]).toEqual([[], [ticket]]);
+  });
   it('a push says who wrote to nobody', async () => {
     const w = worker([]);
     await w.run('push', { data: { json: () => ({ hideContent: true, url: '/chat' }) } });

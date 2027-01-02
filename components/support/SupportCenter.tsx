@@ -12,6 +12,9 @@
  * Report an answer of Ledger Chat Agent (24 Dec 2026): /support?category=abuse&from=agent opens the form with the
  * answer already in it (lib/assistant/report.ts). The person sees it before anything is sent.
  *
+ * It keeps itself up to date (2 Jan 2027): an answer of Ledger Chat appears without reloading, and its notification opens the
+ * ticket (/support?ticket=<id>). What the person is writing stays.
+ *
  * Visibility (§6): one column up to 640 px (Frame: safe areas, sticky top bar), long text wraps, the
  * answer box stays above the keyboard and the gesture bar, targets of 44–48 px.
  */
@@ -21,6 +24,7 @@ import { LdNote, LdStatus, LdWarn } from '@/components/ledger-ds';
 import { takeForReport } from '@/lib/assistant/report';
 import { useT } from '@/lib/i18n/client';
 import { CATEGORY_LABELS, STATUS_LABELS, TICKET_CATEGORIES, type TicketCategory, type TicketStatus } from '@/lib/support/categories';
+import { useLiveEvents } from '@/components/operator/live';
 import { BackButton, Frame, ago, cx, when } from '@/components/operator/kit';
 import { ProblemReportForm, ProblemSent, problemSubject, type ProblemSubmit } from '@/components/support/ProblemReport';
 import { collectDiagnostics, type Diagnostics } from '@/lib/support/diagnostics';
@@ -64,7 +68,12 @@ export function SupportCenter() {
   const [category, setCategory] = useState<TicketCategory>(TICKET_CATEGORIES.includes(startCategory as TicketCategory) ? (startCategory as TicketCategory) : 'abuse');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [reply, setReply] = useState('');
+  const [replies, setReplies] = useState<Record<string, string>>({});
+  const reply = open ? replies[open.id] ?? '' : '';
+  const setReply = (v: string) => { const id = open?.id; if (id) setReplies((r) => ({ ...r, [id]: v })); };
+  // A ref and not the state: two taps before the next paint are one ticket, and one message.
+  const going = useRef(false);
+  const once = async (work: () => Promise<void>) => { if (going.current) return; going.current = true; setBusy(true); setError(null); try { await work(); } finally { going.current = false; setBusy(false); } };
 
   const load = useCallback(async () => {
     const r = await call('/api/support/tickets');
@@ -82,6 +91,20 @@ export function SupportCenter() {
   }, [t]);
 
   useEffect(() => { void load(); }, [load]);
+  const asked = params?.get('ticket'); const opened = useRef(false);
+  useEffect(() => { if (!asked || opened.current || !/^[0-9a-f-]{36}$/i.test(asked)) return; opened.current = true; void openTicket(asked); }, [asked, openTicket]);
+  // In silence: no «Loading…», no error over what is already on the screen, and nothing painted when nothing changed.
+  const listening = !!tickets?.length; const { tick } = useLiveEvents('support', listening); const last = useRef(0);
+  const openId = view === 'ticket' ? open?.id : undefined;
+  useEffect(() => {
+    if (tick === last.current) return; last.current = tick;
+    void (async () => {
+      const one = openId ? await call(`/api/support/tickets/${openId}`).catch(() => null) : null;
+      if (one?.ok) setOpen((was) => (was?.id === openId && JSON.stringify(was) !== JSON.stringify(one.data.ticket) ? one.data.ticket : was));
+      const all = await call('/api/support/tickets').catch(() => null);
+      if (all?.ok) setTickets((was) => (JSON.stringify(was) === JSON.stringify(all.data.tickets) ? was : all.data.tickets ?? was));
+    })();
+  }, [tick, openId]);
   const fromAgent = params?.get('from') === 'agent';
   const taken = useRef(false);
   useEffect(() => {
@@ -94,47 +117,39 @@ export function SupportCenter() {
   // Read on this device each time the form opens: nothing is sent until the person turns it on and sends.
   useEffect(() => { if (view === 'problem') setDiagnostics(collectDiagnostics({ buildEpoch: process.env.NEXT_PUBLIC_BUILD_EPOCH })); }, [view]);
 
-  const submit = async () => {
-    setBusy(true); setError(null);
+  const submit = () => once(async () => {
     const r = await call('/api/support/tickets', { method: 'POST', body: JSON.stringify({ category, subject, body, communityId: startCommunity || undefined }) });
-    setBusy(false);
     if (!r.ok) { setError(t(typeof r.data?.error === 'string' ? r.data.error : 'The ticket was not sent. Try again in a minute.')); return; }
     setSubject(''); setBody('');
     await load();
     await openTicket(r.data.ticket.id);
-  };
+  });
 
-  const submitProblem = async (p: ProblemSubmit) => {
-    setBusy(true); setError(null);
+  const submitProblem = (p: ProblemSubmit) => once(async () => {
     const payload = { category: 'bug', subject: problemSubject(p.area, t), body: p.body, ...(p.diagnostics ? { diagnostics: p.diagnostics } : {}) };
     const r = await call('/api/support/tickets', { method: 'POST', body: JSON.stringify(payload) });
-    setBusy(false);
     if (!r.ok || !r.data?.ticket?.id) { setError(t(typeof r.data?.error === 'string' ? r.data.error : 'The ticket was not sent. Try again in a minute.')); return; }
     setSent({ id: r.data.ticket.id, ref: String(r.data.ticket.ref ?? ''), withData: Boolean(p.diagnostics) });
     setView('sent');
     void load();
-  };
+  });
 
-  const send = async () => {
+  const send = () => once(async () => {
     if (!open) return;
-    setBusy(true); setError(null);
     const r = await call(`/api/support/tickets/${open.id}`, { method: 'POST', body: JSON.stringify({ body: reply }) });
-    setBusy(false);
     if (!r.ok) { setError(t(typeof r.data?.error === 'string' ? r.data.error : 'The message was not sent. Try again in a minute.')); return; }
     setReply('');
     await openTicket(open.id);
     void load();
-  };
+  });
 
-  const setTicketStatus = async (status: 'CLOSED' | 'OPEN') => {
+  const setTicketStatus = (status: 'CLOSED' | 'OPEN') => once(async () => {
     if (!open) return;
-    setBusy(true);
     const r = await call(`/api/support/tickets/${open.id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-    setBusy(false);
     if (!r.ok) { setError(t('That change is not possible on this ticket.')); return; }
     await openTicket(open.id);
     void load();
-  };
+  });
 
   const unseen = useMemo(() => (tickets ?? []).filter((x) => x.unseen).length, [tickets]);
   const back = view === 'list'
@@ -229,7 +244,7 @@ export function SupportCenter() {
             </div>
             <h2 className="mt-1 break-words text-[17px] font-semibold">{open.subject}</h2>
           </div>
-          <ol className="flex flex-col gap-2">
+          <ol className="flex flex-col gap-2" role="log" aria-live="polite">
             {(open.messages ?? []).map((m) => (
               <li key={m.id} className={cx('max-w-[88%] rounded-2xl px-4 py-2.5', m.author === 'user' ? 'self-end bg-[#141900] text-white' : m.author === 'system' ? 'self-center bg-black/[0.05] text-[#4b4f3b]' : 'self-start bg-white')}>
                 <p className={cx('text-[12.5px]', m.author === 'user' ? 'text-white/70' : 'text-[#4b4f3b]')}>{m.author === 'operator' ? t('Ledger Chat') : m.author === 'system' ? t('Note from the app') : t('You')} · {when(m.createdAt)}</p>
