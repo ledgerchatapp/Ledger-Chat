@@ -25,7 +25,9 @@ if [ -n "$people" ]; then
 fi
 sudo=$([ "$(id -u)" = 0 ] || echo sudo)
 for p in wire-server next-server 'caddy run' redis-server 'postgres -D' /relay/src /relay/sfu/ mediasoup-worker turnserver; do
-  pid=$(of "$p"); [ -n "$pid" ] || { [ "$p" = next-server ] && pid=$(of server.js); }
+  # The one that carries the sound of the group calls comes a moment after the server that starts it, which has just been killed.
+  for i in $(seq 1 100); do pid=$(of "$p"); [ -z "$pid" ] && [ "$p" = next-server ] && pid=$(of server.js); [ -n "$pid" ] && break; sleep 0.1; done
+  is "${pid:+there}" there "$p is running"
   $sudo kill -9 "$pid"; for i in $(seq 1 100); do new=$(of "$p"); [ -z "$new" ] && [ "$p" = next-server ] && new=$(of server.js); [ -n "$new" ] && [ "$new" != "$pid" ] && break; sleep 0.1; done
   [ -n "$new" ] && [ "$new" != "$pid" ]; soon 40 "$p dies, and there is another"
 done

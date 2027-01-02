@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM script without types
 import { MAGIC, delta, deltas } from '../../../scripts/selfhost/deltas.mjs';
 // @ts-expect-error plain ESM script without types
-import { door, told } from '../../../selfhost/one/run.mjs';
+import { afterFall, door, told } from '../../../selfhost/one/run.mjs';
 // @ts-expect-error plain ESM script without types
 import { read, write } from '../../../selfhost/setup.mjs';
 
@@ -41,6 +41,17 @@ describe('one container', () => {
     expect(say('${A:-${B}}', { B: '{"k":"${C}"}', C: 'c' })).toBe('{"k":"${C}"}');
     // What is missing matters only where it is needed.
     expect(say('${A:-${B:?say B}}', { A: 'a' })).toBe('a'); expect(() => say('${A:-${B:?say B}}', {})).toThrow('B: say B'); expect(() => say('${A:-${B}', { B: 'b' })).toThrow('WHAT');
+  });
+  it('ends when one part falls again and again, and not because several fell once', () => {
+    const falls: { at: number; name: string }[] = [], parts = ['postgres', 'redis', 'wire', 'relay', 'app', 'sfu', 'turn', 'door'];
+    // What the trial does in two minutes (test/selfhost/one.sh): each one killed, the one of the sound too, and four that hang.
+    for (const [i, name] of [...parts, 'sfu', 'wire', 'redis', 'door', 'turn'].entries()) expect(afterFall(falls, name, i * 9_000, 8).enough, `${name}, ${i + 1}`).toBe(false);
+    const one: typeof falls = []; for (let i = 1; i < 12; i++) expect(afterFall(one, 'app', i * 1_000, 8)).toEqual({ again: i, enough: false });
+    expect(afterFall(one, 'app', 12_000, 8)).toEqual({ again: 12, enough: true });
+    // All of them, three times each: it is the machine.
+    const many: typeof falls = []; const last = Array.from({ length: 24 }, (_, i) => afterFall(many, parts[i % 8], i * 1_000, 8).enough); expect(last.indexOf(true)).toBe(23);
+    // What fell more than five minutes ago is over.
+    expect(afterFall(one, 'app', 400_000, 8)).toEqual({ again: 1, enough: false });
   });
   it('its door is the same door, and knocks at this machine', () => {
     const d = door(fs.readFileSync('selfhost/door/Caddyfile', 'utf8'));
