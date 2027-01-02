@@ -52,7 +52,7 @@ describe('the reader of the old database', () => {
       // From the middle: neither one more nor one less.
       expect([...mine.rows('a', 333)].map((r) => r.rowid)).toEqual(f.rows('a').map((r) => Number(r.rowid)).filter((n) => n > 333));
       expect([...mine.rows('nothing')]).toEqual([]);
-    });
+    }, 30_000); // about a second alone. On a machine of GitHub that is doing other things it took eight (2 Jan 2027)
   }
 
   it('reads the names of the columns through notes, quotes and conditions', () => {
