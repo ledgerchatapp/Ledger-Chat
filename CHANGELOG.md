@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Since 31 December the single container (`selfhost/one`) told its message server and its relay an address with a `}` too many, and they turned every
   browser away: nobody could open the chat. It reads a value inside another as docker compose does. The server in parts (`selfhost/ledgerchat`) was fine, and
   no image was published in between.
+- It gives up, for its machine to start it anew, when one part falls twelve times in five minutes, or all of them three times each. It counted the falls of
+  all together, and with the server of the group calls there was one more part to count.
 
 ### A phone whose storage does not answer for a moment stays in its group (2 January 2027)
 

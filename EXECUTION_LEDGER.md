@@ -1834,3 +1834,4 @@ Precedence applied: repository invariants > V2 > V1 (V1 items that broke an inva
 - The single container opened no chat since 31 December: `told` in `selfhost/one/run.mjs` did not understand `${A:-${B}}`, and told the message server an address with a "}" too many.
 - Pitfall: `diff … && echo …` in the middle of a step does not stop it when it fails, not even with `-e`. Each on its line.
 - Pitfall: docker compose reads values inside values. Whatever else reads that file has to as well.
+- Behind it there was another (claude/un-solo-contenedor-caidas): the trial looked for the process of the sound before the new server had started it, and the container counted the falls of all its parts together to give up. A red step hides the ones that come after it: look at what has never run.

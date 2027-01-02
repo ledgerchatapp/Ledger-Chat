@@ -102,6 +102,15 @@ const GET = (p) => `GET ${p} HTTP/1.1\r\nHost: ledgerchat\r\nConnection: close\r
 /** The smallest question to a relay of calls: who am I to you (STUN, RFC 8489)? */
 const WHO = Buffer.from('000100002112a442'.padEnd(40, '7'), 'hex');
 
+/**
+ * After a fall: how many of them were of this part, and whether there is no more to be done here. Either one part falls again and again, or so
+ * many do that it is the machine. The falls of the others do not count against one: the more parts there are, the sooner they would end it all.
+ */
+export function afterFall(falls, name, at, parts) {
+  falls.push({ at, name }); while (falls[0].at < at - 300_000) falls.shift();
+  const again = falls.filter((f) => f.name === name).length;
+  return { again, enough: again >= 12 || falls.length >= 3 * Math.max(parts, 4) };
+}
 const running = new Map(); let ending = false; const falls = [];
 function begin(p) {
   p.before?.();
@@ -110,11 +119,10 @@ function begin(p) {
   child.on('error', (e) => say(`${p.name}: ${e.message}`));
   child.on('exit', async (code, signal) => {
     if (ending || running.get(p.name) !== child) return;
-    falls.push({ at: Date.now(), name: p.name }); while (falls[0].at < Date.now() - 300_000) falls.shift();
     // It waits longer each time that it falls, and not for the falls of others: one that dies takes with it, for a moment, the ones that ask it.
-    const again = falls.filter((f) => f.name === p.name).length;
-    say(`${p.name} has ended (${signal ?? code}). ${falls.length < 12 ? 'It is started again.' : 'It is the twelfth time in five minutes: everything ends here, for the machine to start it anew.'}`);
-    if (falls.length >= 12) { await end(1); return; }
+    const { again, enough } = afterFall(falls, p.name, Date.now(), all.length);
+    say(`${p.name} has ended (${signal ?? code}). ${enough ? `${again} times in five minutes, and ${falls.length} with the others: everything ends here, for the machine to start it anew.` : 'It is started again.'}`);
+    if (enough) { await end(1); return; }
     await pause(Math.min(15_000, 250 * 2 ** Math.min(again, 6))); if (!ending) begin(p);
   });
 }
