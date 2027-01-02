@@ -25,6 +25,8 @@ import './brand.css'
 import './liquid-glass-kit.css'
 
 import './smooth-scroll.css'
+// On a phone the same materials are opaque and the screens come in from the side. After the glass, so it wins.
+import './phone-solid.css'
 // Dark mode, after everything it changes.
 import './theme-dark.css'
 import './logo-noche.css'

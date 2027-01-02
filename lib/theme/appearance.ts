@@ -17,7 +17,8 @@ export type Appearance = 'light' | 'dark';
 /** `ledger_`, so that "Delete all data" takes it as well (lib/settings/localWipe.ts). */
 export const APPEARANCE_KEY = 'ledger_appearance';
 export const CHOSEN_HERE_KEY = 'ledger_appearance_chosen_here';
-export const THEME_COLOR: Record<Appearance, string> = { light: '#FFF9F2', dark: '#141900' };
+/** The colour of the bars at the top of the app, so the bar of the system and ours are one piece. In capitals: the script below compares them so. */
+export const THEME_COLOR: Record<Appearance, string> = { light: '#FFF9F2', dark: '#1C220A' };
 
 /** Only the exact word turns it on: a missing or broken value is light. */
 export const asAppearance = (v: unknown): Appearance => (v === 'dark' ? 'dark' : 'light');

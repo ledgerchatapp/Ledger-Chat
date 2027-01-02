@@ -218,8 +218,6 @@ import { usePaymentNoticeOutbox } from '@/hooks/usePaymentNoticeOutbox';
 import { PaymentNoticePending } from '@/components/chat/PaymentNoticePending';
 import { showsComposerPay } from '@/lib/payments/pay-entry';
 import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
-import { AlphaNetworkBanner as AlphaNetworkBannerWeb } from '@/components/zk/AlphaNetworkBanner';
-const AlphaNetworkBanner = moneyOnly(AlphaNetworkBannerWeb);
 import { SyncStatusStrip } from '@/components/chat/SyncStatusStrip';
 import { DirectWay } from '@/components/direct/DirectWay';
 import { NewDeviceSheet } from '@/components/chat/list/NewDeviceSheet';
@@ -11218,7 +11216,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
       </div>
 
       {/*  Chat Area  */}
-      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'flex' : 'hidden min-[900px]:flex') : (!showList ? 'flex' : 'hidden min-[900px]:flex')} relative flex-1 flex-col w-full h-full min-w-0 min-h-0 overflow-hidden`} data-skip-to={activePeer || activeCommunity || privateNotesOpen ? '' : undefined}>
+      <div className={`${sidebarTab === 'communities' ? (activeCommunity ? 'flex' : 'hidden min-[900px]:flex') : (!showList ? 'flex' : 'hidden min-[900px]:flex')} relative flex-1 flex-col w-full h-full min-w-0 min-h-0 overflow-hidden`} data-hl-pane="" data-skip-to={activePeer || activeCommunity || privateNotesOpen ? '' : undefined}>
         {privateNotesOpen && address && (
           <PrivateNotesView wallet={address} locked={isLocked} variant={compactLayout ? 'screen' : 'pane'} onClose={() => setPrivateNotesOpen(false)} />
         )}
@@ -11465,6 +11463,7 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
               peerAddress={activePeer || ''}
               serverCount={messages.filter(m => m.conversationId?.toLowerCase() === `dm-${(activePeer || '').toLowerCase()}` && m.viaServer).length}
               client={client}
+              payments={money && ledgerSettings?.payments_enabled !== false}
             />
 
             {/* Dynamic Chat Background */}
@@ -11490,13 +11489,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                 // The notice lives inside this element so nothing renders between the container and the list.
                 const encryptionNotice = (
                   <>
-                  <div className="flex justify-center pt-4 pb-1 px-4">
-                  <button type="button" onClick={() => setShowEncryptionInfo(true)} className="max-w-[460px] flex items-start gap-2.5 px-4 py-3 lg-card rounded-[24px] text-[13px] leading-[1.5] text-[#4b4f3b] text-left hover:bg-[#f9f3ea] transition-colors">
-                    <Lock size={15} strokeWidth={1.9} className="text-[#141900] shrink-0 mt-[2px]" aria-hidden="true" />
-                    <span>{tr("Messages in this chat are end-to-end encrypted, and calls are encrypted between your devices.{value}{value2}{0}", { value: money && ledgerSettings?.payments_enabled !== false ? tr(" Private payments on Aztec hide the amount and the recipient; the account that pays the network fee is public.") : '', value2: ' ', 0: <span className="text-[#141900] font-medium underline underline-offset-2">{tr("Details")}</span> })}
-                    </span>
-                  </button>
-                </div>
+                  {/* One line (2 Jan 2027): the long text took a third of a phone with large letters. What it said is one tap away, in Details. */}
+                  <div className="flex justify-center pt-3 pb-1 px-4">
+                    <button type="button" data-encryption-notice="" onClick={() => setShowEncryptionInfo(true)} className="icon-btn tap max-w-full inline-flex items-center gap-1.5 px-3 min-h-7 py-1 lg-card rounded-full text-[11.5px] leading-[1.3] text-[#4b4f3b] text-left">
+                      <Lock size={11} strokeWidth={2.1} className="text-[#141900] shrink-0" aria-hidden="true" />
+                      <span>{tr("End-to-end encrypted")}<span aria-hidden="true">{' · '}</span><span className="sr-only">{'. '}</span><span className="text-[#141900] font-medium underline underline-offset-2">{tr("Details")}</span></span>
+                    </button>
+                  </div>
                     <RequestBanner owner={effectiveAddress || address} peer={activePeer} onBlock={() => activePeer && blockPeer(activePeer)} />
                     <ScamShieldBanner
                       enabled={ledgerSettings?.scam_shield !== false}
@@ -11556,10 +11555,10 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                     <>
                     {encryptionNotice}
                     {/* Keyed by the person, so it plays its entrance again for each empty chat and after Clear chat. */}
-                    <div key={`new-${activePeer}`} className="flex-1 flex flex-col items-center justify-center p-6" data-testid="new-conversation">
-                      <div className="hl-empty-enter lg-sheet rounded-[24px] px-7 pt-6 pb-7 max-w-[320px] text-center border">
+                    <div key={`new-${activePeer}`} className="flex-1 flex flex-col items-center justify-center px-6 py-3" data-testid="new-conversation">
+                      <div className="hl-empty-enter lg-card rounded-[18px] px-4 pt-3 pb-3.5 max-w-[230px] text-center">
                         {/* Only while this conversation has no message: the first one replaces this card with the thread. */}
-                        <div className="hl-empty-enter-art flex justify-center mb-3">
+                        <div className="hl-empty-enter-art flex justify-center mb-1.5">
                           <NewConversationLottie />
                         </div>
                         {(() => {
@@ -11570,13 +11569,13 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
                           const known = !!line && typeof line.lastMessage === 'string' && line.lastMessage.trim() !== '' && line.lastMessage !== ' New message received' && !lineWasCleared(line as any, clearTsMs);
                           return known ? (
                             <>
-                              <p className="hl-empty-enter-text text-[17px] font-semibold tracking-[-0.01em] text-[#141900] mb-1.5" data-testid="history-not-here">{tr("Earlier messages did not load here")}</p>
-                              <p className="hl-empty-enter-text text-[14px] text-[#626554] leading-relaxed" style={{ animationDelay: '160ms' }}>{tr("Messages sent before this device joined the chat cannot be read on it. New messages and calls will show here.")}</p>
+                              <p className="hl-empty-enter-text text-[13px] leading-[1.35] font-semibold text-[#141900] mb-0.5" data-testid="history-not-here">{tr("Earlier messages did not load here")}</p>
+                              <p className="hl-empty-enter-text text-[11.5px] leading-[1.45] text-[#626554]" style={{ animationDelay: '160ms' }}>{tr("Messages sent before this device joined the chat cannot be read on it. New messages and calls will show here.")}</p>
                             </>
                           ) : (
                             <>
-                              <p className="hl-empty-enter-text text-[17px] font-semibold tracking-[-0.01em] text-[#141900] mb-1.5">{tr("Say hello")}</p>
-                              <p className="hl-empty-enter-text text-[14px] text-[#626554] leading-relaxed" style={{ animationDelay: '160ms' }}>{tr("Send the first message. It is encrypted on this device and only you and {getDisplayName} can read it.", { getDisplayName: getDisplayName(activePeer!) })}</p>
+                              <p className="hl-empty-enter-text text-[13px] leading-[1.35] font-semibold text-[#141900] mb-0.5">{tr("Say hello")}</p>
+                              <p className="hl-empty-enter-text text-[11.5px] leading-[1.45] text-[#626554]" style={{ animationDelay: '160ms' }}>{tr("Send the first message.")}</p>
                             </>
                           );
                         })()}
@@ -11761,8 +11760,6 @@ export function LedgerChat({ forceAutoInit = false, surfaceVisible = true, onReq
             </div>
 
             <ComposerDock>
-              {/*  Alpha Network Banner — real funds warning, only on Aztec Alpha  */}
-              <AlphaNetworkBanner variant="strip" />
               {/* This device's installation was revoked: nothing sent here reaches anyone (2 Dec 2026). */}
               <RevokedDeviceBanner address={address} /><DeviceLogBanner /><OldMessagesBanner />
               {/*  Offline Banner  */}

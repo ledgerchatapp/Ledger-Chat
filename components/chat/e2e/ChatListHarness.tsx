@@ -454,7 +454,6 @@ function Conversation() {
       </div>
       {/* The dock of LedgerChatV2: a notice, and the field with what stands beside it (1 Jan 2027: nothing looked at it with a keyboard). */}
       <ComposerDock>
-        <div data-waits-for-keyboard="" className="flex items-center gap-2 px-4 min-h-9 py-1.5 bg-[#fdf5e6] border-b border-[#f1dcb0] text-[13px] text-[#8f5b00]">Aztec Alpha</div>
         {storyReplies && (
           <StoryReplyBanner kind="text" snippet="Primer día en la obra nueva" authorName={FIXTURE_PEER.displayLabel} onCancel={() => undefined} />
         )}

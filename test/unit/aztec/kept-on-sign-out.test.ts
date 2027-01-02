@@ -37,7 +37,6 @@ const REMOVED: Record<string, string> = {
   'hl.gifts.opened': 'which gifts were opened with their animation',
   'hl.agreement.accepted.': 'which agreements were seen accepted: read again from the chain',
   'hl_community_treasury_link_v1_': 'an address of a community, written by hand',
-  'hl_alpha_banner_dismissed_v1': 'a notice that was closed',
 };
 
 const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(dir, e.name)] : []));

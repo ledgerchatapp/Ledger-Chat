@@ -101,7 +101,7 @@ NEXT_PUBLIC_AZTEC_TOKENS={"USDC":{"address":"0x<aztec_usdc_address>","symbol":"U
 ## Lo que ya está 100% en el código (no hace falta nada más)
 
 - ✅ `ZkBridgePortal` / `FeeJuiceStation` — UI completa de bridging de Fee Juice
-- ✅ `AlphaNetworkBanner` — banner "Aztec Alpha · real funds · unaudited" en el chat
+- ✅ `AlphaRiskAck` — «sin auditoría externa» y «comisión pública», que hay que aceptar antes de cada pago y de cada acuerdo. El aviso sobre el campo de mensaje (`AlphaNetworkBanner`) se quitó el 2-ene-2027 por orden del operador
 - ✅ `AlphaInfoBox` — caja de info dentro del wallet panel
 - ✅ `networkLabel()` — devuelve "Aztec Alpha" o "Aztec test network" dinámicamente
 - ✅ `assertNetworkAllowed()` — rechaza nodos en la red equivocada

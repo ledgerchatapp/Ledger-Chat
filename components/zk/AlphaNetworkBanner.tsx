@@ -1,138 +1,20 @@
 'use client';
 
 /**
- * AlphaNetworkBanner — shown when NEXT_PUBLIC_AZTEC_NETWORK=alpha.
+ * AlphaInfoBox: how the private wallet works on Aztec Alpha, inside the wallet. Nothing on the test network.
  *
- * This component is intentionally only rendered by components that import it
- * directly. It never renders on the test network (ALPHA constant is false
- * at build time), so the bundle impact is zero in the default build.
- *
- * Purpose: inform users clearly that:
- *  - private payments are in cUSDC, which has value, on Aztec Alpha (Ethereum mainnet);
- *    network fees are paid in Fee Juice, which has value too
- *  - the protocol has not been externally audited yet (G8 open)
- *  - value caps are in effect per NEXT_PUBLIC_AZTEC_AGREEMENT_CAPS
- *
- * Design: compact, dismissible per session, never blocks interaction.
+ * The strip «Aztec Alpha · cUSDC, real value, capped» over the message field went away on 2 January 2027, asked by the operator. What it
+ * said is here, and has to be accepted before each payment and agreement: components/chat/AlphaRiskAck.tsx.
  */
 
 import { PRIVATE_ASSET } from '@/lib/payments/private-asset';
-import React, { useState } from 'react';
-import { AlertTriangle, X, ExternalLink, Coins, Cpu, Fuel, Undo2 } from 'lucide-react';
-import { AZTEC_WALLET_CONFIG, networkLabel } from '@/lib/aztec/wallet/config';
+import React from 'react';
+import { AlertTriangle, Coins, Cpu, Fuel, Undo2 } from 'lucide-react';
+import { AZTEC_WALLET_CONFIG } from '@/lib/aztec/wallet/config';
 import { useT } from '@/lib/i18n/client';
 
 /** True at build time when Alpha is active. Zero cost when false. */
 const ALPHA = AZTEC_WALLET_CONFIG.network === 'mainnet';
-
-/** Session key — banner stays dismissed until page reload. */
-const DISMISSED_KEY = 'hl_alpha_banner_dismissed_v1';
-
-function wasDismissed(): boolean {
-  if (typeof sessionStorage === 'undefined') return false;
-  return sessionStorage.getItem(DISMISSED_KEY) === '1';
-}
-
-function dismiss() {
-  try { sessionStorage.setItem(DISMISSED_KEY, '1'); } catch { /* storage blocked */ }
-}
-
-interface AlphaNetworkBannerProps {
-  /** Additional Tailwind classes. */
-  className?: string;
-  /** Render as a slim inline strip (default) or a full card. */
-  variant?: 'strip' | 'card';
-}
-
-/**
- * Renders nothing on the test network.
- * On Aztec Alpha: shows a persistent "real value, no external audit" banner once per session.
- */
-export function AlphaNetworkBanner({ className = '', variant = 'strip' }: AlphaNetworkBannerProps) {
-  const t = useT();
-  const [dismissed, setDismissed] = useState(() => wasDismissed());
-
-  if (!ALPHA || dismissed) return null;
-
-  const handleDismiss = () => {
-    dismiss();
-    setDismissed(true);
-  };
-
-  if (variant === 'card') {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className={`rounded-2xl border border-[#8F5B00]/30 bg-[#FDF5E6] px-4 py-3.5 ${className}`}
-      >
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 shrink-0 text-[#8F5B00]">
-            <AlertTriangle size={16} strokeWidth={2} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-[#8F5B00] leading-snug">
-              {t("Aztec Alpha: payments in cUSDC move real value")}
-            </p>
-            <p className="mt-1 text-[12px] text-[#8F5B00] leading-relaxed">{t("Private payments run on {networkLabel} (Ethereum mainnet) with {phrase}. Network fees are paid in Fee Juice, which does have value. This software has had an internal security review, not an external audit. Every payment has a cap. Transactions cannot be reversed.", { networkLabel: t(networkLabel()), phrase: t(PRIVATE_ASSET.phrase) })}</p>
-            <div className="mt-2 flex items-center gap-3">
-              <a
-                href="https://docs.aztec.network/aztec/concepts/aztec_network_vs_ethereum"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#8F5B00] underline underline-offset-2 hover:no-underline"
-              >
-                {t("Learn more")}{" "}<ExternalLink size={11} />
-              </a>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label={t("Dismiss alpha warning")}
-            className="shrink-0 mt-0.5 w-6 h-6 flex items-center justify-center rounded-full text-[#8F5B00]/60 hover:bg-[#F1DCB0] hover:text-[#8F5B00] transition-colors"
-          >
-            <X size={12} strokeWidth={2.5} />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Strip variant — compact, dismissible
-  return (
-    <div
-      data-waits-for-keyboard=""
-      role="status"
-      aria-live="polite"
-      className={`flex items-center justify-between gap-2 px-4 h-9 bg-[#FDF5E6] border-b border-[#F1DCB0] text-[12.5px] text-[#8F5B00] ${className}`}
-    >
-      <div className="flex items-center gap-2 min-w-0">
-        <AlertTriangle size={13} strokeWidth={2} className="shrink-0" aria-hidden="true" />
-        <span className="truncate">
-          {t("{0} · {value} · Fees in Fee Juice · No external audit", { 0: <strong className="font-semibold">{t("Aztec Alpha")}</strong>, value: t("cUSDC, real value, capped") })}</span>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <a
-          href="https://docs.aztec.network/aztec/concepts/aztec_network_vs_ethereum"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hidden sm:inline-flex items-center gap-1 text-[11.5px] font-medium underline underline-offset-2 hover:no-underline"
-        >
-          {t("Info")}{" "}<ExternalLink size={10} />
-        </a>
-        <button
-          type="button"
-          onClick={handleDismiss}
-          aria-label={t("Dismiss")}
-          className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[#F1DCB0] transition-colors"
-        >
-          <X size={12} strokeWidth={2.5} />
-        </button>
-      </div>
-    </div>
-  );
-}
 
 /**
  * How the private wallet works on Aztec Alpha, in five plain lines: rendered inside the

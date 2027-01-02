@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Lock, X, Copy, ShieldAlert, Phone, MessageSquare, ShieldCheck } from 'lucide-react';
+import { Lock, X, Copy, ShieldAlert, Phone, MessageSquare, ShieldCheck, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { inboxDevicesFor, safetyDigits } from '@/lib/chat/safety-glyphs';
@@ -25,6 +25,7 @@ export function EncryptionInfoSheet({
   peerAddress,
   serverCount,
   client,
+  payments = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -34,6 +35,8 @@ export function EncryptionInfoSheet({
   serverCount: number;
   /** The signed-in XMTP client; the safety number needs it to read both inboxes' devices. */
   client?: any;
+  /** This chat can send private payments: the sheet says what they hide and what they do not. */
+  payments?: boolean;
 }) {
   const tr = useT();
   const [code, setCode] = useState('');
@@ -75,6 +78,8 @@ export function EncryptionInfoSheet({
   const rows: [React.ReactNode, string, string][] = [
     [<MessageSquare key="m" size={16} />, tr("Messages"), tr("XMTP with MLS (RFC 9420). Cipher suite MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519. Only you and {peerName} hold the keys.", { peerName })],
     [<Phone key="p" size={16} />, tr("Calls"), tr("WebRTC with DTLS SRTP, encrypted between your devices. With IP masking on, media goes through a relay but stays encrypted.")],
+    // It was in the notice at the top of the chat, which is one line since 2 Jan 2027.
+    ...(payments ? [[<Wallet key="w" size={16} />, tr("Private payments"), tr(" Private payments on Aztec hide the amount and the recipient; the account that pays the network fee is public.").trim()] as [React.ReactNode, string, string]] : []),
   ];
   // Design 072: the number first, in groups of five, four to a row, so two people can read it aloud.
   // Four need 328 px; with large text the page is narrower and they covered each other: two to a row.

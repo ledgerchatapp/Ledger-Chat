@@ -1044,9 +1044,8 @@ html.hl-kb-open { --hl-safe-b: 0px; }
 .hl-fixed-page { --hl-safe-l: env(safe-area-inset-left, 0px); --hl-safe-r: env(safe-area-inset-right, 0px); }
 [data-chat-root], .hl-safe-x { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); --hl-safe-l: 0px; --hl-safe-r: 0px; }
 .hl-composer-dock .lg-composer-row { padding-bottom: 4px; }
-/* While somebody writes, the room is for the messages: a shorter bar above, and the notices that say nothing of this message wait. */
+/* While somebody writes, the room is for the messages: a shorter bar above. */
 html.hl-kb-open [data-conversation-header] { height: 56px; }
-html.hl-kb-open [data-waits-for-keyboard] { display: none; }
 /* The tab bar is behind the keyboard: the list needs no room for it, and what is searched for has it. */
 html.hl-kb-open[data-hl-device] [data-hl-list-col] .overflow-y-auto { padding-bottom: 12px; }
 /* Sheets drawn on the page: above the keyboard, and never taller than what is seen. */
@@ -1075,6 +1074,12 @@ html.hl-kb-open .lg-scrim.fixed.inset-0 > * { max-height: calc(var(--hl-vv-h, 10
 @media (prefers-reduced-motion: reduce) {
   .hl-empty-enter, .hl-empty-enter-art, .hl-empty-enter-text { animation: none; }
 }
+
+/* Its two bubbles are drawn in ink, which in dark mode was ink on ink: there they are paper (2 Jan 2027). On a canvas that stays light they stay
+   ink. lottie-web writes each colour rounded down: #141900 is rgb(19,24,0). */
+html[data-theme="dark"] .hl-ink-art:not([data-tone="fixed"] *) :is([fill^="rgb(19,24"], [fill^="rgb(20,25"]) { fill: #fff9f2; }
+html[data-theme="dark"] .hl-ink-art:not([data-tone="fixed"] *) :is([stroke^="rgb(19,24"], [stroke^="rgb(20,25"]) { stroke: #fff9f2; }
+html[data-theme="dark"] .hl-ink-art:not([data-tone="fixed"] *) [fill^="rgb(255,249"] { fill: #1c220a; }
 
 /* ── Boot mark (components/layout/BootMark.tsx): one lockup on every opening screen ── */
 /* components/layout/ChatOpening.tsx: the server says on <html> whether somebody is signed in, and one of the two is drawn. */

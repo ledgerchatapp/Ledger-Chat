@@ -6,9 +6,9 @@
  * devices over the end to end encrypted device-sync channel (lib/sync/runtime.ts). No server can read them.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Check, Copy, Download, ListChecks, Lock, MoreHorizontal, Paperclip, Pin, Search, Square, Star, Trash2, X } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Download, ListChecks, Lock, MoreHorizontal, Paperclip, Pin, Search, Square, Star, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useT } from '@/lib/i18n/client';
 import {
@@ -22,6 +22,9 @@ import { CameraIcon, MicIcon, PlusIcon, SendArrowIcon, StickerIcon } from './Com
 import { BodyPortal } from './ui/BodyPortal';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { noteWhen } from '@/lib/chat/note-when';
+
+/** The height of the field: one line, as the one of a chat (components/chat/ComposerField.tsx), and the most it takes. */
+const FIELD_LOW = 44, FIELD_HIGH = 140;
 
 const fmtSize = (n?: number) => (!n ? '' : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
@@ -62,6 +65,8 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
   const [drawer, setDrawer] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [hiddenTab, setHiddenTab] = useState(false);
+  /** What the notice at the top says, in full. */
+  const [about, setAbout] = useState(false);
   const [rec, setRec] = useState<{ r: MediaRecorder; started: number } | null>(null);
   const [recSecs, setRecSecs] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -121,6 +126,26 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
     requestAnimationFrame(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; });
   }, []);
   useEffect(() => { if (loaded) scrollEnd(); }, [loaded, scrollEnd]);
+
+  // The field is as high as its text. `field-sizing` did this alone, and an iPhone before iOS 26.2 has none: there a long note was written in one line.
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = `${FIELD_LOW}px`;
+    if (draft) el.style.height = `${Math.min(Math.max(el.scrollHeight, FIELD_LOW), FIELD_HIGH)}px`;
+  }, [draft, rec]);
+
+  // The keyboard opens, or the field grows: who was reading the last note keeps it in sight, as in a chat (VirtualizedMessageList).
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let atEnd = true;
+    const onScroll = () => { atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
+    const ro = new ResizeObserver(() => { if (atEnd) el.scrollTop = el.scrollHeight; });
+    el.addEventListener('scroll', onScroll, { passive: true });
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', onScroll); ro.disconnect(); };
+  }, []);
 
   const add = useCallback(async (input: Parameters<PrivateNotesStore['add']>[0]) => {
     try {
@@ -220,32 +245,32 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
       aria-label={tr(PRIVATE_NOTES_NAME)}
       data-private-notes=""
       className={variant === 'screen'
-        ? 'hl-safe-x lg-canvas fixed inset-0 z-[240000] flex flex-col'
+        ? 'hl-safe-x hl-push lg-canvas fixed inset-0 z-[240000] flex flex-col'
         : 'lg-canvas absolute inset-0 z-[40] flex flex-col'}
-      style={variant === 'screen' ? { height: '100dvh' } : undefined}
     >
       {/* Header */}
       <header className="lg-bar sticky top-0 z-10 shrink-0 pt-[max(8px,env(safe-area-inset-top))]">
-        <div className="h-[60px] flex items-center gap-2 px-2">
-          <button type="button" onClick={onClose} aria-label={tr('Back')} className="icon-btn w-11 h-11 min-w-[44px] rounded-full lg-orb flex items-center justify-center text-[#141900]">
-            <ArrowLeft size={22} strokeWidth={1.8} />
+        <div className="h-[60px] flex items-center gap-2 max-[392px]:gap-1.5 px-2 max-[392px]:px-1.5">
+          <button type="button" onClick={onClose} aria-label={tr('Back')} className="icon-btn tap-b w-10 h-10 shrink-0 rounded-full lg-orb flex items-center justify-center text-[#141900]">
+            <ChevronLeft size={22} strokeWidth={1.9} />
           </button>
-          <PrivateNotesAvatar size={40} />
+          {/* With large letters the page is 300 px wide, and the name had 83: «Private N…». The book gives it its place. */}
+          <span className="flex shrink-0 max-[339px]:hidden"><PrivateNotesAvatar size={40} /></span>
           <div className="flex-1 min-w-0">
             <h1 className="flex items-center gap-1.5 text-[16px] font-semibold text-[#141900] leading-tight">
               <span className="truncate">{tr(PRIVATE_NOTES_NAME)}</span>
               <VerifiedBlueCheckBadge size={16} title={tr('Verified')} />
             </h1>
-            <p className="text-[12.5px] text-[#626554] truncate">{tr('Only on your devices · Not even we can read it')}</p>
+            <p className="text-[12.5px] text-[#626554] truncate">{tr('Only on your devices')}</p>
           </div>
           <div className="relative shrink-0">
             <div className="lg-cluster flex items-center">
               <button type="button" onClick={() => { setSearching((s) => !s); setQuery(''); }} aria-label={tr('Search notes')} aria-pressed={searching}
-                className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
+                className="icon-btn w-11 max-[392px]:w-10 h-11 max-[392px]:h-10 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
                 <Search size={20} strokeWidth={1.8} />
               </button>
               <button type="button" onClick={() => setMenu((m) => !m)} aria-label={tr('More')} aria-expanded={menu}
-                className="icon-btn w-11 h-11 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
+                className="icon-btn w-11 max-[392px]:w-10 h-11 max-[392px]:h-10 rounded-full flex items-center justify-center text-[#141900] hover:bg-black/[0.05]">
                 <MoreHorizontal size={20} strokeWidth={1.8} />
               </button>
             </div>
@@ -285,9 +310,16 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
             encrypted device-sync channel; large files go as ciphertext whose key travels in that channel. That channel is an
             XMTP group, so a copy of each synced note is also in XMTP's database here, which is not encrypted
             (docs/security/XMTP_DB_KEY.md): do not write "encrypted on this device" (25 Dec 2026). */}
-        <div className="ld-note mx-auto mb-4 max-w-[760px]" data-notes-privacy="">
-          <Lock size={16} strokeWidth={2} aria-hidden="true" className="mt-[2px] shrink-0" />
-          <span>{tr('Sent end-to-end encrypted, and only to your other devices. Not even we can read it. On this device, your screen lock protects it, as it protects your messages.')}</span>
+        <div className="flex flex-col items-center mx-auto mb-3 max-w-[760px]">
+          <button type="button" onClick={() => setAbout((a) => !a)} aria-expanded={about} className="icon-btn tap max-w-full inline-flex items-center gap-1.5 px-3 min-h-7 py-1 lg-card rounded-full text-[11.5px] leading-[1.3] text-[#4b4f3b] text-left">
+            <Lock size={11} strokeWidth={2.1} aria-hidden="true" className="text-[#141900] shrink-0" />
+            <span>{tr('End-to-end encrypted')}<span aria-hidden="true">{' · '}</span><span className="sr-only">{'. '}</span><span className="text-[#141900] font-medium underline underline-offset-2">{tr('Details')}</span></span>
+          </button>
+          {about && (
+            <div className="ld-note hl-note-small mt-2" data-notes-privacy="">
+              <span>{tr('Sent end-to-end encrypted, and only to your other devices. Not even we can read it. On this device, your screen lock protects it, as it protects your messages.')}</span>
+            </div>
+          )}
         </div>
         {!loaded && (
           <div className="flex flex-col gap-2 max-w-[760px] mx-auto" role="status" aria-label={tr('Loading notes')}>
@@ -295,10 +327,10 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
           </div>
         )}
         {loaded && notes.length === 0 && (
-          <div className="flex flex-col items-center text-center pt-10 pb-6">
-            <PrivateNotesAvatar size={84} />
-            <p className="mt-4 text-[17px] font-semibold text-[#141900]">{tr('Your private space')}</p>
-            <p className="mt-1 max-w-[290px] text-[14.5px] leading-relaxed text-[#4b4f3b]">{tr('Write reminders, keep links, photos and voice notes, or make a checklist. Only you can see them.')}</p>
+          <div className="flex flex-col items-center text-center pt-8 pb-6">
+            <PrivateNotesAvatar size={52} />
+            <p className="mt-3 text-[14px] leading-[1.35] font-semibold text-[#141900]">{tr('Your private space')}</p>
+            <p className="mt-0.5 max-w-[260px] [text-wrap:balance] text-[12.5px] leading-[1.45] text-[#626554]">{tr('Write reminders, keep links, photos and voice notes, or make a checklist. Only you can see them.')}</p>
           </div>
         )}
         {query && shown.length === 0 && <p className="text-center text-[14px] text-[#626554] py-8">{tr('No notes match your search.')}</p>}
@@ -334,11 +366,11 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
                         : <React.Fragment key={i}>{part.text}</React.Fragment>)}
                     </p>
                   )}
-                <div className="mt-2 -mb-1 flex items-center justify-end gap-1" data-note-actions="">
-                  <button type="button" onClick={() => void patch(n, { pinned: !n.pinned })} aria-label={n.pinned ? tr('Unpin') : tr('Pin')} aria-pressed={!!n.pinned} className="w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.06]"><Pin size={16} /></button>
-                  <button type="button" onClick={() => void patch(n, { starred: !n.starred })} aria-label={n.starred ? tr('Remove star') : tr('Star')} aria-pressed={!!n.starred} className="w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.06]"><Star size={16} className={n.starred ? 'fill-current' : ''} /></button>
-                  {n.text && <button type="button" onClick={() => { void navigator.clipboard?.writeText(n.text); toast.success(tr('Copied')); }} aria-label={tr('Copy')} className="w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.06]"><Copy size={16} /></button>}
-                  <button type="button" onClick={() => void remove(n)} aria-label={tr('Delete note')} className="w-9 h-9 rounded-full flex items-center justify-center text-[#c0362c] hover:bg-[#c0362c]/[0.07]"><Trash2 size={16} /></button>
+                <div className="mt-2 -mb-1 flex items-center justify-end gap-2" data-note-actions="">
+                  <button type="button" onClick={() => void patch(n, { pinned: !n.pinned })} aria-label={n.pinned ? tr('Unpin') : tr('Pin')} aria-pressed={!!n.pinned} className="icon-btn tap w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.06]"><Pin size={16} /></button>
+                  <button type="button" onClick={() => void patch(n, { starred: !n.starred })} aria-label={n.starred ? tr('Remove star') : tr('Star')} aria-pressed={!!n.starred} className="icon-btn tap w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.06]"><Star size={16} className={n.starred ? 'fill-current' : ''} /></button>
+                  {n.text && <button type="button" onClick={() => { void navigator.clipboard?.writeText(n.text); toast.success(tr('Copied')); }} aria-label={tr('Copy')} className="icon-btn tap w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.06]"><Copy size={16} /></button>}
+                  <button type="button" onClick={() => void remove(n)} aria-label={tr('Delete note')} className="icon-btn tap w-9 h-9 rounded-full flex items-center justify-center text-[#c0362c] hover:bg-[#c0362c]/[0.07]"><Trash2 size={16} /></button>
                 </div>
               </div>
             </li>
@@ -347,7 +379,7 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
       </div>
 
       {/* Composer: + circle and the message pill (Liquid Porcelain Glass) */}
-      <div className="shrink-0 px-3 sm:px-6 pt-2 pb-[max(10px,var(--hl-safe-b))]">
+      <div className="shrink-0 px-3 max-[374px]:px-2 sm:px-6 pt-2 pb-[max(8px,var(--hl-safe-b))]">
         <AnimatePresence>
           {drawer && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ type: 'spring', damping: 30, stiffness: 420 }}
@@ -360,9 +392,9 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
         </AnimatePresence>
         <input ref={filePick} type="file" multiple className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; void attach(fs); }} />
         <input ref={camPick} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; void attach(fs); }} />
-        <form className="max-w-[760px] mx-auto flex items-end gap-2.5" onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <form className="max-w-[760px] mx-auto flex items-end gap-2.5 max-[374px]:gap-1.5" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <button type="button" onClick={() => setDrawer((d) => !d)} aria-label={drawer ? tr('Close') : tr('Attach')} aria-expanded={drawer}
-            className="lg-orb w-[46px] h-[46px] shrink-0 rounded-full flex items-center justify-center text-[#141900] active:scale-95 transition">
+            className="icon-btn lg-orb w-[46px] h-[46px] shrink-0 rounded-full flex items-center justify-center text-[#141900] active:scale-95 transition">
             <motion.span animate={{ rotate: drawer ? 45 : 0 }} transition={{ type: 'spring', damping: 22, stiffness: 380 }} className="flex"><PlusIcon size={24} strokeWidth={1.75} /></motion.span>
           </button>
           {rec ? (
@@ -370,12 +402,12 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
               <MicIcon size={18} className="text-[#c0362c] shrink-0" />
               <span className="tabular-nums text-[15px] text-[#141900]">{Math.floor(recSecs / 60)}:{String(recSecs % 60).padStart(2, '0')}</span>
               <span className="flex-1 text-[14px] text-[#626554] truncate">{tr('Recording…')}</span>
-              <button type="button" onClick={() => stopVoice(false)} aria-label={tr('Cancel')} className="w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.05]"><X size={18} /></button>
-              <button type="button" onClick={() => stopVoice(true)} aria-label={tr('Save voice note')} className="lg-ink w-9 h-9 rounded-full flex items-center justify-center text-white"><Square size={14} className="fill-current" /></button>
+              <button type="button" onClick={() => stopVoice(false)} aria-label={tr('Cancel')} className="icon-btn tap w-9 h-9 rounded-full flex items-center justify-center text-[#4b4f3b] hover:bg-black/[0.05]"><X size={18} /></button>
+              <button type="button" onClick={() => stopVoice(true)} aria-label={tr('Save voice note')} className="icon-btn lg-ink w-9 h-9 rounded-full flex items-center justify-center text-white"><Square size={14} className="fill-current" /></button>
             </div>
           ) : (
-            <div className={`lg-composer flex-1 min-w-0 flex items-end gap-1 pl-4 pr-1.5 py-[5px] ${draft.includes('\n') || draft.length > 38 ? 'rounded-[24px]' : 'rounded-full'}`}>
-              {checkMode && <span className="self-center mr-0.5 w-[17px] h-[17px] rounded-[5px] border-[1.5px] border-[#141900]/60 shrink-0" aria-hidden="true" />}
+            <div className="lg-composer flex-1 min-w-0 min-h-[46px] flex items-end pl-[18px] max-[299px]:pl-3 rounded-[23px]">
+              {checkMode && <span className="self-center mr-2 w-[17px] h-[17px] rounded-[5px] border-[1.5px] border-[#141900]/60 shrink-0" aria-hidden="true" />}
               <textarea
                 ref={field}
                 value={draft}
@@ -384,21 +416,21 @@ export function PrivateNotesView({ wallet, onClose, locked = false, variant = 's
                 rows={1}
                 placeholder={checkMode ? tr('Checklist item') : tr('Note')}
                 aria-label={tr('Write a note')}
-                className="flex-1 min-w-0 max-h-[140px] bg-transparent outline-none resize-none py-[7px] text-[16px] leading-[22px] text-[#141900] placeholder:text-[#757869]"
-                style={{ fieldSizing: 'content' } as React.CSSProperties}
+                className="flex-1 min-w-0 w-0 bg-transparent outline-none resize-none pr-1 py-[11px] text-[16px] leading-[22px] text-[#141900] placeholder:text-[#757869]"
+                style={{ height: FIELD_LOW, maxHeight: FIELD_HIGH }}
               />
               <AnimatePresence initial={false} mode="popLayout">
                 {hasText ? (
                   <motion.button key="send" type="submit" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }}
                     transition={{ type: 'spring', damping: 24, stiffness: 460 }} aria-label={tr('Save note')}
-                    className="lg-ink w-9 h-9 mb-[1px] rounded-full flex items-center justify-center text-white shrink-0">
+                    className="icon-btn tap-b lg-ink w-[38px] h-[38px] mb-[4px] mr-[4px] rounded-full flex items-center justify-center text-white shrink-0">
                     <SendArrowIcon size={18} />
                   </motion.button>
                 ) : (
-                  <motion.div key="tools" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center text-[#141900] shrink-0">
-                    <button type="button" onClick={() => setCheckMode((c) => !c)} aria-label={tr('Checklist item')} aria-pressed={checkMode} className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/[0.05]"><StickerIcon size={22} /></button>
-                    <button type="button" onClick={() => camPick.current?.click()} aria-label={tr('Photo')} className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/[0.05]"><CameraIcon size={22} /></button>
-                    <button type="button" onClick={() => void startVoice()} aria-label={tr('Record a voice note')} className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/[0.05]"><MicIcon size={22} /></button>
+                  <motion.div key="tools" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center self-end mb-[4px] mr-1 text-[#141900] shrink-0">
+                    <button type="button" onClick={() => setCheckMode((c) => !c)} aria-label={tr('Checklist item')} aria-pressed={checkMode} className="icon-btn w-[38px] max-[374px]:w-[34px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05]"><StickerIcon size={22} /></button>
+                    <button type="button" onClick={() => camPick.current?.click()} aria-label={tr('Photo')} className="icon-btn w-[38px] max-[374px]:w-[34px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05]"><CameraIcon size={22} /></button>
+                    <button type="button" onClick={() => void startVoice()} aria-label={tr('Record a voice note')} className="icon-btn w-[38px] max-[374px]:w-[34px] h-[38px] rounded-full flex items-center justify-center hover:bg-black/[0.05]"><MicIcon size={22} /></button>
                   </motion.div>
                 )}
               </AnimatePresence>
